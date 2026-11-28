@@ -61,6 +61,12 @@ describe('read-back (GL-9: amounts only from ledger values via numbers.ts)', () 
     expect(r.display).toContain('स्पार्क प्लग (2 नग) 300 रुपये');
     expect(r.spoken).toContain('स्पार्क प्लग (दो नग) तीन सौ रुपये');
   });
+  it('the Tamil quantity word is எண்ணிக்கை (never எண்ணம்)', () => {
+    const two = { items: [{ item_id: 'i9', version: 1, key: 'spark_plug', qty: 2, unit_price_paise: 15000 }], total_paise: 30000 };
+    const r = readback('ta', two, card);
+    expect(r.display).toContain('(2 எண்ணிக்கை)');
+    expect(`${r.display}${r.spoken}`).not.toContain('எண்ணம்');
+  });
   it('rejects non-integer money and unknown keys', () => {
     expect(() => readback('hi', { items: [{ ...A5.items[0]!, unit_price_paise: 450.5 }], total_paise: 450.5 }, card)).toThrow();
     expect(() => readback('hi', { items: [{ ...A5.items[0]!, key: 'nope' }], total_paise: 45000 }, card)).toThrow(/nope/);

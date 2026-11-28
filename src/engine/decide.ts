@@ -36,7 +36,8 @@ export type RejectionCode =
   | 'SELECTION_NOT_ACTIVE'
   | 'VERSION_MISMATCH'
   | 'LANGUAGE_UNDETECTED'
-  | 'LANGUAGE_UNSUPPORTED';
+  | 'LANGUAGE_UNSUPPORTED'
+  | 'NO_ACTIVE_LINK';
 
 export type DecideResult =
   | { readonly ok: true; readonly duplicate: false; readonly events: readonly EngineEvent[] }
@@ -102,7 +103,25 @@ function eventsFor(command: Command, state: CaseState, deps: EngineDeps): Engine
 
   switch (command.type) {
     case 'open_case':
-      return [{ ...env(), type: 'CASE_OPENED', actor: 'mechanic', source: command.source, payload: { garage_name: command.garage_name ?? null } }];
+      return [
+        {
+          ...env(),
+          type: 'CASE_OPENED',
+          actor: 'mechanic',
+          source: command.source,
+          payload: { garage_name: command.garage_name ?? null, vehicle_label: command.vehicle_label ?? null, customer_language: command.customer_language ?? 'hi' },
+        },
+      ];
+
+    case 'issue_link': {
+      const current = state.customer_link?.status === 'active' ? state.customer_link.link_id : null;
+      return [{ ...env(), type: 'LINK_ISSUED', actor: 'mechanic', source: 'tap', payload: { link_id: command.link_id, replaces: current } }];
+    }
+
+    case 'revoke_link': {
+      if (state.customer_link?.status !== 'active') reject('NO_ACTIVE_LINK', 'there is no active customer link');
+      return [{ ...env(), type: 'LINK_REVOKED', actor: 'mechanic', source: 'tap', payload: { link_id: state.customer_link!.link_id } }];
+    }
 
     case 'propose_item': {
       const card = rateItem(deps.rateCard, command.key) ?? reject('UNKNOWN_KEY', `"${command.key}" is not on the rate card; no price is invented (GL-6)`);

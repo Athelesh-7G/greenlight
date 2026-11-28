@@ -1,7 +1,10 @@
-import express, { type Express } from 'express';
+import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { type Config, isLiveAvailable, publicConfig } from './config.ts';
+import { isLiveAvailable, publicConfig } from './config.ts';
+import { customerLinkRoute, apiRoutes } from './routes.ts';
+import { applyTrustProxy, redactPath, securityHeaders } from './security.ts';
+import type { Services } from './services.ts';
 
 export const LIVE_STATUS_PLACEHOLDER = '<!--gl:live-status-->';
 export const LIVE_STATUS_TEXT = {
@@ -9,10 +12,9 @@ export const LIVE_STATUS_TEXT = {
   notSet: 'Speech provider key not set',
 } as const;
 
-export interface AppDeps {
-  readonly config: Config;
-  readonly now: () => Date;
-}
+const NEUTRAL_LINK_HTML =
+  '<p data-neutral="link">This link is no longer valid. Please ask the garage for a new link.</p>' +
+  '<p lang="hi">यह लिंक अब मान्य नहीं है। कृपया गैराज से नया लिंक माँगिए।</p>';
 
 /** Server-rendered status line inside the static shell, so the keyless state is visible before JS runs. */
 export function liveStatusMarkup(liveAvailable: boolean): string {
@@ -20,33 +22,42 @@ export function liveStatusMarkup(liveAvailable: boolean): string {
   return `<p data-live="${liveAvailable ? 'true' : 'false'}">${text}</p>`;
 }
 
-export function createApp({ config, now }: AppDeps): Express {
+export function createApp(s: Services): Express {
+  const { config } = s;
   const app = express();
   app.disable('x-powered-by');
+  applyTrustProxy(app, config.trustProxy);
 
-  app.use((_req, res, next) => {
-    res.setHeader('Referrer-Policy', 'no-referrer');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Permissions-Policy', 'microphone=(self), camera=(), geolocation=()');
+  // Access log: method, redacted path (no tokens, no query strings), status, duration. Never cookies.
+  app.use((req, res, next) => {
+    const t0 = process.hrtime.bigint();
+    res.on('finish', () => {
+      const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+      s.log(`${req.method} ${redactPath(req.originalUrl)} ${res.statusCode} ${ms.toFixed(1)}ms`);
+    });
     next();
   });
+  app.use(securityHeaders);
+  app.use(express.json({ limit: '32kb' }));
 
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', time: now().toISOString() });
+    res.json({ status: 'ok', time: s.now().toISOString() });
   });
-
   app.get('/api/config', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.json(publicConfig(config));
   });
-
+  app.use('/api', apiRoutes(s));
   app.use('/api', (_req, res) => {
-    res.status(404).json({ error: 'not_found' });
+    res.status(404).json({ code: 'not_found', message: 'No such API route' });
   });
 
   const distDir = path.resolve(config.clientDist);
   const indexPath = path.join(distDir, 'index.html');
   const indexTemplate = existsSync(indexPath) ? readFileSync(indexPath, 'utf8') : null;
+  const shell = (status: string) => (indexTemplate ?? '<!doctype html><html><body><div id="root"><h1>Greenlight</h1><!--gl:live-status--></div></body></html>').replace(LIVE_STATUS_PLACEHOLDER, status);
+
+  app.get('/c/:token', customerLinkRoute(s, () => shell(NEUTRAL_LINK_HTML)));
 
   app.use(express.static(distDir, { index: false, maxAge: '1h' }));
 
@@ -56,9 +67,15 @@ export function createApp({ config, now }: AppDeps): Express {
       res.status(503).type('text/plain').send('Greenlight client is not built. Run "npm run build".');
       return;
     }
-    const html = indexTemplate.replace(LIVE_STATUS_PLACEHOLDER, liveStatusMarkup(isLiveAvailable(config)));
     res.setHeader('Cache-Control', 'no-store');
-    res.type('html').send(html);
+    res.type('html').send(shell(liveStatusMarkup(isLiveAvailable(config))));
+  });
+
+  // Errors: plain {code, message}; never echo request data.
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    const status = typeof err === 'object' && err !== null && 'status' in err && typeof err.status === 'number' ? err.status : 500;
+    if (status >= 500) s.log(`error: ${err instanceof Error ? err.message : 'unknown'}`);
+    res.status(status).json({ code: status === 400 ? 'INVALID_JSON' : 'INTERNAL', message: status === 400 ? 'The request body is not valid JSON' : 'Something went wrong' });
   });
 
   return app;

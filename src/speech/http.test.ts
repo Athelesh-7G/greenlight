@@ -85,6 +85,13 @@ describe('Sarvam HTTP client error taxonomy (PLAN 9.2)', () => {
     expect(d.sleeps).toEqual([backoffMs(0, () => 0.5), backoffMs(1, () => 0.5)]);
   });
 
+  it('429 seat_budget_exhausted_error is not retried (balance problem)', async () => {
+    const d = deps([status(429, '{"error":{"code":"seat_budget_exhausted_error","message":"top up"}}'), ok()]);
+    const e = await failure(sarvamRequest(req, d));
+    expect(e.kind).toBe('balance_exhausted');
+    expect(d.calls).toHaveLength(1);
+  });
+
   it('503 then success succeeds on the retry', async () => {
     const d = deps([status(503), ok()]);
     const res = await sarvamRequest(req, d);

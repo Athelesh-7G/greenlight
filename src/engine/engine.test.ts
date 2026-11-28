@@ -291,6 +291,27 @@ describe('items (rules 4, 7, 8)', () => {
   });
 });
 
+describe('case metadata and customer link bookkeeping (B2, DEC-40)', () => {
+  it('open_case records the vehicle label and customer language (default hi)', () => {
+    const h = new Harness();
+    h.run({ command_id: 'o1', type: 'open_case', actor: 'mechanic', source: 'tap', case_id: 'c1', vehicle_label: 'Demo bike', customer_language: 'en' });
+    expect([h.state.vehicle_label, h.state.customer_language]).toEqual(['Demo bike', 'en']);
+    expect(seededHarness().state.customer_language).toBe('hi');
+  });
+  it('a link can be issued, replaced and revoked; it never touches items or selections', () => {
+    const h = seededHarness();
+    const before = JSON.stringify({ items: h.state.items, selections: h.state.selections });
+    h.run({ command_id: 'l1', type: 'issue_link', actor: 'mechanic', source: 'tap', link_id: 'link-aaaaaaaa' });
+    h.run({ command_id: 'l2', type: 'issue_link', actor: 'mechanic', source: 'tap', link_id: 'link-bbbbbbbb' });
+    expect(h.events.at(-1)).toMatchObject({ type: 'LINK_ISSUED', payload: { link_id: 'link-bbbbbbbb', replaces: 'link-aaaaaaaa' } });
+    h.run({ command_id: 'l3', type: 'revoke_link', actor: 'mechanic', source: 'tap' });
+    expect(h.state.customer_link).toMatchObject({ link_id: 'link-bbbbbbbb', status: 'revoked' });
+    expect(h.try({ command_id: 'l4', type: 'revoke_link', actor: 'mechanic', source: 'tap' })).toMatchObject({ ok: false, code: 'NO_ACTIVE_LINK' });
+    expect(JSON.stringify({ items: h.state.items, selections: h.state.selections })).toBe(before);
+    expect(replay(h.events)).toEqual(h.state);
+  });
+});
+
 describe('decide never mutates state', () => {
   it('state is unchanged after decide, whatever the outcome', () => {
     const h = seededHarness();

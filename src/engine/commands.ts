@@ -13,7 +13,20 @@ const LangField = z.string().max(16).nullable();
 
 const base = { command_id: CommandId, case_id: CaseId.optional() };
 
-const OpenCase = z.strictObject({ ...base, type: z.literal('open_case'), actor: z.literal('mechanic'), source: z.enum(['tap', 'typed']), case_id: CaseId, garage_name: z.string().max(200).optional() });
+const OpenCase = z.strictObject({
+  ...base,
+  type: z.literal('open_case'),
+  actor: z.literal('mechanic'),
+  source: z.enum(['tap', 'typed']),
+  case_id: CaseId,
+  garage_name: z.string().max(200).optional(),
+  vehicle_label: z.string().trim().min(1).max(80).optional(),
+  /** Language of translated content and spoken audio for the customer (default hi). */
+  customer_language: z.enum(['hi', 'en', 'ta']).optional(),
+});
+// Customer-link bookkeeping (B2). The token itself never enters the ledger; only a random link id does.
+const IssueLink = z.strictObject({ ...base, type: z.literal('issue_link'), actor: z.literal('mechanic'), source: z.literal('tap'), link_id: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/) });
+const RevokeLink = z.strictObject({ ...base, type: z.literal('revoke_link'), actor: z.literal('mechanic'), source: z.literal('tap') });
 
 const ProposeItem = z.strictObject({
   ...base,
@@ -118,6 +131,8 @@ export const CommandSchema = z.discriminatedUnion('type', [
   ProviderFault,
   AskQuestion,
   SendAnswer,
+  IssueLink,
+  RevokeLink,
 ]);
 
 export type Command = z.infer<typeof CommandSchema>;

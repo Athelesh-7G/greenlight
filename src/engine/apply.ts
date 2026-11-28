@@ -167,7 +167,7 @@ function confirm(state: CaseState, event: CustomerConfirmEvent): CaseState {
 function applyParsed(state: CaseState, event: EngineEvent): CaseState {
   if (event.type === 'CASE_OPENED') {
     if (state.case_id !== null) fail(event, 'case already opened');
-    return { ...state, case_id: event.case_id, garage_name: event.payload.garage_name, opened_at: event.at };
+    return { ...state, case_id: event.case_id, garage_name: event.payload.garage_name, vehicle_label: event.payload.vehicle_label, customer_language: event.payload.customer_language, opened_at: event.at };
   }
   if (state.case_id === null) fail(event, 'first event must be CASE_OPENED');
   if (event.case_id !== state.case_id) fail(event, 'GL-16: event belongs to another case');
@@ -294,6 +294,14 @@ function applyParsed(state: CaseState, event: EngineEvent): CaseState {
           ],
         },
       };
+    case 'LINK_ISSUED': {
+      const current = state.customer_link?.status === 'active' ? state.customer_link.link_id : null;
+      if (event.payload.replaces !== current) fail(event, 'link replacement does not match the current link');
+      return { ...state, customer_link: { link_id: event.payload.link_id, status: 'active', at: event.at } };
+    }
+    case 'LINK_REVOKED':
+      if (state.customer_link?.status !== 'active' || state.customer_link.link_id !== event.payload.link_id) fail(event, 'no such active link');
+      return { ...state, customer_link: { link_id: event.payload.link_id, status: 'revoked', at: event.at } };
     case 'RECOVERY_NOTE':
       return {
         ...state,

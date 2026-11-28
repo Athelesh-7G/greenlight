@@ -11,3 +11,5 @@ coverage
 .claude
 **/.DS_Store
 **/*.test.ts
+server/test-kit.ts
+client/src/**/fixtures.ts

@@ -1,5 +1,5 @@
 // File I/O behind an interface so tests can simulate torn writes, crashes and slow fsync.
-import { mkdir, open, readdir, readFile, stat, truncate as fsTruncate } from 'node:fs/promises';
+import { mkdir, open, readdir, readFile, rm, stat, truncate as fsTruncate } from 'node:fs/promises';
 
 export interface LedgerIO {
   mkdirp(dir: string): Promise<void>;
@@ -10,6 +10,8 @@ export interface LedgerIO {
   /** Truncates to `size` bytes and fsyncs. */
   truncate(file: string, size: number): Promise<void>;
   size(file: string): Promise<number>;
+  /** Deletes a file if it exists. */
+  remove(file: string): Promise<void>;
 }
 
 export const nodeLedgerIO: LedgerIO = {
@@ -44,6 +46,9 @@ export const nodeLedgerIO: LedgerIO = {
     } finally {
       await fh.close();
     }
+  },
+  async remove(file) {
+    await rm(file, { force: true });
   },
   async size(file) {
     try {

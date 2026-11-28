@@ -1,12 +1,12 @@
 # Progress (Claude Code updates this after every task; keep it short)
 
-Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DECISIONS.md (DEC-01..DEC-36).
+Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DECISIONS.md (DEC-01..DEC-54).
 
 | Step | Status | Notes |
 |---|---|---|
 | B0 Skeleton, smoke test, phone mic | done (iPhone check pending) | keyless check passes from a fresh clone; real Sarvam smoke ran (17/17 stages ok); tunnel verified; the user still has to open /diag/mic on the iPhone and choose a Hindi voice |
 | B1 Consent engine | done | 161 tests green incl. GL-1..GL-18 and a fast-check property (seed 20261128, 400 runs); `npm run trace` runs the seed scenario through the real CaseStore |
-| B2 First vertical slice (two devices) | not started | first settle the STT-mode vs translation question (PLATFORM_FACTS 2.2) and the PLAN 7.4 passcode rule (DEC-17) |
+| B2 First vertical slice (two devices) | done (iPhone manual run pending) | 211 tests green; `npm run e2e` (HTTP, real Bulbul) and `scripts/browser-check.ts` (headless Chrome, two contexts, audio plays) pass against Docker with the key; the user runs docs/B2-TEST-SCRIPT.md on the iPhone |
 | B3 Language bridge | not started | |
 | B4 Decide and confirm | not started | |
 | B5 Harden and controls | not started | |
@@ -30,18 +30,33 @@ Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DE
 - B1, `src/render/`: `formatRupees()`, `rupeesToWords()` for hi/ta/en (0..99,999, table-driven), Appendix B templates with display (digits) and spoken (words) twins.
 - `config/rate-card.json`: 10 items, illustrative prices.
 - `scripts/trace-seed.ts` (`npm run trace`).
-- Not built yet: server routes that use the engine (B2). `scripts/trace.ts` / `docs/TRACE.md` (ID to test mapping) is not built; requirement IDs appear in test names.
+- B2, server:
+  - `server/routes.ts`: garage passcode login, case and item API, send, link create/revoke/regenerate, delete case, customer `/api/me` (budget, selection, confirm, stream, read-back audio)
+  - `server/views.ts`: customer and mechanic views
+  - `server/sse.ts`: live views
+  - `server/sessions.ts`, `server/tokens.ts`: hashed sessions and salted link tokens
+  - `server/spend.ts`: atomic spend reservation, daily and total caps, `usage.jsonl`
+  - `server/audio.ts`: in-memory LRU, per-case limit
+  - retention job; strict CSP; redacted access log; trust-proxy setting
+- B2, client:
+  - `client/src/garage/`: login, cases, case screen with picker, edit with warning, send, link with QR, feed, authorised work, spend line
+  - `client/src/customer/`: Hindi-first screens, हिन्दी/EN toggle, the single green Confirm, banners, reconnect
+- `config/voices.json` (DEC-37); `src/speech/tts.ts`.
+- Not built yet: speech input (B3). `scripts/trace.ts` / `docs/TRACE.md` (ID to test mapping) is not built; requirement IDs appear in test names.
 
 ## Open for B3
 - Choose the STT mode by testing codemix against transcribe on the real clip. Recommendation so far: **codemix for item extraction** (English part names stay in Latin script and match the rate card).
-- Use **Mayura code-mixed** for translation, because modern-colloquial inverted the A3 meaning ("change it now" became "you can already change").
-- **Strip the vocative "அண்ணா" before translating**: Mayura renders it as "यार"/"Bro", which is too casual.
+- Mayura is **code-mixed** everywhere (DEC-38); modern-colloquial inverted the A3 meaning.
+- **Strip the vocative "அண்ணா" before translating**: Mayura renders it as "यार"/"Bro".
+- **Plural fix**: normalise item names in translated text (for example "horns") to the rate-card singular form by alias, in code, after translation.
+- **Unknown or unmatched findings** from speech must stay visible to the mechanic as "Not on rate card". They can be sent only after the mechanic types an explicit price (extends DEC-24). B3 must never silently drop a finding.
+- English-language customers have no configured voice (DEC-37); add one if English audio is wanted.
 
 ## Open for B5
-- Stop retrying 429 `seat_budget_exhausted_error`; read `error.code` in `src/speech/http.ts` (DEC-12).
+- (done in B2, DEC-51) 429 `seat_budget_exhausted_error` is no longer retried.
+- Mechanic UI in Tamil (PLAN 8.1) is deferred (DEC-54).
 
 ## Next
-B2 (first vertical slice), when the user says so. Still pending from the user:
-- the iPhone `/diag/mic` test
-- the Hindi voice choice
-- native checks of the Mayura outputs, the Tamil number words and the Hindi/Tamil rate-card labels
+B3 (language bridge), when the user says so. Still pending from the user:
+- the two-device run of `docs/B2-TEST-SCRIPT.md` on the iPhone
+- native checks of the Hindi and Tamil wording

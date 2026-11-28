@@ -8,6 +8,12 @@ services:
     environment:
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
       GARAGE_PASSCODE: ${GARAGE_PASSCODE:-}
+      # Optional; empty means the built-in default (see .env.example).
+      SPEND_CAP_DAILY_INR: ${SPEND_CAP_DAILY_INR:-}
+      SPEND_CAP_TOTAL_INR: ${SPEND_CAP_TOTAL_INR:-}
+      GL_RETENTION_DAYS: ${GL_RETENTION_DAYS:-}
+      GL_TRUST_PROXY: ${GL_TRUST_PROXY:-}
+      GL_LINK_TTL_HOURS: ${GL_LINK_TTL_HOURS:-}
     volumes:
       - gl-data:/app/data
     restart: unless-stopped

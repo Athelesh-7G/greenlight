@@ -87,6 +87,11 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
 
       <LiveCard state={live} />
 
+      <a className="button primary" href="/garage">
+        Garage workspace (Live)
+      </a>
+      <p className="hint">For the mechanic. The customer opens the link or QR code the garage shares.</p>
+
       <footer className="foot">
         <a href="/diag/mic">Microphone check</a>
       </footer>

@@ -131,6 +131,10 @@ export interface RecoveryRecord {
 export interface CaseState {
   readonly case_id: string | null;
   readonly garage_name: string | null;
+  readonly vehicle_label: string | null;
+  readonly customer_language: 'hi' | 'en' | 'ta';
+  /** Bookkeeping only: which customer link is current. Never the token. */
+  readonly customer_link: { readonly link_id: string; readonly status: 'active' | 'revoked'; readonly at: string } | null;
   readonly opened_at: string | null;
   readonly items: Readonly<Record<string, Item>>;
   readonly item_order: readonly string[];
@@ -155,6 +159,9 @@ export function initialState(): CaseState {
   return {
     case_id: null,
     garage_name: null,
+    vehicle_label: null,
+    customer_language: 'hi',
+    customer_link: null,
     opened_at: null,
     items: {},
     item_order: [],

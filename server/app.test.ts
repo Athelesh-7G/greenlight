@@ -6,6 +6,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp, LIVE_STATUS_PLACEHOLDER, LIVE_STATUS_TEXT } from './app.ts';
 import { loadConfig } from './config.ts';
+import { createServices } from './services.ts';
 
 const FAKE_KEY = 'fake-sarvam-key-for-tests-0001';
 const FAKE_PASS = 'fake-passcode-0001';
@@ -22,8 +23,9 @@ writeFileSync(
   `<!doctype html><html><body><div id="root"><h1>Greenlight</h1>${LIVE_STATUS_PLACEHOLDER}</div></body></html>`,
 );
 
-function start(env: Record<string, string>): Promise<Running> {
-  const app = createApp({ config: loadConfig({ ...env, CLIENT_DIST: distDir }), now: () => FIXED_NOW });
+async function start(env: Record<string, string>): Promise<Running> {
+  const services = await createServices(loadConfig({ ...env, CLIENT_DIST: distDir, DATA_DIR: path.join(distDir, `data-${Math.random().toString(36).slice(2)}`) }), { now: () => FIXED_NOW, log: () => undefined, ttsProvider: null });
+  const app = createApp(services);
   return new Promise((resolve) => {
     const server = app.listen(0, '127.0.0.1', () => {
       const { port } = server.address() as AddressInfo;
@@ -72,7 +74,7 @@ describe('server without a key (AT-3 keyless start)', () => {
   it('unknown API routes return JSON 404, not the app shell', async () => {
     const res = await fetch(`${r.base}/api/nope`);
     expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({ error: 'not_found' });
+    expect(((await res.json()) as { code: string }).code).toBe('not_found');
   });
 
   it('sets Referrer-Policy no-referrer', async () => {

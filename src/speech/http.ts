@@ -1,7 +1,7 @@
 // Shared Sarvam HTTP client implementing the provider error taxonomy (PLAN 9.2).
 //   402 -> balance exhausted, never retried
 //   403 -> key problem, never retried
-//   429 / 503 -> at most 2 retries with jittered backoff
+//   429 / 503 -> at most 2 retries with jittered backoff (not 429 seat_budget_exhausted_error: no retry)
 //   timeout -> one retry
 //   anything else -> surfaced with its body, no retry
 // It never falls back to another model, and the API key never appears in errors or logs.
@@ -63,8 +63,21 @@ export interface SarvamResponse {
 export const MAX_RATE_LIMIT_RETRIES = 2;
 export const MAX_TIMEOUT_RETRIES = 1;
 
-export function classifyStatus(status: number): ProviderErrorKind {
+/** Sarvam error code from a body like {"error":{"code":"..."}}, if present. */
+export function errorCode(body: string | null): string | null {
+  if (!body) return null;
+  try {
+    const parsed = JSON.parse(body) as { error?: { code?: unknown } };
+    return typeof parsed.error?.code === 'string' ? parsed.error.code : null;
+  } catch {
+    return null;
+  }
+}
+
+export function classifyStatus(status: number, body: string | null = null): ProviderErrorKind {
   if (status === 402) return 'balance_exhausted';
+  // A 429 that means "top up needed" is not cleared by retrying (docs: errors-troubleshooting).
+  if (status === 429 && errorCode(body) === 'seat_budget_exhausted_error') return 'balance_exhausted';
   if (status === 401 || status === 403) return 'auth';
   if (status === 429 || status === 503) return 'rate_limited';
   if (status >= 500) return 'server';
@@ -127,7 +140,7 @@ export async function sarvamRequest(req: SarvamRequest, deps: HttpDeps = default
       }
     }
 
-    const kind = classifyStatus(res.status);
+    const kind = classifyStatus(res.status, text);
     if (kind === 'rate_limited' && rateLimitRetries < MAX_RATE_LIMIT_RETRIES) {
       await deps.sleep(backoffMs(rateLimitRetries, deps.random));
       rateLimitRetries += 1;

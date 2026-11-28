@@ -114,6 +114,17 @@ export class CaseStore {
     return rt ? { state: rt.state, integrity: rt.integrity, reason: rt.reason, lines: [...rt.lines] } : null;
   }
 
+  /** Deletes a case: its ledger and any .partial file (mechanic delete or retention). Queued like a command. */
+  remove(caseId: string): Promise<boolean> {
+    if (!CASE_ID.test(caseId)) return Promise.resolve(false);
+    return this.enqueue(caseId, async () => {
+      const existed = this.cases.delete(caseId);
+      await this.io.remove(this.file(caseId));
+      await this.io.remove(path.join(this.dir, `${caseId}.partial`));
+      return existed;
+    });
+  }
+
   caseIds(): string[] {
     return [...this.cases.keys()].sort();
   }

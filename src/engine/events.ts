@@ -54,7 +54,16 @@ const ItemChanges = z.strictObject({
   corrected_transcript: Text.optional(),
 });
 
-const CaseOpened = z.strictObject({ ...envelope, type: z.literal('CASE_OPENED'), actor: z.literal('mechanic'), source: z.enum(['tap', 'typed']), payload: z.strictObject({ garage_name: z.string().max(200).nullable() }) });
+const CaseOpened = z.strictObject({
+  ...envelope,
+  type: z.literal('CASE_OPENED'),
+  actor: z.literal('mechanic'),
+  source: z.enum(['tap', 'typed']),
+  payload: z.strictObject({ garage_name: z.string().max(200).nullable(), vehicle_label: z.string().max(80).nullable(), customer_language: z.enum(['hi', 'en', 'ta']) }),
+});
+const LinkId = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/);
+const LinkIssued = z.strictObject({ ...envelope, type: z.literal('LINK_ISSUED'), actor: z.literal('mechanic'), source: z.literal('tap'), payload: z.strictObject({ link_id: LinkId, replaces: LinkId.nullable() }) });
+const LinkRevoked = z.strictObject({ ...envelope, type: z.literal('LINK_REVOKED'), actor: z.literal('mechanic'), source: z.literal('tap'), payload: z.strictObject({ link_id: LinkId }) });
 const ItemProposed = z.strictObject({ ...envelope, type: z.literal('ITEM_PROPOSED'), actor: z.literal('mechanic'), source: MachineOrHandSource, payload: z.strictObject({ item: ItemPayload }) });
 const ItemEdited = z.strictObject({
   ...envelope,
@@ -153,6 +162,8 @@ export const EventSchema = z.union([
   QuestionAsked,
   AnswerSent,
   RecoveryNote,
+  LinkIssued,
+  LinkRevoked,
 ]);
 
 export type EngineEvent = z.infer<typeof EventSchema>;

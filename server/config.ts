@@ -9,6 +9,13 @@ export interface Config {
   readonly garagePasscode: string;
   readonly dataDir: string;
   readonly clientDist: string;
+  /** Speech spend caps in paise (estimates; DEC-43). */
+  readonly spendCapDailyPaise: number;
+  readonly spendCapTotalPaise: number;
+  readonly retentionDays: number;
+  /** Express "trust proxy" value: which peers may set X-Forwarded-* (DEC-44). */
+  readonly trustProxy: string;
+  readonly linkTtlHours: number;
 }
 
 export interface PublicConfig {
@@ -16,6 +23,8 @@ export interface PublicConfig {
 }
 
 type Env = Readonly<Record<string, string | undefined>>;
+
+export const DEFAULT_TRUST_PROXY = 'loopback,linklocal,uniquelocal';
 
 function read(env: Env, name: string): string {
   return (env[name] ?? '').trim();
@@ -30,6 +39,18 @@ function parsePort(raw: string): number {
   return n;
 }
 
+function parsePositive(env: Env, name: string, fallback: number, { integer = false } = {}): number {
+  const raw = read(env, name);
+  if (raw === '') return fallback;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0 || (integer && !Number.isInteger(n))) {
+    throw new Error(`${name} must be a positive ${integer ? 'integer' : 'number'} (got "${raw}")`);
+  }
+  return n;
+}
+
+const rupeesToPaise = (inr: number): number => Math.round(inr * 100);
+
 export function loadConfig(env: Env): Config {
   return Object.freeze({
     port: parsePort(read(env, 'PORT')),
@@ -38,12 +59,29 @@ export function loadConfig(env: Env): Config {
     garagePasscode: read(env, 'GARAGE_PASSCODE'),
     dataDir: read(env, 'DATA_DIR') || 'data',
     clientDist: read(env, 'CLIENT_DIST') || 'client/dist',
+    spendCapDailyPaise: rupeesToPaise(parsePositive(env, 'SPEND_CAP_DAILY_INR', 25)),
+    spendCapTotalPaise: rupeesToPaise(parsePositive(env, 'SPEND_CAP_TOTAL_INR', 70)),
+    retentionDays: parsePositive(env, 'GL_RETENTION_DAYS', 7),
+    trustProxy: read(env, 'GL_TRUST_PROXY') || DEFAULT_TRUST_PROXY,
+    linkTtlHours: parsePositive(env, 'GL_LINK_TTL_HOURS', 8),
   });
 }
 
 /** Live mode is available only when a non-empty Sarvam key is configured. */
 export function isLiveAvailable(config: Config): boolean {
   return config.sarvamApiKey.length > 0;
+}
+
+export type GarageAccess = 'open' | 'passcode' | 'misconfigured';
+
+/**
+ * PLAN 7.4 / B2: with a speech key the passcode is mandatory; without a key and without a passcode the
+ * mechanic routes are open (keyless judge run). A key without a passcode locks the garage (no paid calls
+ * can be triggered by anonymous visitors).
+ */
+export function garageAccess(config: Config): GarageAccess {
+  if (config.garagePasscode.length > 0) return 'passcode';
+  return isLiveAvailable(config) ? 'misconfigured' : 'open';
 }
 
 /** The only configuration a browser may see. Never add secrets here. */

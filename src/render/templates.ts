@@ -23,8 +23,8 @@ export interface SnapshotValues {
 }
 
 const CURRENCY = { hi: { rupees: 'रुपये', paise: 'पैसे' }, ta: { rupees: 'ரூபாய்', paise: 'பைசா' }, en: { rupees: 'rupees', paise: 'paise' } } as const;
-const PIECES = { hi: 'नग', ta: 'எண்ணம்', en: 'pcs' } as const;
-const PIECES_SPOKEN = { hi: 'नग', ta: 'எண்ணம்', en: 'pieces' } as const;
+const PIECES = { hi: 'नग', ta: 'எண்ணிக்கை', en: 'pcs' } as const;
+const PIECES_SPOKEN = { hi: 'नग', ta: 'எண்ணிக்கை', en: 'pieces' } as const;
 
 function checkInt(value: number, what: string, min = 0): void {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < min) throw new TypeError(`${what} must be an integer >= ${min} (got ${value})`);
