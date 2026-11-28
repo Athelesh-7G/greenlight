@@ -1,0 +1,16 @@
+# Starts with no .env and no keys: Live mode then shows "Speech provider key not set".
+# Exactly one instance (the per-case write queue is in-process). Do not scale this service.
+services:
+  greenlight:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      GARAGE_PASSCODE: ${GARAGE_PASSCODE:-}
+    volumes:
+      - gl-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  gl-data:

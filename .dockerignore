@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+!.env.example
+node_modules
+client/dist
+out
+data
+results
+coverage
+.claude
+**/.DS_Store
+**/*.test.ts

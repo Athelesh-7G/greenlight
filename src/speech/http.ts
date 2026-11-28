@@ -1,0 +1,138 @@
+// Shared Sarvam HTTP client implementing the provider error taxonomy (PLAN 9.2).
+//   402 -> balance exhausted, never retried
+//   403 -> key problem, never retried
+//   429 / 503 -> at most 2 retries with jittered backoff
+//   timeout -> one retry
+//   anything else -> surfaced with its body, no retry
+// It never falls back to another model, and the API key never appears in errors or logs.
+
+export const SARVAM_BASE_URL = 'https://api.sarvam.ai';
+
+export type ProviderErrorKind =
+  | 'balance_exhausted'
+  | 'auth'
+  | 'rate_limited'
+  | 'timeout'
+  | 'request'
+  | 'server'
+  | 'network'
+  | 'bad_response';
+
+export class ProviderError extends Error {
+  readonly kind: ProviderErrorKind;
+  readonly status: number | null;
+  readonly body: string | null;
+  readonly attempts: number;
+
+  constructor(kind: ProviderErrorKind, message: string, status: number | null, body: string | null, attempts: number) {
+    super(message);
+    this.name = 'ProviderError';
+    this.kind = kind;
+    this.status = status;
+    this.body = body;
+    this.attempts = attempts;
+  }
+}
+
+export interface HttpDeps {
+  readonly fetch: typeof globalThis.fetch;
+  readonly sleep: (ms: number) => Promise<void>;
+  readonly random: () => number;
+}
+
+export const defaultHttpDeps: HttpDeps = {
+  fetch: (input, init) => globalThis.fetch(input, init),
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  random: Math.random,
+};
+
+export interface SarvamRequest {
+  readonly path: string;
+  readonly apiKey: string;
+  /** JSON object (sent as application/json) or FormData (multipart). A fresh body is built per attempt. */
+  readonly body: () => FormData | Record<string, unknown>;
+  readonly timeoutMs: number;
+}
+
+export interface SarvamResponse {
+  readonly status: number;
+  readonly json: unknown;
+  readonly attempts: number;
+}
+
+export const MAX_RATE_LIMIT_RETRIES = 2;
+export const MAX_TIMEOUT_RETRIES = 1;
+
+export function classifyStatus(status: number): ProviderErrorKind {
+  if (status === 402) return 'balance_exhausted';
+  if (status === 401 || status === 403) return 'auth';
+  if (status === 429 || status === 503) return 'rate_limited';
+  if (status >= 500) return 'server';
+  return 'request';
+}
+
+/** Jittered exponential backoff: base 500 ms, 1000 ms, ... plus up to 50% jitter. */
+export function backoffMs(retryIndex: number, random: () => number): number {
+  const base = 500 * 2 ** retryIndex;
+  return Math.round(base + base * 0.5 * random());
+}
+
+function isTimeout(err: unknown): boolean {
+  return err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
+}
+
+export async function sarvamRequest(req: SarvamRequest, deps: HttpDeps = defaultHttpDeps): Promise<SarvamResponse> {
+  let rateLimitRetries = 0;
+  let timeoutRetries = 0;
+  let attempts = 0;
+
+  for (;;) {
+    attempts += 1;
+    const body = req.body();
+    const headers: Record<string, string> = { 'api-subscription-key': req.apiKey };
+    let payload: FormData | string;
+    if (body instanceof FormData) {
+      payload = body;
+    } else {
+      headers['content-type'] = 'application/json';
+      payload = JSON.stringify(body);
+    }
+
+    let res: Response;
+    try {
+      res = await deps.fetch(`${SARVAM_BASE_URL}${req.path}`, {
+        method: 'POST',
+        headers,
+        body: payload,
+        signal: AbortSignal.timeout(req.timeoutMs),
+      });
+    } catch (err) {
+      if (isTimeout(err)) {
+        if (timeoutRetries < MAX_TIMEOUT_RETRIES) {
+          timeoutRetries += 1;
+          continue;
+        }
+        throw new ProviderError('timeout', `${req.path} timed out after ${req.timeoutMs} ms`, null, null, attempts);
+      }
+      const detail = err instanceof Error ? err.message : String(err);
+      throw new ProviderError('network', `${req.path} network error: ${detail}`, null, null, attempts);
+    }
+
+    const text = await res.text();
+    if (res.ok) {
+      try {
+        return { status: res.status, json: JSON.parse(text) as unknown, attempts };
+      } catch {
+        throw new ProviderError('bad_response', `${req.path} returned non-JSON`, res.status, text, attempts);
+      }
+    }
+
+    const kind = classifyStatus(res.status);
+    if (kind === 'rate_limited' && rateLimitRetries < MAX_RATE_LIMIT_RETRIES) {
+      await deps.sleep(backoffMs(rateLimitRetries, deps.random));
+      rateLimitRetries += 1;
+      continue;
+    }
+    throw new ProviderError(kind, `${req.path} failed with HTTP ${res.status}`, res.status, text, attempts);
+  }
+}

@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# AT-3 keyless judge path: build and start the COMMITTED repo from a fresh clone with no .env,
+# check /api/health and the main page, then tear everything down.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+REPO="$(pwd)"
+PROJECT="greenlight-keyless"
+PORT=3000
+BASE="http://localhost:${PORT}"
+WORK="$(mktemp -d)"
+CLONE="${WORK}/greenlight"
+
+compose() { (cd "$CLONE" && env -u SARVAM_API_KEY -u GARAGE_PASSCODE docker compose -p "$PROJECT" "$@"); }
+
+cleanup() {
+  if [ -d "$CLONE" ]; then compose down -v --remove-orphans >/dev/null 2>&1 || true; fi
+  rm -rf "$WORK"
+}
+trap cleanup EXIT
+
+fail() {
+  echo "KEYLESS CHECK FAILED: $1"
+  if [ -d "$CLONE" ]; then
+    echo "---- docker compose ps ----"; compose ps -a || true
+    echo "---- docker compose logs ----"; compose logs --no-color --tail=200 || true
+  fi
+  exit 1
+}
+
+docker info >/dev/null 2>&1 || fail "Docker is not running. Start Docker Desktop and retry."
+
+echo "==> Fresh clone of committed HEAD ($(git -C "$REPO" rev-parse --short HEAD)) into $CLONE"
+git clone --quiet --no-hardlinks "$REPO" "$CLONE" || fail "git clone failed"
+[ -e "$CLONE/.env" ] && fail "fresh clone unexpectedly contains .env"
+echo "    .env present in clone: no"
+
+echo "==> Making sure port ${PORT} is free"
+# Stop a previous run of this check if one was left behind.
+docker compose -p "$PROJECT" down -v --remove-orphans >/dev/null 2>&1 || true
+if lsof -nP -iTCP:${PORT} -sTCP:LISTEN >/dev/null 2>&1; then
+  echo "    Port ${PORT} is in use by:"
+  lsof -nP -iTCP:${PORT} -sTCP:LISTEN || true
+  docker ps --filter "publish=${PORT}" --format '    container {{.Names}} ({{.Image}})' || true
+  fail "port ${PORT} is busy; stop that process (e.g. 'docker compose down' in the repo) and retry"
+fi
+
+echo "==> docker compose -p ${PROJECT} up -d --build (no .env, no keys in environment)"
+compose up -d --build || fail "docker compose up failed"
+
+echo "==> Polling ${BASE}/api/health (up to 90 s)"
+healthy=""
+for _ in $(seq 1 90); do
+  if body="$(curl -fsS --max-time 2 "${BASE}/api/health" 2>/dev/null)"; then healthy="$body"; break; fi
+  sleep 1
+done
+[ -n "$healthy" ] || fail "/api/health did not respond within 90 s"
+echo "    /api/health -> ${healthy}"
+echo "$healthy" | grep -q '"status":"ok"' || fail "/api/health did not report status ok"
+
+cfg="$(curl -fsS --max-time 5 "${BASE}/api/config")" || fail "/api/config failed"
+echo "    /api/config -> ${cfg}"
+[ "$cfg" = '{"liveAvailable":false}' ] || fail "/api/config should be exactly {\"liveAvailable\":false} with no key"
+
+page="$(curl -fsS --max-time 5 "${BASE}/")" || fail "GET / failed"
+echo "$page" | grep -q 'Greenlight' || fail "main page does not contain 'Greenlight'"
+echo "$page" | grep -q 'Speech provider key not set' || fail "main page does not contain 'Speech provider key not set'"
+echo "    GET / contains 'Greenlight': yes"
+echo "    GET / contains 'Speech provider key not set': yes"
+
+mic="$(curl -fsS --max-time 5 -o /dev/null -w '%{http_code}' "${BASE}/diag/mic")" || fail "GET /diag/mic failed"
+[ "$mic" = "200" ] || fail "/diag/mic returned ${mic}"
+echo "    GET /diag/mic -> ${mic}"
+
+user="$(compose exec -T greenlight id -un 2>/dev/null | tr -d '\r')"
+echo "    container user: ${user:-unknown}"
+[ "$user" != "root" ] || fail "container runs as root"
+
+status="$(docker inspect --format '{{.State.Health.Status}}' "$(compose ps -q greenlight)" 2>/dev/null || echo unknown)"
+echo "    docker HEALTHCHECK status: ${status}"
+
+echo "==> docker compose -p ${PROJECT} down -v"
+compose down -v --remove-orphans >/dev/null 2>&1 || fail "docker compose down failed"
+echo "KEYLESS CHECK PASSED"

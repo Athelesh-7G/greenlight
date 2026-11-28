@@ -1,0 +1,508 @@
+{
+  "script": "scripts/smoke-sarvam.ts",
+  "run_at": "2026-11-28T11:20:00.909Z",
+  "node": "v24.17.0",
+  "clip": {
+    "path": "samples/a1_mechanic_ta.m4a",
+    "bytes": 180120,
+    "mime_sent": "audio/mp4"
+  },
+  "models": {
+    "stt": "saaras:v4",
+    "translate": "mayura:v1",
+    "tts": "bulbul:v4-flash"
+  },
+  "keyterms": [
+    "front brake pad",
+    "brake pad set",
+    "brake pad",
+    "front brake",
+    "chain set",
+    "chain",
+    "horn",
+    "clutch cable",
+    "spark plug",
+    "headlight",
+    "tyre",
+    "battery",
+    "brake",
+    "பிரேக் பேட்",
+    "பிரேக் பேட் செட்",
+    "பிரேக்",
+    "செயின்",
+    "செயின் செட்",
+    "ஹாரன்"
+  ],
+  "transcripts": {
+    "transcribe_ta_IN": "அண்ணா, ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும். செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது. ஹாரன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்.",
+    "codemix_ta_IN": "அண்ணா, front brake pad ரொம்ப தேஞ்சிருக்கு. இதை urgent மாற்றணும். chain loose-ஆக இருக்கு. chain set மாற்றினா ரொம்ப நல்லது. horn work ஆகல. அதை அப்புறம் பார்த்துக்கலாம்.",
+    "autodetect": {
+      "transcript": "அண்ணா, ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும். செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது. ஹாரன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்.",
+      "language_code": "ta-IN",
+      "language_probability": 1
+    }
+  },
+  "translations": {
+    "mt_a1_transcribe_ta_hi_modern-colloquial": "यार, front brake pad ख़राब हो गया है, इसे immediately change करवाना है। Chain loose है, और chain change करना best रहेगा। Horn काम नहीं कर रहा है, हम इसे बाद में check करेंगे।",
+    "mt_a1_transcribe_ta_hi_code-mixed": "यार, front brake pad बहुत worn out है, इसे urgently change करना पड़ेगा। Chain loose है, और chain change करना best रहेगा। Horn काम नहीं कर रहा है, तो हम इसे बाद में देखेंगे।",
+    "mt_a1_codemix_ta_hi_modern-colloquial": "Broken front brake pad है। यह immediately change होना चाहिए। Chain loose है। Worn या damaged chains replace करना भी एक अच्छा idea है। Horns काम नहीं करते। हम इसे बाद में देख सकते हैं।",
+    "mt_a1_codemix_ta_hi_code-mixed": "Broken front brake pad है। यह immediately change होना चाहिए। Chain loose है। Worn या damaged chains replace करना भी एक अच्छा idea है। Horns काम नहीं करते। हम इसे बाद में देख सकते हैं।",
+    "mt_a2_hi_ta_modern-colloquial": "நீங்க இப்பவே brake மாத்தணுமா? அப்பறம் horns-அ அப்பறமா மாத்த முடியுமா?",
+    "mt_a3_ta_hi_modern-colloquial": "आप break पहले ही change कर सकते हैं। हम horn बाद में देख सकते हैं।",
+    "mt_a2_hi_ta_code-mixed": "இப்போ brake மாத்தணுமா? அப்பறம் horns-அ அப்பறமா மாத்த முடியுமா?",
+    "mt_a3_ta_hi_code-mixed": "अभी brake change कर दीजिए। हम horn बाद में देख सकते हैं।"
+  },
+  "answer_hi_source": "mt_a3_ta_hi_code-mixed",
+  "tts_outputs": [
+    {
+      "file": "out/tts_hi_shubh_hi_customer.wav",
+      "bytes": 476324,
+      "duration_s": 10.8,
+      "speaker": "shubh_hi_customer",
+      "pace": 1
+    },
+    {
+      "file": "out/tts_hi_ritu_hi_customer.wav",
+      "bytes": 437516,
+      "duration_s": 9.92,
+      "speaker": "ritu_hi_customer",
+      "pace": 1
+    },
+    {
+      "file": "out/tts_hi_aparna_hi_customer.wav",
+      "bytes": 508076,
+      "duration_s": 11.52,
+      "speaker": "aparna_hi_customer",
+      "pace": 1
+    },
+    {
+      "file": "out/tts_hi_ritu_hi_customer_pace0.8.wav",
+      "bytes": 550306,
+      "duration_s": 12.478,
+      "speaker": "ritu_hi_customer",
+      "pace": 0.8
+    },
+    {
+      "file": "out/answer_hi.wav",
+      "bytes": 134108,
+      "duration_s": 3.04,
+      "speaker": "ritu_hi_customer",
+      "pace": 1
+    },
+    {
+      "file": "out/tts_ta.wav",
+      "bytes": 416348,
+      "duration_s": 9.44,
+      "speaker": "gokul_ta_narration",
+      "pace": 1
+    }
+  ],
+  "pace_test": {
+    "speaker": "ritu_hi_customer",
+    "pace_1_0_duration_s": 9.92,
+    "pace_0_8_duration_s": 12.478,
+    "slower_audio_is_longer": true
+  },
+  "usage": {
+    "stt_calls": 3,
+    "translate_input_chars": 928,
+    "tts_input_chars": 748
+  },
+  "latencies_ms": {
+    "stt_ta_transcribe": 1194,
+    "stt_ta_codemix": 610,
+    "stt_autodetect_transcribe": 439,
+    "mt_a1_transcribe_ta_hi_modern-colloquial": 1793,
+    "mt_a1_transcribe_ta_hi_code-mixed": 2170,
+    "mt_a1_codemix_ta_hi_modern-colloquial": 1877,
+    "mt_a1_codemix_ta_hi_code-mixed": 2100,
+    "mt_a2_hi_ta_modern-colloquial": 1467,
+    "mt_a3_ta_hi_modern-colloquial": 1487,
+    "mt_a2_hi_ta_code-mixed": 1420,
+    "mt_a3_ta_hi_code-mixed": 1479,
+    "tts_hi_readback_shubh_hi_customer": 2619,
+    "tts_hi_readback_ritu_hi_customer": 2132,
+    "tts_hi_readback_aparna_hi_customer": 2404,
+    "tts_hi_readback_ritu_hi_customer_pace0.8": 2105,
+    "tts_hi_answer_a3": 1094,
+    "tts_ta_readback": 1965
+  },
+  "stages": [
+    {
+      "stage": "stt_ta_transcribe",
+      "ok": true,
+      "ms": 1194,
+      "attempts": 1,
+      "params": {
+        "endpoint": "POST /speech-to-text",
+        "model": "saaras:v4",
+        "mode": "transcribe",
+        "language_code": "ta-IN",
+        "keyterms_count": 19,
+        "multipart_fields": [
+          "file",
+          "model",
+          "mode",
+          "language_code",
+          "keyterms"
+        ]
+      },
+      "output": {
+        "request_id": "20261128_c41e7811-d39a-42e1-a326-180567cbd0e3",
+        "transcript": "அண்ணா, ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும். செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது. ஹாரன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்.",
+        "language_code": "ta-IN"
+      }
+    },
+    {
+      "stage": "stt_ta_codemix",
+      "ok": true,
+      "ms": 610,
+      "attempts": 1,
+      "params": {
+        "endpoint": "POST /speech-to-text",
+        "model": "saaras:v4",
+        "mode": "codemix",
+        "language_code": "ta-IN",
+        "keyterms_count": 19,
+        "multipart_fields": [
+          "file",
+          "model",
+          "mode",
+          "language_code",
+          "keyterms"
+        ]
+      },
+      "output": {
+        "request_id": "20261128_c9e9e112-d8f1-4f26-a4cb-9cd9817b62ae",
+        "transcript": "அண்ணா, front brake pad ரொம்ப தேஞ்சிருக்கு. இதை urgent மாற்றணும். chain loose-ஆக இருக்கு. chain set மாற்றினா ரொம்ப நல்லது. horn work ஆகல. அதை அப்புறம் பார்த்துக்கலாம்.",
+        "language_code": "ta-IN"
+      }
+    },
+    {
+      "stage": "stt_autodetect_transcribe",
+      "ok": true,
+      "ms": 439,
+      "attempts": 1,
+      "params": {
+        "endpoint": "POST /speech-to-text",
+        "model": "saaras:v4",
+        "mode": "transcribe",
+        "language_code": "(omitted: auto-detect)",
+        "keyterms_count": 19,
+        "multipart_fields": [
+          "file",
+          "model",
+          "mode",
+          "keyterms"
+        ]
+      },
+      "output": {
+        "request_id": "20261128_accea65b-5609-4322-b16e-fee67e1a89eb",
+        "transcript": "அண்ணா, ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும். செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது. ஹாரன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்.",
+        "language_code": "ta-IN",
+        "language_probability": 1
+      }
+    },
+    {
+      "stage": "mt_a1_transcribe_ta_hi_modern-colloquial",
+      "ok": true,
+      "ms": 1793,
+      "attempts": 1,
+      "params": {
+        "endpoint": "POST /translate",
+        "model": "mayura:v1",
+        "mode": "modern-colloquial",
+        "source_language_code": "ta-IN",
+        "target_language_code": "hi-IN",
+        "speaker_gender": "Male",
+        "input_chars": 176
+      },
+      "output": {
+        "input": "அண்ணா, ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும். செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது. ஹாரன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்.",
+        "request_id": "20261128_7a932502-81f0-48f5-8c8f-df4f603fedc2",
+        "translated_text": "यार, front brake pad ख़राब हो गया है, इसे immediately change करवाना है। Chain loose है, और chain change करना best रहेगा। Horn काम नहीं कर रहा है, हम इसे बाद में check करेंगे।",
+        "source_language_code": "ta-IN"
+      }
+    },
+    {
+      "stage": "mt_a1_transcribe_ta_hi_code-mixed",
+      "ok": true,
+      "ms": 2170,
+      "attempts": 1,
+      "params": {
+        "endpoint": "POST /translate",
+        "model": "mayura:v1",
+        "mode": "code-mixed",
+        "source_language_code": "ta-IN",
+        "target_language_code": "hi-IN",
+        "speaker_gender": "Male",
+        "input_chars": 176
+      },
+      "output": {
+        "input": "அண்ணா, ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும். செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது. ஹாரன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்.",
+        "request_id": "20261128_e35c0242-fa0c-486c-af04-33d005efc46d",
+        "translated_text": "यार, front brake pad बहुत worn out है, इसे urgently change करना पड़ेगा। Chain loose है, और chain change करना best रहेगा। Horn काम नहीं कर रहा है, तो हम इसे बाद में देखेंगे।",
+        "source_language_code": "ta-IN"
+      }
+    },
+    {
+      "stage": "mt_a1_codemix_ta_hi_modern-colloquial",
+      "ok": true,
+      "ms": 1877,
+      "attempts": 1,
+      "params": {
+        "endpoint": "POST /translate",
+        "model": "mayura:v1",
+        "mode": "modern-colloquial",
+        "source_language_code": "ta-IN",
+        "target_language_code": "hi-IN",
+        "speaker_gender": "Male",
+        "input_chars": 166
+      },
+      "output": {
+        "input": "அண்ணா, front brake pad ரொம்ப தேஞ்சிருக்கு. இதை urgent மாற்றணும். chain loose-ஆக இருக்கு. chain set மாற்றினா ரொம்ப நல்லது. horn work ஆகல. அதை அப்புறம் பார்த்துக்கலாம்.",
+        "request_id": "20261128_fcd769aa-9477-4f35-bf10-b1529a5c40ee",
+        "translated_text": "Broken front brake pad है। यह immediately change होना चाहिए। Chain loose है। Worn या damaged chains replace करना भी एक अच्छा idea है। Horns काम नहीं करते। हम इसे बाद में देख सकते हैं।",
+        "source_language_code": "ta-IN"
+      }
+    },
+    {
+      "stage": "mt_a1_codemix_ta_hi_code-mixed",
+      "ok": true,
+      "ms": 2100,
+      "attempts": 1,
+      "params": {
+        "endpoint": "POST /translate",
+        "model": "mayura:v1",
+        "mode": "code-mixed",
+        "source_language_code": "ta-IN",
+        "target_language_code": "hi-IN",
+        "speaker_gender": "Male",
+        "input_chars": 166
+      },
+      "output": {
+        "input": "அண்ணா, front brake pad ரொம்ப தேஞ்சிருக்கு. இதை urgent மாற்றணும். chain loose-ஆக இருக்கு. chain set மாற்றினா ரொம்ப நல்லது. horn work ஆகல. அதை அப்புறம் பார்த்துக்கலாம்.",
+        "request_id": "20261128_cd0fdfb8-f9b8-44c1-8ef8-bb358e4d797d",
+        "translated_text": "Broken front brake pad है। यह immediately change होना चाहिए। Chain loose है। Worn या damaged chains replace करना भी एक अच्छा idea है। Horns काम नहीं करते। हम इसे बाद में देख सकते हैं।",
+        "source_language_code": "ta-IN"
+      }
+    },
+    {
+      "stage": "mt_a2_hi_ta_modern-colloquial",
+      "ok": true,
+      "ms": 1467,
+      "attempts": 1,
+      "params": {
+        "endpoint": "POST /translate",
+        "model": "mayura:v1",
+        "mode": "modern-colloquial",
+        "source_language_code": "hi-IN",
+        "target_language_code": "ta-IN",
+        "speaker_gender": "Male",
+        "input_chars": 62
+      },
+      "output": {
+        "input": "ब्रेक अभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं?",
+        "request_id": "20261128_bf0db731-dc01-42f7-8bab-4d7632a105c0",
+        "translated_text": "நீங்க இப்பவே brake மாத்தணுமா? அப்பறம் horns-அ அப்பறமா மாத்த முடியுமா?",
+        "source_language_code": "hi-IN"
+      }
+    },
+    {
+      "stage": "mt_a3_ta_hi_modern-colloquial",
+      "ok": true,
+      "ms": 1487,
+      "attempts": 1,
+      "params": {
+        "endpoint": "POST /translate",
+        "model": "mayura:v1",
+        "mode": "modern-colloquial",
+        "source_language_code": "ta-IN",
+        "target_language_code": "hi-IN",
+        "speaker_gender": "Male",
+        "input_chars": 60
+      },
+      "output": {
+        "input": "பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பார்த்துக்கலாம்.",
+        "request_id": "20261128_d361d8b1-22a2-45c1-a76b-e269516d7c7c",
+        "translated_text": "आप break पहले ही change कर सकते हैं। हम horn बाद में देख सकते हैं।",
+        "source_language_code": "ta-IN"
+      }
+    },
+    {
+      "stage": "mt_a2_hi_ta_code-mixed",
+      "ok": true,
+      "ms": 1420,
+      "attempts": 1,
+      "params": {
+        "endpoint": "POST /translate",
+        "model": "mayura:v1",
+        "mode": "code-mixed",
+        "source_language_code": "hi-IN",
+        "target_language_code": "ta-IN",
+        "speaker_gender": "Male",
+        "input_chars": 62
+      },
+      "output": {
+        "input": "ब्रेक अभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं?",
+        "request_id": "20261128_9b987e0f-2f63-45f6-a12c-244057021c62",
+        "translated_text": "இப்போ brake மாத்தணுமா? அப்பறம் horns-அ அப்பறமா மாத்த முடியுமா?",
+        "source_language_code": "hi-IN"
+      }
+    },
+    {
+      "stage": "mt_a3_ta_hi_code-mixed",
+      "ok": true,
+      "ms": 1479,
+      "attempts": 1,
+      "params": {
+        "endpoint": "POST /translate",
+        "model": "mayura:v1",
+        "mode": "code-mixed",
+        "source_language_code": "ta-IN",
+        "target_language_code": "hi-IN",
+        "speaker_gender": "Male",
+        "input_chars": 60
+      },
+      "output": {
+        "input": "பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பார்த்துக்கலாம்.",
+        "request_id": "20261128_b6dcf025-0e43-4d5f-bb6b-583c0241d791",
+        "translated_text": "अभी brake change कर दीजिए। हम horn बाद में देख सकते हैं।",
+        "source_language_code": "ta-IN"
+      }
+    },
+    {
+      "stage": "tts_hi_readback_shubh_hi_customer",
+      "ok": true,
+      "ms": 2619,
+      "attempts": 1,
+      "params": {
+        "endpoint": "POST /text-to-speech",
+        "model": "bulbul:v4-flash",
+        "speaker": "shubh_hi_customer",
+        "language_code": "hi-IN",
+        "pace": 1,
+        "text_chars": 139,
+        "out": "out/tts_hi_shubh_hi_customer.wav"
+      },
+      "output": {
+        "request_id": "20261128_b38fb7b5-e372-4dc0-b9ba-1cc1c0a4e052",
+        "file": "out/tts_hi_shubh_hi_customer.wav",
+        "bytes": 476324,
+        "duration_s": 10.8,
+        "audios_count": 1
+      }
+    },
+    {
+      "stage": "tts_hi_readback_ritu_hi_customer",
+      "ok": true,
+      "ms": 2132,
+      "attempts": 1,
+      "params": {
+        "endpoint": "POST /text-to-speech",
+        "model": "bulbul:v4-flash",
+        "speaker": "ritu_hi_customer",
+        "language_code": "hi-IN",
+        "pace": 1,
+        "text_chars": 139,
+        "out": "out/tts_hi_ritu_hi_customer.wav"
+      },
+      "output": {
+        "request_id": "20261128_f9b61093-b6e2-4b1c-97d2-ca78dcf3816e",
+        "file": "out/tts_hi_ritu_hi_customer.wav",
+        "bytes": 437516,
+        "duration_s": 9.92,
+        "audios_count": 1
+      }
+    },
+    {
+      "stage": "tts_hi_readback_aparna_hi_customer",
+      "ok": true,
+      "ms": 2404,
+      "attempts": 1,
+      "params": {
+        "endpoint": "POST /text-to-speech",
+        "model": "bulbul:v4-flash",
+        "speaker": "aparna_hi_customer",
+        "language_code": "hi-IN",
+        "pace": 1,
+        "text_chars": 139,
+        "out": "out/tts_hi_aparna_hi_customer.wav"
+      },
+      "output": {
+        "request_id": "20261128_cb0bc952-a69d-4b45-b700-b0f0647a049f",
+        "file": "out/tts_hi_aparna_hi_customer.wav",
+        "bytes": 508076,
+        "duration_s": 11.52,
+        "audios_count": 1
+      }
+    },
+    {
+      "stage": "tts_hi_readback_ritu_hi_customer_pace0.8",
+      "ok": true,
+      "ms": 2105,
+      "attempts": 1,
+      "params": {
+        "endpoint": "POST /text-to-speech",
+        "model": "bulbul:v4-flash",
+        "speaker": "ritu_hi_customer",
+        "language_code": "hi-IN",
+        "pace": 0.8,
+        "text_chars": 139,
+        "out": "out/tts_hi_ritu_hi_customer_pace0.8.wav"
+      },
+      "output": {
+        "request_id": "20261128_85dc2621-8570-4deb-bc67-061779ac834d",
+        "file": "out/tts_hi_ritu_hi_customer_pace0.8.wav",
+        "bytes": 550306,
+        "duration_s": 12.478,
+        "audios_count": 1
+      }
+    },
+    {
+      "stage": "tts_hi_answer_a3",
+      "ok": true,
+      "ms": 1094,
+      "attempts": 1,
+      "params": {
+        "endpoint": "POST /text-to-speech",
+        "model": "bulbul:v4-flash",
+        "speaker": "ritu_hi_customer",
+        "language_code": "hi-IN",
+        "pace": 1,
+        "text_chars": 56,
+        "out": "out/answer_hi.wav"
+      },
+      "output": {
+        "request_id": "20261128_827ff8d3-70ad-4328-b2ee-3e7dc948f396",
+        "file": "out/answer_hi.wav",
+        "bytes": 134108,
+        "duration_s": 3.04,
+        "audios_count": 1
+      }
+    },
+    {
+      "stage": "tts_ta_readback",
+      "ok": true,
+      "ms": 1965,
+      "attempts": 1,
+      "params": {
+        "endpoint": "POST /text-to-speech",
+        "model": "bulbul:v4-flash",
+        "speaker": "gokul_ta_narration",
+        "language_code": "ta-IN",
+        "pace": 1,
+        "text_chars": 136,
+        "out": "out/tts_ta.wav"
+      },
+      "output": {
+        "request_id": "20261128_3a77c674-f327-4387-a4d9-db46bf2e6678",
+        "file": "out/tts_ta.wav",
+        "bytes": 416348,
+        "duration_s": 9.44,
+        "audios_count": 1
+      }
+    }
+  ],
+  "halted": null
+}
