@@ -56,6 +56,8 @@ npm start                        # run the server (node server/index.ts; serves 
 npm test                         # vitest run (unit + property tests)
 npm run typecheck                # tsc for server/src/scripts and for client
 npm run check                    # typecheck + tests + secret scan
+npm run trace                    # = node scripts/trace-seed.ts: seed scenario through the real CaseStore (temp dir), chain check, tamper demo
+FC_SEED=1 FC_RUNS=2000 npm test  # property tests with another seed / more runs (defaults 20261128 / 400)
 npm run smoke                    # = node --env-file=.env --import tsx scripts/smoke-sarvam.ts samples/a1_mechanic_ta.m4a (real Sarvam calls; writes results/smoke-b0.json, out/*.wav)
 npm run tunnel                   # = bash scripts/tunnel.sh: HTTPS quick tunnel to :3000, prints URL + /diag/mic link
 bash scripts/tunnel.sh --verify  # ~30 s self-test: tunnel up, curl /api/health through it, stop
