@@ -1,1 +1,113 @@
 # Platform facts (verified from real API calls and docs; dated)
+
+Rules: every entry gives the date, the source (a docs URL or a real API response in `results/`), and any disagreement with PLAN. Measured numbers come only from `results/smoke-b0.json` (run 2, the canonical B0 run) and `results/smoke-b0-run1.json` (run 1, kept to show run-to-run variation), both written by `scripts/smoke-sarvam.ts`.
+
+The Sarvam docs MCP server was not connected (DEC-04). The docs were read on 2026-11-28 from:
+- D1 https://docs.sarvam.ai/llms.txt (index)
+- D2 https://docs.sarvam.ai/api-reference-docs/speech-to-text/transcribe
+- D3 https://docs.sarvam.ai/api/api-guides-tutorials/models/saaras
+- D4 https://docs.sarvam.ai/api-reference-docs/text/translate
+- D5 https://docs.sarvam.ai/api/api-guides-tutorials/models/mayura
+- D6 https://docs.sarvam.ai/api-reference-docs/text-to-speech/convert
+- D7 https://docs.sarvam.ai/api/api-guides-tutorials/models/bulbul
+- D8 https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/voices
+- D9 https://docs.sarvam.ai/api/getting-started/errors-troubleshooting
+
+## 1. Common
+
+| Fact | Date | Source | vs PLAN |
+|---|---|---|---|
+| Auth header is `api-subscription-key`; auth failures return **403**, not 401 | 2026-11-28 | D2, D6, D9 | agrees (9.2) |
+| Error body is `{"error": {"message", "code", "request_id"}}`; 402 = `insufficient_quota_error` ("No credits available", do not retry) | 2026-11-28 | D9 | agrees (9.2). 402 is listed only in D9, not in the endpoint references |
+| 429 has several codes: `rate_limit_exceeded_error`, `model_rate_limit_exceeded_error` (honour Retry-After), `seat_budget_exhausted_error` (top-up needed; retry will not clear it), `audio_duration_busy_error` | 2026-11-28 | D9 | PLAN retries every 429 up to 2 times; `seat_budget_exhausted_error` retries are wasted (bounded at 2). Refine in B5 by reading `error.code` [VERIFY] |
+| D9 recommends retrying 429, 500, 502 and 503; PLAN retries only 429/503 and timeouts | 2026-11-28 | D9 | we follow PLAN 9.2 (fewer paid calls, fail safe); DEC-12 |
+
+## 2. Speech-to-text (Saaras)
+
+| Fact | Date | Source | vs PLAN |
+|---|---|---|---|
+| `POST https://api.sarvam.ai/speech-to-text`, multipart/form-data | 2026-11-28 | D2; live 200 in smoke-b0.json | agrees |
+| Fields: `file`, `model` (`saaras:v4` default and recommended, `saaras:v3` legacy), `mode` (`transcribe` default, `translate`, `verbatim`, `translit`, `codemix`), `language_code` (optional; omitted or `unknown` = auto-detect; `ta-IN`, `hi-IN`, …), `keyterms`, `timestamp_granularity` (`word`/`segment`), `with_timestamps` (to be deprecated), `input_audio_codec` (PCM only) | 2026-11-28 | D2, D3 | agrees |
+| `keyterms`: one form field holding a JSON-encoded array; up to 50 terms, each ≤ 64 chars; **only with `saaras:v4`**; biases recognition, does not force a term; do not use the old `keyterm`/`hotwords` fields | 2026-11-28 | D2, D3 | agrees (9.1) |
+| Outgoing multipart field names actually sent: `file, model, mode, language_code, keyterms` (auto-detect run: `file, model, mode, keyterms`); 19 keyterms | 2026-11-28 | smoke-b0.json `stages[].params.multipart_fields` | proves keyterms was sent (9.1) |
+| REST max audio 30 s; longer audio needs the Batch API (≤ 2 h) | 2026-11-28 | D2, D3 | agrees (≤30 s) |
+| Formats include WAV, MP3, AAC, M4A, MP4, OGG, OPUS, FLAC, WebM. **M4A (AAC, sent as `audio/mp4`) accepted live**; the 10.6 s B0 clip returned 200 | 2026-11-28 | D3; smoke-b0.json | – |
+| Response: `request_id`, `transcript`, `language_code`, `language_probability`. Live: `language_probability` is **null** when `language_code` is sent, and **1** when it is omitted | 2026-11-28 | D2 (D3 says "always present"; live behaviour matches D2) | agrees (9.3: not an accuracy gate) |
+| Validation errors are 400, not 422 | 2026-11-28 | D9 | – |
+| Diarization not available on REST | 2026-11-28 | D2 | – |
+| Same clip, same parameters: transcripts were identical in run 1 and run 2 | 2026-11-28 | smoke-b0.json vs smoke-b0-run1.json | – |
+
+### 2.1 Transcripts of `samples/a1_mechanic_ta.m4a` (language_code ta-IN, keyterms sent)
+
+| mode | transcript |
+|---|---|
+| transcribe | அண்ணா, ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும். செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது. ஹாரன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம். |
+| codemix | அண்ணா, front brake pad ரொம்ப தேஞ்சிருக்கு. இதை urgent மாற்றணும். chain loose-ஆக இருக்கு. chain set மாற்றினா ரொம்ப நல்லது. horn work ஆகல. அதை அப்புறம் பார்த்துக்கலாம். |
+| auto-detect (no language_code, mode transcribe) | identical to transcribe; detected `ta-IN`, `language_probability` 1 |
+
+### 2.2 Recommended STT mode (based only on the two transcripts): **codemix** (provisional, DEC-13)
+- **English part names.** codemix keeps them in Latin script exactly as spoken: "front brake pad", "chain set", "chain", "horn", plus "urgent", "loose", "work". transcribe writes them in Tamil script: ஃபிரண்ட் பிரேக் பேட், செயின் செட், ஹாரன், அர்ஜெண்ட், லூசாக, ஒர்க். The Latin forms match the rate-card English keys and aliases directly (Appendix A), so lookup and GL-17 source-phrase matching need no transliteration. The Tamil-script forms match only the Tamil aliases (பிரேக் பேட், செயின், ஹாரன்), and ஃபிரண்ட் is not in any alias list yet.
+- **Tamil words.** Both modes produce the same Tamil words: அண்ணா, ரொம்ப தேஞ்சிருக்கு, இதை … மாற்றணும், இருக்கு, மாற்றினா ரொம்ப நல்லது, ஆகல, அதை அப்புறம் பார்த்துக்கலாம். codemix splits the text into more sentences (". " where transcribe uses ", ").
+- **Both are faithful** to what the user recorded, as far as can be checked without a native review [VERIFY: user validates Tamil].
+- **Caveat that crosses stages (not part of the mode choice):** Mayura translated the codemix transcript **worse** than the transcribe transcript (section 3.2). Before B2 freezes the pipeline, decide between: codemix for STT and translating it anyway; transcribe for everything; or codemix for extraction and display plus the transcribe text for translation (two STT calls). Open item [VERIFY].
+
+## 3. Translation (Mayura)
+
+| Fact | Date | Source | vs PLAN |
+|---|---|---|---|
+| `POST https://api.sarvam.ai/translate`, JSON | 2026-11-28 | D4; live 200 | agrees |
+| Body: `input`, `source_language_code` (`auto` allowed with mayura:v1), `target_language_code`, `model` (`mayura:v1`, `sarvam-translate:v1`; no default documented, so always set it), `mode` (`formal` default, `modern-colloquial`, `classic-colloquial`, `code-mixed`; all four on mayura:v1; sarvam-translate supports formal only), `speaker_gender` (`Male`/`Female`), `output_script` (`roman`, `fully-native`, `spoken-form-in-native`; default null), `numerals_format` (`international` default, `native`) | 2026-11-28 | D4 | agrees; `speaker_gender` and `output_script` were not in PLAN |
+| `mayura:v1` input cap 1,000 characters per request (sarvam-translate:v1: 2,000); mayura:v1 covers 11 languages including ta, hi, en | 2026-11-28 | D4, D5 | agrees (9.1) |
+| Response: `request_id`, `translated_text`, `source_language_code` | 2026-11-28 | D4; live | – |
+| Output is **not deterministic**: identical requests gave different A1 and A2 outputs in run 1 and run 2 | 2026-11-28 | smoke-b0.json vs smoke-b0-run1.json | the UI must show the translation that was actually sent, stored in the ledger (later steps) |
+| Hindi output from both modes is **Hinglish with Latin-script English words** ("front brake pad", "change", "urgently") | 2026-11-28 | smoke-b0.json | how Bulbul voices Latin words in Hindi is untested [VERIFY in B3]; `output_script` may help |
+
+### 3.1 Outputs (run 2 = smoke-b0.json; all calls used `speaker_gender: "Male"`, DEC-08)
+
+| Input | modern-colloquial | code-mixed |
+|---|---|---|
+| A1 transcribe (ta→hi) | यार, front brake pad ख़राब हो गया है, इसे immediately change करवाना है। Chain loose है, और chain change करना best रहेगा। Horn काम नहीं कर रहा है, हम इसे बाद में check करेंगे। | यार, front brake pad बहुत worn out है, इसे urgently change करना पड़ेगा। Chain loose है, और chain change करना best रहेगा। Horn काम नहीं कर रहा है, तो हम इसे बाद में देखेंगे। |
+| A1 codemix (ta→hi) | Broken front brake pad है। यह immediately change होना चाहिए। Chain loose है। Worn या damaged chains replace करना भी एक अच्छा idea है। Horns काम नहीं करते। हम इसे बाद में देख सकते हैं। | Broken front brake pad है। यह immediately change होना चाहिए। Chain loose है। Worn या damaged chains replace करना भी एक अच्छा idea है। Horns काम नहीं करते। हम इसे बाद में देख सकते हैं। |
+| A2 (hi→ta) | நீங்க இப்பவே brake மாத்தணுமா? அப்பறம் horns-அ அப்பறமா மாத்த முடியுமா? | இப்போ brake மாத்தணுமா? அப்பறம் horns-அ அப்பறமா மாத்த முடியுமா? |
+| A3 (ta→hi) | आप break पहले ही change कर सकते हैं। हम horn बाद में देख सकते हैं। | अभी brake change कर दीजिए। हम horn बाद में देख सकते हैं। |
+
+Run 1 differed only in: A1 transcribe modern-colloquial began "Bro," and ended "तो हम इसे बाद में देखेंगे।"; A1 transcribe code-mixed said "और इसे new से replace करना best रहेगा" and "हम इसे बाद में check करेंगे"; A1 codemix code-mixed said "Horn काम नहीं कर रहा है।"; A2 code-mixed began "நீங்க இப்பவே". A3 was identical in both runs.
+
+### 3.2 Meaning errors noted (my reading; needs native Hindi and Tamil validation [VERIFY])
+- **A3 modern-colloquial (both runs): meaning error.** "आप break पहले ही change कर सकते हैं" means "you can already change the *break*". The instruction to change the brake **now** has become a permission, and brake is spelled "break". code-mixed is correct: "अभी brake change कर दीजिए" ("change the brake now"), matching the expected draft "ब्रेक अभी बदल दीजिए".
+- **A1 from the codemix transcript (both modes): meaning drift.** "ரொம்ப தேஞ்சிருக்கு" (badly worn) became "Broken". The specific "changing the chain set would be good" became the generic "replacing worn or damaged chains is also a good idea", which adds "worn or damaged" that the mechanic did not say. "horn work ஆகல" became the generic "Horns काम नहीं करते" ("horns don't work") in both run 2 outputs.
+- **A1 from the transcribe transcript:** closer to the meaning. code-mixed keeps "बहुत worn out" and "urgently". modern-colloquial weakens "worn" to "ख़राब हो गया है" (gone bad). Both drop "set" from "chain set". "அண்ணா" (Anna, a respectful address) became "यार"/"Bro", which is too casual for a customer [VERIFY register].
+- **A2 (both modes):** understandable. "ज़रूरी है क्या" (is it necessary) became "மாத்தணுமா" (must it be changed?). "horns" is plural, and "அப்பறம் … அப்பறமா" repeats "later". The expected draft was "பிரேக்கை இப்போதே மாற்ற வேண்டுமா? ஹாரனை பிறகு மாற்றலாமா?".
+
+### 3.3 Mayura mode comparison and recommendation: **code-mixed** for ta↔hi (provisional, DEC-14)
+code-mixed produced no meaning error on A2 or A3 and kept "worn out" and "urgently" for A1. modern-colloquial reproduced the A3 error in both runs. Both modes are weak on the Latin-script codemix transcript. Native-speaker validation is still required.
+
+## 4. Text-to-speech (Bulbul)
+
+| Fact | Date | Source | vs PLAN / prompt |
+|---|---|---|---|
+| `POST https://api.sarvam.ai/text-to-speech`, JSON; body field for the language is **`language_code`** (not `target_language_code`) | 2026-11-28 | D6; live 200 with `language_code` | **differs from the B0 prompt's recollection**; DEC-06 |
+| Body: `text` (1–2,500 chars REST), `language_code` (11 languages incl. hi-IN, ta-IN), `model` (`bulbul:v3` **default when omitted**, `bulbul:v4-flash`), `speaker` (case-sensitive), `pace` 0.5–2.0 (default 1.0), `pitch` −0.5–0.5, `loudness` 0.1–2.5, `temperature` 0.01–1.0 (default 0.6), `speech_sample_rate` (default 22050), `enable_preprocessing`, `output_audio_codec` (default wav), `dict_id` | 2026-11-28 | D6, D7 | agrees with 9.1 (always set model; ≤ 2,500 chars; pace 0.5–2.0) |
+| Default speaker on v4-flash is `shubh_enhi_ads`; a speaker that does not match the model returns 400 | 2026-11-28 | D6 | agrees (9.1: always set speaker) |
+| Response: `request_id`, `audios` (list of base64 strings; WAV by default). Live: 1 item, RIFF/WAVE | 2026-11-28 | D6; live | – |
+| `shubh_hi_customer`, `ritu_hi_customer`, `aparna_hi_customer` **exist** on bulbul:v4-flash (Hindi has 116 personas) | 2026-11-28 | D8; all three returned 200 live | confirms 9.1 [REPORTED] names |
+| Tamil v4-flash personas: `aravind_ta_ads`, `aravind_ta_suspense`, `gokul_ta_narration`, `vijay_ta_narration` (no Tamil "customer" persona) | 2026-11-28 | D8 | B0 used `gokul_ta_narration` (DEC-16) |
+| **`pace` works on v4-flash:** pace 0.8 gave longer audio than pace 1.0 for the same text and speaker in both runs | 2026-11-28 | smoke-b0.json and smoke-b0-run1.json `pace_test` (`slower_audio_is_longer: true`) | agrees (Slower control) |
+| Output length varies between runs for identical requests (sampling `temperature`) | 2026-11-28 | `tts_outputs[].duration_s` in the two results files | – |
+
+### 4.1 Speaker findings
+Generated files (git-ignored, `out/`): `tts_hi_shubh_hi_customer.wav`, `tts_hi_ritu_hi_customer.wav`, `tts_hi_aparna_hi_customer.wav` (same read-back sentence), `tts_hi_ritu_hi_customer_pace0.8.wav`, `answer_hi.wav` (A3 code-mixed translation, provisional speaker ritu_hi_customer), `tts_ta.wav` (gokul_ta_narration). Sizes and durations are in `results/smoke-b0.json` → `tts_outputs`. **The final Hindi voice is chosen by the user by listening; nothing is chosen yet** [VERIFY].
+
+## 5. HTTPS tunnel (phone microphone path)
+
+| Fact | Date | Source |
+|---|---|---|
+| `cloudflared` 2026.11.2 (Homebrew) is installed; `cloudflared tunnel --url http://localhost:3000` gives a `https://<words>.trycloudflare.com` quick tunnel; it registered at edge `bom03` over QUIC; all connectivity pre-checks PASS | 2026-11-28 | `scripts/tunnel.sh --verify` output |
+| First verify attempt: tunnel up, but `curl: (6) Could not resolve host: <name>.trycloudflare.com`. The local resolver cached the early "not found" answer for the brand-new hostname | 2026-11-28 | same |
+| Fix: the verify mode waits 5 s, then resolves through Cloudflare DNS-over-HTTPS (`curl --doh-url`). Second attempt: `GET https://…trycloudflare.com/api/health -> {"status":"ok",…}`, **TUNNEL VERIFY PASSED** | 2026-11-28 | same |
+| iPhone test of `/diag/mic` over the tunnel: **not yet done** (needs the user's phone) | – | [VERIFY] |
+
+## 6. Not verified yet
+- Prices (PLAN 9.1 [REPORTED]): not re-read; no cost figure may be published until `scripts/cost.ts` exists.
+- Rate limits (RPM): D2 links to the pricing page, which was not read.
+- How Bulbul pronounces Latin-script English inside Hindi text (relevant if code-mixed Mayura output is spoken).

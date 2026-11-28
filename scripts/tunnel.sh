@@ -21,6 +21,7 @@ if [ "${1:-}" != "--verify" ]; then
       echo "  iPhone mic test: ${url}/diag/mic"
       echo ""
     fi
+    case "$line" in *" ERR "*) echo "$line" ;; esac
   done
   exit 0
 fi
@@ -44,9 +45,11 @@ if [ -z "$url" ]; then
 fi
 echo "Tunnel URL: ${url}"
 
-# DNS for a fresh quick-tunnel hostname can take a few seconds to propagate.
+# DNS for a fresh quick-tunnel hostname takes a few seconds to appear, and the local resolver may cache
+# the early "not found" answer. Resolve through Cloudflare DNS-over-HTTPS first, then the system resolver.
+sleep 5
 for _ in $(seq 1 20); do
-  if body="$(curl -fsS --max-time 4 "${url}/api/health" 2>/dev/null)"; then
+  if body="$(curl -fsS --max-time 6 --doh-url https://cloudflare-dns.com/dns-query "${url}/api/health" 2>/dev/null || curl -fsS --max-time 6 "${url}/api/health" 2>/dev/null)"; then
     echo "GET ${url}/api/health -> ${body}"
     echo "TUNNEL VERIFY PASSED"
     exit 0

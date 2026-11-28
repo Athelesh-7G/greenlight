@@ -50,12 +50,18 @@ NEEDS FROM USER: ... (or "none")
 
 ```
 npm install                      # install
-npm run dev                      # server + client dev
-npm test                         # unit + property tests
+npm run dev                      # server (node --watch, :3000) + Vite client (:5173, proxies /api)
+npm run build                    # build the client into client/dist
+npm start                        # run the server (node server/index.ts; serves client/dist)
+npm test                         # vitest run (unit + property tests)
+npm run typecheck                # tsc for server/src/scripts and for client
 npm run check                    # typecheck + tests + secret scan
-bash scripts/secret-scan.sh      # fails on key patterns or local .env contents
-bash scripts/keyless-check.sh    # docker compose up with no .env; checks /api/health and the main page
-node --env-file=.env --import tsx scripts/smoke-sarvam.ts samples/a1_mechanic_ta.m4a   # B0 smoke test (adjust runner if needed, then fix this line)
+npm run smoke                    # = node --env-file=.env --import tsx scripts/smoke-sarvam.ts samples/a1_mechanic_ta.m4a (real Sarvam calls; writes results/smoke-b0.json, out/*.wav)
+npm run tunnel                   # = bash scripts/tunnel.sh: HTTPS quick tunnel to :3000, prints URL + /diag/mic link
+bash scripts/tunnel.sh --verify  # ~30 s self-test: tunnel up, curl /api/health through it, stop
+bash scripts/check-env.sh        # prints only "SARVAM_API_KEY set: yes|no" and "GARAGE_PASSCODE set: yes|no"
+bash scripts/secret-scan.sh      # fails on key patterns or local .env values; prints file names only
+bash scripts/keyless-check.sh    # fresh clone of HEAD, docker compose up with no .env; checks health, config, main page, /diag/mic
 docker compose up --build        # run the product on http://localhost:3000
 ```
 
