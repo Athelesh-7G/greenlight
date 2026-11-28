@@ -376,6 +376,7 @@ function eventsFor(command: Command, state: CaseState, deps: EngineDeps): Engine
             translation_label: 'machine_translated',
             ...(command.question_id !== undefined ? { question_id: command.question_id } : {}),
             ...(command.original_transcript !== undefined ? { original_transcript: command.original_transcript } : {}),
+            ...(command.meaning_check !== undefined ? { meaning_check: command.meaning_check } : {}),
           },
         },
       ];

@@ -1,5 +1,6 @@
 // Speech service (B3): STT and translation with the spend guard, a per-case provider-call limit, the
 // translation guards (DEC-56) and in-memory transcript drafts. Audio is never written to disk or logged (GL-13).
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
@@ -7,7 +8,10 @@ import type { RateCard } from '../src/engine/rate-card.ts';
 import { ProviderError } from '../src/speech/http.ts';
 import type { SttProvider } from '../src/speech/stt.ts';
 import type { LangCode, TranslateProvider } from '../src/speech/translate.ts';
+import { checkTranslation, type TranslationCheck } from '../src/understand/answer-meaning.ts';
 import { guardNumbers, normaliseItemNames, stripVocative } from '../src/understand/translation.ts';
+import { formatDetail, translationMessage, type TranslationCategory } from '../src/render/translation-status.ts';
+import { estimatePaise } from './spend.ts';
 import { RateLimiter } from './security.ts';
 import type { SpendGuard } from './spend.ts';
 
@@ -48,7 +52,10 @@ export interface TranslationOutcome {
   readonly status: 'ok' | 'rejected' | 'failed';
   readonly text: string | null;
   readonly sent_text: string;
+  /** Ledger form: "category[@http][: info]" (src/render/translation-status.ts). */
   readonly detail: string | null;
+  readonly category: TranslationCategory;
+  readonly http_status: number | null;
   readonly latency_ms: number;
   readonly model: string;
   readonly mode: string;
@@ -66,6 +73,40 @@ export function scriptMismatch(text: string, allowed: readonly ('Latin' | 'Devan
 
 const SCRIPTS: Record<Lang2, ('Latin' | 'Devanagari' | 'Tamil')[]> = { hi: ['Devanagari', 'Latin'], ta: ['Tamil', 'Latin'], en: ['Latin', 'Devanagari'] };
 
+/** B5: an answer preview lives 5 minutes and belongs to exactly one Tamil text (by hash). */
+export const PREVIEW_TTL_MS = 5 * 60_000;
+/** B5: the automatic Tamil check of a reason costs at most this much (estimate, DEC-67); longer ones run on a tap. */
+export const REASON_CHECK_MAX_PAISE = 12;
+
+export interface AnswerPreview {
+  readonly id: string;
+  readonly case_id: string;
+  readonly text_hash: string;
+  readonly target: Lang2;
+  readonly translated: string;
+  readonly back: string | null;
+  readonly check: TranslationCheck;
+  readonly at: number;
+}
+export interface ReasonPreview {
+  readonly id: string;
+  readonly case_id: string;
+  readonly item_id: string;
+  readonly item_version: number;
+  readonly source_text: string;
+  readonly outcome: TranslationOutcome;
+  readonly back: string | null;
+  readonly check: TranslationCheck;
+  readonly at: number;
+}
+export type ReasonCheck =
+  | { readonly status: 'ok'; readonly back: string; readonly check: TranslationCheck }
+  | { readonly status: 'skipped_cost'; readonly est_paise: number }
+  | { readonly status: 'failed'; readonly message: string };
+
+const textHash = (caseId: string, text: string) => createHash('sha256').update(`${caseId}\n${text.trim()}`, 'utf8').digest('hex');
+const newPreviewId = () => `p${createHash('sha256').update(`${Math.random()}:${process.hrtime.bigint()}`).digest('hex').slice(0, 20)}`;
+
 export class SpeechService {
   readonly config: SpeechConfig;
   private readonly stt: SttProvider | null;
@@ -75,9 +116,13 @@ export class SpeechService {
   private readonly limiter: RateLimiter;
   private readonly now: () => number;
   private readonly drafts = new Map<string, Draft>();
-  private readonly previews = new Map<string, { case_id: string; text: string; target: Lang2; translated: string; back: string | null; at: number }>();
+  private readonly previews = new Map<string, AnswerPreview>();
+  private readonly reasonPreviews = new Map<string, ReasonPreview>();
+  private readonly reasonChecks = new Map<string, ReasonCheck>();
+  private readonly log: (line: string) => void;
 
-  constructor(opts: { stt: SttProvider | null; translate: TranslateProvider | null; spend: SpendGuard; config: SpeechConfig; rateCard: RateCard; now: () => number }) {
+  constructor(opts: { stt: SttProvider | null; translate: TranslateProvider | null; spend: SpendGuard; config: SpeechConfig; rateCard: RateCard; now: () => number; log?: (line: string) => void }) {
+    this.log = opts.log ?? (() => {});
     this.stt = opts.stt;
     this.tr = opts.translate;
     this.spend = opts.spend;
@@ -113,27 +158,85 @@ export class SpeechService {
   dropCase(caseId: string): void {
     for (const k of [...this.drafts.keys()]) if (k.startsWith(`${caseId}:`)) this.drafts.delete(k);
     for (const [k, p] of this.previews) if (p.case_id === caseId) this.previews.delete(k);
+    for (const [k, p] of this.reasonPreviews) if (p.case_id === caseId) this.reasonPreviews.delete(k);
+    for (const k of [...this.reasonChecks.keys()]) if (k.startsWith(`${caseId}:`)) this.reasonChecks.delete(k);
   }
 
   /**
-   * FR-M10 back-translation preview for an answer: translate his corrected Tamil, then translate that result back
-   * to Tamil so he can check the meaning before anything is sent. Kept in memory so Send uses exactly this text.
+   * FR-M10 + B5: preview for an answer. Translate his corrected Tamil, translate the result back to Tamil, run the
+   * meaning gate. Stored by a hash of the exact Tamil text; Send must present the same text within 5 minutes and then
+   * delivers exactly this Hindi (no second translation reaches the customer).
    */
-  async previewAnswer(caseId: string, text: string, target: Lang2): Promise<{ ok: true; preview_id: string; translated: string; back: string | null } | { ok: false; outcome: TranslationOutcome }> {
+  async previewAnswer(caseId: string, text: string, target: Lang2): Promise<{ ok: true; preview: AnswerPreview } | { ok: false; outcome: TranslationOutcome }> {
     const fwd = await this.translate(caseId, text, 'ta', target);
     if (fwd.status !== 'ok' || !fwd.text) return { ok: false, outcome: fwd };
     const back = target === 'ta' ? { status: 'ok' as const, text: fwd.text } : await this.translate(caseId, fwd.text, target, 'ta');
-    const id = `p${Math.random().toString(36).slice(2, 12)}${this.now().toString(36)}`;
-    this.previews.set(id, { case_id: caseId, text: text.trim(), target, translated: fwd.text, back: back.status === 'ok' ? back.text : null, at: this.now() });
+    const backText = back.status === 'ok' ? back.text : null;
+    const preview: AnswerPreview = { id: newPreviewId(), case_id: caseId, text_hash: textHash(caseId, text), target, translated: fwd.text, back: backText, check: checkTranslation({ source: fwd.sent_text, hindi: fwd.text, back: backText, card: this.card }), at: this.now() };
+    this.previews.set(preview.id, preview);
     if (this.previews.size > 500) this.previews.delete(this.previews.keys().next().value!);
-    return { ok: true, preview_id: id, translated: fwd.text, back: back.status === 'ok' ? back.text : null };
+    return { ok: true, preview };
   }
 
-  /** The previewed translation, only if it belongs to this case and to exactly this Tamil text. */
-  previewFor(caseId: string, previewId: string, text: string): string | null {
+  /** The stored preview for exactly this Tamil text, if it is younger than 5 minutes. */
+  answerPreview(caseId: string, previewId: string, text: string): { ok: true; preview: AnswerPreview } | { ok: false; reason: 'missing' | 'changed' | 'expired' } {
     const p = this.previews.get(previewId);
-    if (!p || p.case_id !== caseId || p.text !== text.trim() || this.now() - p.at > 3_600_000) return null;
-    return p.translated;
+    if (!p || p.case_id !== caseId) return { ok: false, reason: 'missing' };
+    if (p.text_hash !== textHash(caseId, text)) return { ok: false, reason: 'changed' };
+    if (this.now() - p.at > PREVIEW_TTL_MS) return { ok: false, reason: 'expired' };
+    return { ok: true, preview: p };
+  }
+
+  /** B4 fix 5: a new translation of an item's reason, shown to Selvam (Hindi + Tamil check) before it replaces anything. */
+  async previewReason(caseId: string, item: { item_id: string; version: number }, sourceText: string, target: Lang2): Promise<ReasonPreview> {
+    const outcome = await this.translate(caseId, sourceText, 'ta', target);
+    let back: string | null = null;
+    if (outcome.status === 'ok' && outcome.text && target !== 'ta') {
+      const b = await this.translate(caseId, outcome.text, target, 'ta');
+      back = b.status === 'ok' ? b.text : null;
+    }
+    const check = outcome.status === 'ok' && outcome.text ? checkTranslation({ source: outcome.sent_text, hindi: outcome.text, back, card: this.card }) : { ok: true, issues: [] };
+    const p: ReasonPreview = { id: newPreviewId(), case_id: caseId, item_id: item.item_id, item_version: item.version, source_text: sourceText, outcome, back, check, at: this.now() };
+    this.reasonPreviews.set(p.id, p);
+    if (this.reasonPreviews.size > 500) this.reasonPreviews.delete(this.reasonPreviews.keys().next().value!);
+    if (back !== null) this.reasonChecks.set(this.reasonKey(caseId, item.item_id, outcome.text ?? ''), { status: 'ok', back, check });
+    return p;
+  }
+
+  reasonPreview(caseId: string, previewId: string, itemId: string): ReasonPreview | null {
+    const p = this.reasonPreviews.get(previewId);
+    if (!p || p.case_id !== caseId || p.item_id !== itemId || this.now() - p.at > PREVIEW_TTL_MS) return null;
+    return p;
+  }
+
+  private reasonKey(caseId: string, itemId: string, hindi: string): string {
+    return `${caseId}:${itemId}:${createHash('sha256').update(hindi, 'utf8').digest('hex').slice(0, 16)}`;
+  }
+
+  /** B5: the Tamil check of a sent reason, if one was made (for the mechanic view). */
+  reasonCheck(caseId: string, itemId: string, hindi: string): ReasonCheck | null {
+    return this.reasonChecks.get(this.reasonKey(caseId, itemId, hindi)) ?? null;
+  }
+
+  /**
+   * B5: back-translate a reason the customer sees and run the meaning gate. Never blocks sending. Automatic runs cost at
+   * most REASON_CHECK_MAX_PAISE (estimate); a longer reason is checked only when Selvam taps (force).
+   */
+  async checkReason(caseId: string, itemId: string, source: string, hindi: string, lang: Lang2, force = false): Promise<ReasonCheck> {
+    const key = this.reasonKey(caseId, itemId, hindi);
+    const cached = this.reasonChecks.get(key);
+    if (cached && cached.status === 'ok') return cached;
+    const est = estimatePaise(hindi.trim().length);
+    if (!force && est > REASON_CHECK_MAX_PAISE) {
+      const r: ReasonCheck = { status: 'skipped_cost', est_paise: est };
+      this.reasonChecks.set(key, r);
+      return r;
+    }
+    const b = await this.translate(caseId, hindi, lang, 'ta');
+    const r: ReasonCheck = b.status === 'ok' && b.text ? { status: 'ok', back: b.text, check: checkTranslation({ source, hindi, back: b.text, card: this.card }) } : { status: 'failed', message: translationMessage(b.category) };
+    this.reasonChecks.set(key, r);
+    if (this.reasonChecks.size > 2000) this.reasonChecks.delete(this.reasonChecks.keys().next().value!);
+    return r;
   }
 
   private fail(status: number, code: string, message: string, providerFault = false): SpeechError {
@@ -205,12 +308,14 @@ export class SpeechService {
   async translate(caseId: string, text: string, source: Lang2, target: Lang2): Promise<TranslationOutcome> {
     const { model, mode, speaker_gender } = this.config.translate;
     const sent = stripVocative(text).trim() || text.trim();
-    const base = { sent_text: sent, model, mode };
-    if (!this.tr) return { ...base, status: 'failed', text: null, detail: 'Speech provider key not set', latency_ms: 0, providerFault: false };
-    if (source === target) return { ...base, status: 'ok', text: sent, detail: null, latency_ms: 0, providerFault: false };
-    if (!this.limiter.hit(caseId)) return { ...base, status: 'failed', text: null, detail: 'RATE_LIMITED', latency_ms: 0, providerFault: false };
+    const base = { sent_text: sent, model, mode, http_status: null, providerFault: false, latency_ms: 0 };
+    const failed = (category: TranslationCategory, extra: Partial<TranslationOutcome> = {}): TranslationOutcome => ({ ...base, status: category === 'guard_number' ? 'rejected' : 'failed', text: null, category, detail: formatDetail(category, extra.http_status ?? null, null), ...extra });
+    if (!sent) return failed('no_source');
+    if (!this.tr) return failed('not_configured');
+    if (source === target) return { ...base, status: 'ok', text: sent, detail: null, category: 'ok' };
+    if (!this.limiter.hit(caseId)) return failed('rate_limited');
     const reservation = await this.spend.reserve({ chars: sent.length });
-    if (!reservation) return { ...base, status: 'failed', text: null, detail: 'PROVIDER_CAP', latency_ms: 0, providerFault: false };
+    if (!reservation) return failed('spend_cap');
     const t0 = this.now();
     try {
       const raw = await this.tr.translate(sent, CODE[source], CODE[target], { model, mode, speaker_gender });
@@ -218,12 +323,18 @@ export class SpeechService {
       const latency_ms = this.now() - t0;
       const out = normaliseItemNames(raw.trim(), this.card);
       const guard = guardNumbers(sent, out);
-      if (!guard.ok) return { ...base, status: 'rejected', text: null, detail: `number not in the source: ${guard.extra.join(', ')}`, latency_ms, providerFault: false };
-      if (!out) return { ...base, status: 'failed', text: null, detail: 'empty translation', latency_ms, providerFault: false };
-      return { ...base, status: 'ok', text: out, detail: null, latency_ms, providerFault: false };
+      if (!guard.ok) return { ...failed('guard_number', { latency_ms }), detail: formatDetail('guard_number', null, guard.extra.join(', ')) };
+      if (!out) return failed('empty', { latency_ms });
+      return { ...base, status: 'ok', text: out, detail: null, category: 'ok', latency_ms };
     } catch (e) {
       this.spend.release(reservation);
-      return { ...base, status: 'failed', text: null, detail: e instanceof ProviderError ? `provider ${e.kind}` : 'provider error', latency_ms: this.now() - t0, providerFault: true };
+      const latency_ms = this.now() - t0;
+      const kind = e instanceof ProviderError ? e.kind : 'unknown';
+      const http = e instanceof ProviderError ? e.status : null;
+      const category: TranslationCategory = kind === 'rate_limited' ? 'rate_limited' : kind === 'balance_exhausted' || kind === 'auth' ? 'service_account' : kind === 'request' ? 'service_refused' : 'no_response';
+      // Logged for diagnosis: category, kind, HTTP status, attempts and the fetch cause code. Never a body or the key.
+      this.log(`translate failed: category=${category} kind=${kind} http=${http ?? '-'} attempts=${e instanceof ProviderError ? e.attempts : '-'} ${e instanceof ProviderError && kind === 'network' ? e.message.replace(/^.*network error: /, 'cause=') : ''} latency_ms=${latency_ms}`.trim());
+      return { ...failed(category, { http_status: http, latency_ms }), providerFault: true };
     }
   }
 }

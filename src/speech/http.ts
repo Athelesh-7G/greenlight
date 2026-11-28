@@ -2,7 +2,7 @@
 //   402 -> balance exhausted, never retried
 //   403 -> key problem, never retried
 //   429 / 503 -> at most 2 retries with jittered backoff (not 429 seat_budget_exhausted_error: no retry)
-//   timeout -> one retry
+//   timeout or connection error -> one retry with jittered backoff (B5); 402/403/seat budget -> never retried
 //   anything else -> surfaced with its body, no retry
 // It never falls back to another model, and the API key never appears in errors or logs.
 
@@ -61,6 +61,7 @@ export interface SarvamResponse {
 }
 
 export const MAX_RATE_LIMIT_RETRIES = 2;
+/** One retry in total for a timeout or a connection (network) error. */
 export const MAX_TIMEOUT_RETRIES = 1;
 
 /** Sarvam error code from a body like {"error":{"code":"..."}}, if present. */
@@ -88,6 +89,14 @@ export function classifyStatus(status: number, body: string | null = null): Prov
 export function backoffMs(retryIndex: number, random: () => number): number {
   const base = 500 * 2 ** retryIndex;
   return Math.round(base + base * 0.5 * random());
+}
+
+/** A short code for a fetch failure (for example ENOTFOUND, ECONNRESET, UND_ERR_CONNECT_TIMEOUT); never a body. */
+export function causeCode(err: unknown): string {
+  const cause = (err as { cause?: { code?: unknown; name?: unknown } } | null)?.cause;
+  if (cause && typeof cause.code === 'string') return cause.code;
+  if (cause && typeof cause.name === 'string') return cause.name;
+  return err instanceof Error ? err.name : 'unknown';
 }
 
 function isTimeout(err: unknown): boolean {
@@ -120,15 +129,14 @@ export async function sarvamRequest(req: SarvamRequest, deps: HttpDeps = default
         signal: AbortSignal.timeout(req.timeoutMs),
       });
     } catch (err) {
-      if (isTimeout(err)) {
-        if (timeoutRetries < MAX_TIMEOUT_RETRIES) {
-          timeoutRetries += 1;
-          continue;
-        }
-        throw new ProviderError('timeout', `${req.path} timed out after ${req.timeoutMs} ms`, null, null, attempts);
+      const timeout = isTimeout(err);
+      if (timeoutRetries < MAX_TIMEOUT_RETRIES) {
+        await deps.sleep(backoffMs(0, deps.random));
+        timeoutRetries += 1;
+        continue;
       }
-      const detail = err instanceof Error ? err.message : String(err);
-      throw new ProviderError('network', `${req.path} network error: ${detail}`, null, null, attempts);
+      if (timeout) throw new ProviderError('timeout', `${req.path} timed out after ${req.timeoutMs} ms`, null, null, attempts);
+      throw new ProviderError('network', `${req.path} network error: ${causeCode(err)}`, null, null, attempts);
     }
 
     const text = await res.text();

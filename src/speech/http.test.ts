@@ -105,6 +105,31 @@ describe('Sarvam HTTP client error taxonomy (PLAN 9.2)', () => {
     expect(d.calls).toHaveLength(2);
   });
 
+  it('B5: a connection error is retried once with jittered backoff, then succeeds', async () => {
+    const net = Object.assign(new TypeError('fetch failed'), { cause: { code: 'ENOTFOUND' } });
+    const d = deps([net, ok()]);
+    const res = await sarvamRequest(req, d);
+    expect(res.attempts).toBe(2);
+    expect(d.sleeps).toEqual([625]); // backoffMs(0) with random 0.5: 500 + 500*0.5*0.5
+  });
+
+  it('B5: two connection errors fail as network with the cause code, not the raw message', async () => {
+    const net = () => Object.assign(new TypeError('fetch failed: secret-ish detail'), { cause: { code: 'EAI_AGAIN' } });
+    const e = await failure(sarvamRequest(req, deps([net(), net(), ok()])));
+    expect(e.kind).toBe('network');
+    expect(e.attempts).toBe(2);
+    expect(e.message).toBe('/translate network error: EAI_AGAIN');
+  });
+
+  it('B5: 402, 403 and 429 seat_budget_exhausted_error are never retried', async () => {
+    for (const r of [status(402), status(403), status(429, '{"error":{"code":"seat_budget_exhausted_error"}}')]) {
+      const d = deps([r, ok()]);
+      const e = await failure(sarvamRequest(req, d));
+      expect(e.attempts).toBe(1);
+      expect(d.sleeps).toEqual([]);
+    }
+  });
+
   it('a timeout followed by success succeeds', async () => {
     const d = deps([timeoutErr(), ok()]);
     expect((await sarvamRequest(req, d)).attempts).toBe(2);

@@ -11,13 +11,14 @@ import type { CaseState } from '../src/engine/state.ts';
 import { formatRupees } from '../src/render/numbers.ts';
 import { buildExport, buildReceipt, ReceiptError } from '../src/render/receipt.ts';
 import { itemLine, readback } from '../src/render/templates.ts';
+import { formatDetail, parseDetail, translationMessage } from '../src/render/translation-status.ts';
 import { extractFindings } from '../src/understand/findings.ts';
 import { parseCustomerIntent } from '../src/understand/intent.ts';
 import { garageAccess } from './config.ts';
 import { clearSessionCookie, parseCookies, RateLimiter, safeEqual, setSessionCookie } from './security.ts';
 import { hashSecret } from './sessions.ts';
 import { newId, type Services } from './services.ts';
-import type { Lang2 } from './speech.ts';
+import { PREVIEW_TTL_MS, type Lang2 } from './speech.ts';
 import type { CaseListEntry, RateCardEntry } from './view-types.ts';
 import { findingsFor } from './views.ts';
 
@@ -85,11 +86,29 @@ function body<T extends z.ZodRawShape>(req: Request, res: Response, shape: T, { 
 function reasonSource(state: CaseState, card: RateCard, item: { key: string; source_phrase: string | null; turn_id?: string | undefined }): { text: string; note: string | null } {
   const own = { text: item.source_phrase ?? '', note: null };
   const turn = item.turn_id ? state.turns[item.turn_id] : undefined;
+  // B4 fix 2: a typed turn (or any turn without a transcribe result) translates his corrected text directly.
+  if (turn && !turn.translation_source_text) return { ...own, note: turn.input === 'typed' ? 'typed turn: corrected text' : 'no transcribe text: corrected text' };
   if (!turn?.translation_source_text) return own;
   if (turn.original_transcript !== turn.corrected_transcript) return { ...own, note: 'codemix used: transcript was corrected' };
   const alt = extractFindings(turn.translation_source_text, card).findings.find((f) => f.key === item.key);
   return alt ? { text: alt.source_phrase, note: 'from transcribe-mode transcript' } : { ...own, note: 'codemix used: item not found in transcribe-mode text' };
 }
+/** Runs fn over items with at most `limit` in flight, keeping the order of results (B4 fix 4). */
+export async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i]!);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+
+const REASON_CONCURRENCY = 3;
+
 function caseIdFor(commandId: string): string {
   return `c${createHash('sha256').update(`case:${commandId}`).digest('hex').slice(0, 15)}`;
 }
@@ -508,12 +527,10 @@ export function apiRoutes(s: Services): Router {
     // Translate each item's reason (Selvam's own words) before the items become visible (DEC-56).
     const lang = state.customer_language;
     const toTranslate = ids.map((x) => state.items[x]).filter((i): i is NonNullable<typeof i> => !!i && i.state === 'PROPOSED' && !!i.source_phrase && state.reasons[i.item_id]?.status !== 'ok');
-    const outcomes = await Promise.all(
-      toTranslate.map(async (item) => {
-        const src = reasonSource(state, s.rateCard, item);
-        return { item, src, tr: await s.speech.translate(id, src.text, 'ta', lang === 'ta' ? 'ta' : lang) };
-      }),
-    );
+    const outcomes = await mapLimit(toTranslate, REASON_CONCURRENCY, async (item) => {
+      const src = reasonSource(state, s.rateCard, item);
+      return { item, src, tr: await s.speech.translate(id, src.text, 'ta', lang === 'ta' ? 'ta' : lang) };
+    });
     let n = 0;
     for (const { item, src, tr } of outcomes) {
       n += 1;
@@ -535,6 +552,88 @@ export function apiRoutes(s: Services): Router {
       });
     }
     await run(res, id, { command_id: b.command_id, case_id: id, type: 'send_items', actor: 'mechanic', source: 'tap', ...(b.item_ids ? { item_ids: b.item_ids } : {}) });
+    // B5: the Tamil check of each translated reason, after the response (never blocks sending).
+    const checks = outcomes.filter((o) => o.tr.status === 'ok' && o.tr.text);
+    if (checks.length > 0) {
+      void mapLimit(checks, REASON_CONCURRENCY, (o) => s.speech.checkReason(id, o.item.item_id, o.tr.sent_text, o.tr.text!, lang === 'ta' ? 'ta' : lang))
+        .then(() => s.hub.publish(id))
+        .catch(() => {});
+    }
+  });
+
+  // ---------------- B5 (B4 fix 5): Translate again for one item's reason ----------------
+  const reasonItem = (req: Request, res: Response, id: string) => {
+    const item = s.store.get(id)!.state.items[String(req.params['item_id'] ?? '')];
+    if (!item || item.state === 'REMOVED') {
+      fail(res, 404, 'UNKNOWN_ITEM', 'No such item');
+      return null;
+    }
+    if (!item.source_phrase) {
+      fail(res, 409, 'NO_SOURCE', translationMessage('no_source'));
+      return null;
+    }
+    return item;
+  };
+
+  g.post('/cases/:id/items/:item_id/reason/preview', async (req, res) => {
+    const id = withCase(req, res);
+    if (!id) return;
+    if (!body(req, res, {}, { needsCommand: false })) return;
+    const state = s.store.get(id)!.state;
+    const item = reasonItem(req, res, id);
+    if (!item) return;
+    const lang = state.customer_language;
+    const src = reasonSource(state, s.rateCard, item);
+    const p = await s.speech.previewReason(id, item, src.text, lang === 'ta' ? 'ta' : lang);
+    if (p.outcome.status !== 'ok' || !p.outcome.text) {
+      return res.status(p.outcome.category === 'guard_number' ? 422 : 503).json({ code: 'TRANSLATION_FAILED', message: translationMessage(p.outcome.category, parseDetail(p.outcome.status, p.outcome.detail).info), category: p.outcome.category, http_status: p.outcome.http_status });
+    }
+    res.json({ ok: true, preview_id: p.id, translated: p.outcome.text, back_translation: p.back, check: p.check });
+  });
+
+  g.post('/cases/:id/items/:item_id/reason/apply', async (req, res) => {
+    const id = withCase(req, res);
+    if (!id) return;
+    const b = body(req, res, { preview_id: z.string().min(1).max(64) });
+    if (!b) return;
+    const state = s.store.get(id)!.state;
+    if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
+    const item = reasonItem(req, res, id);
+    if (!item) return;
+    const p = s.speech.reasonPreview(id, b.preview_id, item.item_id);
+    if (!p || p.outcome.status !== 'ok' || !p.outcome.text) return fail(res, 409, 'PREVIEW_EXPIRED', 'That translation is no longer available. Tap Translate again.');
+    // The old reason stays in the ledger; this new REASON_TRANSLATED event becomes the one Deepak sees.
+    await run(res, id, {
+      command_id: b.command_id,
+      type: 'record_reason_translation',
+      actor: 'system',
+      source: 'translation',
+      item_id: item.item_id,
+      source_text: item.source_phrase!,
+      sent_text: p.outcome.sent_text,
+      translated_text: p.outcome.text,
+      target_language: state.customer_language,
+      status: 'ok',
+      detail: formatDetail('ok', null, null, p.check.ok ? 'translate again' : `translate again; meaning check warned: ${p.check.issues.map((i) => i.kind).join(', ')}`),
+      model: p.outcome.model,
+      mode: p.outcome.mode,
+      latency_ms: p.outcome.latency_ms,
+    });
+  });
+
+  /** B5: run the Tamil check of the current reason on a tap (for reasons longer than the automatic cost limit). */
+  g.post('/cases/:id/items/:item_id/reason/check', async (req, res) => {
+    const id = withCase(req, res);
+    if (!id) return;
+    if (!body(req, res, {}, { needsCommand: false })) return;
+    const state = s.store.get(id)!.state;
+    const item = reasonItem(req, res, id);
+    if (!item) return;
+    const r = state.reasons[item.item_id];
+    if (!r || r.status !== 'ok' || !r.translated_text) return fail(res, 409, 'NOT_TRANSLATED', 'This reason has no translation to check yet. Tap Translate again.');
+    const lang = state.customer_language;
+    const c = await s.speech.checkReason(id, item.item_id, r.source_text, r.translated_text, lang === 'ta' ? 'ta' : lang, true);
+    res.json({ ok: true, check: c, view: s.mechanicViewFor(id) });
   });
 
   g.post('/cases/:id/link', async (req, res) => {
@@ -695,35 +794,31 @@ export function apiRoutes(s: Services): Router {
     const lang = state.customer_language;
     const p = await s.speech.previewAnswer(id, b.text, lang === 'ta' ? 'ta' : lang);
     if (!p.ok) {
-      return p.outcome.status === 'rejected'
-        ? fail(res, 422, 'TRANSLATION_REJECTED', 'The translation contained an amount you did not say, so it cannot be sent. Please rephrase; prices come from the price list.')
-        : fail(res, 503, 'TRANSLATION_FAILED', 'Translation is not available right now. Try again in a moment.');
+      const d = parseDetail(p.outcome.status, p.outcome.detail);
+      return res.status(p.outcome.status === 'rejected' ? 422 : 503).json({ code: p.outcome.status === 'rejected' ? 'TRANSLATION_REJECTED' : 'TRANSLATION_FAILED', message: translationMessage(p.outcome.category, d.info), category: p.outcome.category, http_status: p.outcome.http_status });
     }
-    res.json({ ok: true, preview_id: p.preview_id, translated: p.translated, back_translation: p.back });
+    res.json({ ok: true, preview_id: p.preview.id, translated: p.preview.translated, back_translation: p.preview.back, check: p.preview.check, expires_in_ms: PREVIEW_TTL_MS });
   });
 
   g.post('/cases/:id/answers', async (req, res) => {
     const id = withCase(req, res);
     if (!id) return;
-    const b = body(req, res, { text: z.string().trim().min(1).max(2000), question_id: z.string().min(1).max(128), draft_id: CommandIdField.optional(), preview_id: z.string().max(64).optional() });
+    const b = body(req, res, { text: z.string().trim().min(1).max(2000), question_id: z.string().min(1).max(128), draft_id: CommandIdField.optional(), preview_id: z.string().min(1).max(64), override: z.literal(true).optional() });
     if (!b) return;
     const state = s.store.get(id)!.state;
     if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
     if (!state.evidence.qa.some((q) => q.kind === 'question' && q.event_id === b.question_id)) return fail(res, 404, 'NOT_FOUND', 'No such question');
     const draft = b.draft_id ? s.speech.draft(id, b.draft_id) : undefined;
     const lang = state.customer_language;
-    // GL-18: translation happens only after he sent his corrected Tamil text (or checked its preview, FR-M10);
-    // a matching preview is used verbatim so the customer gets exactly what he checked.
-    const previewed = b.preview_id ? s.speech.previewFor(id, b.preview_id, b.text) : null;
-    const tr = previewed
-      ? { status: 'ok' as const, text: previewed, detail: null, providerFault: false }
-      : await s.speech.translate(id, b.text, 'ta', lang === 'ta' ? 'ta' : lang);
-    if (tr.status !== 'ok' || !tr.text) {
-      if (tr.providerFault) await s.exec(id, { command_id: `fault-${newId()}`, type: 'provider_fault', actor: 'system', source: 'system', provider: 'translate', stage: 'answer_translate', status: null, message: tr.detail ?? 'failed' });
-      return tr.status === 'rejected'
-        ? fail(res, 422, 'TRANSLATION_REJECTED', 'The translation contained an amount you did not say, so it was not sent. Please rephrase; prices come from the price list.')
-        : fail(res, 503, 'TRANSLATION_FAILED', 'Translation is not available right now. Try again in a moment.');
+    // B5 (DEC-87 closed): Send needs a preview of exactly this Tamil text, younger than 5 minutes; the customer gets
+    // exactly the previewed Hindi. A failed meaning check needs the explicit override, which is recorded.
+    const pv = s.speech.answerPreview(id, b.preview_id, b.text);
+    if (!pv.ok) {
+      const msg = { missing: 'Check the translation before sending.', changed: 'Your words changed after the check. Check the translation again before sending.', expired: 'The translation check is older than 5 minutes. Check it again before sending.' }[pv.reason];
+      return fail(res, 409, pv.reason === 'expired' ? 'PREVIEW_EXPIRED' : 'PREVIEW_REQUIRED', msg);
     }
+    const check = pv.preview.check;
+    if (!check.ok && !b.override) return res.status(409).json({ code: 'MEANING_CHECK', message: 'This translation may change the meaning. Translate again, use simpler wording, or confirm that you checked it.', issues: check.issues });
     await run(res, id, {
       command_id: b.command_id,
       case_id: id,
@@ -732,11 +827,12 @@ export function apiRoutes(s: Services): Router {
       source: draft ? 'stt' : 'typed',
       language: 'ta',
       corrected_text: b.text,
-      translated_text: tr.text,
+      translated_text: pv.preview.translated,
       target_language: lang,
       translation_label: 'machine_translated',
       question_id: b.question_id,
       ...(draft ? { original_transcript: draft.transcript } : {}),
+      meaning_check: { status: check.ok ? 'passed' : 'override', issues: check.issues.map((i) => i.kind) },
     });
   });
 

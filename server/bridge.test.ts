@@ -22,6 +22,8 @@ const TRANSLATIONS: Record<string, string> = {
   'horn work ஆகல. அதை அப்புறம் பார்த்துக்கலாம்': 'Horns काम नहीं कर रहे। उसे बाद में देख सकते हैं।',
   [A2]: 'இப்போ brake மாத்தணுமா? அப்பறம் horn-அ அப்பறமா மாத்த முடியுமா?',
   [A3]: 'अभी brake change कर दीजिए। हम horn बाद में देख सकते हैं।',
+  // B5: the preview's back-translation (hi -> ta) for the meaning gate.
+  'अभी brake change कर दीजिए। हम horn बाद में देख सकते हैं।': 'Brake-அ இப்பவே மாத்திக்கோங்க. நம்ம horn-அ அப்பறமா பாக்கலாம்.',
 };
 
 async function upload(agent: ReturnType<typeof request.agent>, url: string, text: string, commandId = cmd()) {
@@ -30,6 +32,12 @@ async function upload(agent: ReturnType<typeof request.agent>, url: string, text
 
 const mv = (r: { body: { view: MechanicView } }) => r.body.view;
 const cv = (r: { body: { view: CustomerView } }) => r.body.view;
+
+/** B5: Send needs a preview of exactly this text (mandatory, DEC-87 closed). */
+async function previewAndSend(g: Kit['garage'], caseId: string, body: Record<string, unknown> & { text: string; question_id: string }) {
+  const p = await g.post(`/api/cases/${caseId}/answers/preview`).send({ text: body.text, question_id: body.question_id });
+  return g.post(`/api/cases/${caseId}/answers`).send({ command_id: cmd(), ...body, preview_id: p.body.preview_id });
+}
 
 describe('AT-1: the spoken loop A1..A6 over HTTP (stub providers)', () => {
   it('Hindi customer: record, correct, extract, accept, send with reasons, ask, answer, budget and selection by voice, tap, confirm, edit, re-confirm = 600', async () => {
@@ -106,7 +114,7 @@ describe('AT-1: the spoken loop A1..A6 over HTTP (stub providers)', () => {
     expect((await customer.get('/api/me/audio/answer/nothing-yet')).status).toBe(404);
     const ans = await upload(g, `/api/cases/${caseId}/turns/audio`, A3);
     expect(cv(await customer.get('/api/me')).questions[0]!.answers).toEqual([]);
-    m = mv(await g.post(`/api/cases/${caseId}/answers`).send({ command_id: cmd(), text: A3, question_id: m.questions[0]!.question_id, draft_id: ans.body.draft_id }));
+    m = mv(await previewAndSend(g, caseId, { text: A3, question_id: m.questions[0]!.question_id, draft_id: ans.body.draft_id }));
     expect(kit.tts.calls.length).toBe(ttsBefore);
     c = cv(await customer.get('/api/me'));
     expect(c.questions[0]).toMatchObject({ status: 'answered' });
@@ -148,7 +156,7 @@ describe('AT-1: the spoken loop A1..A6 over HTTP (stub providers)', () => {
   });
 
   it('English customer: reasons, question and answer translated to and from English', async () => {
-    kit = await makeKit({}, { translate: stubTranslate() });
+    kit = await makeKit({}, { translate: stubTranslate({ 'அப்புறம் பார்த்துக்கலாம்': 'We can look at it later' }) });
     await login(kit);
     const g = kit.garage;
     const created = await g.post('/api/cases').send({ command_id: cmd(), vehicle_label: 'Bike', customer_language: 'en', customer_name: 'Dev' });
@@ -164,7 +172,7 @@ describe('AT-1: the spoken loop A1..A6 over HTTP (stub providers)', () => {
     expect(c.speech).toBe('no_voice');
     c = cv(await customer.post('/api/me/questions').send({ command_id: cmd(), text: 'Is the horn needed?' }));
     expect(kit.translate.calls.at(-1)).toMatchObject({ source: 'en-IN', target: 'ta-IN' });
-    m = mv(await g.post(`/api/cases/${caseId}/answers`).send({ command_id: cmd(), text: 'அப்புறம் பார்த்துக்கலாம்', question_id: c.questions[0]!.question_id }));
+    m = mv(await previewAndSend(g, caseId, { text: 'அப்புறம் பார்த்துக்கலாம்', question_id: c.questions[0]!.question_id }));
     c = cv(await customer.get('/api/me'));
     expect(c.questions[0]!.answers[0]!.label.text).toBe("Selvam's answer · machine-translated · spoken by Greenlight");
   });
@@ -207,8 +215,11 @@ describe('GL-18 and GL-9: answers', () => {
     await kit.garage.post(`/api/cases/${caseId}/send`).send({ command_id: cmd() });
     const { customer } = await customerFor(kit, caseId);
     const qid = cv(await customer.post('/api/me/questions').send({ command_id: cmd(), text: 'हॉर्न का क्या करें?' })).questions[0]!.question_id;
-    const r = await kit.garage.post(`/api/cases/${caseId}/answers`).send({ command_id: cmd(), text: 'ஹாரன் அப்புறம்', question_id: qid });
-    expect([r.status, r.body.code]).toEqual([422, 'TRANSLATION_REJECTED']);
+    const r = await kit.garage.post(`/api/cases/${caseId}/answers/preview`).send({ text: 'ஹாரன் அப்புறம்', question_id: qid });
+    expect([r.status, r.body.code, r.body.category]).toEqual([422, 'TRANSLATION_REJECTED', 'guard_number']);
+    expect(r.body.message).toContain('a number you did not say (250)');
+    const send = await kit.garage.post(`/api/cases/${caseId}/answers`).send({ command_id: cmd(), text: 'ஹாரன் அப்புறம்', question_id: qid, preview_id: 'none' });
+    expect([send.status, send.body.code]).toEqual([409, 'PREVIEW_REQUIRED']);
     expect(cv(await customer.get('/api/me')).questions[0]!.answers).toEqual([]);
     expect(kit.tts.calls).toEqual([]);
     expect(kit.services.store.get(caseId)!.lines.some((l) => l.event.type === 'ANSWER_SENT')).toBe(false);
@@ -222,7 +233,8 @@ describe('GL-18 and GL-9: answers', () => {
     const f = mv(await kit.garage.get(`/api/cases/${caseId}`)).findings[0]!;
     await kit.garage.post(`/api/cases/${caseId}/findings/accept`).send({ command_id: cmd(), finding_id: f.finding_id });
     const m = mv(await kit.garage.post(`/api/cases/${caseId}/send`).send({ command_id: cmd() }));
-    expect(m.items[0]!.reason).toMatchObject({ status: 'rejected', translated: null, detail: 'number not in the source: 250' });
+    expect(m.items[0]!.reason).toMatchObject({ status: 'rejected', translated: null, detail: 'guard_number: 250; typed turn: corrected text', category: 'guard_number' });
+    expect(m.items[0]!.reason.message).toBe('Not used: the translation contained a number you did not say (250). Prices come only from the price list.');
     const { customer } = await customerFor(kit, caseId);
     const c = cv(await customer.get('/api/me'));
     expect(c.items[0]!.reason).toBeNull();
@@ -243,13 +255,19 @@ describe('FR-M10: back-translation preview before an answer is sent', () => {
     expect(p.body).toMatchObject({ translated: 'आप brake पहले ही change कर सकते हैं।', back_translation: 'நீங்கள் brake-ஐ ஏற்கனவே மாற்றலாம்.' });
     expect(cv(await customer.get('/api/me')).questions[0]!.answers).toEqual([]);
     const callsAfterPreview = kit.translate.calls.length;
-    await kit.garage.post(`/api/cases/${caseId}/answers`).send({ command_id: cmd(), text: A3, question_id: qid, preview_id: p.body.preview_id });
+    // B5: the inversion blocks Send until Selvam explicitly overrides; the override is recorded on the answer.
+    expect(p.body.check.ok).toBe(false);
+    const blocked = await kit.garage.post(`/api/cases/${caseId}/answers`).send({ command_id: cmd(), text: A3, question_id: qid, preview_id: p.body.preview_id });
+    expect([blocked.status, blocked.body.code]).toEqual([409, 'MEANING_CHECK']);
+    await kit.garage.post(`/api/cases/${caseId}/answers`).send({ command_id: cmd(), text: A3, question_id: qid, preview_id: p.body.preview_id, override: true });
     expect(kit.translate.calls.length).toBe(callsAfterPreview);
     expect(cv(await customer.get('/api/me')).questions[0]!.answers[0]!.text).toBe('आप brake पहले ही change कर सकते हैं।');
-    // A preview for other words is not reused.
+    // A preview for other words is not reused, and no second translation is made at Send.
     const other = await kit.garage.post(`/api/cases/${caseId}/answers/preview`).send({ text: 'ஹாரன் அப்புறம்', question_id: qid });
-    await kit.garage.post(`/api/cases/${caseId}/answers`).send({ command_id: cmd(), text: 'ஹாரன் இப்போ', question_id: qid, preview_id: other.body.preview_id });
-    expect(kit.translate.calls.at(-1)!.text).toBe('ஹாரன் இப்போ');
+    const callsAfterOther = kit.translate.calls.length;
+    const mismatch = await kit.garage.post(`/api/cases/${caseId}/answers`).send({ command_id: cmd(), text: 'ஹாரன் இப்போ', question_id: qid, preview_id: other.body.preview_id });
+    expect([mismatch.status, mismatch.body.code]).toEqual([409, 'PREVIEW_REQUIRED']);
+    expect(kit.translate.calls.length).toBe(callsAfterOther);
   });
 });
 
@@ -425,7 +443,7 @@ describe('DEC-57: translation source "transcribe"', () => {
     let m = mv(await g.post(`/api/cases/${caseId}/turns`).send({ command_id: cmd(), text: r.body.transcript, draft_id: r.body.draft_id }));
     for (const f of m.findings) m = mv(await g.post(`/api/cases/${caseId}/findings/accept`).send({ command_id: cmd(), finding_id: f.finding_id }));
     await g.post(`/api/cases/${caseId}/send`).send({ command_id: cmd() });
-    expect(kit.translate.calls.map((c) => c.text)).toEqual([
+    expect(kit.translate.calls.filter((c) => c.source === 'ta-IN').map((c) => c.text)).toEqual([
       'ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும்',
       'செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது',
       'ஹாரன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்',

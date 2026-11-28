@@ -16,6 +16,8 @@ export interface TranslateProvider {
 }
 
 export const MAYURA_MAX_CHARS = 1000;
+/** B5: measured Mayura latency is about 1.3-2.2 s (PLATFORM_FACTS 8.4); 8 s per attempt, one retry on timeout/connection error. */
+export const MAYURA_TIMEOUT_MS = 8_000;
 
 export function sarvamTranslate(apiKey: string, http: HttpDeps = defaultHttpDeps): TranslateProvider {
   return {
@@ -26,7 +28,7 @@ export function sarvamTranslate(apiKey: string, http: HttpDeps = defaultHttpDeps
         {
           path: '/translate',
           apiKey,
-          timeoutMs: 30_000,
+          timeoutMs: MAYURA_TIMEOUT_MS,
           body: () => ({ input: text, source_language_code: source, target_language_code: target, model: opts.model, mode: opts.mode, speaker_gender: opts.speaker_gender }),
         },
         http,

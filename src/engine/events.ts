@@ -164,6 +164,8 @@ const AnswerSent = z.strictObject({
     /** B3 (optional): which question this answers, and the raw STT text before the mechanic corrected it. */
     question_id: Id.nullable().optional(),
     original_transcript: Text.nullable().optional(),
+    /** B5 (additive, evidence only; never read by the fold): meaning gate result of the previewed translation. */
+    meaning_check: z.strictObject({ status: z.enum(['passed', 'override']), issues: z.array(z.enum(['inversion', 'urgency_lost', 'later_lost', 'item_lost', 'item_renamed', 'back_inversion', 'back_urgency_lost'])).max(10) }).optional(),
   }),
 });
 const SttMeta = z.strictObject({ model: z.string().max(60), mode: z.string().max(30), latency_ms: z.number().int().nonnegative(), detected_language: z.string().max(16).nullable() });

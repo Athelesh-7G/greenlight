@@ -7,6 +7,8 @@ import type { EngineEvent } from '../src/engine/events.ts';
 import { lineTotal } from '../src/engine/money.ts';
 import { labelFor, type RateCard } from '../src/engine/rate-card.ts';
 import type { CaseState, Item, Selection } from '../src/engine/state.ts';
+import { parseDetail, translationMessage } from '../src/render/translation-status.ts';
+import type { ReasonCheck } from './speech.ts';
 import { summary } from '../src/engine/summary.ts';
 import type { LedgerLine } from '../src/ledger/chain.ts';
 import { formatRupees } from '../src/render/numbers.ts';
@@ -28,6 +30,7 @@ import type {
   SpeechStatus,
   SummaryView,
   Twin,
+  ReasonCheckView,
 } from './view-types.ts';
 
 type Lang = CaseState['customer_language'];
@@ -329,6 +332,15 @@ export interface MechanicContext extends ViewContext {
   readonly lines: readonly LedgerLine[];
   readonly integrityReason: string | null;
   readonly spend: SpendTotals;
+  /** B5: the Tamil check of a sent reason, if one was made (in memory; absent after a restart until re-run). */
+  readonly reasonCheck?: (itemId: string, hindi: string) => ReasonCheck | null;
+}
+
+function reasonCheckView(c: ReasonCheck | null | undefined): ReasonCheckView | null {
+  if (!c) return null;
+  if (c.status === 'ok') return { status: 'ok', back: c.back, ok: c.check.ok, issues: c.check.issues.map((i) => ({ kind: i.kind, detail: i.detail })) };
+  if (c.status === 'skipped_cost') return { status: 'skipped_cost', back: null, ok: null, issues: [], message: 'Tamil check not run automatically (longer reason). Tap "Check in Tamil".' };
+  return { status: 'failed', back: null, ok: null, issues: [], message: c.message };
 }
 
 export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicView {
@@ -393,7 +405,20 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
           state: i.state,
           source_phrase: i.source_phrase,
           turn_id: i.turn_id ?? null,
-          reason: { source: i.source_phrase, translated: r?.translated_text ?? null, status: r ? r.status : i.source_phrase ? 'not_sent' : 'none', detail: r?.detail ?? null },
+          reason: (() => {
+            const status = r ? r.status : i.source_phrase ? 'not_sent' : 'none';
+            const parsed = r ? parseDetail(r.status, r.detail) : null;
+            return {
+              source: i.source_phrase,
+              translated: r?.translated_text ?? null,
+              status,
+              detail: r?.detail ?? null,
+              category: parsed?.category ?? null,
+              http_status: parsed?.http ?? null,
+              message: parsed && r && r.status !== 'ok' ? translationMessage(parsed.category, parsed.info) : null,
+              check: r?.status === 'ok' && r.translated_text ? reasonCheckView(ctx.reasonCheck?.(i.item_id, r.translated_text)) : null,
+            };
+          })(),
         };
       }),
     budget_paise: state.budget_paise,

@@ -1,6 +1,7 @@
 // B4 eval:answers meaning check (code only). The B3 A3 Mayura output is the known inversion case.
 import { describe, expect, it } from 'vitest';
-import { checkAnswerMeaning, rankAnswers } from './answer-meaning.ts';
+import { testRateCard } from '../engine/test-helpers.ts';
+import { checkAnswerMeaning, checkTranslation, rankAnswers } from './answer-meaning.ts';
 
 describe('B4 answer meaning check: "change the brake now, the horn can wait"', () => {
   it('flags the B3 A3 inversion ("पहले ही" = already) as unsafe', () => {
@@ -47,5 +48,59 @@ describe('B4 answer meaning check: "change the brake now, the horn can wait"', (
       { id: 'c', meaning: checkAnswerMeaning('brake अभी बदल सकते हैं। horn बाद में।', null) },
     ]);
     expect(ranked.map((r) => r.id)).toEqual(['b', 'c', 'a']);
+  });
+});
+
+describe('B5 translation meaning gate: checkTranslation (answers and reasons)', () => {
+  const card = testRateCard();
+  const A3 = 'பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பார்த்துக்கலாம்.';
+  const kinds = (r: ReturnType<typeof checkTranslation>) => r.issues.map((i) => i.kind);
+
+  it('passes a faithful translation and back-translation', () => {
+    const r = checkTranslation({ source: A3, hindi: 'अभी brake change कर दीजिए। हम horn बाद में देख सकते हैं।', back: 'Brake-அ இப்பவே மாத்திக்கோங்க. நம்ம horn-அ அப்பறமா observe பண்ணலாம்.', card });
+    expect(r).toEqual({ ok: true, issues: [] });
+  });
+
+  it('inversion: "पहले ही" (already) blocks, with the reason and the urgency loss', () => {
+    const r = checkTranslation({ source: A3, hindi: 'आप brake पहले ही change कर सकते हैं। हम horn बाद में देख सकते हैं।', back: null, card });
+    expect(r.ok).toBe(false);
+    expect(kinds(r)).toEqual(['inversion', 'urgency_lost']);
+    expect(r.issues[0]!.detail).toContain('पहले ही');
+  });
+
+  it('urgency lost: the Hindi drops "now"', () => {
+    const r = checkTranslation({ source: A3, hindi: 'brake change कीजिए। horn बाद में देखेंगे।', back: null, card });
+    expect(kinds(r)).toEqual(['urgency_lost']);
+  });
+
+  it('"later" lost: the horn sentence no longer says later', () => {
+    const r = checkTranslation({ source: A3, hindi: 'अभी brake change कर दीजिए। Horn बज जाएगा।', back: null, card });
+    expect(kinds(r)).toEqual(['later_lost']);
+  });
+
+  it('item lost: horn missing from the Hindi', () => {
+    const r = checkTranslation({ source: A3, hindi: 'अभी brake change कर दीजिए। बाकी बाद में।', back: null, card });
+    expect(kinds(r)).toEqual(['item_lost']);
+    expect(r.issues[0]!.detail).toContain('Horn');
+  });
+
+  it('item renamed: an item the mechanic did not mention appears', () => {
+    const r = checkTranslation({ source: 'horn work ஆகல. அதை அப்புறம் பார்த்துக்கலாம்.', hindi: 'Headlight bulb काम नहीं कर रहा, बाद में देखेंगे।', back: null, card });
+    expect(kinds(r)).toEqual(['item_lost', 'item_renamed']);
+  });
+
+  it('back-translation says "already" or drops the urgency', () => {
+    const r = checkTranslation({ source: A3, hindi: 'अभी brake change कर दीजिए। हम horn बाद में देखेंगे।', back: 'நீங்க brake-அ ஏற்கனவே மாத்திட்டீங்க. horn அப்புறம்.', card });
+    expect(kinds(r)).toEqual(['back_inversion', 'back_urgency_lost']);
+  });
+
+  it('a reason without timing words checks items only; "worn हो चुका है" is not an inversion', () => {
+    const r = checkTranslation({ source: 'chain loose-ஆக இருக்கு. chain set மாத்துனா ரொம்ப நல்லது', hindi: 'Chain loose है, chain set change करना better रहेगा', back: 'Chain loose-ஆ இருக்கு', card });
+    expect(r.ok).toBe(true);
+    expect(checkTranslation({ source: 'front brake pad ரொம்ப தேஞ்சிருக்கு', hindi: 'front brake pad बहुत घिस चुका है', back: null, card }).ok).toBe(true);
+  });
+
+  it('"இப்படி" (like this) is not an urgency word', () => {
+    expect(checkTranslation({ source: 'horn இப்படி சத்தம் வருது', hindi: 'horn ऐसी आवाज़ कर रहा है', back: null, card }).ok).toBe(true);
   });
 });

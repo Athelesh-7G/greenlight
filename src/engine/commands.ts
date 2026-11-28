@@ -142,6 +142,8 @@ const SendAnswer = z.strictObject({
   provider: z.string().max(200).optional(),
   question_id: z.string().max(128).optional(),
   original_transcript: Text.optional(),
+  /** B5 (additive, evidence only): the preview's meaning gate result; "override" = Selvam tapped "I checked it, send anyway". */
+  meaning_check: z.strictObject({ status: z.enum(['passed', 'override']), issues: z.array(z.enum(['inversion', 'urgency_lost', 'later_lost', 'item_lost', 'item_renamed', 'back_inversion', 'back_urgency_lost'])).max(10) }).optional(),
 });
 const SttMeta = z.strictObject({ model: z.string().max(60), mode: z.string().max(30), latency_ms: z.number().int().nonnegative(), detected_language: z.string().max(16).nullable() });
 const RecordTurn = z.strictObject({

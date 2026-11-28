@@ -95,6 +95,14 @@ export interface CustomerQuestionView {
   readonly answers: readonly CustomerAnswerView[];
 }
 
+export interface ReasonCheckView {
+  readonly status: 'ok' | 'skipped_cost' | 'failed';
+  readonly back: string | null;
+  readonly ok: boolean | null;
+  readonly issues: readonly { readonly kind: string; readonly detail: string }[];
+  readonly message?: string;
+}
+
 export type Banner = 'price_changed' | 'stale_selection' | 'confirmed';
 export type SpeechStatus = 'available' | 'key_not_set' | 'paused' | 'no_voice';
 
@@ -137,7 +145,19 @@ export interface MechanicItemView {
   readonly state: ItemStateName;
   readonly source_phrase: string | null;
   readonly turn_id: string | null;
-  readonly reason: { readonly source: string | null; readonly translated: string | null; readonly status: 'ok' | 'rejected' | 'failed' | 'not_sent' | 'none'; readonly detail: string | null };
+  readonly reason: {
+    readonly source: string | null;
+    readonly translated: string | null;
+    readonly status: 'ok' | 'rejected' | 'failed' | 'not_sent' | 'none';
+    /** Ledger detail (debug only). */
+    readonly detail: string | null;
+    /** B5: exact failure category and HTTP status (shown with ?debug=1), and the plain message for the mechanic. */
+    readonly category: string | null;
+    readonly http_status: number | null;
+    readonly message: string | null;
+    /** B5: Tamil back-translation of the Hindi reason with the meaning check (non-blocking). */
+    readonly check: ReasonCheckView | null;
+  };
 }
 
 export interface FindingView {

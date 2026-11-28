@@ -2,6 +2,9 @@
 // It looks for the now/immediately idea, the already/earlier inversion seen in B3 (DEC-63), both item names and the
 // later idea, in the Hindi output and in its Tamil back-translation. Pattern lists are drafts pending a native
 // speaker; a pass here is a screening result, not a translation-quality claim.
+import type { RateCard } from '../engine/rate-card.ts';
+import { normalizeForMatch } from '../engine/phrase.ts';
+import { keysIn, mechanicAliases } from './findings.ts';
 
 // Devanagari has no \b in JS regexes: a word ends at whitespace, danda or punctuation.
 const END = '(?=[\\s।.,!?]|$)';
@@ -78,4 +81,64 @@ export function checkAnswerMeaning(hindi: string | null, backTamil: string | nul
 
 export function rankAnswers<T extends { readonly meaning: AnswerMeaning }>(rows: readonly T[]): T[] {
   return [...rows].sort((a, b) => Number(b.meaning.safe) - Number(a.meaning.safe) || b.meaning.score - a.meaning.score);
+}
+
+// ---------------- B5: the translation meaning gate (answers block; reasons warn) ----------------
+// Compares the mechanic's Tamil with the Hindi the customer would get and with its Tamil back-translation. Patterns
+// are drafts pending a native speaker; a pass is a screening result, not a quality claim (PLAN 17).
+
+
+const URGENT_TA = /(இப்பவே|இப்போவே|இப்போதே|இப்பொழுதே|இப்போது|இப்பொழுது|இப்போ(?![஀-௿])|உடனே|உடனடியாக|அவசர|இன்னைக்கே|இன்றே|urgent|immediately|right now)/i;
+const LATER_TA = /(அப்புறம்|அப்பறம்|பிறகு|அடுத்த தடவை|காத்திருக்கலாம்|later|wait)/i;
+const ALREADY_TA = /(ஏற்கனவே|ஏற்கெனவே|முன்பே|already)/i;
+const NOW_HI_ANY = new RegExp(`(${START}(अभी|अब|तुरंत|तुरन्त|फ़ौरन|फौरन|आज ही|इसी वक़्त|इसी वक्त|इसी समय)${END}|right now|\\bnow\\b|immediately|urgent)`, 'i');
+const INVERSION_HI_GATE = new RegExp(`(पहले ही|पहले से|already|earlier|beforehand|(बदल|change कर|change) (दिया|दी|दिए|चुके|चुका|चुकी)${END}|बदला जा चुका)`, 'i');
+
+export type MeaningIssueKind = 'inversion' | 'urgency_lost' | 'later_lost' | 'item_lost' | 'item_renamed' | 'back_inversion' | 'back_urgency_lost';
+export interface MeaningIssue {
+  readonly kind: MeaningIssueKind;
+  /** Plain English for the mechanic, naming what changed. */
+  readonly detail: string;
+}
+export interface TranslationCheck {
+  readonly ok: boolean;
+  readonly issues: readonly MeaningIssue[];
+}
+
+function hindiAliases(card: RateCard): Array<{ key: string; alias: string }> {
+  const list: Array<{ key: string; alias: string }> = [];
+  for (const it of card.items) {
+    const latin = it.aliases.filter((a) => /^[\p{Script=Latin}\s'-]+$/u.test(a));
+    for (const a of [it.labels.hi, ...(it.aliases_hi ?? []), it.labels.en.replace(/\s*\(.*\)$/, ''), ...latin]) list.push({ key: it.key, alias: normalizeForMatch(a) });
+  }
+  return list.sort((a, b) => b.alias.length - a.alias.length);
+}
+
+/** Tamil aliases plus their stems without the final virama, so inflected forms match (ஹாரன் -> ஹாரனை, பிரேக் -> பிரேக்கை). */
+function tamilAliases(card: RateCard): Array<{ key: string; alias: string }> {
+  const base = mechanicAliases(card);
+  const stems = base.filter((a) => a.alias.endsWith('\u0BCD') && a.alias.length > 3).map((a) => ({ key: a.key, alias: a.alias.slice(0, -1) }));
+  return [...base, ...stems].sort((a, b) => b.alias.length - a.alias.length);
+}
+
+const enName = (card: RateCard, key: string) => card.items.find((i) => i.key === key)?.labels.en.replace(/\s*\(.*\)$/, '') ?? key;
+
+export function checkTranslation(input: { source: string; hindi: string; back: string | null; card: RateCard }): TranslationCheck {
+  const { source, hindi, back, card } = input;
+  const issues: MeaningIssue[] = [];
+  const sourceAlready = ALREADY_TA.test(source);
+  const inv = INVERSION_HI_GATE.exec(hindi);
+  if (inv && !sourceAlready) issues.push({ kind: 'inversion', detail: `The Hindi says "${inv[0]}" ("already" or "done"), which you did not say.` });
+  const urgent = URGENT_TA.test(source);
+  if (urgent && !NOW_HI_ANY.test(hindi)) issues.push({ kind: 'urgency_lost', detail: 'You said it is needed now; the Hindi does not say "now" or "urgent".' });
+  if (LATER_TA.test(source) && !LATER_HI.test(hindi)) issues.push({ kind: 'later_lost', detail: 'You said something can wait; the Hindi does not say "later".' });
+  const srcKeys = new Set(keysIn(normalizeForMatch(source), tamilAliases(card)));
+  const hiKeys = new Set(keysIn(normalizeForMatch(hindi), hindiAliases(card)));
+  for (const k of srcKeys) if (!hiKeys.has(k)) issues.push({ kind: 'item_lost', detail: `${enName(card, k)} is missing from the Hindi.` });
+  for (const k of hiKeys) if (!srcKeys.has(k)) issues.push({ kind: 'item_renamed', detail: `The Hindi mentions ${enName(card, k)}, which you did not say.` });
+  if (back !== null) {
+    if (ALREADY_TA.test(back) && !sourceAlready) issues.push({ kind: 'back_inversion', detail: 'Read back into Tamil, it says "already".' });
+    if (urgent && !URGENT_TA.test(back)) issues.push({ kind: 'back_urgency_lost', detail: 'Read back into Tamil, the "now" is gone.' });
+  }
+  return { ok: issues.length === 0, issues };
 }
