@@ -70,6 +70,11 @@ echo "    GET / contains 'Speech provider key not set': yes"
 mic="$(curl -fsS --max-time 5 -o /dev/null -w '%{http_code}' "${BASE}/diag/mic")" || fail "GET /diag/mic failed"
 [ "$mic" = "200" ] || fail "/diag/mic returned ${mic}"
 echo "    GET /diag/mic -> ${mic}"
+# B4: the public /verify page and its synthetic sample record work without keys (judges' path).
+ver="$(curl -fsS --max-time 5 -o /dev/null -w '%{http_code}' "${BASE}/verify")" || fail "GET /verify failed"
+[ "$ver" = "200" ] || fail "/verify returned ${ver}"
+curl -fsS --max-time 5 "${BASE}/samples/receipt-seed.json" | grep -q '"format": "greenlight-receipt/1"' || fail "/samples/receipt-seed.json missing or not a record file"
+echo "    GET /verify -> ${ver}; /samples/receipt-seed.json is a greenlight-receipt/1 file"
 
 user="$(compose exec -T greenlight id -un 2>/dev/null | tr -d '\r')"
 echo "    container user: ${user:-unknown}"
