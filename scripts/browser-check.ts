@@ -146,8 +146,9 @@ try {
   ok(true, 'garage: logged in, case list shown');
   await garage.type('form input', 'Demo bike (browser check)');
   await garage.click('button[type=submit]', 'New case');
-  await garage.waitText('Add finding');
+  await garage.waitText('Tell me what you found');
   ok(true, 'garage: new case opened');
+  await garage.click('details summary', 'Add a finding by tap');
   for (const [label, urgency] of [['Brake pad set', 'Urgent'], ['Chain set', 'Not stated'], ['Horn', 'Can wait']] as const) {
     await garage.click('.pick', label);
     await garage.click('.segmented button', urgency);
@@ -155,7 +156,7 @@ try {
     await garage.waitFor(`[...document.querySelectorAll('.item-card')].some((c) => c.textContent.includes(${JSON.stringify(label)}))`);
   }
   ok((await garage.text()).includes('பிரேக் பேட் செட்'), 'garage: 3 findings added; Tamil names beside English');
-  await garage.click('button.primary', 'Send 3 to customer');
+  await garage.click('button.primary', 'Send 3 to');
   await garage.waitFor(`![...document.querySelectorAll('.badge')].some((b) => b.textContent.includes('Draft'))`);
   await garage.click('button.primary', 'Create customer link');
   await garage.waitFor(`document.querySelector('.link-once input')`);
@@ -179,14 +180,16 @@ try {
   await phone.click('button.primary', 'देखिए और पक्का कीजिए');
   await phone.waitFor(`document.querySelector('button.confirm') && !document.querySelector('button.confirm').disabled`);
   ok((await phone.eval<string>(`document.querySelector('button.confirm').textContent`)).includes('Confirm ₹570'), 'customer: review screen, Confirm ₹570 enabled');
+  // B3: the read-back is prefetched; the button says "Preparing audio…" until it is ready.
+  await phone.waitFor(`document.querySelector('[data-audio-state]')?.dataset.audioState === 'ready'`, 30000);
   await phone.click('button', 'सुनिए');
   await phone.waitFor(`(() => { const a = document.querySelector('audio'); return a && a.duration > 0 && !a.paused; })()`, 15000).then(
     () => ok(true, 'customer: spoken read-back plays (audio element playing, user-gesture click)'),
     async () => ok(false, `customer: audio did not play (${await phone.text().then((t) => t.slice(0, 120))})`),
   );
   await phone.click('.locale-toggle button', 'EN');
-  await phone.waitText('Review what I heard. Tap Confirm only if the selection and amount are correct.');
-  ok((await phone.text()).includes('मैंने जो सुना वह देखिए'), 'customer: EN toggle shows English twins and keeps the Hindi review line');
+  await phone.waitText('Review your selection. Tap Confirm only if the selection and amount are correct.');
+  ok((await phone.text()).includes('अपना चयन देखिए'), 'customer: EN toggle shows English twins and keeps the Hindi review line (tap selection: "Review your selection")');
   await phone.shot('4-customer-review-en.png');
   await phone.click('.locale-toggle button', 'हिन्दी');
   await phone.click('button.confirm');
@@ -194,8 +197,8 @@ try {
   ok((await phone.text()).includes('आपने 570 रुपये के काम पक्के किए।'), 'customer: confirmed screen with the template');
   await phone.shot('5-customer-confirmed.png');
 
-  await garage.waitText('Deepak confirmed ₹570');
-  ok((await garage.text()).includes('நீங்கள் 570 ரூபாய் வேலைகளை உறுதி செய்தீர்கள்.'), 'garage: live confirmed banner with the Tamil line (SSE)');
+  await garage.waitText('Deepak confirmed work worth ₹570');
+  ok((await garage.text()).includes('தீபக் ₹570 மதிப்புள்ள வேலைகளை உறுதி செய்தார்'), 'garage: live confirmed banner, third person, with the Tamil line');
 
   // Mechanic changes the brake price after confirmation.
   await garage.click('.item-card button', 'Edit', 0);
@@ -215,7 +218,7 @@ try {
   await phone.click('button.confirm');
   await phone.waitText('आपने 600 रुपये के काम पक्के किए।');
   ok(true, 'customer: re-confirmed brake ₹480; total ₹600');
-  await garage.waitText('Deepak confirmed ₹600');
+  await garage.waitText('Deepak confirmed work worth ₹600');
   ok(true, 'garage: total authorised ₹600');
   await garage.shot('8-garage-final.png');
   await phone.shot('9-customer-final.png');

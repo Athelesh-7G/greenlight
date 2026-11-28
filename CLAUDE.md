@@ -60,7 +60,9 @@ npm run trace                    # = node scripts/trace-seed.ts: seed scenario t
 FC_SEED=1 FC_RUNS=2000 npm test  # property tests with another seed / more runs (defaults 20261128 / 400)
 npm run smoke                    # = node --env-file=.env --import tsx scripts/smoke-sarvam.ts samples/a1_mechanic_ta.m4a (real Sarvam calls; writes results/smoke-b0.json, out/*.wav)
 npm run e2e                      # = node --env-file-if-exists=.env scripts/e2e-local.ts [base]: two-role HTTP check against a running app (real TTS if a key is set)
-node --env-file=.env scripts/browser-check.ts [base]  # headless Chrome (DevTools Protocol), two isolated contexts, full UI flow incl. audio; screenshots in out/b2/
+npm run eval:b3                  # = node --env-file=.env scripts/eval-b3.ts: B3 evaluation with the REAL Sarvam APIs (A1 both modes, extraction, guarded translation, A2/A4/A5/A3, GL-12 probe); writes results/b3-eval.json (cap 500 paise); add -- --probes for the keyterm/auto-detect probes only
+node --env-file=.env scripts/browser-check-b3.ts [base] [label]  # B3 spoken loop in headless Chrome: two Chrome processes, injected fake microphones (real A1 clip, synthetic A2), real providers; writes results/b3-latency-<label>.json, screenshots in out/b3/
+node --env-file=.env scripts/browser-check.ts [base]  # B2 tap-only flow in headless Chrome (two contexts); screenshots in out/b2/
 npm run tunnel                   # = bash scripts/tunnel.sh: HTTPS quick tunnel to :3000, prints URL + /diag/mic link
 bash scripts/tunnel.sh --verify  # ~30 s self-test: tunnel up, curl /api/health through it, stop
 bash scripts/check-env.sh        # prints only "SARVAM_API_KEY set: yes|no" and "GARAGE_PASSCODE set: yes|no"

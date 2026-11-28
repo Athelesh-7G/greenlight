@@ -2,7 +2,10 @@
 
 Greenlight lets a customer hear a repair explained in their own language, ask the mechanic questions, choose individual repairs within a budget, and authorise the exact items, prices and versions, with every decision recorded.
 
-> Status: prototype under construction for the Scaler x Wispr Flow "India Runs on Voice" hackathon. This build (step B2) has the consent engine and two connected screens: the mechanic's workspace and the customer's phone. The mechanic adds items from a rate card and sends them; the customer sees them in Hindi, sets a budget, chooses, hears a spoken read-back, and confirms with a tap. The mechanic's speech input and the question-and-answer exchange arrive in the next steps.
+> Status: prototype for the Scaler x Wispr Flow "India Runs on Voice" hackathon (step B3).
+> - The mechanic speaks his findings in Tamil or Tanglish and corrects the transcript. Rules propose items from the rate card; he decides each one.
+> - The customer hears the mechanic's reasons in Hindi and asks questions by voice. The mechanic answers in Tamil and checks a back-translation before sending.
+> - The customer can say a budget or a choice. Only a tap sets the budget or confirms work.
 
 ## Run with Docker (no keys needed)
 
@@ -32,5 +35,9 @@ To be completed before submission. Known so far:
 - Single instance only: one container, one Node process (the per-case write queue is in-process).
 - Data stays on the Docker volume: case records (append-only, hash-chained JSONL), hashed link tokens and sessions, and a speech-usage log with estimates only (no case data). Cases are deleted after 7 days (`GL_RETENTION_DAYS`), or when the mechanic deletes them. Audio is never stored.
 - The tamper-evident record does not prove identity, and someone with full file access could remove the newest lines.
-- Speech spend shown in the app is an estimate (2 paise per 10 characters for the read-back voice), not a bill.
+- Speech spend shown in the app is an estimate (2 paise per 10 characters for translation and voice, 49 paise per minute of speech recognition), not a bill.
+- Speech recognition and machine translation make mistakes. In our tests a part was misheard, and one translated answer reversed its meaning. Every transcript is reviewed by its speaker; answers show a back-translation before sending; translated text is always labelled; prices and amounts never come from translation. Only one mechanic recording has been evaluated so far: no accuracy claim is made.
+- Rules, not an LLM, turn speech into items. Parts not on the rate card must be mapped or dismissed by the mechanic; free-text custom items are not supported.
+- Behind the Cloudflare quick tunnel, live updates use 2-second polling because the tunnel buffers server-sent events.
+- The mechanic's language is configured (Tamil), not detected. The customer's language is detected, and other languages are refused.
 - The validated language pair is Tamil mechanic and Hindi customer; other pairs are available but untested.

@@ -135,3 +135,49 @@ Generated files (git-ignored, `out/`): `tts_hi_shubh_hi_customer.wav`, `tts_hi_r
 
 ### 7.3 Engine property
 For each of hi, ta and en, every amount 0-99,999 gives a distinct word string, so the spoken amount is unambiguous. This is tested.
+
+## 8. B3 speech loop (measured with the real APIs, 2026-11-28)
+
+Sources: `results/b3-eval.json` (`npm run eval:b3` plus `--probes`; estimated 251 paise in total), `results/b3-latency-local.json` and `results/b3-latency-tunnel.json` (`scripts/browser-check-b3.ts`). Synthetic audio is Bulbul output and is labelled as such in the results file.
+
+### 8.1 Recommended settings (`config/speech.json`)
+| Setting | Choice | Evidence |
+|---|---|---|
+| Mechanic display STT | saaras:v4 codemix, ta-IN, **no keyterms** | With the 50 rate-card keyterms, codemix heard "Headlight bulb work ஆகல" instead of "horn work ஆகல" in 2 of 2 calls. Without keyterms: "horn work ஆகல" (DEC-60) |
+| Translation source | parallel saaras:v4 **transcribe**, ta-IN, with keyterms | Transcribe heard "ஹார்ன்" correctly in 2 of 2 calls, and its text translated more faithfully (DEC-61) |
+| Customer STT | saaras:v4 transcribe, **auto-detect** | A2/A4/A5 synthetic Hindi: detected hi-IN (p=1), same transcripts as forced hi-IN; the Tamil clip was detected as ta-IN (DEC-62) |
+| Customer mode | transcribe | codemix was not better for Hindi item names (A5 identical; A4 gave "₹700" vs "700 रुपये"; both parse to 70000 paise) |
+| Translation | mayura:v1 code-mixed, speaker_gender Male | Still inverts some meanings (8.3) |
+
+### 8.2 What the providers did
+- **Forced language_code translates.** saaras:v4 with `language_code=hi-IN` turned the Tamil A1 clip into fluent Hindi. A wrong language is only detectable with auto-detect.
+- **Silence becomes "yes".** 11 s of silence (headless Chrome's fake device) was transcribed as "ஆமாம்" (DEC-73).
+- **The transcript varies with the container.** The A1 clip re-encoded by Chrome's MediaRecorder (WebM/Opus) gave codemix "ஆனால் work ஆகல" ("but work…") for "horn work ஆகல". The matcher sent it to Needs attention rather than dropping it.
+- **Chrome's `audio/mp4` is Opus-in-MP4** with a broken duration header (afinfo reports ~900,000 s), hence the MIME order in DEC-69.
+- **The Cloudflare quick tunnel buffers SSE completely.** The headers arrive but no event does, not even the 15 s heartbeat; localhost streams at once. The client falls back to 2 s polling (DEC-68).
+- **Headless Chrome's file-backed fake microphone gives silence** (level 0.00), so the browser check injects a WebAudio stream instead (DEC-71).
+
+### 8.3 Translation quality (my reading; native validation still needed [VERIFY])
+- **A1 reasons from the transcribe source (B3):**
+  - "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है"
+  - "Chain loose है, एक chain set better रहेगा"
+  - "Horn काम नहीं कर रहा है, हम इसे बाद में देखेंगे"
+
+  Faithful. Note that "एक" here is the article "a", which the number guard correctly does not count.
+- **A1 reasons from the codemix source:**
+  - "Front brake pad worn हो गया है। यह urgent है कि हम" (truncated)
+  - "Chain replace करना एक major service है।" (invented)
+- **A3 answer:** "आप brake पहले ही change कर सकते हैं" ("you can already change the brake"). This is a **meaning inversion even in code-mixed mode**, seen in the B3 eval and in both browser-check runs; in B0, code-mixed got it right once. The back-translation preview made it visible: "நீங்க brake-அ முன்னாடியே மாத்திக்கலாம்" (DEC-63).
+- **A2 question (hi->ta):** "நீங்க இப்பவே brake மாத்தணுமா? அப்பறம் horn-அ அப்பறமா மாத்த முடியுமா?" Understandable; the plural is now fixed by normalisation.
+
+### 8.4 Latency (tap to updated view, headless Chrome)
+| Action | localhost | HTTPS tunnel |
+|---|---:|---:|
+| budget | 10 ms | 108 ms |
+| selection (create snapshot) | 17 / 13 ms | 86 / 131 ms |
+| confirm | 9 / 9 ms | 171 / 166 ms |
+| read-back audio ready (TTS, from Review) | 2108 ms | 3589 ms |
+| mechanic send (with reason translation) | 1418 ms | 1695 ms |
+| mechanic answer send (after preview) | 10 ms | 103 ms |
+
+Not measured on a real iPhone. Updates across devices over the tunnel arrive by 2 s polling (DEC-68).

@@ -2,14 +2,26 @@
 // Tamil transcript (never Hindi), decides each finding, sends, and answers questions. No optimistic updates for
 // anything approval-related: the screen shows only what the server view says.
 import QRCode from 'qrcode';
-import { useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { CaseListEntry, FindingView, MechanicItemView, MechanicQuestionView, MechanicView, RateCardEntry } from '../../../server/view-types.ts';
-import { api, command, navigate, newCommandId } from '../lib/api.ts';
+import { api, command, navigate, newCommandId, type ApiResult } from '../lib/api.ts';
 import { DebugOverlay, startTiming } from '../lib/debug.tsx';
 import { useLiveView } from '../lib/live.ts';
 import { fmtSeconds, MAX_RECORD_MS, useRecorder, type Recording, type RecorderError } from '../lib/recorder.ts';
 
 type Status = { login_required: boolean; logged_in: boolean; configured: boolean };
+
+/** Writes return the new view; apply it at once instead of waiting for SSE or refetching (B3 fix 7). */
+const AcceptCtx = createContext<(v: MechanicView) => void>(() => undefined);
+function useCmd(override?: (v: MechanicView) => void) {
+  const ctx = useContext(AcceptCtx);
+  const accept = override ?? ctx;
+  return async <T,>(method: 'POST' | 'PATCH' | 'DELETE', url: string, body: Record<string, unknown> = {}): Promise<ApiResult<T>> => {
+    const r = await command<T & { view?: MechanicView }>(method, url, body);
+    if (r.ok && r.data.view) accept(r.data.view);
+    return r;
+  };
+}
 type Urgency = 'urgent' | 'can_wait' | 'unspecified';
 
 const STATE_LABEL: Record<MechanicItemView['state'], { text: string; icon: string; tone: string }> = {
@@ -87,6 +99,7 @@ function Login({ onDone }: { onDone: () => void }) {
 }
 
 function CaseList() {
+  const cmd = useCmd();
   const [cases, setCases] = useState<CaseListEntry[] | null>(null);
   const [vehicle, setVehicle] = useState('Demo bike');
   const [name, setName] = useState('Deepak');
@@ -110,7 +123,7 @@ function CaseList() {
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true);
-          const r = await command<{ case_id: string }>('POST', '/api/cases', {
+          const r = await cmd<{ case_id: string }>('POST', '/api/cases', {
             vehicle_label: vehicle.trim(),
             customer_language: lang,
             ...(name.trim() ? { customer_name: name.trim() } : {}),
@@ -261,13 +274,14 @@ function Highlight({ text, start, end }: { text: string; start: number; end: num
 }
 
 function FindingCard({ caseId, f, transcript, card, onError }: { caseId: string; f: FindingView; transcript: string; card: RateCard; onError: (s: string | null) => void }) {
+  const cmd = useCmd();
   const [qty, setQty] = useState(1);
   const [urgency, setUrgency] = useState<Urgency>(f.urgency);
   const [mapKey, setMapKey] = useState('');
   const [busy, setBusy] = useState(false);
   const act = async (path: string, body: Record<string, unknown>) => {
     setBusy(true);
-    const r = await command('POST', `/api/cases/${caseId}/findings/${path}`, { finding_id: f.finding_id, ...body });
+    const r = await cmd('POST', `/api/cases/${caseId}/findings/${path}`, { finding_id: f.finding_id, ...body });
     setBusy(false);
     onError(r.ok ? null : r.message);
   };
@@ -336,6 +350,7 @@ function FindingCard({ caseId, f, transcript, card, onError }: { caseId: string;
 type RateCard = RateCardEntry[];
 
 function AddFinding({ caseId, card, onError }: { caseId: string; card: RateCard; onError: (s: string | null) => void }) {
+  const cmd = useCmd();
   const [query, setQuery] = useState('');
   const [key, setKey] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
@@ -393,7 +408,7 @@ function AddFinding({ caseId, card, onError }: { caseId: string; card: RateCard;
         onClick={async () => {
           if (!chosen) return;
           setBusy(true);
-          const r = await command('POST', `/api/cases/${caseId}/items`, { key: chosen.key, qty, urgency });
+          const r = await cmd('POST', `/api/cases/${caseId}/items`, { key: chosen.key, qty, urgency });
           setBusy(false);
           onError(r.ok ? null : r.message);
           if (r.ok) {
@@ -411,6 +426,7 @@ function AddFinding({ caseId, card, onError }: { caseId: string; card: RateCard;
 }
 
 function ItemCard({ caseId, item, inSelection, customer, onError }: { caseId: string; item: MechanicItemView; inSelection: boolean; customer: string; onError: (s: string | null) => void }) {
+  const cmd = useCmd();
   const [editing, setEditing] = useState(false);
   const [price, setPrice] = useState(String(item.unit_price_paise / 100));
   const [qty, setQty] = useState(item.qty);
@@ -427,7 +443,7 @@ function ItemCard({ caseId, item, inSelection, customer, onError }: { caseId: st
     if (qty !== item.qty) body['qty'] = qty;
     if (Object.keys(body).length === 1) return setEditing(false);
     setBusy(true);
-    const r = await command('PATCH', `/api/cases/${caseId}/items/${item.item_id}`, body);
+    const r = await cmd('PATCH', `/api/cases/${caseId}/items/${item.item_id}`, body);
     setBusy(false);
     onError(r.ok ? null : r.message);
     if (r.ok) setEditing(false);
@@ -519,7 +535,7 @@ function ItemCard({ caseId, item, inSelection, customer, onError }: { caseId: st
               disabled={busy}
               onClick={async () => {
                 setBusy(true);
-                const r = await command('DELETE', `/api/cases/${caseId}/items/${item.item_id}`);
+                const r = await cmd('DELETE', `/api/cases/${caseId}/items/${item.item_id}`);
                 setBusy(false);
                 onError(r.ok ? null : r.message);
               }}
@@ -538,6 +554,7 @@ function ItemCard({ caseId, item, inSelection, customer, onError }: { caseId: st
 }
 
 function QuestionCard({ caseId, q, customer, onError }: { caseId: string; q: MechanicQuestionView; customer: string; onError: (s: string | null) => void }) {
+  const cmd = useCmd();
   const [preview, setPreview] = useState<{ text: string; draftId: string | null; preview_id: string; translated: string; back: string | null } | null>(null);
   const [sending, setSending] = useState(false);
   return (
@@ -593,7 +610,7 @@ function QuestionCard({ caseId, q, customer, onError }: { caseId: string; q: Mec
               onClick={async () => {
                 setSending(true);
                 const done = startTiming('answer');
-                const r = await command('POST', `/api/cases/${caseId}/answers`, { text: preview.text, question_id: q.question_id, preview_id: preview.preview_id, ...(preview.draftId ? { draft_id: preview.draftId } : {}) });
+                const r = await cmd('POST', `/api/cases/${caseId}/answers`, { text: preview.text, question_id: q.question_id, preview_id: preview.preview_id, ...(preview.draftId ? { draft_id: preview.draftId } : {}) });
                 done();
                 setSending(false);
                 onError(r.ok ? null : r.message);
@@ -613,6 +630,7 @@ function QuestionCard({ caseId, q, customer, onError }: { caseId: string; q: Mec
 }
 
 function LinkCard({ view, onError }: { view: MechanicView; onError: (s: string | null) => void }) {
+  const cmd = useCmd();
   const [url, setUrl] = useState<string | null>(null);
   const [qr, setQr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -623,14 +641,14 @@ function LinkCard({ view, onError }: { view: MechanicView; onError: (s: string |
   }, [url]);
   const create = async () => {
     setBusy(true);
-    const r = await command<{ link_url: string | null }>('POST', `/api/cases/${view.case_id}/link`);
+    const r = await cmd<{ link_url: string | null }>('POST', `/api/cases/${view.case_id}/link`);
     setBusy(false);
     onError(r.ok ? null : r.message);
     if (r.ok) setUrl(r.data.link_url);
   };
   const revoke = async () => {
     setBusy(true);
-    const r = await command('DELETE', `/api/cases/${view.case_id}/link`);
+    const r = await cmd('DELETE', `/api/cases/${view.case_id}/link`);
     setBusy(false);
     onError(r.ok ? null : r.message);
     if (r.ok) setUrl(null);
@@ -687,7 +705,8 @@ function LinkCard({ view, onError }: { view: MechanicView; onError: (s: string |
 }
 
 function CaseScreen({ caseId }: { caseId: string }) {
-  const { view, connection } = useLiveView<MechanicView>(`/api/cases/${caseId}`, `/api/cases/${caseId}/stream`);
+  const { view, connection, accept } = useLiveView<MechanicView>(`/api/cases/${caseId}`, `/api/cases/${caseId}/stream`);
+  const cmd = useCmd(accept);
   const [card, setCard] = useState<RateCard>([]);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -714,6 +733,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
   const pending = view.findings.filter((f) => f.status === 'pending');
   const transcriptOf = (turnId: string) => view.turns.find((t) => t.turn_id === turnId)?.corrected_transcript ?? '';
   return (
+    <AcceptCtx.Provider value={accept}>
     <main className="page wide">
       <header className="masthead">
         <p className="crumb">
@@ -768,7 +788,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
             purpose="findings"
             useLabel="Use this transcript"
             onUse={async (text, draftId) => {
-              const r = await command('POST', `/api/cases/${caseId}/turns`, { text, ...(draftId ? { draft_id: draftId } : {}) });
+              const r = await cmd('POST', `/api/cases/${caseId}/turns`, { text, ...(draftId ? { draft_id: draftId } : {}) });
               setError(r.ok ? null : r.message);
               return r.ok;
             }}
@@ -810,7 +830,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
           onClick={async () => {
             setSending(true);
             const done = startTiming('send');
-            const r = await command('POST', `/api/cases/${caseId}/send`, { item_ids: drafts.map((d) => d.item_id) });
+            const r = await cmd('POST', `/api/cases/${caseId}/send`, { item_ids: drafts.map((d) => d.item_id) });
             done();
             setSending(false);
             setError(r.ok ? null : r.message);
@@ -915,7 +935,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
           className="danger"
           onClick={async () => {
             if (!deleting) return setDeleting(true);
-            const r = await command('DELETE', `/api/cases/${caseId}`);
+            const r = await cmd('DELETE', `/api/cases/${caseId}`);
             if (r.ok) navigate('/garage');
             else setError(r.message);
           }}
@@ -925,6 +945,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
       </section>
       <DebugOverlay />
     </main>
+    </AcceptCtx.Provider>
   );
 }
 

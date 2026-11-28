@@ -1,13 +1,13 @@
 # Progress (Claude Code updates this after every task; keep it short)
 
-Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DECISIONS.md (DEC-01..DEC-54).
+Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DECISIONS.md (DEC-01..DEC-73).
 
 | Step | Status | Notes |
 |---|---|---|
 | B0 Skeleton, smoke test, phone mic | done (iPhone check pending) | keyless check passes from a fresh clone; real Sarvam smoke ran (17/17 stages ok); tunnel verified; the user still has to open /diag/mic on the iPhone and choose a Hindi voice |
 | B1 Consent engine | done | 161 tests green incl. GL-1..GL-18 and a fast-check property (seed 20261128, 400 runs); `npm run trace` runs the seed scenario through the real CaseStore |
-| B2 First vertical slice (two devices) | done (iPhone manual run pending) | 211 tests green; `npm run e2e` (HTTP, real Bulbul) and `scripts/browser-check.ts` (headless Chrome, two contexts, audio plays) pass against Docker with the key; the user runs docs/B2-TEST-SCRIPT.md on the iPhone |
-| B3 Language bridge | not started | |
+| B2 First vertical slice (two devices) | done | the user's iPhone run produced the 9 B2 fixes, applied in B3 (DEC-70) |
+| B3 Language bridge | done (real-iPhone speech pending) | 277 tests; `npm run eval:b3` with the real APIs (251 paise est.); `scripts/browser-check-b3.ts` passes locally and over the HTTPS tunnel with real STT/translation/TTS and injected fake microphones |
 | B4 Decide and confirm | not started | |
 | B5 Harden and controls | not started | |
 | B6 Keyless path and hosted link | not started | |
@@ -43,20 +43,22 @@ Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DE
   - `client/src/customer/`: Hindi-first screens, हिन्दी/EN toggle, the single green Confirm, banners, reconnect
 - `config/voices.json` (DEC-37); `src/speech/tts.ts`.
 - Not built yet: speech input (B3). `scripts/trace.ts` / `docs/TRACE.md` (ID to test mapping) is not built; requirement IDs appear in test names.
+- B3, language bridge:
+  - `src/understand/`: findings matcher (aliases, urgency phrases, negation, Needs attention), customer intent parser, number reading (inverse of numbers.ts), translation guards (vocative, plural and "break", number guard)
+  - `src/speech/stt.ts` (Saaras) and `src/speech/translate.ts` (Mayura) providers
+  - `server/speech.ts`: drafts, spend reservation, GL-12 check, guarded translation, answer back-translation preview
+  - routes: mechanic turns, findings accept/map/dismiss, send with reason translation (blocked while findings are undecided), answers (preview, then send); customer audio turns with intent, questions, item and answer audio
+  - client: recorder (25 s cap, 2 MB, MIME order), Tamil review and findings panel, question cards with preview, customer speak panel ("What I heard"), questions and answers with audio, one audio state machine, sticky bars, `?debug=1` overlay, SSE with a polling fallback
+- `config/speech.json` holds the eval-chosen settings (DEC-60..62).
 
-## Open for B3
-- Choose the STT mode by testing codemix against transcribe on the real clip. Recommendation so far: **codemix for item extraction** (English part names stay in Latin script and match the rate card).
-- Mayura is **code-mixed** everywhere (DEC-38); modern-colloquial inverted the A3 meaning.
-- **Strip the vocative "அண்ணா" before translating**: Mayura renders it as "यार"/"Bro".
-- **Plural fix**: normalise item names in translated text (for example "horns") to the rate-card singular form by alias, in code, after translation.
-- **Unknown or unmatched findings** from speech must stay visible to the mechanic as "Not on rate card". They can be sent only after the mechanic types an explicit price (extends DEC-24). B3 must never silently drop a finding.
-- English-language customers have no configured voice (DEC-37); add one if English audio is wanted.
-
-## Open for B5
-- (done in B2, DEC-51) 429 `seat_budget_exhausted_error` is no longer retried.
+## Open (after B3)
+- Real iPhone speech is not verified yet: recording (AAC/MP4) through the tunnel to Saaras, iOS audio playback with the new state machine, and polling updates. Run `docs/TEST-SCRIPT.md`.
+- STT quality rests on one clip and one speaker. Codemix mis-heard "horn" as "Headlight bulb" (with keyterms) and as "ஆனால்" (after Chrome re-encoding). Mechanic review and Needs attention catch these; record 5-10 more real clips before any accuracy statement.
+- Mayura code-mixed inverts some answers ("change the brake now" became "you can already change"). The answer preview shows it to the mechanic. Item reasons have no preview yet; consider back-translations for reasons too (B4/B5).
+- Native-speaker checks: Hindi UI strings, Tamil number words, the Hindi and Tamil labels, the answer label wording.
+- Mechanic-side language is not auto-detected (ta-IN forced, DEC-62).
+- Free-text custom items with a typed price are still out of scope (DEC-24, DEC-58).
 - Mechanic UI in Tamil (PLAN 8.1) is deferred (DEC-54).
 
 ## Next
-B3 (language bridge), when the user says so. Still pending from the user:
-- the two-device run of `docs/B2-TEST-SCRIPT.md` on the iPhone
-- native checks of the Hindi and Tamil wording
+B4 (decide and confirm: receipt, revision timeline, verify) when the user says so. Pending from the user: the iPhone run of `docs/TEST-SCRIPT.md` and the native checks above.

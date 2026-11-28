@@ -52,7 +52,7 @@ export function DebugOverlay() {
   if (!enabled) return null;
   return (
     <aside className="debug-overlay" aria-label="Debug timings">
-      <strong>tap → view (ms)</strong>
+      <strong>tap → view (ms) · {window.__glTransport ?? 'sse'}</strong>
       {timings.slice(-8).map((t) => (
         <div key={`${t.at}-${t.action}`}>
           {t.action}: {t.ms}

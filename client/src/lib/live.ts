@@ -1,9 +1,19 @@
 // Live view over SSE (FR-S1): the server sends the full view on connect and after each ledger append. On error
 // the client shows "Reconnecting", retries with backoff and re-fetches on reconnect (DEC-30: re-read after errors).
+// Some proxies (the Cloudflare quick tunnel, measured in B3) deliver the SSE headers but buffer every event; if no
+// event arrives within SSE_GRACE_MS of opening, the client polls the view every POLL_MS until SSE delivers again.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api.ts';
 
 export type Connection = 'connecting' | 'live' | 'reconnecting' | 'unauthorized' | 'gone';
+export const SSE_GRACE_MS = 4000;
+export const POLL_MS = 2000;
+
+declare global {
+  interface Window {
+    __glTransport?: 'sse' | 'polling';
+  }
+}
 
 export function useLiveView<V extends { revision: number }>(fetchUrl: string, streamUrl: string): {
   view: V | null;
@@ -36,6 +46,19 @@ export function useLiveView<V extends { revision: number }>(fetchUrl: string, st
     let stopped = false;
     let delay = 1000;
     let timer: number | undefined;
+    let grace: number | undefined;
+    let poll: number | undefined;
+    let gotEvent = false;
+    const startPolling = () => {
+      if (poll !== undefined || stopped) return;
+      window.__glTransport = 'polling';
+      poll = window.setInterval(() => void refetch(), POLL_MS);
+    };
+    const stopPolling = () => {
+      if (poll !== undefined) window.clearInterval(poll);
+      poll = undefined;
+      window.__glTransport = 'sse';
+    };
     const connect = () => {
       if (stopped) return;
       es = new EventSource(streamUrl);
@@ -43,9 +66,15 @@ export function useLiveView<V extends { revision: number }>(fetchUrl: string, st
         delay = 1000;
         setConnection('live');
         // No refetch here: the server sends the full current view as the first SSE message (B3 fix 7).
+        window.clearTimeout(grace);
+        grace = window.setTimeout(() => {
+          if (!gotEvent) startPolling();
+        }, SSE_GRACE_MS);
       });
       es.addEventListener('view', (e) => {
         try {
+          gotEvent = true;
+          stopPolling();
           accept(JSON.parse((e as MessageEvent<string>).data) as V);
           setConnection('live');
         } catch {
@@ -83,6 +112,8 @@ export function useLiveView<V extends { revision: number }>(fetchUrl: string, st
       stopped = true;
       es?.close();
       window.clearTimeout(timer);
+      window.clearTimeout(grace);
+      stopPolling();
       window.removeEventListener('online', online);
     };
   }, [streamUrl, refetch, accept]);

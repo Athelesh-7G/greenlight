@@ -1,0 +1,52 @@
+{
+  "script": "scripts/browser-check-b3.ts",
+  "label": "tunnel",
+  "base_kind": "https tunnel",
+  "run_at": "2026-11-28T16:22:21.172Z",
+  "measured_in": "headless Chrome (desktop engine), tap-to-view as recorded by the ?debug=1 overlay",
+  "customer": [
+    {
+      "action": "budget",
+      "ms": 108,
+      "at": 1795882932135
+    },
+    {
+      "action": "selection",
+      "ms": 86,
+      "at": 1795882933004
+    },
+    {
+      "action": "audio ready (read-back, from review)",
+      "ms": 3589,
+      "at": 1795882936595
+    },
+    {
+      "action": "confirm",
+      "ms": 171,
+      "at": 1795882936850
+    },
+    {
+      "action": "selection",
+      "ms": 131,
+      "at": 1795882940110
+    },
+    {
+      "action": "confirm",
+      "ms": 166,
+      "at": 1795882940302
+    }
+  ],
+  "mechanic": [
+    {
+      "action": "send",
+      "ms": 1695,
+      "at": 1795882913136
+    },
+    {
+      "action": "answer",
+      "ms": 103,
+      "at": 1795882928215
+    }
+  ],
+  "total_ms": 50461
+}

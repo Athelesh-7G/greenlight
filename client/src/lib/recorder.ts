@@ -2,7 +2,9 @@
 // list), a visible timer, a hard stop at 25 s, a 2 MB limit and plain error codes. Audio stays in memory.
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export const RECORD_TYPES = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/wav'] as const;
+// AAC-in-MP4 first (iPhone Safari), then WebM/Opus (Chrome, Firefox). Plain "audio/mp4" comes later because desktop
+// Chrome records it as Opus-in-MP4 with a broken duration header (seen in the B3 browser check).
+export const RECORD_TYPES = ['audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/wav'] as const;
 export const MAX_RECORD_MS = 25_000;
 export const MAX_BYTES = 2 * 1024 * 1024;
 

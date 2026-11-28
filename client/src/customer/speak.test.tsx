@@ -5,7 +5,7 @@ import { MAX_RECORD_MS, pickMime } from '../lib/recorder.ts';
 import { SpeakPanel } from './CustomerApp.tsx';
 
 class FakeRecorder {
-  static isTypeSupported = (t: string) => t === 'audio/mp4';
+  static isTypeSupported = (t: string) => t === 'audio/mp4;codecs=mp4a.40.2';
   state: 'inactive' | 'recording' = 'inactive';
   mimeType = 'audio/mp4';
   ondataavailable: ((e: { data: Blob }) => void) | null = null;
@@ -39,6 +39,8 @@ afterEach(() => {
 describe('record controls (FR-C4, B3 E)', () => {
   it('negotiates the first supported MIME type', () => {
     expect(pickMime((t) => t === 'audio/webm')).toBe('audio/webm');
+    expect(pickMime(() => true)).toBe('audio/mp4;codecs=mp4a.40.2');
+    expect(pickMime((t) => t.startsWith('audio/webm') || t === 'audio/mp4')).toBe('audio/webm;codecs=opus');
     expect(pickMime(() => false)).toBeNull();
   });
 
