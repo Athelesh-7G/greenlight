@@ -141,6 +141,9 @@ describe('translation guards (DEC-56, GL-9)', () => {
     expect(normaliseItemNames('Horns काम नहीं करते।', card)).toBe('Horn काम नहीं करते।');
     expect(normaliseItemNames('Worn chains बदलना अच्छा है', card)).toBe('Worn chain बदलना अच्छा है');
     expect(normaliseItemNames('ब्रेक पैड सेट ठीक है', card)).toBe('ब्रेक पैड सेट ठीक है');
+    // Seen in the real evals: "आप break पहले ही change कर सकते हैं".
+    expect(normaliseItemNames('आप break पहले ही change कर सकते हैं', card)).toBe('आप brake पहले ही change कर सकते हैं');
+    expect(normaliseItemNames('Break pads बदलने हैं', card)).toBe('Brake pad बदलने हैं');
   });
   it('rejects a translation with a number that was not in the source', () => {
     expect(guardNumbers('horn work ஆகல', 'Horn काम नहीं कर रहा, 250 रुपये लगेंगे')).toEqual({ ok: false, extra: [250] });

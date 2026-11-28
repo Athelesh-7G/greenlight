@@ -24,6 +24,8 @@ export function normaliseItemNames(text: string, card: RateCard): string {
   for (const a of latin.sort((x, y) => y.length - x.length)) {
     out = out.replace(new RegExp(`\\b(${escape(a)})(e?s)\\b`, 'gi'), '$1');
   }
+  // Mayura sometimes spells brake as "break" (B0 and B3 evals); in a repair sentence it always means the part.
+  out = out.replace(/\b([Bb])reak(s?)\b/g, '$1rake$2');
   return out;
 }
 

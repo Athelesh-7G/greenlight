@@ -538,6 +538,8 @@ function ItemCard({ caseId, item, inSelection, customer, onError }: { caseId: st
 }
 
 function QuestionCard({ caseId, q, customer, onError }: { caseId: string; q: MechanicQuestionView; customer: string; onError: (s: string | null) => void }) {
+  const [preview, setPreview] = useState<{ text: string; draftId: string | null; preview_id: string; translated: string; back: string | null } | null>(null);
+  const [sending, setSending] = useState(false);
   return (
     <li className="qa">
       <p lang="ta" className="q-text">
@@ -557,18 +559,55 @@ function QuestionCard({ caseId, q, customer, onError }: { caseId: string; q: Mec
           </p>
         </div>
       ))}
-      <TamilComposer
-        caseId={caseId}
-        purpose="answer"
-        useLabel="Send answer"
-        onUse={async (text, draftId) => {
-          const done = startTiming('answer');
-          const r = await command('POST', `/api/cases/${caseId}/answers`, { text, question_id: q.question_id, ...(draftId ? { draft_id: draftId } : {}) });
-          done();
-          onError(r.ok ? null : r.message);
-          return r.ok;
-        }}
-      />
+      {!preview && (
+        <TamilComposer
+          caseId={caseId}
+          purpose="answer"
+          useLabel="Check translation"
+          onUse={async (text, draftId) => {
+            // FR-M10: translate, then show it back in Tamil before anything is sent.
+            const r = await api<{ preview_id: string; translated: string; back_translation: string | null }>('POST', `/api/cases/${caseId}/answers/preview`, { text, question_id: q.question_id });
+            onError(r.ok ? null : r.message);
+            if (r.ok) setPreview({ text, draftId, preview_id: r.data.preview_id, translated: r.data.translated, back: r.data.back_translation });
+            return r.ok;
+          }}
+        />
+      )}
+      {preview && (
+        <div className="preview">
+          <p lang="ta">
+            <span className="chip">Your answer</span> {preview.text}
+          </p>
+          <p lang="ta">
+            <span className="chip chip-machine">⇄ Back into Tamil, so you can check the meaning</span> {preview.back ?? '(back-translation not available)'}
+          </p>
+          <p lang="hi" className="hint">
+            <span className="chip chip-machine">⇄ {customer} will see (machine-translated)</span> {preview.translated}
+          </p>
+          <p className="hint">If the Tamil above does not mean what you said, change your words and check again.</p>
+          <div className="actions">
+            <button
+              type="button"
+              className="primary"
+              disabled={sending}
+              onClick={async () => {
+                setSending(true);
+                const done = startTiming('answer');
+                const r = await command('POST', `/api/cases/${caseId}/answers`, { text: preview.text, question_id: q.question_id, preview_id: preview.preview_id, ...(preview.draftId ? { draft_id: preview.draftId } : {}) });
+                done();
+                setSending(false);
+                onError(r.ok ? null : r.message);
+                if (r.ok) setPreview(null);
+              }}
+            >
+              {sending ? 'Sending…' : `Send answer to ${customer}`}
+            </button>
+            <button type="button" className="secondary" disabled={sending} onClick={() => setPreview(null)}>
+              Change my words
+            </button>
+          </div>
+        </div>
+      )}
     </li>
   );
 }

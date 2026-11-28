@@ -55,7 +55,7 @@ if (status['login_required']) {
   ok(PASSCODE.length > 0, 'GARAGE_PASSCODE available to the script (value not printed)');
   ok((await call(garage, 'POST', '/api/garage/login', { passcode: PASSCODE })).res.status === 200, 'garage login with the passcode');
 }
-const created = (await call(garage, 'POST', '/api/cases', { command_id: cmd(), vehicle_label: 'E2E demo bike', customer_language: 'hi' })).data!;
+const created = (await call(garage, 'POST', '/api/cases', { command_id: cmd(), vehicle_label: 'E2E demo bike', customer_language: 'hi', customer_name: 'Deepak', customer_name_ta: 'தீபக்' })).data!;
 const caseId = created['case_id'] as string;
 ok(caseId, `case created (${caseId.slice(0, 7)})`);
 for (const [key, urgency] of [['brake_pad_set', 'urgent'], ['chain_set', 'unspecified'], ['horn', 'can_wait']]) {
@@ -122,7 +122,7 @@ cv = cview(await call(customer, 'POST', '/api/me/selection', { command_id: cmd()
 cv = cview(await call(customer, 'POST', '/api/me/confirm', { command_id: cmd(), selection_id: cv.selection!.selection_id, expected_total_paise: 48000 }));
 ok(cv.summary.total_paise === 60000, 're-confirm brake ₹480 -> authorised total ₹600 (budget ₹700)');
 mv = mview(await call(garage, 'GET', `/api/cases/${caseId}`));
-ok(mv.confirmed?.ta === 'நீங்கள் 600 ரூபாய் வேலைகளை உறுதி செய்தீர்கள்.', `mechanic sees: ${mv.confirmed?.en} / ${mv.confirmed?.ta}`);
+ok(mv.confirmed?.ta === 'தீபக் ₹600 மதிப்புள்ள வேலைகளை உறுதி செய்தார்', `mechanic sees (third person): ${mv.confirmed?.en} / ${mv.confirmed?.ta}`);
 console.log(`     spend (estimates): today ${mv.spend.today_paise} paise, total ${mv.spend.total_paise} paise`);
 ok((await call(garage, 'DELETE', `/api/cases/${caseId}/link`, { command_id: cmd() })).res.status === 200, 'mechanic revokes the link');
 ok((await call(customer, 'GET', '/api/me')).res.status === 401, 'customer session ends with the link');

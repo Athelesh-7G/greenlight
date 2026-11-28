@@ -45,8 +45,13 @@ describe('AT-1: the spoken loop A1..A6 over HTTP (stub providers)', () => {
     expect(rec.status).toBe(200);
     expect(rec.body.transcript).toBe(A1);
     expect(ledgerLines(kit, caseId)).toBe(before);
-    expect(kit.stt.calls[0]).toMatchObject({ model: 'saaras:v4', mode: 'codemix', language_code: 'ta-IN' });
-    expect(kit.stt.calls[0]!.keyterms).toEqual(expect.arrayContaining(['பிரேக் பேட்', 'chain set', 'horn', 'ஹாரன்']));
+    // DEC-60/61: the display transcript is codemix WITHOUT keyterms; the parallel transcribe call (translation
+    // source) carries the rate-card keyterms.
+    const display = kit.stt.calls.find((c) => c.mode === 'codemix')!;
+    const source = kit.stt.calls.find((c) => c.mode === 'transcribe')!;
+    expect(display).toMatchObject({ model: 'saaras:v4', language_code: 'ta-IN' });
+    expect(display.keyterms).toBeUndefined();
+    expect(source.keyterms).toEqual(expect.arrayContaining(['பிரேக் பேட்', 'chain set', 'horn', 'ஹாரன்']));
 
     // B2 review -> "Use this transcript" (MECHANIC_TURN keeps the original next to the correction).
     let m = mv(await g.post(`/api/cases/${caseId}/turns`).send({ command_id: cmd(), text: A1, draft_id: rec.body.draft_id }));
@@ -225,6 +230,29 @@ describe('GL-18 and GL-9: answers', () => {
   });
 });
 
+describe('FR-M10: back-translation preview before an answer is sent', () => {
+  it('Selvam checks the meaning back in Tamil; Send uses exactly the previewed Hindi; nothing reaches the customer before Send', async () => {
+    kit = await makeKit({}, { translate: stubTranslate({ [A3]: 'आप brake पहले ही change कर सकते हैं।', 'आप brake पहले ही change कर सकते हैं।': 'நீங்கள் brake-ஐ ஏற்கனவே மாற்றலாம்.' }) });
+    await login(kit);
+    const caseId = (await newCase(kit)).case_id;
+    await addItem(kit, caseId, 'brake_pad_set', 'urgent');
+    await kit.garage.post(`/api/cases/${caseId}/send`).send({ command_id: cmd() });
+    const { customer } = await customerFor(kit, caseId);
+    const qid = cv(await customer.post('/api/me/questions').send({ command_id: cmd(), text: A2 })).questions[0]!.question_id;
+    const p = await kit.garage.post(`/api/cases/${caseId}/answers/preview`).send({ text: A3, question_id: qid });
+    expect(p.body).toMatchObject({ translated: 'आप brake पहले ही change कर सकते हैं।', back_translation: 'நீங்கள் brake-ஐ ஏற்கனவே மாற்றலாம்.' });
+    expect(cv(await customer.get('/api/me')).questions[0]!.answers).toEqual([]);
+    const callsAfterPreview = kit.translate.calls.length;
+    await kit.garage.post(`/api/cases/${caseId}/answers`).send({ command_id: cmd(), text: A3, question_id: qid, preview_id: p.body.preview_id });
+    expect(kit.translate.calls.length).toBe(callsAfterPreview);
+    expect(cv(await customer.get('/api/me')).questions[0]!.answers[0]!.text).toBe('आप brake पहले ही change कर सकते हैं।');
+    // A preview for other words is not reused.
+    const other = await kit.garage.post(`/api/cases/${caseId}/answers/preview`).send({ text: 'ஹாரன் அப்புறம்', question_id: qid });
+    await kit.garage.post(`/api/cases/${caseId}/answers`).send({ command_id: cmd(), text: 'ஹாரன் இப்போ', question_id: qid, preview_id: other.body.preview_id });
+    expect(kit.translate.calls.at(-1)!.text).toBe('ஹாரன் இப்போ');
+  });
+});
+
 describe('DEC-58: unknown findings are never dropped', () => {
   it('an unmatched finding blocks sending until it is mapped or dismissed; both are recorded', async () => {
     kit = await makeKit();
@@ -286,6 +314,18 @@ describe('GL-13 and GL-12: audio handling and language', () => {
     expect(r.body.message).toBe('I could not understand this language. Please speak Hindi.');
   });
 
+  it('GL-12: customer STT auto-detects; a detected language outside the pair is refused even if the text looks Hindi', async () => {
+    kit = await makeKit({}, { stt: stubStt({ detected: 'ta-IN' }) });
+    await login(kit);
+    const caseId = (await newCase(kit)).case_id;
+    await addItem(kit, caseId, 'horn', 'unspecified');
+    await kit.garage.post(`/api/cases/${caseId}/send`).send({ command_id: cmd() });
+    const { customer } = await customerFor(kit, caseId);
+    const r = await upload(customer, '/api/me/turns/audio', 'अन्ना फ्रंट ब्रेक पैड बहुत घिस गया है।');
+    expect([r.status, r.body.code]).toEqual([422, 'UNSUPPORTED_LANGUAGE']);
+    expect(kit.stt.calls[0]).toMatchObject({ mode: 'transcribe', language_code: null });
+  });
+
   it('missing X-Command-Id is refused; a repeated upload command id does not call STT twice', async () => {
     kit = await makeKit();
     await login(kit);
@@ -294,8 +334,10 @@ describe('GL-13 and GL-12: audio handling and language', () => {
     expect(noId.body.code).toBe('MISSING_COMMAND_ID');
     const id = cmd();
     await upload(kit.garage, `/api/cases/${caseId}/turns/audio`, 'horn work ஆகல', id);
+    const afterFirst = kit.stt.calls.length; // codemix + parallel transcribe
+    expect(afterFirst).toBe(2);
     await upload(kit.garage, `/api/cases/${caseId}/turns/audio`, 'horn work ஆகல', id);
-    expect(kit.stt.calls).toHaveLength(1);
+    expect(kit.stt.calls).toHaveLength(afterFirst);
     const big = await kit.garage.post(`/api/cases/${caseId}/turns/audio`).set('Content-Type', 'audio/mp4').set('X-Command-Id', cmd()).set('X-Duration-Ms', '1000').send(Buffer.alloc(2_200_000));
     expect(big.status).toBe(413);
   });

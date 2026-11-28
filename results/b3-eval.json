@@ -1,0 +1,709 @@
+{
+  "script": "scripts/eval-b3.ts",
+  "run_at": "2026-11-28T16:06:44.038Z",
+  "aborted": false,
+  "config": {
+    "mechanic_stt": {
+      "model": "saaras:v4",
+      "mode": "codemix",
+      "language_code": "ta-IN"
+    },
+    "customer_stt": {
+      "model": "saaras:v4",
+      "mode": "transcribe",
+      "language_code": "hi-IN"
+    },
+    "translate": {
+      "model": "mayura:v1",
+      "mode": "code-mixed",
+      "speaker_gender": "Male"
+    },
+    "translation_source": "codemix",
+    "voices": {
+      "hi": "aparna_hi_customer",
+      "ta": "gokul_ta_narration"
+    }
+  },
+  "spend": {
+    "estimated_total_paise": 251,
+    "cap_paise": 500,
+    "method": "Saaras 49 paise/minute rounded up per call; Mayura and Bulbul 2 paise per 10 characters (estimates)"
+  },
+  "stages": [
+    {
+      "stage": "A1 STT codemix",
+      "provider": "sarvam",
+      "model": "saaras:v4",
+      "mode": "codemix",
+      "language": "ta-IN",
+      "input": "samples/a1_mechanic_ta.m4a",
+      "input_kind": "real recording",
+      "output": "அண்ணா front brake pad ரொம்ப தேஞ்சிருக்கு. இது urgent மாத்தணும். Chain loose-ஆ இருக்கு. Chain set மாத்துனா ரொம்ப நல்லது. Headlight bulb work ஆகல. அதை அப்புறம் பாத்துக்கலாம்.",
+      "latency_ms": 878,
+      "est_paise": 9,
+      "error": null
+    },
+    {
+      "stage": "A1 STT transcribe",
+      "provider": "sarvam",
+      "model": "saaras:v4",
+      "mode": "transcribe",
+      "language": "ta-IN",
+      "input": "samples/a1_mechanic_ta.m4a",
+      "input_kind": "real recording",
+      "output": "அண்ணா, ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும். செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது. ஹார்ன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்.",
+      "latency_ms": 447,
+      "est_paise": 9,
+      "error": null
+    },
+    {
+      "stage": "A1 reason ta->hi (codemix source): brake_pad_set",
+      "provider": "sarvam",
+      "model": "mayura:v1",
+      "mode": "code-mixed",
+      "language": "ta->hi",
+      "input": "front brake pad ரொம்ப தேஞ்சிருக்கு. இது urgent மாத்தணும்",
+      "input_kind": "text",
+      "output": "Front brake pad worn हो गया है। यह urgent है कि हम",
+      "latency_ms": 1407,
+      "est_paise": 12,
+      "error": null
+    },
+    {
+      "stage": "A1 reason ta->hi (codemix source): chain_set",
+      "provider": "sarvam",
+      "model": "mayura:v1",
+      "mode": "code-mixed",
+      "language": "ta->hi",
+      "input": "Chain loose-ஆ இருக்கு. Chain set மாத்துனா ரொம்ப நல்லது",
+      "input_kind": "text",
+      "output": "Chain loose है। Chain replace करना एक major service है।\"",
+      "latency_ms": 1374,
+      "est_paise": 12,
+      "error": null
+    },
+    {
+      "stage": "A1 reason ta->hi (codemix source): headlight_bulb",
+      "provider": "sarvam",
+      "model": "mayura:v1",
+      "mode": "code-mixed",
+      "language": "ta->hi",
+      "input": "Headlight bulb work ஆகல. அதை அப்புறம் பாத்துக்கலாம்",
+      "input_kind": "text",
+      "output": "Headlight bulb काम नहीं कर रहा है। चलो, उस पर बाद में देखते हैं",
+      "latency_ms": 1367,
+      "est_paise": 12,
+      "error": null
+    },
+    {
+      "stage": "A1 reason ta->hi (transcribe source): brake_pad_set",
+      "provider": "sarvam",
+      "model": "mayura:v1",
+      "mode": "code-mixed",
+      "language": "ta->hi",
+      "input": "ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும்",
+      "input_kind": "text",
+      "output": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
+      "latency_ms": 1329,
+      "est_paise": 14,
+      "error": null
+    },
+    {
+      "stage": "A1 reason ta->hi (transcribe source): chain_set",
+      "provider": "sarvam",
+      "model": "mayura:v1",
+      "mode": "code-mixed",
+      "language": "ta->hi",
+      "input": "செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது",
+      "input_kind": "text",
+      "output": "Chain loose है, एक chain set better रहेगा",
+      "latency_ms": 1312,
+      "est_paise": 12,
+      "error": null
+    },
+    {
+      "stage": "A1 reason ta->hi (transcribe source): horn",
+      "provider": "sarvam",
+      "model": "mayura:v1",
+      "mode": "code-mixed",
+      "language": "ta->hi",
+      "input": "ஹார்ன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்",
+      "input_kind": "text",
+      "output": "Horn काम नहीं कर रहा है, हम इसे बाद में देखेंगे",
+      "latency_ms": 1262,
+      "est_paise": 10,
+      "error": null
+    },
+    {
+      "stage": "A2 synthesise Hindi (aparna)",
+      "provider": "sarvam",
+      "model": "bulbul:v4-flash",
+      "mode": "aparna_hi_customer",
+      "language": "hi-IN",
+      "input": "ब्रेक अभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं?",
+      "input_kind": "text",
+      "output": "out/b3/a2_hi_synthetic.wav (194084 bytes, 4400 ms)",
+      "latency_ms": 1879,
+      "est_paise": 14,
+      "error": null
+    },
+    {
+      "stage": "A2 STT hi-IN transcribe",
+      "provider": "sarvam",
+      "model": "saaras:v4",
+      "mode": "transcribe",
+      "language": "hi-IN",
+      "input": "out/b3/a2_hi_synthetic.wav",
+      "input_kind": "synthetic (Bulbul)",
+      "output": "ब्रेक अभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं।",
+      "latency_ms": 392,
+      "est_paise": 4,
+      "error": null
+    },
+    {
+      "stage": "A2 STT hi-IN codemix",
+      "provider": "sarvam",
+      "model": "saaras:v4",
+      "mode": "codemix",
+      "language": "hi-IN",
+      "input": "out/b3/a2_hi_synthetic.wav",
+      "input_kind": "synthetic (Bulbul)",
+      "output": "ब्रेक अभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं?",
+      "latency_ms": 770,
+      "est_paise": 4,
+      "error": null
+    },
+    {
+      "stage": "A2 question hi->ta",
+      "provider": "sarvam",
+      "model": "mayura:v1",
+      "mode": "code-mixed",
+      "language": "hi->ta",
+      "input": "ब्रेक अभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं?",
+      "input_kind": "text",
+      "output": "நீங்க இப்பவே brake மாத்தணுமா? அப்பறம் horn-அ அப்பறமா மாத்த முடியுமா?",
+      "latency_ms": 1405,
+      "est_paise": 14,
+      "error": null
+    },
+    {
+      "stage": "A4 synthesise Hindi (aparna)",
+      "provider": "sarvam",
+      "model": "bulbul:v4-flash",
+      "mode": "aparna_hi_customer",
+      "language": "hi-IN",
+      "input": "मेरे पास सात सौ रुपये हैं।",
+      "input_kind": "text",
+      "output": "out/b3/a4_hi_synthetic.wav (67076 bytes, 1520 ms)",
+      "latency_ms": 908,
+      "est_paise": 6,
+      "error": null
+    },
+    {
+      "stage": "A4 STT hi-IN transcribe",
+      "provider": "sarvam",
+      "model": "saaras:v4",
+      "mode": "transcribe",
+      "language": "hi-IN",
+      "input": "out/b3/a4_hi_synthetic.wav",
+      "input_kind": "synthetic (Bulbul)",
+      "output": "मेरे पास 700 रुपये हैं।",
+      "latency_ms": 278,
+      "est_paise": 2,
+      "error": null
+    },
+    {
+      "stage": "A4 STT hi-IN codemix",
+      "provider": "sarvam",
+      "model": "saaras:v4",
+      "mode": "codemix",
+      "language": "hi-IN",
+      "input": "out/b3/a4_hi_synthetic.wav",
+      "input_kind": "synthetic (Bulbul)",
+      "output": "मेरे पास ₹700 हैं।",
+      "latency_ms": 342,
+      "est_paise": 2,
+      "error": null
+    },
+    {
+      "stage": "A5 synthesise Hindi (aparna)",
+      "provider": "sarvam",
+      "model": "bulbul:v4-flash",
+      "mode": "aparna_hi_customer",
+      "language": "hi-IN",
+      "input": "ब्रेक और चेन कर दो, हॉर्न बाद में।",
+      "input_kind": "text",
+      "output": "out/b3/a5_hi_synthetic.wav (88244 bytes, 2000 ms)",
+      "latency_ms": 679,
+      "est_paise": 8,
+      "error": null
+    },
+    {
+      "stage": "A5 STT hi-IN transcribe",
+      "provider": "sarvam",
+      "model": "saaras:v4",
+      "mode": "transcribe",
+      "language": "hi-IN",
+      "input": "out/b3/a5_hi_synthetic.wav",
+      "input_kind": "synthetic (Bulbul)",
+      "output": "ब्रेक और चेन कर दो, हॉर्न बाद में।",
+      "latency_ms": 278,
+      "est_paise": 2,
+      "error": null
+    },
+    {
+      "stage": "A5 STT hi-IN codemix",
+      "provider": "sarvam",
+      "model": "saaras:v4",
+      "mode": "codemix",
+      "language": "hi-IN",
+      "input": "out/b3/a5_hi_synthetic.wav",
+      "input_kind": "synthetic (Bulbul)",
+      "output": "ब्रेक और चेन कर दो, हॉर्न बाद में।",
+      "latency_ms": 288,
+      "est_paise": 2,
+      "error": null
+    },
+    {
+      "stage": "A3 synthesise Tamil (gokul)",
+      "provider": "sarvam",
+      "model": "bulbul:v4-flash",
+      "mode": "gokul_ta_narration",
+      "language": "ta-IN",
+      "input": "பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பார்த்துக்கலாம்.",
+      "input_kind": "text",
+      "output": "out/b3/a3_ta_synthetic.wav (151748 bytes, 3440 ms)",
+      "latency_ms": 964,
+      "est_paise": 12,
+      "error": null
+    },
+    {
+      "stage": "A3 STT ta-IN codemix",
+      "provider": "sarvam",
+      "model": "saaras:v4",
+      "mode": "codemix",
+      "language": "ta-IN",
+      "input": "out/b3/a3_ta_synthetic.wav",
+      "input_kind": "synthetic (Bulbul)",
+      "output": "பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பாத்துக்கலாம்.",
+      "latency_ms": 266,
+      "est_paise": 3,
+      "error": null
+    },
+    {
+      "stage": "A3 answer ta->hi",
+      "provider": "sarvam",
+      "model": "mayura:v1",
+      "mode": "code-mixed",
+      "language": "ta->hi",
+      "input": "பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பாத்துக்கலாம்.",
+      "input_kind": "text",
+      "output": "आप break पहले ही change कर सकते हैं। हम horn बाद में handle कर लेंगे।",
+      "latency_ms": 1336,
+      "est_paise": 12,
+      "error": null
+    },
+    {
+      "stage": "A3 answer spoken in Hindi (aparna)",
+      "provider": "sarvam",
+      "model": "bulbul:v4-flash",
+      "mode": "aparna_hi_customer",
+      "language": "hi-IN",
+      "input": "आप break पहले ही change कर सकते हैं। हम horn बाद में handle कर लेंगे।",
+      "input_kind": "text",
+      "output": "out/b3/a3_answer_hi.wav (172916 bytes, 3920 ms)",
+      "latency_ms": 1080,
+      "est_paise": 14,
+      "error": null
+    },
+    {
+      "stage": "GL-12 probe: Tamil clip as hi-IN customer audio",
+      "provider": "sarvam",
+      "model": "saaras:v4",
+      "mode": "transcribe",
+      "language": "hi-IN",
+      "input": "samples/a1_mechanic_ta.m4a",
+      "input_kind": "real recording",
+      "output": "अन्ना फ्रंट ब्रेक पैड बहुत घिस गया है। इसे अर्जेंटली बदलना चाहिए। चेन लूज है। चेन सेट बदल देना अच्छा रहेगा। हॉर्न काम नहीं कर रहा है। उसे बाद में देख लेंगे।",
+      "latency_ms": 361,
+      "est_paise": 9,
+      "error": null
+    },
+    {
+      "stage": "probe: A1 codemix, NO keyterms",
+      "provider": "sarvam",
+      "model": "saaras:v4",
+      "mode": "codemix",
+      "language": "ta-IN",
+      "input": "samples/a1_mechanic_ta.m4a",
+      "input_kind": "real recording",
+      "output": "அண்ணா front brake pad ரொம்ப தேஞ்சிருக்கு, இதை urgent மாற்றணும், chain loose-ஆக இருக்கு, chain set மாற்றினா ரொம்ப நல்லது, horn work ஆகல, அதை அப்புறம் பார்த்துக்கலாம்.",
+      "latency_ms": 1357,
+      "est_paise": 9,
+      "error": null
+    },
+    {
+      "stage": "probe: A1 codemix with rate-card keyterms (repeat)",
+      "provider": "sarvam",
+      "model": "saaras:v4",
+      "mode": "codemix",
+      "language": "ta-IN",
+      "input": "samples/a1_mechanic_ta.m4a",
+      "input_kind": "real recording",
+      "output": "அண்ணா front brake pad ரொம்ப தேஞ்சிருக்கு. இது urgent மாத்தணும். Chain loose-ஆ இருக்கு. Chain set மாத்துனா ரொம்ப நல்லது. Headlight bulb work ஆகல. அதை அப்புறம் பாத்துக்கலாம்.",
+      "latency_ms": 631,
+      "est_paise": 9,
+      "error": null
+    },
+    {
+      "stage": "probe: A1 transcribe with keyterms (repeat)",
+      "provider": "sarvam",
+      "model": "saaras:v4",
+      "mode": "transcribe",
+      "language": "ta-IN",
+      "input": "samples/a1_mechanic_ta.m4a",
+      "input_kind": "real recording",
+      "output": "அண்ணா, ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும். செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது. ஹார்ன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்.",
+      "latency_ms": 797,
+      "est_paise": 9,
+      "error": null
+    },
+    {
+      "stage": "probe: A1 codemix auto-detect (no language_code)",
+      "provider": "sarvam",
+      "model": "saaras:v4",
+      "mode": "codemix",
+      "language": null,
+      "input": "samples/a1_mechanic_ta.m4a",
+      "input_kind": "real recording",
+      "output": "அண்ணா front brake pad ரொம்ப தேஞ்சிருக்கு. இது urgent மாத்தணும். Chain loose-ஆ இருக்கு. Chain set மாத்துனா ரொம்ப நல்லது. Headlight bulb work ஆகல. அதை அப்புறம் பாத்துக்கலாம்.",
+      "latency_ms": 541,
+      "est_paise": 9,
+      "error": null
+    },
+    {
+      "stage": "probe: A2 customer auto-detect (no language_code)",
+      "provider": "sarvam",
+      "model": "saaras:v4",
+      "mode": "transcribe",
+      "language": null,
+      "input": "out/b3/a2_hi_synthetic.wav",
+      "input_kind": "synthetic (Bulbul)",
+      "output": "ब्रेक अभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं।",
+      "latency_ms": 420,
+      "est_paise": 4,
+      "error": null
+    },
+    {
+      "stage": "probe: A4 customer auto-detect (no language_code)",
+      "provider": "sarvam",
+      "model": "saaras:v4",
+      "mode": "transcribe",
+      "language": null,
+      "input": "out/b3/a4_hi_synthetic.wav",
+      "input_kind": "synthetic (Bulbul)",
+      "output": "मेरे पास ₹700 हैं।",
+      "latency_ms": 311,
+      "est_paise": 2,
+      "error": null
+    },
+    {
+      "stage": "probe: A5 customer auto-detect (no language_code)",
+      "provider": "sarvam",
+      "model": "saaras:v4",
+      "mode": "transcribe",
+      "language": null,
+      "input": "out/b3/a5_hi_synthetic.wav",
+      "input_kind": "synthetic (Bulbul)",
+      "output": "ब्रेक और चेन कर दो, हॉर्न बाद में।",
+      "latency_ms": 235,
+      "est_paise": 2,
+      "error": null
+    },
+    {
+      "stage": "probe: Tamil clip as customer audio, auto-detect",
+      "provider": "sarvam",
+      "model": "saaras:v4",
+      "mode": "transcribe",
+      "language": null,
+      "input": "samples/a1_mechanic_ta.m4a",
+      "input_kind": "real recording",
+      "output": "அண்ணா, ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும். செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது. ஹானன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்.",
+      "latency_ms": 696,
+      "est_paise": 9,
+      "error": null
+    }
+  ],
+  "a1": {
+    "codemix": {
+      "transcript": "அண்ணா front brake pad ரொம்ப தேஞ்சிருக்கு. இது urgent மாத்தணும். Chain loose-ஆ இருக்கு. Chain set மாத்துனா ரொம்ப நல்லது. Headlight bulb work ஆகல. அதை அப்புறம் பாத்துக்கலாம்.",
+      "findings": [
+        {
+          "key": "brake_pad_set",
+          "urgency": "urgent",
+          "source_phrase": "அண்ணா front brake pad ரொம்ப தேஞ்சிருக்கு. இது urgent மாத்தணும்",
+          "urgency_phrase": "இது urgent மாத்தணும்"
+        },
+        {
+          "key": "chain_set",
+          "urgency": "unspecified",
+          "source_phrase": "Chain loose-ஆ இருக்கு. Chain set மாத்துனா ரொம்ப நல்லது",
+          "urgency_phrase": null
+        },
+        {
+          "key": "headlight_bulb",
+          "urgency": "can_wait",
+          "source_phrase": "Headlight bulb work ஆகல. அதை அப்புறம் பாத்துக்கலாம்",
+          "urgency_phrase": "அதை அப்புறம் பாத்துக்கலாம்"
+        }
+      ],
+      "needs_attention": [],
+      "reasons": [
+        {
+          "key": "brake_pad_set",
+          "source_phrase": "அண்ணா front brake pad ரொம்ப தேஞ்சிருக்கு. இது urgent மாத்தணும்",
+          "urgency": "urgent",
+          "urgency_phrase": "இது urgent மாத்தணும்",
+          "sent_text": "front brake pad ரொம்ப தேஞ்சிருக்கு. இது urgent மாத்தணும்",
+          "hindi": "Front brake pad worn हो गया है। यह urgent है कि हम",
+          "guard": "ok",
+          "detail": null
+        },
+        {
+          "key": "chain_set",
+          "source_phrase": "Chain loose-ஆ இருக்கு. Chain set மாத்துனா ரொம்ப நல்லது",
+          "urgency": "unspecified",
+          "urgency_phrase": null,
+          "sent_text": "Chain loose-ஆ இருக்கு. Chain set மாத்துனா ரொம்ப நல்லது",
+          "hindi": "Chain loose है। Chain replace करना एक major service है।\"",
+          "guard": "ok",
+          "detail": null
+        },
+        {
+          "key": "headlight_bulb",
+          "source_phrase": "Headlight bulb work ஆகல. அதை அப்புறம் பாத்துக்கலாம்",
+          "urgency": "can_wait",
+          "urgency_phrase": "அதை அப்புறம் பாத்துக்கலாம்",
+          "sent_text": "Headlight bulb work ஆகல. அதை அப்புறம் பாத்துக்கலாம்",
+          "hindi": "Headlight bulb काम नहीं कर रहा है। चलो, उस पर बाद में देखते हैं",
+          "guard": "ok",
+          "detail": null
+        }
+      ]
+    },
+    "transcribe": {
+      "transcript": "அண்ணா, ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும். செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது. ஹார்ன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்.",
+      "findings": [
+        {
+          "key": "brake_pad_set",
+          "urgency": "urgent",
+          "source_phrase": "ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும்",
+          "urgency_phrase": "இதை அர்ஜெண்ட் மாற்றணும்"
+        },
+        {
+          "key": "chain_set",
+          "urgency": "unspecified",
+          "source_phrase": "செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது",
+          "urgency_phrase": null
+        },
+        {
+          "key": "horn",
+          "urgency": "can_wait",
+          "source_phrase": "ஹார்ன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்",
+          "urgency_phrase": "அதை அப்புறம் பார்த்துக்கலாம்"
+        }
+      ],
+      "needs_attention": [],
+      "reasons": [
+        {
+          "key": "brake_pad_set",
+          "source_phrase": "ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும்",
+          "urgency": "urgent",
+          "urgency_phrase": "இதை அர்ஜெண்ட் மாற்றணும்",
+          "sent_text": "ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும்",
+          "hindi": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
+          "guard": "ok",
+          "detail": null
+        },
+        {
+          "key": "chain_set",
+          "source_phrase": "செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது",
+          "urgency": "unspecified",
+          "urgency_phrase": null,
+          "sent_text": "செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது",
+          "hindi": "Chain loose है, एक chain set better रहेगा",
+          "guard": "ok",
+          "detail": null
+        },
+        {
+          "key": "horn",
+          "source_phrase": "ஹார்ன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்",
+          "urgency": "can_wait",
+          "urgency_phrase": "அதை அப்புறம் பார்த்துக்கலாம்",
+          "sent_text": "ஹார்ன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்",
+          "hindi": "Horn काम नहीं कर रहा है, हम इसे बाद में देखेंगे",
+          "guard": "ok",
+          "detail": null
+        }
+      ]
+    }
+  },
+  "customer": {
+    "A2": {
+      "sentence": "ब्रेक अभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं?",
+      "synthetic_audio": "out/b3/a2_hi_synthetic.wav",
+      "transcribe": {
+        "transcript": "ब्रेक अभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं।",
+        "intent": {
+          "kind": "question"
+        }
+      },
+      "codemix": {
+        "transcript": "ब्रेक अभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं?",
+        "intent": {
+          "kind": "question"
+        }
+      },
+      "tamil": {
+        "text": "நீங்க இப்பவே brake மாத்தணுமா? அப்பறம் horn-அ அப்பறமா மாத்த முடியுமா?",
+        "guard": "ok"
+      }
+    },
+    "A4": {
+      "sentence": "मेरे पास सात सौ रुपये हैं।",
+      "synthetic_audio": "out/b3/a4_hi_synthetic.wav",
+      "transcribe": {
+        "transcript": "मेरे पास 700 रुपये हैं।",
+        "intent": {
+          "kind": "budget",
+          "amount_paise": 70000
+        }
+      },
+      "codemix": {
+        "transcript": "मेरे पास ₹700 हैं।",
+        "intent": {
+          "kind": "budget",
+          "amount_paise": 70000
+        }
+      }
+    },
+    "A5": {
+      "sentence": "ब्रेक और चेन कर दो, हॉर्न बाद में।",
+      "synthetic_audio": "out/b3/a5_hi_synthetic.wav",
+      "transcribe": {
+        "transcript": "ब्रेक और चेन कर दो, हॉर्न बाद में।",
+        "intent": {
+          "kind": "selection",
+          "keys": [
+            "brake_pad_set",
+            "chain_set"
+          ],
+          "deferred_keys": [
+            "horn"
+          ]
+        }
+      },
+      "codemix": {
+        "transcript": "ब्रेक और चेन कर दो, हॉर्न बाद में।",
+        "intent": {
+          "kind": "selection",
+          "keys": [
+            "brake_pad_set",
+            "chain_set"
+          ],
+          "deferred_keys": [
+            "horn"
+          ]
+        }
+      }
+    }
+  },
+  "a3": {
+    "input": "synthetic (Bulbul)",
+    "transcript": "பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பாத்துக்கலாம்.",
+    "hindi": "आप break पहले ही change कर सकते हैं। हम horn बाद में handle कर लेंगे।",
+    "guard": "ok",
+    "audio": "out/b3/a3_answer_hi.wav"
+  },
+  "gl12_probe": {
+    "transcript": "अन्ना फ्रंट ब्रेक पैड बहुत घिस गया है। इसे अर्जेंटली बदलना चाहिए। चेन लूज है। चेन सेट बदल देना अच्छा रहेगा। हॉर्न काम नहीं कर रहा है। उसे बाद में देख लेंगे।",
+    "rejected_as_unsupported": false
+  },
+  "probes": {
+    "run_at": "2026-11-28T16:07:50.276Z",
+    "estimated_paise": 53,
+    "codemix_no_keyterms": {
+      "transcript": "அண்ணா front brake pad ரொம்ப தேஞ்சிருக்கு, இதை urgent மாற்றணும், chain loose-ஆக இருக்கு, chain set மாற்றினா ரொம்ப நல்லது, horn work ஆகல, அதை அப்புறம் பார்த்துக்கலாம்.",
+      "detected": "ta-IN",
+      "findings": [
+        "brake_pad_set/urgent",
+        "chain_set/unspecified",
+        "horn/can_wait"
+      ]
+    },
+    "codemix_keyterms_repeat": {
+      "transcript": "அண்ணா front brake pad ரொம்ப தேஞ்சிருக்கு. இது urgent மாத்தணும். Chain loose-ஆ இருக்கு. Chain set மாத்துனா ரொம்ப நல்லது. Headlight bulb work ஆகல. அதை அப்புறம் பாத்துக்கலாம்.",
+      "detected": "ta-IN",
+      "findings": [
+        "brake_pad_set/urgent",
+        "chain_set/unspecified",
+        "headlight_bulb/can_wait"
+      ]
+    },
+    "transcribe_keyterms_repeat": {
+      "transcript": "அண்ணா, ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும். செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது. ஹார்ன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்.",
+      "detected": "ta-IN",
+      "findings": [
+        "brake_pad_set/urgent",
+        "chain_set/unspecified",
+        "horn/can_wait"
+      ]
+    },
+    "mechanic_auto_detect": {
+      "transcript": "அண்ணா front brake pad ரொம்ப தேஞ்சிருக்கு. இது urgent மாத்தணும். Chain loose-ஆ இருக்கு. Chain set மாத்துனா ரொம்ப நல்லது. Headlight bulb work ஆகல. அதை அப்புறம் பாத்துக்கலாம்.",
+      "detected": "ta-IN",
+      "findings": [
+        "brake_pad_set/urgent",
+        "chain_set/unspecified",
+        "headlight_bulb/can_wait"
+      ]
+    },
+    "a2_customer_auto_detect": {
+      "transcript": "ब्रेक अभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं।",
+      "detected": "hi-IN",
+      "probability": 1,
+      "intent": {
+        "kind": "question"
+      }
+    },
+    "a4_customer_auto_detect": {
+      "transcript": "मेरे पास ₹700 हैं।",
+      "detected": "hi-IN",
+      "probability": 1,
+      "intent": {
+        "kind": "budget",
+        "amount_paise": 70000
+      }
+    },
+    "a5_customer_auto_detect": {
+      "transcript": "ब्रेक और चेन कर दो, हॉर्न बाद में।",
+      "detected": "hi-IN",
+      "probability": 1,
+      "intent": {
+        "kind": "selection",
+        "keys": [
+          "brake_pad_set",
+          "chain_set"
+        ],
+        "deferred_keys": [
+          "horn"
+        ]
+      }
+    },
+    "tamil_clip_customer_auto_detect": {
+      "transcript": "அண்ணா, ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும். செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது. ஹானன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்.",
+      "detected": "ta-IN",
+      "probability": 1
+    }
+  }
+}

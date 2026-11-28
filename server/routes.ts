@@ -650,18 +650,39 @@ export function apiRoutes(s: Services): Router {
     await run(res, id, { command_id: b.command_id, case_id: id, type: 'dismiss_finding', actor: 'mechanic', source: 'tap', turn_id: f.turn_id, finding_id: f.finding_id, text: f.text });
   });
 
+  g.post('/cases/:id/answers/preview', async (req, res) => {
+    const id = withCase(req, res);
+    if (!id) return;
+    const b = body(req, res, { text: z.string().trim().min(1).max(2000), question_id: z.string().min(1).max(128) }, { needsCommand: false });
+    if (!b) return;
+    const state = s.store.get(id)!.state;
+    if (!state.evidence.qa.some((q) => q.kind === 'question' && q.event_id === b.question_id)) return fail(res, 404, 'NOT_FOUND', 'No such question');
+    const lang = state.customer_language;
+    const p = await s.speech.previewAnswer(id, b.text, lang === 'ta' ? 'ta' : lang);
+    if (!p.ok) {
+      return p.outcome.status === 'rejected'
+        ? fail(res, 422, 'TRANSLATION_REJECTED', 'The translation contained an amount you did not say, so it cannot be sent. Please rephrase; prices come from the price list.')
+        : fail(res, 503, 'TRANSLATION_FAILED', 'Translation is not available right now. Try again in a moment.');
+    }
+    res.json({ ok: true, preview_id: p.preview_id, translated: p.translated, back_translation: p.back });
+  });
+
   g.post('/cases/:id/answers', async (req, res) => {
     const id = withCase(req, res);
     if (!id) return;
-    const b = body(req, res, { text: z.string().trim().min(1).max(2000), question_id: z.string().min(1).max(128), draft_id: CommandIdField.optional() });
+    const b = body(req, res, { text: z.string().trim().min(1).max(2000), question_id: z.string().min(1).max(128), draft_id: CommandIdField.optional(), preview_id: z.string().max(64).optional() });
     if (!b) return;
     const state = s.store.get(id)!.state;
     if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
     if (!state.evidence.qa.some((q) => q.kind === 'question' && q.event_id === b.question_id)) return fail(res, 404, 'NOT_FOUND', 'No such question');
     const draft = b.draft_id ? s.speech.draft(id, b.draft_id) : undefined;
     const lang = state.customer_language;
-    // GL-18: translation happens only now, after he sent his corrected Tamil text.
-    const tr = await s.speech.translate(id, b.text, 'ta', lang === 'ta' ? 'ta' : lang);
+    // GL-18: translation happens only after he sent his corrected Tamil text (or checked its preview, FR-M10);
+    // a matching preview is used verbatim so the customer gets exactly what he checked.
+    const previewed = b.preview_id ? s.speech.previewFor(id, b.preview_id, b.text) : null;
+    const tr = previewed
+      ? { status: 'ok' as const, text: previewed, detail: null, providerFault: false }
+      : await s.speech.translate(id, b.text, 'ta', lang === 'ta' ? 'ta' : lang);
     if (tr.status !== 'ok' || !tr.text) {
       if (tr.providerFault) await s.exec(id, { command_id: `fault-${newId()}`, type: 'provider_fault', actor: 'system', source: 'system', provider: 'translate', stage: 'answer_translate', status: null, message: tr.detail ?? 'failed' });
       return tr.status === 'rejected'

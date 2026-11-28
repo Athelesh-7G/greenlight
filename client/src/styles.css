@@ -820,3 +820,10 @@ select {
   border-radius: 8px;
   max-width: 60vw;
 }
+.preview {
+  border: 2px solid var(--machine);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  margin-top: 8px;
+  background: #fff;
+}

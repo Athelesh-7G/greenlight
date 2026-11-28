@@ -1,9 +1,10 @@
 {
-  "note": "Speech settings (B3). Change here, not in code. translation_source: which mechanic transcript is translated for the customer (DEC-57).",
-  "mechanic_stt": { "model": "saaras:v4", "mode": "codemix", "language_code": "ta-IN" },
-  "customer_stt": { "model": "saaras:v4", "mode": "transcribe", "language_code": "hi-IN" },
+  "note": "Speech settings (B3). Chosen from results/b3-eval.json: mechanic codemix WITHOUT keyterms (with the full rate-card keyterms codemix heard 'Headlight bulb' for 'horn' twice), translation from the parallel transcribe-mode call WITH keyterms, customer auto-detect so another language is caught (GL-12). See DEC-60..62.",
+  "mechanic_stt": { "model": "saaras:v4", "mode": "codemix", "language_code": "ta-IN", "keyterms": false },
+  "translation_stt": { "model": "saaras:v4", "mode": "transcribe", "language_code": "ta-IN", "keyterms": true },
+  "customer_stt": { "model": "saaras:v4", "mode": "transcribe", "language_code": "auto", "keyterms": true },
   "translate": { "model": "mayura:v1", "mode": "code-mixed", "speaker_gender": "Male" },
-  "translation_source": "codemix",
+  "translation_source": "transcribe",
   "max_record_ms": 25000,
   "max_upload_bytes": 2097152
 }

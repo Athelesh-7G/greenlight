@@ -11,10 +11,12 @@ import { guardNumbers, normaliseItemNames, stripVocative } from '../src/understa
 import { RateLimiter } from './security.ts';
 import type { SpendGuard } from './spend.ts';
 
-const SttConfig = z.strictObject({ model: z.literal('saaras:v4'), mode: z.enum(['transcribe', 'codemix']), language_code: z.string() });
+/** language_code "auto" omits it so Saaras detects the language (needed for GL-12). */
+const SttConfig = z.strictObject({ model: z.literal('saaras:v4'), mode: z.enum(['transcribe', 'codemix']), language_code: z.string(), keyterms: z.boolean() });
 const SpeechConfigSchema = z.strictObject({
   note: z.string(),
   mechanic_stt: SttConfig,
+  translation_stt: SttConfig,
   customer_stt: SttConfig,
   translate: z.strictObject({ model: z.literal('mayura:v1'), mode: z.literal('code-mixed'), speaker_gender: z.enum(['Male', 'Female']) }),
   translation_source: z.enum(['codemix', 'transcribe']),
@@ -73,6 +75,7 @@ export class SpeechService {
   private readonly limiter: RateLimiter;
   private readonly now: () => number;
   private readonly drafts = new Map<string, Draft>();
+  private readonly previews = new Map<string, { case_id: string; text: string; target: Lang2; translated: string; back: string | null; at: number }>();
 
   constructor(opts: { stt: SttProvider | null; translate: TranslateProvider | null; spend: SpendGuard; config: SpeechConfig; rateCard: RateCard; now: () => number }) {
     this.stt = opts.stt;
@@ -109,6 +112,28 @@ export class SpeechService {
 
   dropCase(caseId: string): void {
     for (const k of [...this.drafts.keys()]) if (k.startsWith(`${caseId}:`)) this.drafts.delete(k);
+    for (const [k, p] of this.previews) if (p.case_id === caseId) this.previews.delete(k);
+  }
+
+  /**
+   * FR-M10 back-translation preview for an answer: translate his corrected Tamil, then translate that result back
+   * to Tamil so he can check the meaning before anything is sent. Kept in memory so Send uses exactly this text.
+   */
+  async previewAnswer(caseId: string, text: string, target: Lang2): Promise<{ ok: true; preview_id: string; translated: string; back: string | null } | { ok: false; outcome: TranslationOutcome }> {
+    const fwd = await this.translate(caseId, text, 'ta', target);
+    if (fwd.status !== 'ok' || !fwd.text) return { ok: false, outcome: fwd };
+    const back = target === 'ta' ? { status: 'ok' as const, text: fwd.text } : await this.translate(caseId, fwd.text, target, 'ta');
+    const id = `p${Math.random().toString(36).slice(2, 12)}${this.now().toString(36)}`;
+    this.previews.set(id, { case_id: caseId, text: text.trim(), target, translated: fwd.text, back: back.status === 'ok' ? back.text : null, at: this.now() });
+    if (this.previews.size > 500) this.previews.delete(this.previews.keys().next().value!);
+    return { ok: true, preview_id: id, translated: fwd.text, back: back.status === 'ok' ? back.text : null };
+  }
+
+  /** The previewed translation, only if it belongs to this case and to exactly this Tamil text. */
+  previewFor(caseId: string, previewId: string, text: string): string | null {
+    const p = this.previews.get(previewId);
+    if (!p || p.case_id !== caseId || p.text !== text.trim() || this.now() - p.at > 3_600_000) return null;
+    return p.translated;
   }
 
   private fail(status: number, code: string, message: string, providerFault = false): SpeechError {
@@ -136,7 +161,7 @@ export class SpeechService {
     if (audio.length > this.config.max_upload_bytes) return this.fail(413, 'AUDIO_TOO_LARGE', 'The recording is too large');
     if (!Number.isFinite(durationMs) || durationMs <= 0 || durationMs > this.config.max_record_ms + 2000) return this.fail(400, 'BAD_DURATION', 'Recordings can be up to 25 seconds');
     const cfg = role === 'mechanic' ? this.config.mechanic_stt : this.config.customer_stt;
-    const languageCode = role === 'mechanic' ? cfg.language_code : CODE[lang];
+    const languageCode = cfg.language_code === 'auto' ? null : role === 'mechanic' ? cfg.language_code : CODE[lang];
     const parallel = role === 'mechanic' && this.config.translation_source === 'transcribe';
     const calls = parallel ? 2 : 1;
     if (!this.limiter.hit(caseId) || (parallel && !this.limiter.hit(caseId))) return this.fail(429, 'RATE_LIMITED', 'Too many requests; try again in a minute');
@@ -150,12 +175,11 @@ export class SpeechService {
       reservations.push(r);
     }
     const t0 = this.now();
-    const opts = { model: cfg.model, mode: cfg.mode, language_code: languageCode, keyterms: this.keyterms(role) } as const;
+    const opts = { model: cfg.model, mode: cfg.mode, language_code: languageCode, ...(cfg.keyterms ? { keyterms: this.keyterms(role) } : {}) } as const;
+    const t = this.config.translation_stt;
+    const altOpts = { model: t.model, mode: t.mode, language_code: t.language_code === 'auto' ? null : t.language_code, ...(t.keyterms ? { keyterms: this.keyterms('mechanic') } : {}) } as const;
     try {
-      const [main, alt] = await Promise.all([
-        this.stt.transcribe(audio, mime, opts),
-        parallel ? this.stt.transcribe(audio, mime, { ...opts, mode: 'transcribe' }) : Promise.resolve(null),
-      ]);
+      const [main, alt] = await Promise.all([this.stt.transcribe(audio, mime, opts), parallel ? this.stt.transcribe(audio, mime, altOpts) : Promise.resolve(null)]);
       for (const r of reservations) await this.spend.commit(r, this.stt.label(opts));
       const transcript = main.transcript.trim();
       if (!transcript) return this.fail(422, 'NOTHING_HEARD', 'I could not hear anything. Please try again.');
