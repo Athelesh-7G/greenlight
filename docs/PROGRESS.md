@@ -1,14 +1,14 @@
 # Progress (Claude Code updates this after every task; keep it short)
 
-Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DECISIONS.md (DEC-01..DEC-73).
+Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DECISIONS.md (DEC-01..DEC-90).
 
 | Step | Status | Notes |
 |---|---|---|
 | B0 Skeleton, smoke test, phone mic | done (iPhone check pending) | keyless check passes from a fresh clone; real Sarvam smoke ran (17/17 stages ok); tunnel verified; the user still has to open /diag/mic on the iPhone and choose a Hindi voice |
 | B1 Consent engine | done | 161 tests green incl. GL-1..GL-18 and a fast-check property (seed 20261128, 400 runs); `npm run trace` runs the seed scenario through the real CaseStore |
 | B2 First vertical slice (two devices) | done | the user's iPhone run produced the 9 B2 fixes, applied in B3 (DEC-70) |
-| B3 Language bridge | done (real-iPhone speech pending) | 277 tests; `npm run eval:b3` with the real APIs (251 paise est.); `scripts/browser-check-b3.ts` passes locally and over the HTTPS tunnel with real STT/translation/TTS and injected fake microphones |
-| B4 Decide and confirm | not started | |
+| B3 Language bridge | done | 277 tests; `npm run eval:b3` with the real APIs (251 paise est.); `scripts/browser-check-b3.ts` passes locally and over the HTTPS tunnel with real STT/translation/TTS and injected fake microphones. AT-1 verified once on real devices (Mac + iPhone over the tunnel); one speaker, one session; no accuracy claim |
+| B4 Decision Receipt, /verify, sharing | done | 336 tests in 31 files; receipt recomputed from the ledger on both sides; public client-side /verify with sample record and tamper demo; `npm run eval:answers` (282 paise est., `results/answers-eval.json`); browser check passes locally and over the tunnel |
 | B5 Harden and controls | not started | |
 | B6 Keyless path and hosted link | not started | |
 | B7 Optional photo | not started | only after B0-B6 |
@@ -51,8 +51,29 @@ Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DE
   - client: recorder (25 s cap, 2 MB, MIME order), Tamil review and findings panel, question cards with preview, customer speak panel ("What I heard"), questions and answers with audio, one audio state machine, sticky bars, `?debug=1` overlay, SSE with a polling fallback
 - `config/speech.json` holds the eval-chosen settings (DEC-60..62).
 
+- B4, Decision Receipt and verification:
+  - `src/render/receipt.ts`: `buildReceipt()` folds the ledger lines with the engine; confirmed work at current versions (en/hi/ta names, qty, price, price source, stated urgency, confirmed-at, selection), total, budget fit, Later, declined, items waiting for re-confirmation (outside the total), approval history with voids, verification block, exact disclaimer (hi/ta drafts); `shareText()`, `whatsappUrl()`, `receiptText()`, `checkPrintedReceipt()`
+  - `src/ledger/verify-core.ts`: canonical JSON + `verifyChainWith()` with an injected async SHA-256 (node:crypto or WebCrypto), same results as `verifyChain()`
+  - API: `GET /api/me/receipt(.json)`, `GET /api/cases/:id/receipt(.json)` (no-store, attachment, rate-limited, 409 NO_CONFIRMATION); views carry `has_receipt`
+  - client: `ReceiptView` (print A4 stylesheet, WhatsApp share, copy, download with privacy notice, verify link, collapsed technical details), customer receipt step and top-bar entry, garage `/garage/case/:id/receipt`, public `/verify` (file or paste, VALID/INVALID with the entry, printed-summary check, "Try tampering", "Load the sample record", limits)
+  - `samples/receipt-seed.json` (synthetic, from `npm run trace`), bundled at `/samples/receipt-seed.json`
+  - `scripts/eval-answers.ts` (`npm run eval:answers`) + `src/understand/answer-meaning.ts` (code-only meaning check)
+
+## Demo answer candidates (B4, `results/answers-eval.json`; a native speaker must still read them)
+Mayura code-mixed is not deterministic (DEC-87): the same text can come back right once and inverted the next time. Whatever Selvam says, he should tap "Check translation" and rephrase if the Tamil back-translation does not mean what he said.
+1. `Brake-ஐ இப்பவே change பண்ணிடுங்க. Horn-ஐ அப்புறம் பார்த்துக்கலாம்.` (Tanglish): passed the code check in 2 of 2 runs ("Brake - इसे अभी change करो। हम horn को बाद में देखेंगे।"). The only phrasing that passed every run.
+2. `பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பார்த்துக்கலாம்.` (the A3 line; a leading அண்ணா is stripped): passed 1 of 3 runs of the identical text, and twice gave "पहले ही" ("already"). Not safe without the preview.
+3. `பிரேக் இப்பவே மாற்றுங்கள். ஹாரன் பிறகு பார்க்கலாம்.` (formal): 0 of 2; "अब brake लगाओ" ("apply the brake now") has no change verb.
+
+## Open for B5
+- UI polish pass on every screen.
+- Reason back-translation preview for the mechanic (reasons are machine-translated without a preview; answers have one).
+- Hosting must support SSE or rely on polling (the Cloudflare quick tunnel buffers SSE; DEC-68).
+- Keyterms finding (DEC-60): rate-card keyterms made codemix mishear "horn"; they are used only on the transcribe source.
+- Consider making the answer preview mandatory before Send (DEC-87).
+
 ## Open (after B3)
-- Real iPhone speech is not verified yet: recording (AAC/MP4) through the tunnel to Saaras, iOS audio playback with the new state machine, and polling updates. Run `docs/TEST-SCRIPT.md`.
+- AT-1 verified once on real devices (Mac + iPhone over the tunnel); one speaker, one session; no accuracy claim. The user saw no mishearing, wrong translation or delay (B4 prompt, 2026-11-28).
 - STT quality rests on one clip and one speaker. Codemix mis-heard "horn" as "Headlight bulb" (with keyterms) and as "ஆனால்" (after Chrome re-encoding). Mechanic review and Needs attention catch these; record 5-10 more real clips before any accuracy statement.
 - Mayura code-mixed inverts some answers ("change the brake now" became "you can already change"). The answer preview shows it to the mechanic. Item reasons have no preview yet; consider back-translations for reasons too (B4/B5).
 - Native-speaker checks: Hindi UI strings, Tamil number words, the Hindi and Tamil labels, the answer label wording.
@@ -61,4 +82,4 @@ Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DE
 - Mechanic UI in Tamil (PLAN 8.1) is deferred (DEC-54).
 
 ## Next
-B4 (decide and confirm: receipt, revision timeline, verify) when the user says so. Pending from the user: the iPhone run of `docs/TEST-SCRIPT.md` and the native checks above.
+B5 (harden and complete controls) when the user says so. Pending from the user: the receipt and verify steps of `docs/TEST-SCRIPT.md` on the iPhone, and native checks of the Hindi/Tamil receipt text, the disclaimer drafts and the demo answer candidates.

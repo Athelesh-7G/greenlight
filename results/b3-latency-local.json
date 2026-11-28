@@ -2,51 +2,51 @@
   "script": "scripts/browser-check-b3.ts",
   "label": "local",
   "base_kind": "localhost",
-  "run_at": "2026-11-28T16:21:25.016Z",
+  "run_at": "2026-11-28T17:21:21.312Z",
   "measured_in": "headless Chrome (desktop engine), tap-to-view as recorded by the ?debug=1 overlay",
   "customer": [
     {
       "action": "budget",
-      "ms": 10,
-      "at": 1795882880644
+      "ms": 12,
+      "at": 1795886476381
     },
     {
       "action": "selection",
-      "ms": 17,
-      "at": 1795882881445
+      "ms": 10,
+      "at": 1795886477165
     },
     {
       "action": "audio ready (read-back, from review)",
-      "ms": 2108,
-      "at": 1795882883554
+      "ms": 2707,
+      "at": 1795886479872
     },
     {
       "action": "confirm",
       "ms": 9,
-      "at": 1795882883779
+      "at": 1795886480082
     },
     {
       "action": "selection",
-      "ms": 13,
-      "at": 1795882884328
+      "ms": 14,
+      "at": 1795886480615
     },
     {
       "action": "confirm",
-      "ms": 9,
-      "at": 1795882884483
+      "ms": 10,
+      "at": 1795886480771
     }
   ],
   "mechanic": [
     {
       "action": "send",
-      "ms": 1418,
-      "at": 1795882867437
+      "ms": 1500,
+      "at": 1795886463453
     },
     {
       "action": "answer",
       "ms": 10,
-      "at": 1795882879018
+      "at": 1795886474634
     }
   ],
-  "total_ms": 35194
+  "total_ms": 35750
 }

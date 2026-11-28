@@ -1,4 +1,4 @@
-# Manual test: the full spoken loop on two devices (about 7 minutes)
+# Manual test: the full spoken loop on two devices, then the receipt (about 10 minutes)
 
 Selvam = your Mac (Chrome). Deepak = your iPhone (Safari), connected through the HTTPS tunnel.
 Add `?debug=1` to both addresses to see tap-to-view timings in the corner; the overlay also shows `sse` or `polling`.
@@ -40,7 +40,18 @@ Add `?debug=1` to both addresses to see tap-to-view timings in the corner; the o
 2. iPhone: within about 2 s, the red banner appears and the brake shows ₹480, "पहले ₹450". Tap **देखिए और पक्का कीजिए** → the line now says "अपना चयन देखिए…" → **Confirm ₹480**. Total ₹600.
 3. iPhone: turn on Airplane mode for 10 s. You should see "दोबारा जुड़ रहे हैं…" and a disabled green button. Turn it off: the screen catches up by itself.
 
-## 6. Clean up
+## 6. Receipt and verify (3 min)
+1. iPhone: on the confirmed screen tap **🧾 रसीद** (also in the top bar). Check: "पक्का किया गया काम" with brake ₹480 and chain ₹120, **कुल ₹600**, "बजट ₹700: कुल रकम बजट के अंदर है", and under "मंज़ूरी का इतिहास" the brake **v1 ₹450** line in red, struck through, "…रद्द, क्योंकि कीमत ₹480 हो गई". Tap **EN** to see the English twin under each line.
+2. iPhone: tap **तकनीकी जानकारी** (Technical details): record code (8 characters) and entry count. Note the record code.
+3. iPhone: **WhatsApp पर भेजें**: WhatsApp opens with a Hindi and an English summary ending in the record code (no contact chosen for you). Come back; **सारांश कॉपी करें** shows "कॉपी हो गया".
+4. iPhone: **रिकॉर्ड डाउनलोड करें (.json)**: a notice about conversation text appears first; tap the button again to download.
+5. Mac: on the case screen, the green banner has **🧾 Open the receipt**: English with Tamil names, the same total and record code.
+6. Mac: **Verify this record** (or open `…/verify`). **Choose a record file** → the downloaded .json (AirDrop it, or download it on the Mac with **Download record** on the garage receipt). Expect **VALID**, "The printed summary in the file matches the record", and the recomputed summary below.
+7. Mac: **Try tampering** → **INVALID**, "Entry N was changed after it was recorded." → **Undo tampering** → VALID again. **Load the sample record** also shows VALID ("Sample scooter").
+8. Mac (optional): **Print or save as PDF** on the receipt: an A4 black-on-white page without buttons.
+9. Optional, in a new case: after Deepak confirms, Selvam changes a confirmed price. Before Deepak confirms again, open the receipt on both sides: "Updated record: Deepak needs to confirm again" lists the voided line, and the total leaves out the changed item.
+
+## 7. Clean up
 Mac: **Revoke link** (the iPhone shows "यह लिंक अब मान्य नहीं है…"), then **Delete case**.
 
-Please report anything that felt wrong: wording, speed, the Hindi, the Tamil, a misheard part, or anything that suggested the app, rather than Deepak's tap, approved something.
+Please report anything that felt wrong: wording, speed, the Hindi, the Tamil, a misheard part, anything on the receipt or /verify that was unclear to a first-time reader, or anything that suggested the app, rather than Deepak's tap, approved something.

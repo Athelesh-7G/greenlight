@@ -56,12 +56,13 @@ npm start                        # run the server (node server/index.ts; serves 
 npm test                         # vitest run (unit + property tests)
 npm run typecheck                # tsc for server/src/scripts and for client
 npm run check                    # typecheck + tests + secret scan
-npm run trace                    # = node scripts/trace-seed.ts: seed scenario through the real CaseStore (temp dir), chain check, tamper demo
+npm run trace                    # = node scripts/trace-seed.ts: seed scenario through the real CaseStore (temp dir), chain check, tamper demo; also writes samples/receipt-seed.json (synthetic Decision Receipt export for /verify)
 FC_SEED=1 FC_RUNS=2000 npm test  # property tests with another seed / more runs (defaults 20261128 / 400)
 npm run smoke                    # = node --env-file=.env --import tsx scripts/smoke-sarvam.ts samples/a1_mechanic_ta.m4a (real Sarvam calls; writes results/smoke-b0.json, out/*.wav)
 npm run e2e                      # = node --env-file-if-exists=.env scripts/e2e-local.ts [base]: two-role HTTP check against a running app (real TTS if a key is set)
 npm run eval:b3                  # = node --env-file=.env scripts/eval-b3.ts: B3 evaluation with the REAL Sarvam APIs (A1 both modes, extraction, guarded translation, A2/A4/A5/A3, GL-12 probe); writes results/b3-eval.json (cap 500 paise); add -- --probes for the keyterm/auto-detect probes only
-node --env-file=.env scripts/browser-check-b3.ts [base] [label]  # B3 spoken loop in headless Chrome: two Chrome processes, injected fake microphones (real A1 clip, synthetic A2), real providers; writes results/b3-latency-<label>.json, screenshots in out/b3/
+npm run eval:answers             # = node --env-file=.env scripts/eval-answers.ts: B4 demo-answer phrasings through Mayura ta->hi (DEC-56 guards) and back hi->ta, code meaning check, ranking; writes results/answers-eval.json (cap 300 paise); -- --rescore re-checks stored outputs (no calls); -- --repeat-top N repeats the top N within the same cap
+node --env-file=.env scripts/browser-check-b3.ts [base] [label]  # B3 spoken loop + B4 receipt in headless Chrome: two Chrome processes, injected fake microphones (real A1 clip, synthetic A2), real providers; then both receipts, a real download, /verify VALID, tamper demo INVALID, sample record; writes results/b3-latency-<label>.json, screenshots in out/b3/
 node --env-file=.env scripts/browser-check.ts [base]  # B2 tap-only flow in headless Chrome (two contexts); screenshots in out/b2/
 npm run tunnel                   # = bash scripts/tunnel.sh: HTTPS quick tunnel to :3000, prints URL + /diag/mic link
 bash scripts/tunnel.sh --verify  # ~30 s self-test: tunnel up, curl /api/health through it, stop

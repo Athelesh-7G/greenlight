@@ -181,3 +181,29 @@ Sources: `results/b3-eval.json` (`npm run eval:b3` plus `--probes`; estimated 25
 | mechanic answer send (after preview) | 10 ms | 103 ms |
 
 Not measured on a real iPhone. Updates across devices over the tunnel arrive by 2 s polling (DEC-68).
+
+## 9. B4: demo answer phrasings and the receipt path (2026-11-28)
+
+Sources: `results/answers-eval.json` (`npm run eval:answers`, then `--rescore` and `--repeat-top 3`; estimated 282 paise in total, cap 300), `results/b3-latency-local.json` and `results/b3-latency-tunnel.json` (the B4 runs of `scripts/browser-check-b3.ts`).
+
+### 9.1 Mayura code-mixed is not deterministic
+- The same Tamil text, `பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பார்த்துக்கலாம்.`, went to mayura:v1 code-mixed (speaker_gender Male) 3 times in one evaluation. It came back as "आप brake पहले ही change कर सकते हैं…" ("you can already change") twice and as "अभी brake change कर दीजिए। हम horn बाद में देख सकते हैं।" once. (Two of the three calls were the "with vocative" variant; the vocative is stripped before sending, so the sent text was identical: `sent_text` in the results file.)
+- The Tanglish phrasing `Brake-ஐ இப்பவே change பண்ணிடுங்க. Horn-ஐ அப்புறம் பார்த்துக்கலாம்.` gave the same Hindi in 2 of 2 runs: "Brake - इसे अभी change करो। हम horn को बाद में देखेंगे।"
+- Other phrasings produced: invented content ("Brake fail होने वाले हैं", "Brake का time ख़त्म हो गया है"), a wrong verb ("अब brake लगाओ", "apply the brake"), and a dropped "later" ("Horn बज जाएगा"). Full table: `results/answers-eval.json`.
+- The meaning check is code only (`src/understand/answer-meaning.ts`): a now/immediately word and a change verb in the brake sentence, no already/earlier form, both item names, and a later word. A pass is a screening result, not a quality claim. A native speaker must read the outputs [VERIFY].
+
+### 9.2 Receipt path latency (headless Chrome; same runs as the B3 loop)
+| Action | localhost | HTTPS tunnel |
+|---|---:|---:|
+| budget | 12 ms | 124 ms |
+| selection (create snapshot) | 10 / 14 ms | 231 / 219 ms |
+| confirm | 9 / 10 ms | 217 / 632 ms |
+| read-back audio ready | 2707 ms | 3710 ms |
+| mechanic send (with reason translation) | 1500 ms | 1684 ms |
+| mechanic answer send (after preview) | 10 ms | 130 ms |
+
+The receipt, download and /verify steps were checked for correctness, not timed. The browser computes the /verify hashes with WebCrypto; the seed record has 12 entries and a live case had 18.
+
+### 9.3 Browser facts used by B4
+- Headless Chrome saves a blob download to the directory set by CDP `Browser.setDownloadBehavior`. The check reads the file and verifies it in /verify.
+- Observed: in Chrome a closed `<details>` keeps its content out of `innerText` (browser-check step 28). The technical details are also rendered in a print-only block, on the assumption that a closed `<details>` stays collapsed when printed. Print output was not checked [VERIFY].

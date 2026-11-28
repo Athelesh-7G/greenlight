@@ -4,9 +4,11 @@
 //   Deepak (390x844) speaks the synthetic Hindi A2 question (out/b3/a2_hi_synthetic.wav, Bulbul)
 // Budget and selection go through the typed "What I heard" path (same intent parser). Uses the real providers of
 // the running app. Writes results/b3-latency-<label>.json from the ?debug=1 overlay and screenshots to out/b3/.
+// B4: after the final confirm, both sides open the Decision Receipt, the customer downloads the record file (real
+// download), /verify checks it (VALID, printed summary matches), the tampering demo fails, and the sample loads.
 // Run: node --env-file=.env scripts/browser-check-b3.ts [base-url] [label]
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -212,6 +214,8 @@ try {
   for (let i = 0; i < 8; i += 1) {
     const kind = await garage.eval<string | null>(`(() => { const f = document.querySelector('.finding'); return f ? f.className : null; })()`);
     if (!kind) break;
+    // The buttons are disabled while a previous decision is in flight (slower over the tunnel): wait for them.
+    await garage.waitFor(`[...document.querySelectorAll('.finding button')].some((b) => !b.disabled)`, 20_000);
     if (kind.includes('unmatched')) await garage.click('.finding button.secondary', 'Dismiss');
     else await garage.click('.finding button.primary', 'Accept');
     await sleep(400);
@@ -317,6 +321,62 @@ try {
   const result = { script: 'scripts/browser-check-b3.ts', label: LABEL, base_kind: BASE.startsWith('https://') ? 'https tunnel' : 'localhost', run_at: new Date().toISOString(), measured_in: 'headless Chrome (desktop engine), tap-to-view as recorded by the ?debug=1 overlay', customer: custTimings, mechanic: mechTimings, total_ms: Date.now() - t0 };
   writeFileSync(`results/b3-latency-${LABEL}.json`, `${JSON.stringify(result, null, 2)}\n`);
   console.log(`timings (${LABEL}):\n${[...custTimings.map((t) => `customer ${t.action}: ${t.ms} ms`), ...mechTimings.map((t) => `mechanic ${t.action}: ${t.ms} ms`)].join('\n')}`);
+
+
+  // ---------------- B4: Decision Receipt on both sides, download, /verify, tamper demo ----------------
+  const caseId = (await garage.eval<string>('location.pathname')).split('/').pop()!;
+  await phone.click('button[data-action="open-receipt"]');
+  await phone.waitFor(`document.querySelector('.receipt') && document.querySelector('.receipt').innerText.includes('पक्का किया गया काम')`, 20_000);
+  const custReceipt = await phone.eval<string>(`document.querySelector('.receipt').innerText`);
+  ok(custReceipt.includes('₹600') && custReceipt.includes('इस रिकॉर्ड को कोई भी /verify पर जाँच सकता है'), 'customer: receipt in Hindi with ₹600 and the plain verify sentence');
+  ok((await phone.eval<number>(`document.querySelectorAll('.history li.voided').length`)) === 1, 'customer: approval history shows the voided brake v1 (₹450)');
+  ok((await phone.eval<boolean>(`!document.querySelector('details.no-print').open`)) && !/hash|हैश/i.test(await phone.eval<string>(`(() => { const c = document.querySelector('.receipt').cloneNode(true); c.querySelectorAll('details, .print-only').forEach((n) => n.remove()); return c.innerText; })()`)), 'customer: technical details collapsed; no "hash" in the main body');
+  const wa = await phone.eval<string>(`document.querySelector('.receipt-actions a[href^="https://wa.me/"]').href`);
+  ok(wa.length < 1500, `customer: WhatsApp share link (${wa.length} chars, no phone number)`);
+  await phone.shot('9-customer-receipt.png');
+  const downloads = mkdtempSync(path.join(os.tmpdir(), 'gl-dl-'));
+  await custBrowser.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
+  await phone.click('button[data-action="download"]');
+  await phone.waitText('रिकॉर्ड फ़ाइल में बातचीत का लिखा हुआ पाठ है।');
+  ok(true, 'customer: privacy notice shown before download');
+  await phone.click('button[data-action="download-now"]');
+  const t1 = Date.now();
+  let saved: string | null = null;
+  while (Date.now() - t1 < 15_000 && !saved) {
+    const f = readdirSync(downloads).find((n) => n.endsWith('.json'));
+    if (f && existsSync(path.join(downloads, f))) saved = path.join(downloads, f);
+    else await sleep(200);
+  }
+  ok(saved !== null, `customer: record file downloaded (${saved ? path.basename(saved) : 'none'})`);
+  await sleep(300);
+  const recordText = readFileSync(saved!, 'utf8');
+  const record = JSON.parse(recordText) as { format: string; receipt: { total_paise: number; verification: { record_code: string } }; events: unknown[] };
+  ok(record.format === 'greenlight-receipt/1' && record.receipt.total_paise === 60000 && !recordText.includes(link.split('/c/')[1]!), `record file: format, total ₹600, ${record.events.length} entries, no link token`);
+  rmSync(downloads, { recursive: true, force: true });
+
+  await garage.click('a[data-action="garage-receipt"]', 'Open the receipt');
+  await garage.waitFor(`document.querySelector('.receipt') && document.querySelector('.receipt').innerText.includes('Confirmed work')`, 20_000);
+  const garageReceipt = await garage.eval<string>(`document.querySelector('.receipt').innerText`);
+  ok(garageReceipt.includes('பிரேக் பேட் செட்') && garageReceipt.includes('₹600') && garageReceipt.includes(record.receipt.verification.record_code) === false, 'garage: receipt in English with Tamil names and ₹600 (record code inside collapsed details)');
+  await garage.shot('10-garage-receipt.png');
+
+  await garage.goto(`${BASE}/verify`);
+  await garage.waitText('Check a Greenlight record');
+  await garage.typeInto('.verify-page textarea', recordText);
+  await garage.click('button', 'Check pasted text');
+  await garage.waitFor(`document.querySelector('[data-verdict]')`, 20_000);
+  ok((await garage.eval<string>(`document.querySelector('[data-verdict]').dataset.verdict`)) === 'VALID' && (await garage.eval<boolean>(`Boolean(document.querySelector('[data-printed="match"]'))`)), `/verify: downloaded record VALID; printed summary matches (record code ${record.receipt.verification.record_code})`);
+  await garage.shot('11-verify-valid.png');
+  await garage.click('button[data-action="tamper"]', 'Try tampering');
+  await garage.waitFor(`document.querySelector('[data-verdict="INVALID"]')`, 20_000);
+  const invalid = await garage.eval<string>(`document.querySelector('[data-verdict="INVALID"]').innerText`);
+  ok(/Entry \d+ was changed after it was recorded/.test(invalid), `/verify: tampering demo fails: ${invalid.replace(/\n/g, ' / ')}`);
+  await garage.shot('12-verify-tampered.png');
+  await garage.click('button[data-action="load-sample"]', 'Load the sample record');
+  await garage.waitFor(`document.querySelector('[data-verdict="VALID"]') && document.body.innerText.includes('Sample scooter')`, 20_000);
+  ok(true, '/verify: "Load the sample record" (static synthetic file) verifies VALID');
+  await garage.goto(`${BASE}/garage/case/${caseId}`);
+  await garage.waitText('Delete case');
 
   await garage.click('button.danger', 'Delete case');
   await garage.click('button.danger', 'Tap again to delete for good');

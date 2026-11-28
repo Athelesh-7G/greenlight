@@ -2,51 +2,51 @@
   "script": "scripts/browser-check-b3.ts",
   "label": "tunnel",
   "base_kind": "https tunnel",
-  "run_at": "2026-11-28T16:22:21.172Z",
+  "run_at": "2026-11-28T17:19:58.082Z",
   "measured_in": "headless Chrome (desktop engine), tap-to-view as recorded by the ?debug=1 overlay",
   "customer": [
     {
       "action": "budget",
-      "ms": 108,
-      "at": 1795882932135
+      "ms": 124,
+      "at": 1795886388935
     },
     {
       "action": "selection",
-      "ms": 86,
-      "at": 1795882933004
+      "ms": 231,
+      "at": 1795886389829
     },
     {
       "action": "audio ready (read-back, from review)",
-      "ms": 3589,
-      "at": 1795882936595
+      "ms": 3710,
+      "at": 1795886393541
     },
     {
       "action": "confirm",
-      "ms": 171,
-      "at": 1795882936850
+      "ms": 217,
+      "at": 1795886393861
     },
     {
       "action": "selection",
-      "ms": 131,
-      "at": 1795882940110
+      "ms": 219,
+      "at": 1795886396972
     },
     {
       "action": "confirm",
-      "ms": 166,
-      "at": 1795882940302
+      "ms": 632,
+      "at": 1795886397645
     }
   ],
   "mechanic": [
     {
       "action": "send",
-      "ms": 1695,
-      "at": 1795882913136
+      "ms": 1684,
+      "at": 1795886370172
     },
     {
       "action": "answer",
-      "ms": 103,
-      "at": 1795882928215
+      "ms": 130,
+      "at": 1795886384843
     }
   ],
-  "total_ms": 50461
+  "total_ms": 47309
 }
