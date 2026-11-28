@@ -6,6 +6,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { CaseListEntry, FindingView, MechanicItemView, MechanicQuestionView, MechanicView, RateCardEntry } from '../../../server/view-types.ts';
 import { api, command, navigate, newCommandId, type ApiResult } from '../lib/api.ts';
 import { DebugOverlay, startTiming } from '../lib/debug.tsx';
+import { ReceiptLoader } from '../receipt/ReceiptLoader.tsx';
 import { useLiveView } from '../lib/live.ts';
 import { fmtSeconds, MAX_RECORD_MS, useRecorder, type Recording, type RecorderError } from '../lib/recorder.ts';
 
@@ -764,6 +765,18 @@ function CaseScreen({ caseId }: { caseId: string }) {
           <div>
             <strong>{view.confirmed.en}</strong>
             <p lang="ta">{view.confirmed.ta}</p>
+            <ReceiptLink caseId={caseId} label="Open the receipt" />
+          </div>
+        </section>
+      )}
+      {!view.confirmed && view.has_receipt && (
+        <section className="banner banner-pending" role="status">
+          <span className="banner-icon" aria-hidden="true">
+            !
+          </span>
+          <div>
+            <strong>The receipt shows the earlier confirmation; {customer} has items to confirm again.</strong>
+            <ReceiptLink caseId={caseId} label="Open the receipt" />
           </div>
         </section>
       )}
@@ -949,6 +962,54 @@ function CaseScreen({ caseId }: { caseId: string }) {
   );
 }
 
+function ReceiptLink({ caseId, label }: { caseId: string; label: string }) {
+  const href = `/garage/case/${caseId}/receipt`;
+  return (
+    <p>
+      <a
+        href={href}
+        data-action="garage-receipt"
+        onClick={(e) => {
+          e.preventDefault();
+          navigate(href);
+        }}
+      >
+        🧾 {label}
+      </a>
+    </p>
+  );
+}
+
+/** B4: the receipt for the garage: English with Tamil item names, same actions as the customer. */
+function GarageReceipt({ caseId }: { caseId: string }) {
+  const { view } = useLiveView<MechanicView>(`/api/cases/${caseId}`, `/api/cases/${caseId}/stream`);
+  const back = () => navigate(`/garage/case/${caseId}`);
+  return (
+    <main className="page">
+      <header className="masthead">
+        <p className="crumb">
+          <a
+            href={`/garage/case/${caseId}`}
+            onClick={(e) => {
+              e.preventDefault();
+              back();
+            }}
+          >
+            ‹ Back to the case
+          </a>
+        </p>
+      </header>
+      {!view ? (
+        <p className="status status-muted" aria-busy="true">
+          <span className="spinner" aria-hidden="true" /> Loading…
+        </p>
+      ) : (
+        <ReceiptLoader url={`/api/cases/${caseId}/receipt`} downloadUrl={`/api/cases/${caseId}/receipt.json`} primary="en" extraName="ta" revision={view.revision} onBack={back} />
+      )}
+    </main>
+  );
+}
+
 export function GarageApp({ path }: { path: string }) {
   const [status, setStatus] = useState<Status | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -964,6 +1025,8 @@ export function GarageApp({ path }: { path: string }) {
     );
   }
   if (status.login_required && !status.logged_in) return <Login onDone={load} />;
+  const rc = /^\/garage\/case\/([A-Za-z0-9_-]+)\/receipt$/.exec(path);
+  if (rc) return <GarageReceipt caseId={rc[1]!} />;
   const m = /^\/garage\/case\/([A-Za-z0-9_-]+)$/.exec(path);
   return m ? <CaseScreen caseId={m[1]!} /> : <CaseList />;
 }

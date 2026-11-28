@@ -1,0 +1,188 @@
+// /verify (B4): a public page that checks a Greenlight record file in the browser. No login, no upload: the file is
+// read locally, hashed with WebCrypto and re-folded with the real engine. "Load the sample record" fetches a static
+// synthetic file from this site; nothing is ever sent back.
+import { useRef, useState } from 'react';
+import { formatRupees } from '../../../src/render/numbers.ts';
+import { ReceiptView } from '../receipt/ReceiptView.tsx';
+import { parseRecordText, tamperOnePrice, verifyRecord, type Tamper, type VerifyReport } from './verify-logic.ts';
+
+const SAMPLE_URL = '/samples/receipt-seed.json';
+
+type Phase = { kind: 'empty' } | { kind: 'checking' } | { kind: 'done'; report: VerifyReport; tamper: Tamper | null };
+
+export function VerifyPage() {
+  const [text, setText] = useState('');
+  const [file, setFile] = useState<unknown>(null);
+  const [phase, setPhase] = useState<Phase>({ kind: 'empty' });
+  const [loadingSample, setLoadingSample] = useState(false);
+  const [sampleError, setSampleError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const check = async (data: unknown, tamper: Tamper | null = null) => {
+    setPhase({ kind: 'checking' });
+    const report = await verifyRecord(tamper ? tamper.file : data);
+    setPhase({ kind: 'done', report, tamper });
+  };
+  const useText = async (t: string) => {
+    setText(t);
+    const data = parseRecordText(t);
+    setFile(data ?? null);
+    await check(data);
+  };
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    await useText(await f.text());
+  };
+  const loadSample = async () => {
+    setLoadingSample(true);
+    setSampleError(null);
+    try {
+      const res = await fetch(SAMPLE_URL, { cache: 'no-store' });
+      if (!res.ok) throw new Error(String(res.status));
+      await useText(await res.text());
+    } catch {
+      setSampleError('The sample record could not be loaded. Try again.');
+    } finally {
+      setLoadingSample(false);
+    }
+  };
+  const tamper = async () => {
+    const t = tamperOnePrice(file);
+    if (t) await check(file, t);
+  };
+
+  const report = phase.kind === 'done' ? phase.report : null;
+  const activeTamper = phase.kind === 'done' ? phase.tamper : null;
+  return (
+    <main className="page verify-page">
+      <header className="masthead">
+        <p className="crumb">
+          <a href="/">Greenlight</a> › Verify
+        </p>
+        <h1>Check a Greenlight record</h1>
+        <p className="muted">
+          Choose the record file (.json) or paste its text. The check runs in this browser. Nothing is sent to any server.
+        </p>
+      </header>
+
+      <section className="card no-print">
+        <input ref={inputRef} type="file" accept="application/json,.json" className="visually-hidden" aria-label="Record file" onChange={(e) => void onFile(e.target.files?.[0])} />
+        <button type="button" className="primary" onClick={() => inputRef.current?.click()}>
+          Choose a record file
+        </button>
+        <label className="field">
+          <span>Or paste the record text</span>
+          <textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} placeholder='{"format":"greenlight-receipt/1", …}' />
+        </label>
+        <button type="button" className="secondary" disabled={text.trim() === '' || phase.kind === 'checking'} onClick={() => void useText(text)}>
+          Check pasted text
+        </button>
+        <button type="button" className="secondary" disabled={loadingSample} onClick={() => void loadSample()} data-action="load-sample">
+          {loadingSample ? 'Loading…' : 'Load the sample record'}
+        </button>
+        {sampleError && <p className="status status-stale">{sampleError}</p>}
+      </section>
+
+      {phase.kind === 'checking' && (
+        <p className="status status-muted" aria-busy="true">
+          <span className="spinner" aria-hidden="true" /> Checking every entry…
+        </p>
+      )}
+
+      {report && (
+        <section className="card" aria-live="polite">
+          {activeTamper && (
+            <p className="banner banner-pending" data-tamper="on">
+              <span className="banner-icon" aria-hidden="true">
+                ✎
+              </span>
+              <span>
+                Tampering demo: entry {activeTamper.seq} ({activeTamper.key}) had its price changed from {formatRupees(activeTamper.from_paise)} to {formatRupees(activeTamper.to_paise)} in this browser tab. Your file is unchanged.
+              </span>
+            </p>
+          )}
+          {report.kind === 'unreadable' && (
+            <p className="verdict verdict-bad" data-verdict="UNREADABLE">
+              <span aria-hidden="true">✕ </span>
+              {report.message}
+            </p>
+          )}
+          {report.kind === 'invalid' && (
+            <div className="verdict verdict-bad" data-verdict="INVALID">
+              <p className="verdict-word">
+                <span aria-hidden="true">✕ </span>INVALID
+              </p>
+              <p>{report.plain}</p>
+              <p className="hint">
+                Problem at entry {report.seq}: {report.reason}
+              </p>
+            </div>
+          )}
+          {report.kind === 'valid' && (
+            <>
+              <div className="verdict verdict-ok" data-verdict="VALID">
+                <p className="verdict-word">
+                  <span aria-hidden="true">✓ </span>VALID
+                </p>
+                <p>
+                  All {report.length} entries are linked and unchanged. Record code <code>{report.head.slice(0, 8)}</code>.
+                </p>
+              </div>
+              {report.printed.ok ? (
+                <p className="status status-ok" data-printed="match">
+                  <span className="status-icon" aria-hidden="true">
+                    ✓
+                  </span>
+                  The printed summary in the file matches the record.
+                </p>
+              ) : (
+                <div className="status status-stale" data-printed="mismatch" role="alert">
+                  <span className="status-icon" aria-hidden="true">
+                    !
+                  </span>
+                  <div>
+                    <strong>Printed summary does not match the record.</strong>
+                    <ul className="plain-list">
+                      {report.printed.mismatches.map((m) => (
+                        <li key={m}>{m}</li>
+                      ))}
+                    </ul>
+                    <p className="hint">The summary below is recomputed from the entries, not taken from the printed part.</p>
+                  </div>
+                </div>
+              )}
+              {report.note && <p className="hint">{report.note}</p>}
+            </>
+          )}
+          <div className="no-print verify-actions">
+            {file !== null && !activeTamper && report.kind === 'valid' && (
+              <button type="button" className="secondary" data-action="tamper" onClick={() => void tamper()}>
+                Try tampering
+              </button>
+            )}
+            {activeTamper && (
+              <button type="button" className="secondary" data-action="untamper" onClick={() => void check(file)}>
+                Undo tampering
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+
+      {report?.kind === 'valid' && report.receipt && (
+        <section aria-label="Recomputed from the entries">
+          <h2 className="section-title">Recomputed from the entries</h2>
+          <ReceiptView receipt={report.receipt} primary="en" extraName={report.receipt.customer_language === 'en' ? null : report.receipt.customer_language} />
+        </section>
+      )}
+
+      <section className="card limits">
+        <h2>What this check can and cannot show</h2>
+        <p>It shows whether any entry was changed, removed from the middle, added or moved after it was recorded.</p>
+        <p>
+          <strong>Limits:</strong> removing the most recent entries cannot be detected without an external reference, such as the record code you were given at the time. The record does not show that anything was paid.
+        </p>
+      </section>
+    </main>
+  );
+}

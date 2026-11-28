@@ -110,6 +110,8 @@ export interface CustomerView {
   readonly selection: CustomerSelectionView | null;
   readonly summary: SummaryView;
   readonly banners: readonly Banner[];
+  /** B4: at least one confirmation exists, so GET /api/me/receipt answers. */
+  readonly has_receipt: boolean;
   readonly confirmed_notice: Twin | null;
   readonly questions: readonly CustomerQuestionView[];
   readonly texts: { readonly review_prompt: Twin; readonly review_selection: Twin; readonly stale: Twin; readonly machine_label: Twin; readonly greeting: Twin; readonly answer_label: Twin; readonly reason_chip: Twin };
@@ -215,6 +217,8 @@ export interface MechanicView {
   readonly link: { readonly status: 'none' | 'active' | 'revoked'; readonly at: string | null };
   readonly customer_sees: Twin;
   readonly confirmed: { readonly total_paise: number; readonly en: string; readonly ta: string; readonly customer: string } | null;
+  /** B4: a receipt exists (at least one confirmation, ledger intact). */
+  readonly has_receipt: boolean;
   readonly spend: SpendView;
   readonly speech: SpeechStatus;
 }

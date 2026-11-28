@@ -97,6 +97,11 @@ function qa(state: CaseState) {
   return questions.map((q) => ({ q, answers: answers.filter((a) => a.question_id === q.event_id) }));
 }
 
+/** B4: a receipt exists once at least one confirm tap was recorded. */
+function hasConfirmation(state: CaseState): boolean {
+  return Object.values(state.selections).some((x) => x.status === 'CONFIRMED');
+}
+
 export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
   const lang = state.customer_language;
   const card = ctx.rateCard;
@@ -168,6 +173,7 @@ export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
     selection: latest ? selectionView(latest, state, card, ctx.speech) : null,
     summary: sum,
     banners: b,
+    has_receipt: hasConfirmation(state) && ctx.integrity === 'OK',
     confirmed_notice: sum.total_paise > 0 && b.includes('confirmed') ? { text: confirmedNotice(lang, sum.total_paise).display, en: confirmedNotice('en', sum.total_paise).display } : null,
     questions,
     texts: {
@@ -396,6 +402,7 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
     feed,
     link: state.customer_link ? { status: state.customer_link.status, at: state.customer_link.at } : { status: 'none', at: null },
     customer_sees: customerSees(state, card, ctx.integrity),
+    has_receipt: hasConfirmation(state) && ctx.integrity === 'OK',
     confirmed:
       latest?.status === 'CONFIRMED' && !reauth && sum.total_paise > 0
         ? { total_paise: sum.total_paise, en: confirmedByCustomer('en', name, sum.total_paise), ta: confirmedByCustomer('ta', nameTa, sum.total_paise), customer: confirmedNotice(lang, sum.total_paise).display }

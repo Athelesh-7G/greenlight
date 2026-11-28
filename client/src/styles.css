@@ -827,3 +827,262 @@ select {
   margin-top: 8px;
   background: #fff;
 }
+
+/* ---------------- B4: Decision Receipt and /verify ---------------- */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+a.button.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  text-align: center;
+}
+.receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.receipt-head h2 {
+  font-size: 1.6rem;
+  margin: 0 0 4px;
+}
+.receipt-head p {
+  margin: 0;
+}
+.receipt-line {
+  align-items: flex-start;
+}
+.receipt-amount {
+  font-size: 1.25rem;
+  white-space: nowrap;
+}
+.receipt-total {
+  font-size: 1.35rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 2px solid var(--ink);
+  padding-top: 10px;
+  margin: 12px 0 4px;
+}
+.receipt-total strong {
+  font-size: 1.6rem;
+}
+.card-pending {
+  border-color: var(--stale);
+}
+.receipt-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.receipt-actions > a,
+.receipt-actions > button {
+  width: 100%;
+}
+.notice {
+  border: 2px solid var(--pending);
+  border-radius: var(--radius);
+  padding: 12px;
+  background: #fff8eb;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.notice p {
+  margin: 0;
+}
+.history {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.history li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.history-icon {
+  font-weight: 700;
+  min-width: 1.2em;
+}
+.history li.current .history-icon {
+  color: var(--confirm);
+}
+.history li.voided,
+li.voided {
+  color: var(--stale);
+}
+.history li.voided > span:last-child > span:first-child {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.receipt-verify p {
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+.receipt-verify summary {
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--muted);
+}
+.tech {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+}
+.tech dt {
+  color: var(--muted);
+}
+.tech dd {
+  margin: 0;
+  min-width: 0;
+}
+.tech code.hash {
+  word-break: break-all;
+  font-size: 0.8rem;
+}
+.receipt-footer {
+  font-size: 0.92rem;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+.receipt-footer p {
+  margin: 0 0 6px;
+}
+.print-only {
+  display: none;
+}
+.topbar-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.topbar-receipt {
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 0.95rem;
+}
+.verify-page textarea {
+  width: 100%;
+  font: 0.85rem/1.4 ui-monospace, monospace;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px;
+}
+.verify-page .card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.verdict {
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  border: 3px solid;
+}
+.verdict p {
+  margin: 0 0 4px;
+}
+.verdict-word {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.verdict-ok {
+  border-color: var(--confirm);
+  background: #eef8f2;
+}
+.verdict-ok .verdict-word {
+  color: var(--confirm);
+}
+.verdict-bad {
+  border-color: var(--stale);
+  background: #fdf0ef;
+}
+.verdict-bad .verdict-word {
+  color: var(--stale);
+}
+.verify-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.section-title {
+  font-size: 1.2rem;
+  margin: 8px 0;
+}
+.limits h2 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+
+/* A4 print / save as PDF: black on white, no controls. */
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    font-size: 11pt;
+  }
+  .page {
+    max-width: none;
+    padding: 0;
+  }
+  .no-print,
+  button,
+  .locale-toggle,
+  .topbar-actions,
+  .debug-overlay,
+  .action-bar,
+  .banner-pending {
+    display: none !important;
+  }
+  .print-only {
+    display: block;
+  }
+  .card,
+  .banner,
+  .chip,
+  .verdict {
+    border-color: #000 !important;
+    background: #fff !important;
+    color: #000 !important;
+    box-shadow: none !important;
+  }
+  .twin,
+  .muted,
+  .hint,
+  .receipt-footer,
+  .history li.voided,
+  li.voided,
+  .history li.current .history-icon {
+    color: #000 !important;
+  }
+  a {
+    color: #000;
+    text-decoration: none;
+  }
+  .receipt section,
+  .receipt li {
+    break-inside: avoid;
+  }
+}

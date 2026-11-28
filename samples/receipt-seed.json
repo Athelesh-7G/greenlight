@@ -1,0 +1,535 @@
+{
+  "format": "greenlight-receipt/1",
+  "receipt": {
+    "case_id": "case-seed",
+    "case_short_id": "case-seed",
+    "garage_name": "Selvam Two Wheeler Works",
+    "vehicle_label": "Sample scooter",
+    "customer_name": "Deepak",
+    "customer_language": "hi",
+    "generated_at": "2026-11-28T10:10:00.000Z",
+    "generated_at_ist": "28 Nov 2026, 15:40 IST",
+    "ledger_length": 12,
+    "authorised": [
+      {
+        "item_id": "id0001",
+        "key": "brake_pad_set",
+        "names": {
+          "en": "Brake pad set (front)",
+          "hi": "ब्रेक पैड सेट",
+          "ta": "பிரேக் பேட் செட்"
+        },
+        "version": 2,
+        "qty": 1,
+        "unit_price_paise": 48000,
+        "line_total_paise": 48000,
+        "price_source": "mechanic_typed",
+        "urgency": "urgent",
+        "confirmed_at": "2026-11-28T10:07:00.000Z",
+        "selection_id": "id0005",
+        "confirm_event_id": "cmd015"
+      },
+      {
+        "item_id": "id0002",
+        "key": "chain_set",
+        "names": {
+          "en": "Chain set",
+          "hi": "चेन सेट",
+          "ta": "செயின் செட்"
+        },
+        "version": 1,
+        "qty": 1,
+        "unit_price_paise": 12000,
+        "line_total_paise": 12000,
+        "price_source": "rate_card",
+        "urgency": null,
+        "confirmed_at": "2026-11-28T10:05:00.000Z",
+        "selection_id": "id0004",
+        "confirm_event_id": "cmd011"
+      }
+    ],
+    "total_paise": 60000,
+    "budget": {
+      "budget_paise": 70000,
+      "fits": true
+    },
+    "later": [
+      {
+        "item_id": "id0003",
+        "key": "horn",
+        "names": {
+          "en": "Horn",
+          "hi": "हॉर्न",
+          "ta": "ஹாரன்"
+        },
+        "version": 1,
+        "qty": 1,
+        "unit_price_paise": 25000,
+        "line_total_paise": 25000,
+        "price_source": "rate_card",
+        "urgency": "can_wait",
+        "confirmed_at": null,
+        "selection_id": null,
+        "confirm_event_id": null
+      }
+    ],
+    "declined": [],
+    "pending": [],
+    "history": [
+      {
+        "item_id": "id0001",
+        "key": "brake_pad_set",
+        "names": {
+          "en": "Brake pad set (front)",
+          "hi": "ब्रेक पैड सेट",
+          "ta": "பிரேக் பேட் செட்"
+        },
+        "version": 1,
+        "qty": 1,
+        "unit_price_paise": 45000,
+        "line_total_paise": 45000,
+        "selection_id": "id0004",
+        "confirm_event_id": "cmd011",
+        "confirmed_at": "2026-11-28T10:05:00.000Z",
+        "actor": "customer",
+        "source": "tap",
+        "status": "voided",
+        "voided": {
+          "at": "2026-11-28T10:05:30.000Z",
+          "event_id": "cmd012",
+          "reason": "edited",
+          "change": {
+            "kind": "price",
+            "from_paise": 45000,
+            "to_paise": 48000
+          }
+        }
+      },
+      {
+        "item_id": "id0002",
+        "key": "chain_set",
+        "names": {
+          "en": "Chain set",
+          "hi": "चेन सेट",
+          "ta": "செயின் செட்"
+        },
+        "version": 1,
+        "qty": 1,
+        "unit_price_paise": 12000,
+        "line_total_paise": 12000,
+        "selection_id": "id0004",
+        "confirm_event_id": "cmd011",
+        "confirmed_at": "2026-11-28T10:05:00.000Z",
+        "actor": "customer",
+        "source": "tap",
+        "status": "current",
+        "voided": null
+      },
+      {
+        "item_id": "id0001",
+        "key": "brake_pad_set",
+        "names": {
+          "en": "Brake pad set (front)",
+          "hi": "ब्रेक पैड सेट",
+          "ta": "பிரேக் பேட் செட்"
+        },
+        "version": 2,
+        "qty": 1,
+        "unit_price_paise": 48000,
+        "line_total_paise": 48000,
+        "selection_id": "id0005",
+        "confirm_event_id": "cmd015",
+        "confirmed_at": "2026-11-28T10:07:00.000Z",
+        "actor": "customer",
+        "source": "tap",
+        "status": "current",
+        "voided": null
+      }
+    ],
+    "confirmations": [
+      {
+        "confirm_event_id": "cmd011",
+        "selection_id": "id0004",
+        "at": "2026-11-28T10:05:00.000Z",
+        "actor": "customer",
+        "source": "tap",
+        "total_paise": 57000,
+        "item_ids": [
+          "id0001",
+          "id0002"
+        ]
+      },
+      {
+        "confirm_event_id": "cmd015",
+        "selection_id": "id0005",
+        "at": "2026-11-28T10:07:00.000Z",
+        "actor": "customer",
+        "source": "tap",
+        "total_paise": 48000,
+        "item_ids": [
+          "id0001"
+        ]
+      }
+    ],
+    "verification": {
+      "ledger_length": 12,
+      "head_hash": "bdde429ca8b44c904ff72d19630aa8b96fa1186649f540c81692d6db14ada3ce",
+      "record_code": "bdde429c",
+      "genesis_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "algorithm": "sha256(prev_hash + canonical JSON of the event)"
+    },
+    "disclaimer": {
+      "en": "This is a tamper-evident record of what the customer authorised by tapping Confirm. If an entry were changed after the fact, verification fails. Removing the most recent entries cannot be detected without an external reference. It is not a bill, an invoice, a contract or proof of payment.",
+      "hi": "यह एक छेड़छाड़-सूचक रिकॉर्ड है कि ग्राहक ने \"पक्का करें\" दबाकर क्या मंज़ूर किया। अगर बाद में किसी प्रविष्टि को बदला जाए, तो जाँच विफल हो जाती है। सबसे नई प्रविष्टियाँ हटाने का पता किसी बाहरी संदर्भ के बिना नहीं चल सकता। यह बिल, इनवॉइस, अनुबंध या भुगतान का प्रमाण नहीं है।",
+      "ta": "இது வாடிக்கையாளர் \"உறுதி செய்\" அழுத்தி எதை அங்கீகரித்தார் என்பதற்கான, மாற்றம் கண்டறியக்கூடிய பதிவு. ஒரு பதிவு பின்னர் மாற்றப்பட்டால், சரிபார்ப்பு தோல்வியடையும். மிகச் சமீபத்திய பதிவுகள் நீக்கப்பட்டால், வெளிப்புறக் குறிப்பு இல்லாமல் அதைக் கண்டறிய முடியாது. இது பில், இன்வாய்ஸ், ஒப்பந்தம் அல்லது பணம் செலுத்தியதற்கான சான்று அல்ல."
+    },
+    "draft_languages": [
+      "hi",
+      "ta"
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "event": {
+        "actor": "mechanic",
+        "at": "2026-11-28T10:00:00.000Z",
+        "case_id": "case-seed",
+        "command_id": "cmd001",
+        "event_id": "cmd001",
+        "payload": {
+          "customer_language": "hi",
+          "customer_name": "Deepak",
+          "customer_name_ta": "தீபக்",
+          "garage_name": "Selvam Two Wheeler Works",
+          "vehicle_label": "Sample scooter"
+        },
+        "provider": null,
+        "source": "tap",
+        "type": "CASE_OPENED"
+      },
+      "hash": "6f9cffec7868625aaa15fec7c11478925d2cdd2a4d95c6e99246b58aad891e57"
+    },
+    {
+      "seq": 2,
+      "prev_hash": "6f9cffec7868625aaa15fec7c11478925d2cdd2a4d95c6e99246b58aad891e57",
+      "event": {
+        "actor": "mechanic",
+        "at": "2026-11-28T10:00:30.000Z",
+        "case_id": "case-seed",
+        "command_id": "cmd002",
+        "event_id": "cmd002",
+        "payload": {
+          "item": {
+            "corrected_transcript": "அண்ணா, front brake pad ரொம்ப தேஞ்சிருக்கு. இதை urgent மாற்றணும். chain loose-ஆக இருக்கு. chain set மாற்றினா ரொம்ப நல்லது. horn work ஆகல. அதை அப்புறம் பார்த்துக்கலாம்.",
+            "item_id": "id0001",
+            "item_origin": "transcript",
+            "key": "brake_pad_set",
+            "label": "Brake pad set (front)",
+            "original_transcript": null,
+            "price_source": "rate_card",
+            "qty": 1,
+            "source_phrase": "front brake pad ரொம்ப தேஞ்சிருக்கு",
+            "unit_price_paise": 45000,
+            "urgency": "urgent",
+            "urgency_source": "transcript",
+            "urgency_source_phrase": "இதை urgent மாற்றணும்"
+          }
+        },
+        "provider": null,
+        "source": "rules",
+        "type": "ITEM_PROPOSED"
+      },
+      "hash": "b00051c896849ee7a1954be82b710629cce47b2fa7c863a1092b925d0fd68af4"
+    },
+    {
+      "seq": 3,
+      "prev_hash": "b00051c896849ee7a1954be82b710629cce47b2fa7c863a1092b925d0fd68af4",
+      "event": {
+        "actor": "mechanic",
+        "at": "2026-11-28T10:01:00.000Z",
+        "case_id": "case-seed",
+        "command_id": "cmd003",
+        "event_id": "cmd003",
+        "payload": {
+          "item": {
+            "corrected_transcript": "அண்ணா, front brake pad ரொம்ப தேஞ்சிருக்கு. இதை urgent மாற்றணும். chain loose-ஆக இருக்கு. chain set மாற்றினா ரொம்ப நல்லது. horn work ஆகல. அதை அப்புறம் பார்த்துக்கலாம்.",
+            "item_id": "id0002",
+            "item_origin": "transcript",
+            "key": "chain_set",
+            "label": "Chain set",
+            "original_transcript": null,
+            "price_source": "rate_card",
+            "qty": 1,
+            "source_phrase": "chain set மாற்றினா ரொம்ப நல்லது",
+            "unit_price_paise": 12000,
+            "urgency": "unspecified",
+            "urgency_source": null,
+            "urgency_source_phrase": null
+          }
+        },
+        "provider": null,
+        "source": "rules",
+        "type": "ITEM_PROPOSED"
+      },
+      "hash": "d43fcbdfd4c665092cc7d3a9215b996ba0a766b73e123e2653e0eddea1347f12"
+    },
+    {
+      "seq": 4,
+      "prev_hash": "d43fcbdfd4c665092cc7d3a9215b996ba0a766b73e123e2653e0eddea1347f12",
+      "event": {
+        "actor": "mechanic",
+        "at": "2026-11-28T10:01:30.000Z",
+        "case_id": "case-seed",
+        "command_id": "cmd004",
+        "event_id": "cmd004",
+        "payload": {
+          "item": {
+            "corrected_transcript": "அண்ணா, front brake pad ரொம்ப தேஞ்சிருக்கு. இதை urgent மாற்றணும். chain loose-ஆக இருக்கு. chain set மாற்றினா ரொம்ப நல்லது. horn work ஆகல. அதை அப்புறம் பார்த்துக்கலாம்.",
+            "item_id": "id0003",
+            "item_origin": "transcript",
+            "key": "horn",
+            "label": "Horn",
+            "original_transcript": null,
+            "price_source": "rate_card",
+            "qty": 1,
+            "source_phrase": "horn work ஆகல",
+            "unit_price_paise": 25000,
+            "urgency": "can_wait",
+            "urgency_source": "transcript",
+            "urgency_source_phrase": "அதை அப்புறம் பார்த்துக்கலாம்"
+          }
+        },
+        "provider": null,
+        "source": "rules",
+        "type": "ITEM_PROPOSED"
+      },
+      "hash": "e1eef0ea996944537f01658aa98a1d5835ca092abe114ec65bfdada08326f8fc"
+    },
+    {
+      "seq": 5,
+      "prev_hash": "e1eef0ea996944537f01658aa98a1d5835ca092abe114ec65bfdada08326f8fc",
+      "event": {
+        "actor": "mechanic",
+        "at": "2026-11-28T10:02:30.000Z",
+        "case_id": "case-seed",
+        "command_id": "cmd006",
+        "event_id": "cmd006",
+        "payload": {
+          "item_ids": [
+            "id0001",
+            "id0002",
+            "id0003"
+          ]
+        },
+        "provider": null,
+        "source": "tap",
+        "type": "ITEMS_SENT"
+      },
+      "hash": "644273dc5a80634372259a170fca709ba7ec3420c8368759bc1aa94283b1eacc"
+    },
+    {
+      "seq": 6,
+      "prev_hash": "644273dc5a80634372259a170fca709ba7ec3420c8368759bc1aa94283b1eacc",
+      "event": {
+        "actor": "customer",
+        "at": "2026-11-28T10:03:00.000Z",
+        "case_id": "case-seed",
+        "command_id": "cmd007",
+        "event_id": "cmd007",
+        "payload": {
+          "budget_paise": 70000
+        },
+        "provider": null,
+        "source": "tap",
+        "type": "BUDGET_SET"
+      },
+      "hash": "006814858216122c81f45e46e7c450a77ca21034c3419f906a764822f1b586a3"
+    },
+    {
+      "seq": 7,
+      "prev_hash": "006814858216122c81f45e46e7c450a77ca21034c3419f906a764822f1b586a3",
+      "event": {
+        "actor": "customer",
+        "at": "2026-11-28T10:03:30.000Z",
+        "case_id": "case-seed",
+        "command_id": "cmd008",
+        "event_id": "cmd008",
+        "payload": {
+          "budget_paise": 70000,
+          "deferred_item_ids": [
+            "id0003"
+          ],
+          "items": [
+            {
+              "item_id": "id0001",
+              "key": "brake_pad_set",
+              "qty": 1,
+              "unit_price_paise": 45000,
+              "version": 1
+            },
+            {
+              "item_id": "id0002",
+              "key": "chain_set",
+              "qty": 1,
+              "unit_price_paise": 12000,
+              "version": 1
+            }
+          ],
+          "origin": "customer_tap",
+          "over_budget": false,
+          "selection_id": "id0004",
+          "total_paise": 57000
+        },
+        "provider": null,
+        "source": "tap",
+        "type": "SELECTION_PROPOSED"
+      },
+      "hash": "8d46d53db339598df1aed0a3c45870d2fe6a1d8d94f044a354eb4eae417efc6e"
+    },
+    {
+      "seq": 8,
+      "prev_hash": "8d46d53db339598df1aed0a3c45870d2fe6a1d8d94f044a354eb4eae417efc6e",
+      "event": {
+        "actor": "customer",
+        "at": "2026-11-28T10:04:00.000Z",
+        "case_id": "case-seed",
+        "command_id": "cmd009",
+        "event_id": "cmd009",
+        "payload": {
+          "hint": "yes",
+          "language": "hi",
+          "transcript": "हाँ, ठीक है"
+        },
+        "provider": "sarvam/saaras:v4",
+        "source": "stt",
+        "type": "SPOKEN_HINT"
+      },
+      "hash": "8c84cd08d0978513d7933ca58f7eae7259746d5c2ad5c8f1c35d8c6ff4e21ec8"
+    },
+    {
+      "seq": 9,
+      "prev_hash": "8c84cd08d0978513d7933ca58f7eae7259746d5c2ad5c8f1c35d8c6ff4e21ec8",
+      "event": {
+        "actor": "customer",
+        "at": "2026-11-28T10:05:00.000Z",
+        "case_id": "case-seed",
+        "command_id": "cmd011",
+        "event_id": "cmd011",
+        "payload": {
+          "deferred_item_ids": [
+            "id0003"
+          ],
+          "items": [
+            {
+              "item_id": "id0001",
+              "key": "brake_pad_set",
+              "qty": 1,
+              "unit_price_paise": 45000,
+              "version": 1
+            },
+            {
+              "item_id": "id0002",
+              "key": "chain_set",
+              "qty": 1,
+              "unit_price_paise": 12000,
+              "version": 1
+            }
+          ],
+          "selection_id": "id0004",
+          "total_paise": 57000
+        },
+        "provider": null,
+        "source": "tap",
+        "type": "CUSTOMER_CONFIRM"
+      },
+      "hash": "546d22789ad439391e1387c64c8d69ef6fa688d7bd15e9ed21f6a84b2b8d6d50"
+    },
+    {
+      "seq": 10,
+      "prev_hash": "546d22789ad439391e1387c64c8d69ef6fa688d7bd15e9ed21f6a84b2b8d6d50",
+      "event": {
+        "actor": "mechanic",
+        "at": "2026-11-28T10:05:30.000Z",
+        "case_id": "case-seed",
+        "command_id": "cmd012",
+        "event_id": "cmd012",
+        "payload": {
+          "changes": {
+            "price_source": "mechanic_override",
+            "unit_price_paise": 48000
+          },
+          "from_version": 1,
+          "item_id": "id0001",
+          "to_version": 2
+        },
+        "provider": null,
+        "source": "typed",
+        "type": "ITEM_EDITED"
+      },
+      "hash": "e6f227495f6eb0a3a509bcfdb4ac941945f995826343d64cefaea684593f7d1d"
+    },
+    {
+      "seq": 11,
+      "prev_hash": "e6f227495f6eb0a3a509bcfdb4ac941945f995826343d64cefaea684593f7d1d",
+      "event": {
+        "actor": "customer",
+        "at": "2026-11-28T10:06:00.000Z",
+        "case_id": "case-seed",
+        "command_id": "cmd013",
+        "event_id": "cmd013",
+        "payload": {
+          "budget_paise": 70000,
+          "deferred_item_ids": [],
+          "items": [
+            {
+              "item_id": "id0001",
+              "key": "brake_pad_set",
+              "qty": 1,
+              "unit_price_paise": 48000,
+              "version": 2
+            }
+          ],
+          "origin": "customer_tap",
+          "over_budget": false,
+          "selection_id": "id0005",
+          "total_paise": 48000
+        },
+        "provider": null,
+        "source": "tap",
+        "type": "SELECTION_PROPOSED"
+      },
+      "hash": "a130cd1a05774e86e8f0e6fad915a5c962b52386ad3d9c32c13240648d22c296"
+    },
+    {
+      "seq": 12,
+      "prev_hash": "a130cd1a05774e86e8f0e6fad915a5c962b52386ad3d9c32c13240648d22c296",
+      "event": {
+        "actor": "customer",
+        "at": "2026-11-28T10:07:00.000Z",
+        "case_id": "case-seed",
+        "command_id": "cmd015",
+        "event_id": "cmd015",
+        "payload": {
+          "deferred_item_ids": [],
+          "items": [
+            {
+              "item_id": "id0001",
+              "key": "brake_pad_set",
+              "qty": 1,
+              "unit_price_paise": 48000,
+              "version": 2
+            }
+          ],
+          "selection_id": "id0005",
+          "total_paise": 48000
+        },
+        "provider": null,
+        "source": "tap",
+        "type": "CUSTOMER_CONFIRM"
+      },
+      "hash": "bdde429ca8b44c904ff72d19630aa8b96fa1186649f540c81692d6db14ada3ce"
+    }
+  ]
+}

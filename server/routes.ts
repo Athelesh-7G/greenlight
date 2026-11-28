@@ -9,6 +9,7 @@ import type { ExecuteResult } from '../src/ledger/case-store.ts';
 import type { RateCard } from '../src/engine/rate-card.ts';
 import type { CaseState } from '../src/engine/state.ts';
 import { formatRupees } from '../src/render/numbers.ts';
+import { buildExport, buildReceipt, ReceiptError } from '../src/render/receipt.ts';
 import { itemLine, readback } from '../src/render/templates.ts';
 import { extractFindings } from '../src/understand/findings.ts';
 import { parseCustomerIntent } from '../src/understand/intent.ts';
@@ -98,6 +99,28 @@ export function apiRoutes(s: Services): Router {
   const nowMs = () => s.now().getTime();
   const loginLimiter = new RateLimiter(5, 60_000, nowMs);
   const customerWrites = new RateLimiter(30, 60_000, nowMs);
+  const receiptReads = new RateLimiter(30, 60_000, nowMs);
+
+  /** B4: the Decision Receipt, recomputed from the ledger on every request (never cached, never stored). */
+  const sendReceipt = (res: Response, caseId: string, limitKey: string, download: boolean): void => {
+    if (!receiptReads.hit(limitKey)) return fail(res, 429, 'RATE_LIMITED', 'Too many requests. Wait a moment and try again.');
+    res.setHeader('Cache-Control', 'no-store');
+    const v = s.store.get(caseId)!;
+    if (v.integrity !== 'OK') return fail(res, 423, 'LEDGER_BROKEN', 'This case is in read-only recovery; no receipt can be made.');
+    try {
+      const now = s.now().toISOString();
+      if (!download) {
+        res.json({ receipt: buildReceipt(v.lines, s.rateCard, now) });
+        return;
+      }
+      const file = buildExport(v.lines, s.rateCard, now);
+      res.setHeader('Content-Disposition', `attachment; filename="greenlight-record-${file.receipt.case_short_id.replace(/[^A-Za-z0-9_-]/g, '')}.json"`);
+      res.type('application/json').send(`${JSON.stringify(file, null, 2)}\n`);
+    } catch (err) {
+      if (err instanceof ReceiptError && err.code === 'NO_CONFIRMATION') return fail(res, 409, 'NO_CONFIRMATION', 'Nothing has been confirmed yet. The receipt appears after the customer taps Confirm.');
+      throw err;
+    }
+  };
 
   const cookies = (req: Request) => parseCookies(req.headers.cookie);
   const customerSession = (req: Request) => {
@@ -364,6 +387,9 @@ export function apiRoutes(s: Services): Router {
     await sendSpeech(req, res, id, answer.translated_text);
   });
 
+  c.get('/receipt', (_req, res) => sendReceipt(res, caseOf(res), String(res.locals['sessionHash']), false));
+  c.get('/receipt.json', (_req, res) => sendReceipt(res, caseOf(res), String(res.locals['sessionHash']), true));
+
   r.use('/me', c);
 
   // ---------------- mechanic ----------------
@@ -423,6 +449,15 @@ export function apiRoutes(s: Services): Router {
   g.get('/cases/:id', (req, res) => {
     const id = withCase(req, res);
     if (id) res.json({ view: s.mechanicViewFor(id) });
+  });
+
+  g.get('/cases/:id/receipt', (req, res) => {
+    const id = withCase(req, res);
+    if (id) sendReceipt(res, id, `garage:${req.ip ?? 'unknown'}`, false);
+  });
+  g.get('/cases/:id/receipt.json', (req, res) => {
+    const id = withCase(req, res);
+    if (id) sendReceipt(res, id, `garage:${req.ip ?? 'unknown'}`, true);
   });
 
   g.post('/cases/:id/items', async (req, res) => {

@@ -1,0 +1,345 @@
+// The Decision Receipt screen (B4), shared by the customer phone, the garage and /verify. Every figure comes from the
+// receipt, which the server (or /verify) recomputed from the ledger; this component only lays it out. Plain words in
+// the main body; the hash details sit in a collapsed "Technical details" section under a plain sentence.
+import { useState } from 'react';
+import type { Lang } from '../../../src/engine/rate-card.ts';
+import { formatRupees } from '../../../src/render/numbers.ts';
+import { DISCLAIMER, historyText, istTime, PRIVACY_NOTICE, RECEIPT_TEXT, shareMessage, whatsappUrl, type Receipt, type ReceiptLine } from '../../../src/render/receipt.ts';
+
+type Key = { [K in keyof (typeof RECEIPT_TEXT)['en']]: (typeof RECEIPT_TEXT)['en'][K] extends string ? K : never }[keyof (typeof RECEIPT_TEXT)['en']];
+
+/** Primary text, with the twin language underneath when asked for (the B2 ui_locale pattern). */
+function T({ k, primary, twin }: { k: Key; primary: Lang; twin: Lang | null }) {
+  return (
+    <>
+      <span lang={primary}>{RECEIPT_TEXT[primary][k]}</span>
+      {twin && twin !== primary && (
+        <span className="twin" lang={twin}>
+          {RECEIPT_TEXT[twin][k]}
+        </span>
+      )}
+    </>
+  );
+}
+
+function Name({ line, primary, twin, extra }: { line: Pick<ReceiptLine, 'names'>; primary: Lang; twin: Lang | null; extra: Lang | null }) {
+  return (
+    <span className="item-label">
+      <span lang={primary}>{line.names[primary]}</span>
+      {extra && extra !== primary && (
+        <span lang={extra} className="muted">
+          {' '}
+          · {line.names[extra]}
+        </span>
+      )}
+      {twin && twin !== primary && line.names[twin] !== line.names[primary] && (
+        <span className="twin" lang={twin}>
+          {line.names[twin]}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function Line({ l, primary, twin, extra }: { l: ReceiptLine; primary: Lang; twin: Lang | null; extra: Lang | null }) {
+  const w = RECEIPT_TEXT[primary];
+  return (
+    <li className="item-row receipt-line">
+      <div>
+        <Name line={l} primary={primary} twin={twin} extra={extra} />
+        <div className="chips">
+          <span className="chip">
+            {l.price_source === 'rate_card' ? w.rate_card : w.mechanic_typed} · v{l.version}
+            {l.qty > 1 ? ` · ${l.qty} × ${formatRupees(l.unit_price_paise)}` : ''}
+          </span>
+          {l.urgency && <span className="chip chip-urgent">{l.urgency === 'urgent' ? w.urgent : w.can_wait}</span>}
+          {l.confirmed_at && (
+            <span className="chip chip-confirmed">
+              <span aria-hidden="true">✓ </span>
+              {w.confirmed_at(istTime(l.confirmed_at))}
+            </span>
+          )}
+        </div>
+      </div>
+      <strong className="receipt-amount">{formatRupees(l.line_total_paise)}</strong>
+    </li>
+  );
+}
+
+export interface ReceiptActions {
+  /** URL of the .json export (cookie-authenticated GET), or null to hide Download. */
+  readonly downloadUrl: string | null;
+  readonly onBack?: () => void;
+}
+
+type Busy = 'idle' | 'copying' | 'copied' | 'downloading' | 'download-confirm' | 'error';
+
+export function ReceiptView({ receipt: r, primary, twin = null, extraName = null, actions = null }: { receipt: Receipt; primary: Lang; twin?: Lang | null; extraName?: Lang | null; actions?: ReceiptActions | null }) {
+  const w = RECEIPT_TEXT[primary];
+  const [busy, setBusy] = useState<Busy>('idle');
+  const name = r.customer_name ?? w.someone;
+  const voided = r.history.filter((h) => h.status === 'voided');
+
+  const copy = async () => {
+    setBusy('copying');
+    try {
+      await navigator.clipboard.writeText(shareMessage(r));
+      setBusy('copied');
+    } catch {
+      setBusy('error');
+    }
+  };
+  const download = async (url: string) => {
+    setBusy('downloading');
+    try {
+      const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
+      if (!res.ok) throw new Error(String(res.status));
+      const blob = await res.blob();
+      const href = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = href;
+      a.download = `greenlight-record-${r.case_short_id.replace(/[^A-Za-z0-9_-]/g, '')}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(href), 10_000);
+      setBusy('idle');
+    } catch {
+      setBusy('error');
+    }
+  };
+
+  return (
+    <article className="receipt" aria-label={w.title}>
+      <header className="receipt-head">
+        <h2>
+          <T k="title" primary={primary} twin={twin} />
+        </h2>
+        <p className="muted">
+          {w.case_label} {r.case_short_id}
+          {r.vehicle_label ? ` · ${w.vehicle} ${r.vehicle_label}` : ''}
+          {r.garage_name ? ` · ${r.garage_name}` : ''}
+        </p>
+        <p className="muted">{w.made(r.generated_at_ist)}</p>
+      </header>
+
+      {r.pending.length > 0 && (
+        <section className="banner banner-stale" role="status">
+          <span className="banner-icon" aria-hidden="true">
+            !
+          </span>
+          <div>
+            <strong lang={primary}>{w.updated_record(name)}</strong>
+            {twin && twin !== primary && (
+              <p className="twin" lang={twin}>
+                {RECEIPT_TEXT[twin].updated_record(r.customer_name ?? RECEIPT_TEXT[twin].someone)}
+              </p>
+            )}
+            <ul className="plain-list">
+              {voided.map((h) => (
+                <li key={`${h.item_id}-${h.version}`} className="voided" lang={primary}>
+                  <span aria-hidden="true">✕ </span>
+                  {historyText(h, primary)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      <section className="card">
+        <h3>
+          <T k="confirmed_heading" primary={primary} twin={twin} />
+        </h3>
+        <ul className="item-list">
+          {r.authorised.map((l) => (
+            <Line key={l.item_id} l={l} primary={primary} twin={twin} extra={extraName} />
+          ))}
+        </ul>
+        <p className="receipt-total">
+          <T k="total" primary={primary} twin={twin} /> <strong>{formatRupees(r.total_paise)}</strong>
+        </p>
+        {r.budget && (
+          <p className={`status ${r.budget.fits ? 'status-ok' : 'status-pending'}`}>
+            <span className="status-icon" aria-hidden="true">
+              {r.budget.fits ? '✓' : '!'}
+            </span>
+            <span lang={primary}>{(r.budget.fits ? w.budget_fits : w.budget_over)(formatRupees(r.budget.budget_paise))}</span>
+          </p>
+        )}
+      </section>
+
+      {r.pending.length > 0 && (
+        <section className="card card-pending">
+          <h3>
+            <T k="pending" primary={primary} twin={twin} />
+          </h3>
+          <ul className="item-list">
+            {r.pending.map((l) => (
+              <Line key={l.item_id} l={l} primary={primary} twin={twin} extra={extraName} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {(r.later.length > 0 || r.declined.length > 0) && (
+        <section className="card">
+          {r.later.length > 0 && (
+            <>
+              <h3>
+                <T k="later" primary={primary} twin={twin} />
+              </h3>
+              <ul className="item-list compact">
+                {r.later.map((l) => (
+                  <li key={l.item_id} className="item-row muted">
+                    <Name line={l} primary={primary} twin={twin} extra={extraName} />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {r.declined.length > 0 && (
+            <>
+              <h3>
+                <T k="declined" primary={primary} twin={twin} />
+              </h3>
+              <ul className="item-list compact">
+                {r.declined.map((l) => (
+                  <li key={l.item_id} className="item-row muted">
+                    <Name line={l} primary={primary} twin={twin} extra={extraName} />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
+
+      <section className="card">
+        <h3>
+          <T k="history" primary={primary} twin={twin} />
+        </h3>
+        <ol className="history">
+          {r.history.map((h) => (
+            <li key={`${h.item_id}-${h.version}-${h.confirm_event_id}`} className={h.status === 'voided' ? 'voided' : 'current'}>
+              <span className="history-icon" aria-hidden="true">
+                {h.status === 'voided' ? '✕' : '✓'}
+              </span>
+              <span>
+                <span lang={primary}>{historyText(h, primary)}</span>
+                {twin && twin !== primary && (
+                  <span className="twin" lang={twin}>
+                    {historyText(h, twin)}
+                  </span>
+                )}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {actions && (
+        <section className="receipt-actions no-print" aria-label="Receipt actions">
+          <a className="button primary" href={whatsappUrl(r)} target="_blank" rel="noopener noreferrer">
+            <T k="a_share" primary={primary} twin={twin} />
+          </a>
+          <button type="button" className="secondary" onClick={() => window.print()}>
+            <T k="a_print" primary={primary} twin={twin} />
+          </button>
+          <button type="button" className="secondary" disabled={busy === 'copying'} onClick={() => void copy()}>
+            {busy === 'copied' ? <T k="a_copied" primary={primary} twin={twin} /> : busy === 'copying' ? w.a_working : <T k="a_copy" primary={primary} twin={twin} />}
+          </button>
+          {actions.downloadUrl && (
+            <>
+              {busy === 'download-confirm' || busy === 'downloading' ? (
+                <div className="notice" role="note">
+                  <p lang={primary}>{PRIVACY_NOTICE[primary]}</p>
+                  {twin && twin !== primary && (
+                    <p className="twin" lang={twin}>
+                      {PRIVACY_NOTICE[twin]}
+                    </p>
+                  )}
+                  <button type="button" className="secondary" disabled={busy === 'downloading'} data-action="download-now" onClick={() => void download(actions.downloadUrl!)}>
+                    {busy === 'downloading' ? w.a_working : <T k="a_download" primary={primary} twin={twin} />}
+                  </button>
+                </div>
+              ) : (
+                <button type="button" className="secondary" data-action="download" onClick={() => setBusy('download-confirm')}>
+                  <T k="a_download" primary={primary} twin={twin} />
+                </button>
+              )}
+            </>
+          )}
+          <a className="button secondary" href="/verify">
+            <T k="a_verify" primary={primary} twin={twin} />
+          </a>
+          {busy === 'error' && (
+            <p className="status status-stale" role="alert">
+              <span className="status-icon" aria-hidden="true">
+                !
+              </span>
+              <T k="a_error" primary={primary} twin={twin} />
+            </p>
+          )}
+          {actions.onBack && (
+            <button type="button" className="secondary" onClick={actions.onBack}>
+              <T k="a_back" primary={primary} twin={twin} />
+            </button>
+          )}
+        </section>
+      )}
+
+      <section className="receipt-verify">
+        <p>
+          <T k="check_sentence" primary={primary} twin={twin} />
+        </p>
+        <details className="no-print">
+          <summary>
+            <T k="technical" primary={primary} twin={twin} />
+          </summary>
+          <TechDetails r={r} primary={primary} />
+        </details>
+        <div className="print-only">
+          <TechDetails r={r} primary={primary} />
+        </div>
+      </section>
+
+      <footer className="receipt-footer">
+        <p lang={primary}>{DISCLAIMER[primary]}</p>
+        {twin && twin !== primary && (
+          <p className="twin" lang={twin}>
+            {DISCLAIMER[twin]}
+          </p>
+        )}
+        {w.draft_note && <p className="hint">{w.draft_note}</p>}
+      </footer>
+    </article>
+  );
+}
+
+function TechDetails({ r, primary }: { r: Receipt; primary: Lang }) {
+  const w = RECEIPT_TEXT[primary];
+  const v = r.verification;
+  return (
+    <dl className="tech">
+      <dt>{w.t_code}</dt>
+      <dd>
+        <code>{v.record_code}</code>
+      </dd>
+      <dt>{w.t_entries}</dt>
+      <dd>{v.ledger_length}</dd>
+      <dt>{w.t_head}</dt>
+      <dd>
+        <code className="hash">{v.head_hash}</code>
+      </dd>
+      <dt>{w.t_genesis}</dt>
+      <dd>
+        <code className="hash">{v.genesis_hash}</code>
+      </dd>
+      <dt>{w.t_method}</dt>
+      <dd>
+        <code>{v.algorithm}</code>
+      </dd>
+    </dl>
+  );
+}

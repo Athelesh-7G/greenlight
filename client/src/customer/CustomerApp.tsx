@@ -10,11 +10,13 @@ import { DebugOverlay, startTiming } from '../lib/debug.tsx';
 import { useLiveView, type Connection } from '../lib/live.ts';
 import { useUiLocale, type UiLocale } from '../lib/locale.ts';
 import { fmtSeconds, MAX_RECORD_MS, useRecorder, type Recording, type RecorderError } from '../lib/recorder.ts';
+import { ReceiptLoader } from '../receipt/ReceiptLoader.tsx';
+import { RECEIPT_TEXT } from '../../../src/render/receipt.ts';
 import { Banners } from './Banners.tsx';
 import { ConfirmButton } from './ConfirmButton.tsx';
 import { both, t, type StringKey } from './strings.ts';
 
-type Step = 'items' | 'budget' | 'choose' | 'review' | 'done';
+type Step = 'items' | 'budget' | 'choose' | 'review' | 'done' | 'receipt';
 
 function Bi({ hi, en, locale, className }: { hi: string; en: string; locale: UiLocale; className?: string }) {
   return (
@@ -560,6 +562,12 @@ function DoneScreen({ view, locale, go }: { view: CustomerView; locale: UiLocale
           </ul>
         </>
       )}
+      {view.has_receipt && (
+        <button type="button" className="primary" data-action="open-receipt" onClick={() => go('receipt')}>
+          <span aria-hidden="true">🧾 </span>
+          <Bi hi={RECEIPT_TEXT.hi.receipt} en={RECEIPT_TEXT.en.receipt} locale={locale} />
+        </button>
+      )}
       <Questions view={view} locale={locale} />
       <div className="action-bar">
         <button type="button" className="secondary" onClick={() => go('items')}>
@@ -676,7 +684,15 @@ export function CustomerApp() {
           {t('title', 'hi')}
           {view.vehicle_label && <span className="muted">{view.vehicle_label}</span>}
         </h1>
-        <LocaleToggle locale={locale} setLocale={setLocale} />
+        <div className="topbar-actions">
+          {view.has_receipt && step !== 'receipt' && (
+            <button type="button" className="secondary topbar-receipt" data-action="topbar-receipt" onClick={() => setStep('receipt')}>
+              <span lang="hi">{RECEIPT_TEXT.hi.receipt}</span>
+              {locale === 'en' && <span> · {RECEIPT_TEXT.en.receipt}</span>}
+            </button>
+          )}
+          <LocaleToggle locale={locale} setLocale={setLocale} />
+        </div>
       </header>
       <Banners view={view} connection={connection} locale={locale} />
       {confirmError && <p className="banner banner-stale">{confirmError}</p>}
@@ -701,6 +717,18 @@ export function CustomerApp() {
       )}
       {step === 'review' && <ReviewScreen view={view} locale={locale} connection={connection} onConfirm={(id, total) => void confirm(id, total)} busy={busy} pending={pendingReview} onChange={() => setStep('choose')} />}
       {step === 'done' && <DoneScreen view={view} locale={locale} go={setStep} />}
+      {step === 'receipt' && (
+        <section className="screen">
+          <ReceiptLoader
+            url="/api/me/receipt"
+            downloadUrl="/api/me/receipt.json"
+            primary={view.language}
+            twin={locale === 'en' && view.language !== 'en' ? 'en' : null}
+            revision={view.revision}
+            onBack={() => setStep(autoStep(view) ?? 'items')}
+          />
+        </section>
+      )}
       <DebugOverlay />
     </main>
   );

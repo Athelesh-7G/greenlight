@@ -1,6 +1,7 @@
 // npm run trace: runs the Appendix A seed scenario through the real CaseStore (temp dir, real fsync'd JSONL ledger)
 // and prints events, item states, selections, read-backs, budget options, the summary, the chain check and a
 // tamper demonstration. Deterministic: fixed clock and counter ids are injected.
+// B4: also writes samples/receipt-seed.json (synthetic data only), the Decision Receipt export that /verify loads.
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -13,11 +14,15 @@ import { CaseStore } from '../src/ledger/case-store.ts';
 import { parseLedgerText, verifyChain } from '../src/ledger/chain.ts';
 import { loadRateCardFile } from '../src/ledger/rate-card-file.ts';
 import { formatRupees } from '../src/render/numbers.ts';
+import { buildExport, checkPrintedReceipt, receiptText } from '../src/render/receipt.ts';
 import { budgetSet, readback } from '../src/render/templates.ts';
 
 const TRANSCRIPT =
   'அண்ணா, front brake pad ரொம்ப தேஞ்சிருக்கு. இதை urgent மாற்றணும். chain loose-ஆக இருக்கு. chain set மாற்றினா ரொம்ப நல்லது. horn work ஆகல. அதை அப்புறம் பார்த்துக்கலாம்.';
 const CASE = 'case-seed';
+const SEED_RECEIPT = path.resolve('samples/receipt-seed.json');
+/** Fixed generation time, just after the last seed event, so the committed file is reproducible (15:40 IST). */
+const RECEIPT_AT = '2026-11-28T10:10:00.000Z';
 
 const rateCard = loadRateCardFile();
 function deps(): EngineDeps {
@@ -27,7 +32,7 @@ function deps(): EngineDeps {
     rateCard,
     now: () => {
       const iso = new Date(t).toISOString();
-      t += 1000;
+      t += 30_000; // 30 s per event so the sample receipt shows a readable timeline
       return iso;
     },
     newId: () => `id${String(++n).padStart(4, '0')}`,
@@ -74,7 +79,7 @@ async function main(): Promise<void> {
   console.log(`Rate card: ${rateCard.label} (${rateCard.items.length} items)`);
   await store.boot();
 
-  await step('A0 Selvam opens the case', { command_id: cid(), type: 'open_case', actor: 'mechanic', source: 'tap', case_id: CASE, garage_name: 'Selvam Two Wheeler Works' });
+  await step('A0 Selvam opens the case', { command_id: cid(), type: 'open_case', actor: 'mechanic', source: 'tap', case_id: CASE, garage_name: 'Selvam Two Wheeler Works', vehicle_label: 'Sample scooter', customer_language: 'hi', customer_name: 'Deepak', customer_name_ta: 'தீபக்' });
   await step('A1 brake pad set from the transcript (urgent, with phrase)', {
     command_id: cid(), type: 'propose_item', actor: 'mechanic', source: 'rules', key: 'brake_pad_set', qty: 1, item_origin: 'transcript',
     source_phrase: 'front brake pad ரொம்ப தேஞ்சிருக்கு', corrected_transcript: TRANSCRIPT, urgency: 'urgent', urgency_source_phrase: 'இதை urgent மாற்றணும்',
@@ -152,6 +157,16 @@ async function main(): Promise<void> {
   for (const l of lines) console.log(`    ${String(l.seq).padStart(3)}  ${l.event.type.padEnd(20)} ${l.event.actor.padEnd(9)} ${l.event.source.padEnd(7)} ${l.event.event_id.padEnd(11)} ${l.hash.slice(0, 16)}…`);
   const chain = verifyChain(lines);
   console.log(`\n■ verifyChain: ${chain.ok ? `OK (${chain.length} lines, head ${chain.head.slice(0, 16)}…)` : `FAILED ${chain.reason}`}`);
+
+  // B4: the Decision Receipt export for the seed, written for /verify ("Load the sample record").
+  const exported = buildExport(lines, rateCard, RECEIPT_AT);
+  const printed = checkPrintedReceipt(exported.receipt, exported.events);
+  writeFileSync(SEED_RECEIPT, `${JSON.stringify(exported, null, 2)}\n`);
+  console.log(`\n■ Decision Receipt (en), written to ${path.relative(process.cwd(), SEED_RECEIPT)}; printed summary matches the record: ${printed.ok}`);
+  console.log(receiptText(exported.receipt, 'en').replace(/^/gm, '    '));
+  console.log('\n■ Decision Receipt (hi, draft)');
+  console.log(receiptText(exported.receipt, 'hi').replace(/^/gm, '    '));
+  if (!printed.ok) throw new Error(`seed receipt mismatch: ${printed.mismatches.join('; ')}`);
 
   const reboot = new CaseStore({ dir, deps: deps() });
   const [report] = await reboot.boot();

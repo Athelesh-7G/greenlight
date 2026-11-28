@@ -1,12 +1,33 @@
 import react from '@vitejs/plugin-react';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
+const seedReceipt = fileURLToPath(new URL('../samples/receipt-seed.json', import.meta.url));
+
+/**
+ * B4: serves samples/receipt-seed.json (synthetic seed record, written by `npm run trace`) at /samples/receipt-seed.json
+ * for the /verify "Load the sample record" link: from the dev server, and as a static file in the client build.
+ */
+function sampleRecord(): Plugin {
+  return {
+    name: 'greenlight-sample-record',
+    configureServer(server) {
+      server.middlewares.use('/samples/receipt-seed.json', (_req, res) => {
+        res.setHeader('Content-Type', 'application/json');
+        res.end(readFileSync(seedReceipt));
+      });
+    },
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'samples/receipt-seed.json', source: readFileSync(seedReceipt) });
+    },
+  };
+}
 
 export default defineConfig({
   root,
-  plugins: [react()],
+  plugins: [react(), sampleRecord()],
   build: {
     outDir: 'dist',
     emptyOutDir: true,
