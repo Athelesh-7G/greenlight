@@ -1,0 +1,124 @@
+// Command schemas: what callers (server, scripts) may ask the engine to do. Validated at runtime by decide().
+// There is no command that sets an item state; the only path to APPROVED is customer_confirm with source 'tap'.
+import { z } from 'zod';
+
+export const CommandId = z.string().regex(/^[A-Za-z0-9_:-]{1,128}$/, 'command_id: 1-128 chars of A-Z a-z 0-9 _ : -');
+const ItemId = z.string().min(1).max(128);
+const CaseId = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
+const Num = z.number();
+const Text = z.string().max(4000);
+const NonBlank = z.string().trim().min(1).max(4000);
+const Urgency = z.enum(['urgent', 'can_wait', 'unspecified']);
+const LangField = z.string().max(16).nullable();
+
+const base = { command_id: CommandId, case_id: CaseId.optional() };
+
+const OpenCase = z.strictObject({ ...base, type: z.literal('open_case'), actor: z.literal('mechanic'), source: z.enum(['tap', 'typed']), case_id: CaseId, garage_name: z.string().max(200).optional() });
+
+const ProposeItem = z.strictObject({
+  ...base,
+  type: z.literal('propose_item'),
+  actor: z.literal('mechanic'),
+  /** tap/typed: the mechanic's own hand. stt/llm/rules: derived from the transcript by machine. */
+  source: z.enum(['tap', 'typed', 'stt', 'llm', 'rules']),
+  key: z.string().min(1).max(64),
+  qty: Num,
+  /** Only allowed when the mechanic types or taps it (price_source = mechanic_override). */
+  unit_price_paise: Num.optional(),
+  item_origin: z.enum(['transcript', 'mechanic_manual']),
+  source_phrase: Text.optional(),
+  corrected_transcript: Text.optional(),
+  original_transcript: Text.optional(),
+  urgency: Urgency,
+  urgency_source_phrase: Text.optional(),
+  provider: z.string().max(200).optional(),
+});
+
+const EditItem = z.strictObject({
+  ...base,
+  type: z.literal('edit_item'),
+  actor: z.literal('mechanic'),
+  source: z.enum(['tap', 'typed', 'stt', 'llm', 'rules']),
+  item_id: ItemId,
+  expected_version: Num.optional(),
+  changes: z.strictObject({
+    qty: Num.optional(),
+    unit_price_paise: Num.optional(),
+    key: z.string().min(1).max(64).optional(),
+    urgency: Urgency.optional(),
+    urgency_source_phrase: Text.optional(),
+    source_phrase: Text.optional(),
+  }),
+  corrected_transcript: Text.optional(),
+  provider: z.string().max(200).optional(),
+});
+
+const RemoveItem = z.strictObject({ ...base, type: z.literal('remove_item'), actor: z.literal('mechanic'), source: z.enum(['tap', 'typed']), item_id: ItemId, expected_version: Num.optional() });
+const SendItems = z.strictObject({ ...base, type: z.literal('send_items'), actor: z.literal('mechanic'), source: z.literal('tap'), item_ids: z.array(ItemId).optional() });
+const SetBudget = z.strictObject({ ...base, type: z.literal('set_budget'), actor: z.enum(['customer', 'mechanic']), source: z.enum(['tap', 'typed', 'stt', 'rules']), budget_paise: Num, provider: z.string().max(200).optional() });
+const ProposeSelection = z.strictObject({ ...base, type: z.literal('propose_selection'), actor: z.literal('customer'), source: z.literal('tap'), item_ids: z.array(ItemId), deferred_item_ids: z.array(ItemId).optional() });
+const CustomerConfirm = z.strictObject({
+  ...base,
+  type: z.literal('customer_confirm'),
+  actor: z.literal('customer'),
+  source: z.literal('tap'),
+  /** What the customer's screen showed when they tapped. */
+  expected_selection_id: z.string().min(1).max(128),
+  expected_total_paise: Num,
+});
+const CustomerDecline = z.strictObject({ ...base, type: z.literal('customer_decline'), actor: z.literal('customer'), source: z.literal('tap'), item_ids: z.array(ItemId).min(1) });
+const SpokenHint = z.strictObject({
+  ...base,
+  type: z.literal('spoken_hint'),
+  actor: z.literal('customer'),
+  source: z.literal('stt'),
+  provider: z.string().min(1).max(200),
+  language: LangField,
+  transcript: Text,
+  hint: z.enum(['yes', 'no', 'unclear']),
+  proposed_item_ids: z.array(ItemId).optional(),
+  proposed_deferred_item_ids: z.array(ItemId).optional(),
+});
+const ProviderFault = z.strictObject({
+  ...base,
+  type: z.literal('provider_fault'),
+  actor: z.literal('system'),
+  source: z.literal('system'),
+  provider: z.string().min(1).max(200),
+  stage: z.string().min(1).max(40),
+  status: z.number().int().nullable(),
+  message: z.string().max(1000),
+});
+const AskQuestion = z.strictObject({ ...base, type: z.literal('ask_question'), actor: z.literal('customer'), source: z.enum(['typed', 'stt']), language: LangField, text: NonBlank, provider: z.string().max(200).optional() });
+const SendAnswer = z.strictObject({
+  ...base,
+  type: z.literal('send_answer'),
+  actor: z.literal('mechanic'),
+  source: z.enum(['typed', 'stt']),
+  language: LangField,
+  /** The mechanic's own corrected transcript (Tamil); GL-18. */
+  corrected_text: NonBlank,
+  translated_text: NonBlank,
+  target_language: z.enum(['hi', 'ta', 'en']),
+  translation_label: z.literal('machine_translated'),
+  provider: z.string().max(200).optional(),
+});
+
+export const CommandSchema = z.discriminatedUnion('type', [
+  OpenCase,
+  ProposeItem,
+  EditItem,
+  RemoveItem,
+  SendItems,
+  SetBudget,
+  ProposeSelection,
+  CustomerConfirm,
+  CustomerDecline,
+  SpokenHint,
+  ProviderFault,
+  AskQuestion,
+  SendAnswer,
+]);
+
+export type Command = z.infer<typeof CommandSchema>;
+export type CommandType = Command['type'];

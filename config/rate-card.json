@@ -1,0 +1,67 @@
+{
+  "label": "illustrative prices",
+  "note": "Illustrative prices for the prototype, not market prices. Hindi and Tamil labels are drafts pending native-speaker validation.",
+  "currency": "INR",
+  "items": [
+    {
+      "key": "brake_pad_set",
+      "labels": { "en": "Brake pad set (front)", "hi": "ब्रेक पैड सेट", "ta": "பிரேக் பேட் செட்" },
+      "unit_price_paise": 45000,
+      "aliases": ["front brake pad", "brake pad set", "brake pad", "front brake", "பிரேக் பேட்", "பிரேக் பேட் செட்", "ஃபிரண்ட் பிரேக் பேட்"]
+    },
+    {
+      "key": "chain_set",
+      "labels": { "en": "Chain set", "hi": "चेन सेट", "ta": "செயின் செட்" },
+      "unit_price_paise": 12000,
+      "aliases": ["chain set", "chain", "செயின் செட்", "செயின்"]
+    },
+    {
+      "key": "horn",
+      "labels": { "en": "Horn", "hi": "हॉर्न", "ta": "ஹாரன்" },
+      "unit_price_paise": 25000,
+      "aliases": ["horn", "ஹாரன்"]
+    },
+    {
+      "key": "clutch_cable",
+      "labels": { "en": "Clutch cable", "hi": "क्लच केबल", "ta": "கிளட்ச் கேபிள்" },
+      "unit_price_paise": 18000,
+      "aliases": ["clutch cable", "clutch wire", "கிளட்ச் கேபிள்", "கிளட்ச் வயர்"]
+    },
+    {
+      "key": "spark_plug",
+      "labels": { "en": "Spark plug", "hi": "स्पार्क प्लग", "ta": "ஸ்பார்க் பிளக்" },
+      "unit_price_paise": 15000,
+      "aliases": ["spark plug", "plug", "ஸ்பார்க் பிளக்", "பிளக்"]
+    },
+    {
+      "key": "headlight_bulb",
+      "labels": { "en": "Headlight bulb", "hi": "हेडलाइट बल्ब", "ta": "ஹெட்லைட் பல்ப்" },
+      "unit_price_paise": 20000,
+      "aliases": ["headlight bulb", "headlight", "ஹெட்லைட் பல்ப்", "ஹெட்லைட்"]
+    },
+    {
+      "key": "front_tyre",
+      "labels": { "en": "Front tyre", "hi": "आगे का टायर", "ta": "முன் டயர்" },
+      "unit_price_paise": 180000,
+      "aliases": ["front tyre", "front tire", "tyre", "முன் டயர்", "டயர்"]
+    },
+    {
+      "key": "battery",
+      "labels": { "en": "Battery", "hi": "बैटरी", "ta": "பேட்டரி" },
+      "unit_price_paise": 160000,
+      "aliases": ["battery", "பேட்டரி"]
+    },
+    {
+      "key": "engine_oil",
+      "labels": { "en": "Engine oil", "hi": "इंजन ऑयल", "ta": "இன்ஜின் ஆயில்" },
+      "unit_price_paise": 40000,
+      "aliases": ["engine oil", "oil", "இன்ஜின் ஆயில்", "ஆயில்"]
+    },
+    {
+      "key": "air_filter",
+      "labels": { "en": "Air filter", "hi": "एयर फ़िल्टर", "ta": "ஏர் ஃபில்டர்" },
+      "unit_price_paise": 25000,
+      "aliases": ["air filter", "ஏர் ஃபில்டர்"]
+    }
+  ]
+}

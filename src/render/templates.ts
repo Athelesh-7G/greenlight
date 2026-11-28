@@ -1,0 +1,157 @@
+// Customer-facing templates (PLAN Appendix B). Every amount and quantity comes from ledger values (integer paise,
+// integer qty) through numbers.ts; no figure is ever taken from free text or translation (GL-9).
+// Hindi and Tamil wording is a draft pending native-speaker validation.
+import { labelFor, type Lang, type RateCard } from '../engine/rate-card.ts';
+import { countToWords, formatAmountDigits, rupeesToWords } from './numbers.ts';
+
+export interface Rendered {
+  /** For the screen: digits. */
+  readonly display: string;
+  /** For speech (Bulbul): number words, so the voice never interprets digits. */
+  readonly spoken: string;
+}
+
+export interface LineValues {
+  readonly key: string;
+  readonly qty: number;
+  readonly unit_price_paise: number;
+}
+
+export interface SnapshotValues {
+  readonly items: readonly LineValues[];
+  readonly total_paise: number;
+}
+
+const CURRENCY = { hi: { rupees: 'रुपये', paise: 'पैसे' }, ta: { rupees: 'ரூபாய்', paise: 'பைசா' }, en: { rupees: 'rupees', paise: 'paise' } } as const;
+const PIECES = { hi: 'नग', ta: 'எண்ணம்', en: 'pcs' } as const;
+const PIECES_SPOKEN = { hi: 'नग', ta: 'எண்ணம்', en: 'pieces' } as const;
+
+function checkInt(value: number, what: string, min = 0): void {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < min) throw new TypeError(`${what} must be an integer >= ${min} (got ${value})`);
+}
+
+/** "450 रुपये" / "चार सौ पचास रुपये" (paise added only when non-zero). */
+export function amount(lang: Lang, paise: number): Rendered {
+  checkInt(paise, 'paise');
+  const rupees = Math.floor(paise / 100);
+  const p = paise % 100;
+  const c = CURRENCY[lang];
+  const spoken = p === 0 ? `${rupeesToWords(rupees, lang)} ${c.rupees}` : `${rupeesToWords(rupees, lang)} ${c.rupees} ${rupeesToWords(p, lang)} ${c.paise}`;
+  return { display: `${formatAmountDigits(paise)} ${c.rupees}`, spoken };
+}
+
+function lineTotal(line: LineValues): number {
+  checkInt(line.qty, 'qty', 1);
+  checkInt(line.unit_price_paise, 'unit_price_paise');
+  const t = line.qty * line.unit_price_paise;
+  checkInt(t, 'line total');
+  return t;
+}
+
+function itemName(lang: Lang, line: LineValues, card: RateCard): Rendered {
+  const label = labelFor(card, line.key, lang);
+  if (line.qty === 1) return { display: label, spoken: label };
+  return { display: `${label} (${line.qty} ${PIECES[lang]})`, spoken: `${label} (${countToWords(line.qty, lang)} ${PIECES_SPOKEN[lang]})` };
+}
+
+function joinList(lang: Lang, parts: readonly string[]): string {
+  if (lang === 'ta') return parts.join(', ');
+  const and = lang === 'hi' ? ' और ' : ' and ';
+  if (parts.length <= 1) return parts.join('');
+  return `${parts.slice(0, -1).join(', ')}${and}${parts.at(-1)}`;
+}
+
+/** Appendix B "item line": "{name}, {price} रुपये". */
+export function itemLine(lang: Lang, line: LineValues, card: RateCard): Rendered {
+  const name = itemName(lang, line, card);
+  const a = amount(lang, lineTotal(line));
+  return { display: `${name.display}, ${a.display}`, spoken: `${name.spoken}, ${a.spoken}` };
+}
+
+const BUDGET = {
+  hi: (a: string) => `आपका बजट ${a} है।`,
+  ta: (a: string) => `உங்கள் பட்ஜெட் ${a}.`,
+  en: (a: string) => `Your budget is ${a}.`,
+} as const;
+
+export function budgetSet(lang: Lang, budgetPaise: number): Rendered {
+  const a = amount(lang, budgetPaise);
+  return { display: BUDGET[lang](a.display), spoken: BUDGET[lang](a.spoken) };
+}
+
+const READBACK = {
+  hi: (items: string, total: string) => `आपने ये काम चुने हैं: ${items}। कुल ${total}। पक्का करने के लिए हरा बटन दबाइए।`,
+  ta: (items: string, total: string) => `நீங்கள் தேர்ந்தெடுத்த வேலைகள்: ${items}. மொத்தம் ${total}. உறுதி செய்ய பச்சை பொத்தானை அழுத்துங்கள்.`,
+  en: (items: string, total: string) => `You selected: ${items}. Total ${total}. Tap the green button to confirm.`,
+} as const;
+
+/** Selection read-back from a snapshot. Refuses a snapshot whose total differs from its lines. */
+export function readback(lang: Lang, snapshot: SnapshotValues, card: RateCard): Rendered {
+  if (snapshot.items.length === 0) throw new TypeError('read-back needs at least one item');
+  const totals = snapshot.items.map(lineTotal);
+  const sum = totals.reduce((s, t) => s + t, 0);
+  checkInt(snapshot.total_paise, 'total_paise');
+  if (sum !== snapshot.total_paise) throw new TypeError(`snapshot total ${snapshot.total_paise} differs from its lines (${sum})`);
+  const segments = snapshot.items.map((line, i) => {
+    const name = itemName(lang, line, card);
+    const a = amount(lang, totals[i]!);
+    return { display: `${name.display} ${a.display}`, spoken: `${name.spoken} ${a.spoken}` };
+  });
+  const total = amount(lang, sum);
+  return {
+    display: READBACK[lang](joinList(lang, segments.map((s) => s.display)), total.display),
+    spoken: READBACK[lang](joinList(lang, segments.map((s) => s.spoken)), total.spoken),
+  };
+}
+
+const CONFIRMED = {
+  hi: (a: string) => `आपने ${a} के काम पक्के किए।`,
+  ta: (a: string) => `நீங்கள் ${a} வேலைகளை உறுதி செய்தீர்கள்.`,
+  en: (a: string) => `You confirmed work worth ${a}.`,
+} as const;
+
+export function confirmedNotice(lang: Lang, totalPaise: number): Rendered {
+  const a = amount(lang, totalPaise);
+  return { display: CONFIRMED[lang](a.display), spoken: CONFIRMED[lang](a.spoken) };
+}
+
+/** Fixed (figure-free) templates from Appendix B. */
+export const FIXED_TEMPLATES = {
+  greeting: {
+    hi: 'सेल्वम ने आपकी गाड़ी देख ली है। सुनने के लिए बटन दबाइए।',
+    ta: 'செல்வம் உங்கள் வண்டியைப் பார்த்துவிட்டார். கேட்க பொத்தானை அழுத்துங்கள்.',
+    en: 'Selvam has checked your vehicle. Tap to listen.',
+  },
+  review_prompt: {
+    hi: 'मैंने जो सुना वह देखिए। चयन और रकम सही हो तभी हरा बटन दबाइए।',
+    ta: 'நான் கேட்டதைப் பாருங்கள். தேர்வும் தொகையும் சரியாக இருந்தால் மட்டும் பச்சை பொத்தானை அழுத்துங்கள்.',
+    en: 'Review what I heard. Tap Confirm only if the selection and amount are correct.',
+  },
+  stale: {
+    hi: 'कुछ बदल गया है। कृपया नया विवरण देखिए।',
+    ta: 'ஏதோ மாறிவிட்டது. புதிய விவரத்தைப் பாருங்கள்.',
+    en: 'Something changed. Please review the new details.',
+  },
+  urgent_chip: {
+    hi: 'मैकेनिक ने इसे ज़रूरी बताया',
+    ta: 'மெக்கானிக் இதை அவசரம் என்று குறிப்பிட்டார்',
+    en: 'Mechanic marked this urgent',
+  },
+  machine_label: {
+    hi: 'मशीन अनुवाद',
+    ta: 'இயந்திர மொழிபெயர்ப்பு',
+    en: 'Machine-translated',
+  },
+  retry: {
+    hi: 'फिर से कोशिश कीजिए, या लिखकर बताइए।',
+    ta: 'மீண்டும் முயலுங்கள், அல்லது தட்டச்சு செய்யுங்கள்.',
+    en: 'Try again, or type instead.',
+  },
+} as const satisfies Record<string, Record<Lang, string>>;
+
+export const reviewPrompt = (lang: Lang): string => FIXED_TEMPLATES.review_prompt[lang];
+export const staleNotice = (lang: Lang): string => FIXED_TEMPLATES.stale[lang];
+export const urgentChip = (lang: Lang): string => FIXED_TEMPLATES.urgent_chip[lang];
+export const machineLabel = (lang: Lang): string => FIXED_TEMPLATES.machine_label[lang];
+export const greeting = (lang: Lang): string => FIXED_TEMPLATES.greeting[lang];
+export const retryPrompt = (lang: Lang): string => FIXED_TEMPLATES.retry[lang];

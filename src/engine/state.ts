@@ -1,0 +1,177 @@
+// Case state produced by the fold. Plain data only, so replay equality is a deep-equal.
+
+export type ItemState = 'PROPOSED' | 'SENT' | 'APPROVED' | 'DECLINED' | 'DEFERRED' | 'REAUTH_REQUIRED' | 'REMOVED';
+export type Urgency = 'urgent' | 'can_wait' | 'unspecified';
+export type PriceSource = 'rate_card' | 'mechanic_override';
+export type ItemOrigin = 'transcript' | 'mechanic_manual';
+export type UrgencySource = 'transcript' | 'mechanic_tap' | null;
+
+declare const approvalBrand: unique symbol;
+
+/**
+ * An approval. The brand makes it impossible to build one with an object literal anywhere in the code base;
+ * it is minted only inside the CUSTOMER_CONFIRM branch of apply() (GL-1, GL-2).
+ */
+export interface Approval {
+  readonly [approvalBrand]: true;
+  readonly selection_id: string;
+  readonly confirm_event_id: string;
+  readonly version: number;
+  readonly unit_price_paise: number;
+  readonly qty: number;
+  readonly at: string;
+}
+
+interface ItemFields {
+  readonly item_id: string;
+  readonly version: number;
+  readonly key: string;
+  readonly label: string;
+  readonly qty: number;
+  readonly unit_price_paise: number;
+  readonly price_source: PriceSource;
+  readonly urgency: Urgency;
+  readonly urgency_source: UrgencySource;
+  readonly urgency_source_phrase: string | null;
+  readonly item_origin: ItemOrigin;
+  readonly source_phrase: string | null;
+  readonly corrected_transcript: string | null;
+  readonly original_transcript: string | null;
+}
+
+export interface UnapprovedItem extends ItemFields {
+  readonly state: Exclude<ItemState, 'APPROVED'>;
+  readonly approval: null;
+}
+
+export interface ApprovedItem extends ItemFields {
+  readonly state: 'APPROVED';
+  readonly approval: Approval;
+}
+
+export type Item = UnapprovedItem | ApprovedItem;
+
+export interface SnapshotItem {
+  readonly item_id: string;
+  readonly version: number;
+  readonly key: string;
+  readonly qty: number;
+  readonly unit_price_paise: number;
+}
+
+export type SelectionStatus = 'ACTIVE' | 'STALE' | 'CONFIRMED';
+
+export interface Selection {
+  readonly selection_id: string;
+  readonly items: readonly SnapshotItem[];
+  readonly deferred_item_ids: readonly string[];
+  readonly total_paise: number;
+  readonly over_budget: boolean;
+  readonly budget_paise: number | null;
+  readonly status: SelectionStatus;
+  readonly created_event_id: string;
+  readonly stale_reason: string | null;
+  readonly confirm_event_id: string | null;
+}
+
+/** A suggestion derived from speech. It is not a snapshot and can never be confirmed. */
+export interface DraftSelection {
+  readonly draft_id: string;
+  readonly item_ids: readonly string[];
+  readonly deferred_item_ids: readonly string[];
+  readonly total_paise: number;
+  readonly hint_event_id: string;
+}
+
+export interface VoidedApproval {
+  readonly item_id: string;
+  readonly version: number;
+  readonly selection_id: string;
+  readonly confirm_event_id: string;
+  readonly voided_by_event_id: string;
+  readonly reason: 'edited' | 'removed';
+}
+
+export interface HintRecord {
+  readonly event_id: string;
+  readonly at: string;
+  readonly language: string;
+  readonly transcript: string;
+  readonly hint: 'yes' | 'no' | 'unclear';
+  readonly provider: string | null;
+}
+
+export interface FaultRecord {
+  readonly event_id: string;
+  readonly at: string;
+  readonly provider: string | null;
+  readonly stage: string;
+  readonly status: number | null;
+  readonly message: string;
+}
+
+export interface QaRecord {
+  readonly event_id: string;
+  readonly at: string;
+  readonly kind: 'question' | 'answer';
+  readonly language: string;
+  readonly text: string;
+  readonly translated_text: string | null;
+  readonly target_language: string | null;
+  readonly translation_label: 'machine_translated' | null;
+}
+
+export interface RecoveryRecord {
+  readonly event_id: string;
+  readonly at: string;
+  readonly kind: string;
+  readonly detail: string;
+}
+
+export interface CaseState {
+  readonly case_id: string | null;
+  readonly garage_name: string | null;
+  readonly opened_at: string | null;
+  readonly items: Readonly<Record<string, Item>>;
+  readonly item_order: readonly string[];
+  readonly budget_paise: number | null;
+  readonly selections: Readonly<Record<string, Selection>>;
+  readonly selection_order: readonly string[];
+  readonly active_selection_id: string | null;
+  readonly draft: DraftSelection | null;
+  readonly voided_approvals: readonly VoidedApproval[];
+  readonly evidence: {
+    readonly hints: readonly HintRecord[];
+    readonly faults: readonly FaultRecord[];
+    readonly qa: readonly QaRecord[];
+    readonly recovery: readonly RecoveryRecord[];
+  };
+  readonly seen_event_ids: Readonly<Record<string, true>>;
+  readonly commands: Readonly<Record<string, readonly string[]>>;
+  readonly event_count: number;
+}
+
+export function initialState(): CaseState {
+  return {
+    case_id: null,
+    garage_name: null,
+    opened_at: null,
+    items: {},
+    item_order: [],
+    budget_paise: null,
+    selections: {},
+    selection_order: [],
+    active_selection_id: null,
+    draft: null,
+    voided_approvals: [],
+    evidence: { hints: [], faults: [], qa: [], recovery: [] },
+    seen_event_ids: {},
+    commands: {},
+    event_count: 0,
+  };
+}
+
+/** Items a selection may contain (rule 2). */
+export function isSelectable(item: Item): boolean {
+  return item.state === 'SENT' || item.state === 'REAUTH_REQUIRED';
+}
