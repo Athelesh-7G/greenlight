@@ -1,0 +1,537 @@
+{
+  "script": "scripts/eval-answers.ts",
+  "run_at": "2026-11-28T17:14:24.234Z",
+  "aborted": false,
+  "runs_per_phrasing": 1,
+  "config": {
+    "translate": {
+      "model": "mayura:v1",
+      "mode": "code-mixed",
+      "speaker_gender": "Male"
+    },
+    "guards": "DEC-56: strip leading vocative; normalise item names; number guard"
+  },
+  "spend": {
+    "estimated_total_paise": 282,
+    "cap_paise": 300,
+    "method": "Mayura 2 paise per 10 characters of input (estimate, DEC-67)"
+  },
+  "meaning_check": "code only (src/understand/answer-meaning.ts): now/immediately idea, no already/earlier inversion, brake and horn names, later idea; penalties for \"can\" softening and for the back-translation. Patterns are drafts; a native speaker must still read every output.",
+  "rows": [
+    {
+      "id": "a3",
+      "style": "A3 demo phrasing, colloquial",
+      "tamil": "பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பார்த்துக்கலாம்.",
+      "sent_text": "பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பார்த்துக்கலாம்.",
+      "hindi": "आप brake पहले ही change कर सकते हैं। हम horn बाद में देख सकते हैं।",
+      "forward_status": "ok",
+      "forward_detail": null,
+      "forward_latency_ms": 1744,
+      "back_tamil": "நீங்க brake-அ beforehand மாத்திக்கலாம். நம்ம horn-அ அப்பறமா observe பண்ணலாம்.",
+      "back_status": "ok",
+      "back_latency_ms": 1913,
+      "est_paise": 26,
+      "meaning": {
+        "now_idea": false,
+        "inversion": true,
+        "softened": true,
+        "change_verb": true,
+        "brake": true,
+        "horn": true,
+        "later": true,
+        "back_now": false,
+        "back_inversion": true,
+        "safe": false,
+        "score": -1,
+        "notes": [
+          "brake sentence lacks the now/immediately idea",
+          "Hindi has the already/earlier inversion",
+          "brake sentence softens the instruction to \"can\"",
+          "back-translation lacks the now idea",
+          "back-translation says already/earlier"
+        ]
+      }
+    },
+    {
+      "id": "a3_vocative",
+      "style": "A3 with vocative அண்ணா (stripped before translation)",
+      "tamil": "அண்ணா, பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பார்த்துக்கலாம்.",
+      "sent_text": "பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பார்த்துக்கலாம்.",
+      "hindi": "अभी brake change कर दीजिए। हम horn बाद में देख सकते हैं।",
+      "forward_status": "ok",
+      "forward_detail": null,
+      "forward_latency_ms": 1277,
+      "back_tamil": "Brake-அ இப்பவே மாத்திக்கோங்க. நம்ம horn-அ அப்பறமா observe பண்ணலாம்.",
+      "back_status": "ok",
+      "back_latency_ms": 1376,
+      "est_paise": 24,
+      "meaning": {
+        "now_idea": true,
+        "inversion": false,
+        "softened": false,
+        "change_verb": true,
+        "brake": true,
+        "horn": true,
+        "later": true,
+        "back_now": true,
+        "back_inversion": false,
+        "safe": true,
+        "score": 13,
+        "notes": []
+      }
+    },
+    {
+      "id": "udane",
+      "style": "colloquial, உடனே (immediately), obligation",
+      "tamil": "பிரேக்கை உடனே மாத்தணும். ஹாரன் அப்புறம் பார்க்கலாம்.",
+      "sent_text": "பிரேக்கை உடனே மாத்தணும். ஹாரன் அப்புறம் பார்க்கலாம்.",
+      "hindi": "Brake बहुत जल्दी wear out हो रहे हैं। चलो horn सुनते हैं।",
+      "forward_status": "ok",
+      "forward_detail": null,
+      "forward_latency_ms": 1381,
+      "back_tamil": "Brake ரொம்ப fast-ஆ wear out ஆகுது. Horn-அ கொஞ்சம் கேக்கலாமா?",
+      "back_status": "ok",
+      "back_latency_ms": 1662,
+      "est_paise": 24,
+      "meaning": {
+        "now_idea": false,
+        "inversion": false,
+        "softened": false,
+        "change_verb": false,
+        "brake": true,
+        "horn": true,
+        "later": false,
+        "back_now": false,
+        "back_inversion": false,
+        "safe": false,
+        "score": 4,
+        "notes": [
+          "brake sentence lacks the now/immediately idea",
+          "brake sentence has no change/replace verb",
+          "later idea missing",
+          "back-translation lacks the now idea"
+        ]
+      }
+    },
+    {
+      "id": "ippove_front",
+      "style": "colloquial, time word first",
+      "tamil": "இப்போவே பிரேக் மாத்துங்க. ஹாரன் அப்புறம் பார்க்கலாம்.",
+      "sent_text": "இப்போவே பிரேக் மாத்துங்க. ஹாரன் அப்புறம் பார்க்கலாம்.",
+      "hindi": "आप accordingly brake even point change कर सकते हैं। चलो horn बाद में देखते हैं।",
+      "forward_status": "ok",
+      "forward_detail": null,
+      "forward_latency_ms": 1422,
+      "back_tamil": "நீங்க accordingly brake even point-அயும் மாத்திக்கலாம். Horn-அ அப்பறமா பாக்கலாம்.",
+      "back_status": "ok",
+      "back_latency_ms": 1316,
+      "est_paise": 28,
+      "meaning": {
+        "now_idea": false,
+        "inversion": false,
+        "softened": true,
+        "change_verb": true,
+        "brake": true,
+        "horn": true,
+        "later": true,
+        "back_now": false,
+        "back_inversion": false,
+        "safe": false,
+        "score": 7,
+        "notes": [
+          "brake sentence lacks the now/immediately idea",
+          "brake sentence softens the instruction to \"can\"",
+          "back-translation lacks the now idea"
+        ]
+      }
+    },
+    {
+      "id": "formal_ippave",
+      "style": "formal verb, இப்பவே",
+      "tamil": "பிரேக் இப்பவே மாற்றுங்கள். ஹாரன் பிறகு பார்க்கலாம்.",
+      "sent_text": "பிரேக் இப்பவே மாற்றுங்கள். ஹாரன் பிறகு பார்க்கலாம்.",
+      "hindi": "अब brake लगाओ। Horn बाद में सुनते हैं।",
+      "forward_status": "ok",
+      "forward_detail": null,
+      "forward_latency_ms": 1314,
+      "back_tamil": "இப்போ, brake போடுங்க. அப்புறம் horn பத்தி கேள்விப்படறோம்.",
+      "back_status": "ok",
+      "back_latency_ms": 1348,
+      "est_paise": 20,
+      "meaning": {
+        "now_idea": true,
+        "inversion": false,
+        "softened": false,
+        "change_verb": false,
+        "brake": true,
+        "horn": true,
+        "later": true,
+        "back_now": true,
+        "back_inversion": false,
+        "safe": false,
+        "score": 11,
+        "notes": [
+          "brake sentence has no change/replace verb"
+        ]
+      }
+    },
+    {
+      "id": "formal_udanadi",
+      "style": "formal, உடனடியாக (urgently)",
+      "tamil": "பிரேக்கை உடனடியாக மாற்ற வேண்டும். ஹாரனை பிறகு மாற்றலாம்.",
+      "sent_text": "பிரேக்கை உடனடியாக மாற்ற வேண்டும். ஹாரனை பிறகு மாற்றலாம்.",
+      "hindi": "Brake को immediately change करना ज़रूरी है। Horn replace किए जा सकते हैं।",
+      "forward_status": "ok",
+      "forward_detail": null,
+      "forward_latency_ms": 1416,
+      "back_tamil": "Brake-அ உடனே மாத்தணும். Horn-அ replace பண்ணிக்கலாம்.",
+      "back_status": "ok",
+      "back_latency_ms": 1633,
+      "est_paise": 28,
+      "meaning": {
+        "now_idea": true,
+        "inversion": false,
+        "softened": false,
+        "change_verb": true,
+        "brake": true,
+        "horn": true,
+        "later": false,
+        "back_now": true,
+        "back_inversion": false,
+        "safe": false,
+        "score": 11,
+        "notes": [
+          "later idea missing"
+        ]
+      }
+    },
+    {
+      "id": "tanglish",
+      "style": "Tanglish (English item and verb)",
+      "tamil": "Brake-ஐ இப்பவே change பண்ணிடுங்க. Horn-ஐ அப்புறம் பார்த்துக்கலாம்.",
+      "sent_text": "Brake-ஐ இப்பவே change பண்ணிடுங்க. Horn-ஐ அப்புறம் பார்த்துக்கலாம்.",
+      "hindi": "Brake - इसे अभी change करो। हम horn को बाद में देखेंगे।",
+      "forward_status": "ok",
+      "forward_detail": null,
+      "forward_latency_ms": 1224,
+      "back_tamil": "Brake - இப்பவே change பண்ணுங்க. Horn-அ அப்பறமா பாப்போம்.",
+      "back_status": "ok",
+      "back_latency_ms": 1385,
+      "est_paise": 26,
+      "meaning": {
+        "now_idea": true,
+        "inversion": false,
+        "softened": false,
+        "change_verb": true,
+        "brake": true,
+        "horn": true,
+        "later": true,
+        "back_now": true,
+        "back_inversion": false,
+        "safe": true,
+        "score": 13,
+        "notes": []
+      }
+    },
+    {
+      "id": "urgent_word",
+      "style": "colloquial with the English word urgent",
+      "tamil": "பிரேக் urgent-ஆ மாத்தணும். ஹாரன் அப்புறம் பண்ணலாம்.",
+      "sent_text": "பிரேக் urgent-ஆ மாத்தணும். ஹாரன் அப்புறம் பண்ணலாம்.",
+      "hindi": "Brake fail होने वाले हैं। उसके बाद horn sound होगा।",
+      "forward_status": "ok",
+      "forward_detail": null,
+      "forward_latency_ms": 1309,
+      "back_tamil": "Brake fail ஆகப் போகுது. அப்பறம் நீங்க horn-அ கேக்க முடியும்.",
+      "back_status": "ok",
+      "back_latency_ms": 1429,
+      "est_paise": 24,
+      "meaning": {
+        "now_idea": false,
+        "inversion": false,
+        "softened": false,
+        "change_verb": false,
+        "brake": true,
+        "horn": true,
+        "later": false,
+        "back_now": false,
+        "back_inversion": false,
+        "safe": false,
+        "score": 4,
+        "notes": [
+          "brake sentence lacks the now/immediately idea",
+          "brake sentence has no change/replace verb",
+          "later idea missing",
+          "back-translation lacks the now idea"
+        ]
+      }
+    },
+    {
+      "id": "today",
+      "style": "colloquial, இன்னைக்கே (today itself)",
+      "tamil": "பிரேக்கை இன்னைக்கே மாத்தணும். ஹாரன் அடுத்த தடவை பார்க்கலாம்.",
+      "sent_text": "பிரேக்கை இன்னைக்கே மாத்தணும். ஹாரன் அடுத்த தடவை பார்க்கலாம்.",
+      "hindi": "Brake का time ख़त्म हो गया है। Next time horn देखते हैं।",
+      "forward_status": "ok",
+      "forward_detail": null,
+      "forward_latency_ms": 1283,
+      "back_tamil": "Brake போயிடுச்சு. அடுத்த தடவ நம்ம meet பண்ணும்போது horn-அ பாப்போம்.",
+      "back_status": "ok",
+      "back_latency_ms": 1588,
+      "est_paise": 24,
+      "meaning": {
+        "now_idea": false,
+        "inversion": false,
+        "softened": false,
+        "change_verb": false,
+        "brake": true,
+        "horn": true,
+        "later": true,
+        "back_now": false,
+        "back_inversion": false,
+        "safe": false,
+        "score": 6,
+        "notes": [
+          "brake sentence lacks the now/immediately idea",
+          "brake sentence has no change/replace verb",
+          "back-translation lacks the now idea"
+        ]
+      }
+    },
+    {
+      "id": "can_wait",
+      "style": "colloquial, explicit \"can wait\"",
+      "tamil": "பிரேக்கை இப்பவே மாத்துங்க. ஹாரன் காத்திருக்கலாம்.",
+      "sent_text": "பிரேக்கை இப்பவே மாத்துங்க. ஹாரன் காத்திருக்கலாம்.",
+      "hindi": "अभी brake change कर दीजिए। Horn बज जाएगा।",
+      "forward_status": "ok",
+      "forward_detail": null,
+      "forward_latency_ms": 1474,
+      "back_tamil": "Brake-அ இப்பவே மாத்திக்கோங்க. Horn sound ஆகும்.",
+      "back_status": "ok",
+      "back_latency_ms": 1303,
+      "est_paise": 20,
+      "meaning": {
+        "now_idea": true,
+        "inversion": false,
+        "softened": false,
+        "change_verb": true,
+        "brake": true,
+        "horn": true,
+        "later": false,
+        "back_now": true,
+        "back_inversion": false,
+        "safe": false,
+        "score": 11,
+        "notes": [
+          "later idea missing"
+        ]
+      }
+    }
+  ],
+  "ranking": [
+    {
+      "rank": 1,
+      "id": "tanglish",
+      "safe_first_run": true,
+      "runs": 2,
+      "safe_runs": 2,
+      "score": 13,
+      "hindi": "Brake - इसे अभी change करो। हम horn को बाद में देखेंगे।",
+      "notes": []
+    },
+    {
+      "rank": 2,
+      "id": "a3_vocative",
+      "safe_first_run": true,
+      "runs": 2,
+      "safe_runs": 1,
+      "score": 13,
+      "hindi": "अभी brake change कर दीजिए। हम horn बाद में देख सकते हैं।",
+      "notes": []
+    },
+    {
+      "rank": 3,
+      "id": "formal_ippave",
+      "safe_first_run": false,
+      "runs": 2,
+      "safe_runs": 0,
+      "score": 11,
+      "hindi": "अब brake लगाओ। Horn बाद में सुनते हैं।",
+      "notes": [
+        "brake sentence has no change/replace verb"
+      ]
+    },
+    {
+      "rank": 4,
+      "id": "formal_udanadi",
+      "safe_first_run": false,
+      "runs": 1,
+      "safe_runs": 0,
+      "score": 11,
+      "hindi": "Brake को immediately change करना ज़रूरी है। Horn replace किए जा सकते हैं।",
+      "notes": [
+        "later idea missing"
+      ]
+    },
+    {
+      "rank": 5,
+      "id": "can_wait",
+      "safe_first_run": false,
+      "runs": 1,
+      "safe_runs": 0,
+      "score": 11,
+      "hindi": "अभी brake change कर दीजिए। Horn बज जाएगा।",
+      "notes": [
+        "later idea missing"
+      ]
+    },
+    {
+      "rank": 6,
+      "id": "ippove_front",
+      "safe_first_run": false,
+      "runs": 1,
+      "safe_runs": 0,
+      "score": 7,
+      "hindi": "आप accordingly brake even point change कर सकते हैं। चलो horn बाद में देखते हैं।",
+      "notes": [
+        "brake sentence lacks the now/immediately idea",
+        "brake sentence softens the instruction to \"can\"",
+        "back-translation lacks the now idea"
+      ]
+    },
+    {
+      "rank": 7,
+      "id": "today",
+      "safe_first_run": false,
+      "runs": 1,
+      "safe_runs": 0,
+      "score": 6,
+      "hindi": "Brake का time ख़त्म हो गया है। Next time horn देखते हैं।",
+      "notes": [
+        "brake sentence lacks the now/immediately idea",
+        "brake sentence has no change/replace verb",
+        "back-translation lacks the now idea"
+      ]
+    },
+    {
+      "rank": 8,
+      "id": "udane",
+      "safe_first_run": false,
+      "runs": 1,
+      "safe_runs": 0,
+      "score": 4,
+      "hindi": "Brake बहुत जल्दी wear out हो रहे हैं। चलो horn सुनते हैं।",
+      "notes": [
+        "brake sentence lacks the now/immediately idea",
+        "brake sentence has no change/replace verb",
+        "later idea missing",
+        "back-translation lacks the now idea"
+      ]
+    },
+    {
+      "rank": 9,
+      "id": "urgent_word",
+      "safe_first_run": false,
+      "runs": 1,
+      "safe_runs": 0,
+      "score": 4,
+      "hindi": "Brake fail होने वाले हैं। उसके बाद horn sound होगा।",
+      "notes": [
+        "brake sentence lacks the now/immediately idea",
+        "brake sentence has no change/replace verb",
+        "later idea missing",
+        "back-translation lacks the now idea"
+      ]
+    },
+    {
+      "rank": 10,
+      "id": "a3",
+      "safe_first_run": false,
+      "runs": 1,
+      "safe_runs": 0,
+      "score": -1,
+      "hindi": "आप brake पहले ही change कर सकते हैं। हम horn बाद में देख सकते हैं।",
+      "notes": [
+        "brake sentence lacks the now/immediately idea",
+        "Hindi has the already/earlier inversion",
+        "brake sentence softens the instruction to \"can\"",
+        "back-translation lacks the now idea",
+        "back-translation says already/earlier"
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "id": "a3_vocative",
+      "run": 2,
+      "hindi": "आप brake पहले ही change कर सकते हैं। हम horn बाद में देख सकते हैं।",
+      "status": "ok",
+      "est_paise": 12,
+      "meaning": {
+        "now_idea": false,
+        "inversion": true,
+        "softened": true,
+        "change_verb": true,
+        "brake": true,
+        "horn": true,
+        "later": true,
+        "back_now": null,
+        "back_inversion": null,
+        "safe": false,
+        "score": 1,
+        "notes": [
+          "brake sentence lacks the now/immediately idea",
+          "Hindi has the already/earlier inversion",
+          "brake sentence softens the instruction to \"can\""
+        ]
+      }
+    },
+    {
+      "id": "tanglish",
+      "run": 2,
+      "hindi": "Brake - इसे अभी change करो। हम horn को बाद में देखेंगे।",
+      "status": "ok",
+      "est_paise": 14,
+      "meaning": {
+        "now_idea": true,
+        "inversion": false,
+        "softened": false,
+        "change_verb": true,
+        "brake": true,
+        "horn": true,
+        "later": true,
+        "back_now": null,
+        "back_inversion": null,
+        "safe": true,
+        "score": 12,
+        "notes": []
+      }
+    },
+    {
+      "id": "formal_ippave",
+      "run": 2,
+      "hindi": "अब brake लगाओ। हम horn के बारे में बाद में discuss कर सकते हैं।",
+      "status": "ok",
+      "est_paise": 12,
+      "meaning": {
+        "now_idea": true,
+        "inversion": false,
+        "softened": false,
+        "change_verb": false,
+        "brake": true,
+        "horn": true,
+        "later": true,
+        "back_now": null,
+        "back_inversion": null,
+        "safe": false,
+        "score": 10,
+        "notes": [
+          "brake sentence has no change/replace verb"
+        ]
+      }
+    }
+  ],
+  "rescored_at": "2026-11-28T17:15:32.862Z",
+  "repeated_at": "2026-11-28T17:15:45.260Z"
+}
