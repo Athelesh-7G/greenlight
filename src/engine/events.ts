@@ -39,6 +39,9 @@ const ItemPayload = z.strictObject({
   source_phrase: NonBlank.nullable(),
   corrected_transcript: Text.nullable(),
   original_transcript: Text.nullable(),
+  /** B3: the mechanic turn the item came from, and the Needs-attention finding it resolves (optional, additive). */
+  turn_id: Id.optional(),
+  finding_id: z.string().max(160).optional(),
 });
 
 const ItemChanges = z.strictObject({
@@ -59,7 +62,13 @@ const CaseOpened = z.strictObject({
   type: z.literal('CASE_OPENED'),
   actor: z.literal('mechanic'),
   source: z.enum(['tap', 'typed']),
-  payload: z.strictObject({ garage_name: z.string().max(200).nullable(), vehicle_label: z.string().max(80).nullable(), customer_language: z.enum(['hi', 'en', 'ta']) }),
+  payload: z.strictObject({
+    garage_name: z.string().max(200).nullable(),
+    vehicle_label: z.string().max(80).nullable(),
+    customer_language: z.enum(['hi', 'en', 'ta']),
+    customer_name: z.string().max(60).nullable().optional(),
+    customer_name_ta: z.string().max(60).nullable().optional(),
+  }),
 });
 const LinkId = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/);
 const LinkIssued = z.strictObject({ ...envelope, type: z.literal('LINK_ISSUED'), actor: z.literal('mechanic'), source: z.literal('tap'), payload: z.strictObject({ link_id: LinkId, replaces: LinkId.nullable() }) });
@@ -90,6 +99,8 @@ const SelectionFromTap = z.strictObject({
   total_paise: Paise,
   over_budget: z.boolean(),
   budget_paise: Paise.nullable(),
+  /** B3: whether the customer's choice was shown to them from speech before the tap (review wording only). */
+  basis: z.enum(['taps', 'speech']).optional(),
 });
 const SelectionFromHint = z.strictObject({
   origin: z.literal('spoken_hint'),
@@ -129,14 +140,68 @@ const QuestionAsked = z.strictObject({
   type: z.literal('QUESTION_ASKED'),
   actor: z.literal('customer'),
   source: z.enum(['typed', 'stt']),
-  payload: z.strictObject({ language: Lang, text: NonBlank }),
+  payload: z.strictObject({
+    language: Lang,
+    text: NonBlank,
+    /** B3 (optional): the raw STT text before the customer's edit, and the machine translation for the mechanic. */
+    original_transcript: Text.nullable().optional(),
+    translated_text: Text.nullable().optional(),
+    target_language: Lang.optional(),
+    translation_status: z.enum(['ok', 'rejected', 'failed']).optional(),
+  }),
 });
 const AnswerSent = z.strictObject({
   ...envelope,
   type: z.literal('ANSWER_SENT'),
   actor: z.literal('mechanic'),
   source: z.enum(['typed', 'stt']),
-  payload: z.strictObject({ language: Lang, corrected_text: NonBlank, translated_text: NonBlank, target_language: Lang, translation_label: z.literal('machine_translated') }),
+  payload: z.strictObject({
+    language: Lang,
+    corrected_text: NonBlank,
+    translated_text: NonBlank,
+    target_language: Lang,
+    translation_label: z.literal('machine_translated'),
+    /** B3 (optional): which question this answers, and the raw STT text before the mechanic corrected it. */
+    question_id: Id.nullable().optional(),
+    original_transcript: Text.nullable().optional(),
+  }),
+});
+const SttMeta = z.strictObject({ model: z.string().max(60), mode: z.string().max(30), latency_ms: z.number().int().nonnegative(), detected_language: z.string().max(16).nullable() });
+// B3: the mechanic's corrected findings transcript (GL-17 keeps the original next to it). Evidence for extraction.
+const MechanicTurn = z.strictObject({
+  ...envelope,
+  type: z.literal('MECHANIC_TURN'),
+  actor: z.literal('mechanic'),
+  source: z.enum(['stt', 'typed']),
+  payload: z.strictObject({ turn_id: Id, language: Lang, original_transcript: Text.nullable(), corrected_transcript: NonBlank, stt: SttMeta.nullable(), translation_source_text: Text.nullable() }),
+});
+// B3: a finding the mechanic dismissed (DEC-58: never dropped silently).
+const FindingDismissed = z.strictObject({
+  ...envelope,
+  type: z.literal('FINDING_DISMISSED'),
+  actor: z.literal('mechanic'),
+  source: z.literal('tap'),
+  payload: z.strictObject({ turn_id: Id, finding_id: z.string().max(160), text: Text }),
+});
+// B3: machine translation of an item's reason (evidence and display only; never money, never approval).
+const ReasonTranslated = z.strictObject({
+  ...envelope,
+  type: z.literal('REASON_TRANSLATED'),
+  actor: z.literal('system'),
+  source: z.literal('translation'),
+  payload: z.strictObject({
+    item_id: Id,
+    item_version: z.number().int().min(1),
+    source_text: Text,
+    sent_text: Text,
+    translated_text: Text.nullable(),
+    target_language: Lang,
+    status: z.enum(['ok', 'rejected', 'failed']),
+    detail: z.string().max(300).nullable(),
+    model: z.string().max(60),
+    mode: z.string().max(30),
+    latency_ms: z.number().int().nonnegative(),
+  }),
 });
 const RecoveryNote = z.strictObject({
   ...envelope,
@@ -164,6 +229,9 @@ export const EventSchema = z.union([
   RecoveryNote,
   LinkIssued,
   LinkRevoked,
+  MechanicTurn,
+  FindingDismissed,
+  ReasonTranslated,
 ]);
 
 export type EngineEvent = z.infer<typeof EventSchema>;

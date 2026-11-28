@@ -167,7 +167,7 @@ function confirm(state: CaseState, event: CustomerConfirmEvent): CaseState {
 function applyParsed(state: CaseState, event: EngineEvent): CaseState {
   if (event.type === 'CASE_OPENED') {
     if (state.case_id !== null) fail(event, 'case already opened');
-    return { ...state, case_id: event.case_id, garage_name: event.payload.garage_name, vehicle_label: event.payload.vehicle_label, customer_language: event.payload.customer_language, opened_at: event.at };
+    return { ...state, case_id: event.case_id, garage_name: event.payload.garage_name, vehicle_label: event.payload.vehicle_label, customer_language: event.payload.customer_language, customer_name: event.payload.customer_name ?? null, customer_name_ta: event.payload.customer_name_ta ?? null, opened_at: event.at };
   }
   if (state.case_id === null) fail(event, 'first event must be CASE_OPENED');
   if (event.case_id !== state.case_id) fail(event, 'GL-16: event belongs to another case');
@@ -253,6 +253,7 @@ function applyParsed(state: CaseState, event: EngineEvent): CaseState {
         created_event_id: event.event_id,
         stale_reason: null,
         confirm_event_id: null,
+        basis: p.basis ?? 'taps',
       };
       return { ...state, selections: { ...selections, [p.selection_id]: sel }, selection_order: [...state.selection_order, p.selection_id], active_selection_id: p.selection_id, draft: null };
     }
@@ -281,7 +282,7 @@ function applyParsed(state: CaseState, event: EngineEvent): CaseState {
     case 'QUESTION_ASKED':
       return {
         ...state,
-        evidence: { ...state.evidence, qa: [...state.evidence.qa, { event_id: event.event_id, at: event.at, kind: 'question', language: event.payload.language, text: event.payload.text, translated_text: null, target_language: null, translation_label: null }] },
+        evidence: { ...state.evidence, qa: [...state.evidence.qa, { event_id: event.event_id, at: event.at, kind: 'question', language: event.payload.language, text: event.payload.text, translated_text: event.payload.translated_text ?? null, target_language: event.payload.target_language ?? null, translation_label: event.payload.translated_text ? 'machine_translated' : null, original_transcript: event.payload.original_transcript ?? null, translation_status: event.payload.translation_status ?? null, question_id: null }] },
       };
     case 'ANSWER_SENT':
       return {
@@ -290,10 +291,26 @@ function applyParsed(state: CaseState, event: EngineEvent): CaseState {
           ...state.evidence,
           qa: [
             ...state.evidence.qa,
-            { event_id: event.event_id, at: event.at, kind: 'answer', language: event.payload.language, text: event.payload.corrected_text, translated_text: event.payload.translated_text, target_language: event.payload.target_language, translation_label: event.payload.translation_label },
+            { event_id: event.event_id, at: event.at, kind: 'answer', language: event.payload.language, text: event.payload.corrected_text, translated_text: event.payload.translated_text, target_language: event.payload.target_language, translation_label: event.payload.translation_label, original_transcript: event.payload.original_transcript ?? null, translation_status: 'ok', question_id: event.payload.question_id ?? null },
           ],
         },
       };
+    case 'MECHANIC_TURN': {
+      const p = event.payload;
+      if (state.turns[p.turn_id]) fail(event, 'turn id already exists');
+      const turn = { turn_id: p.turn_id, event_id: event.event_id, at: event.at, input: event.source, original_transcript: p.original_transcript, corrected_transcript: p.corrected_transcript, translation_source_text: p.translation_source_text };
+      return { ...state, turns: { ...state.turns, [p.turn_id]: turn }, turn_order: [...state.turn_order, p.turn_id] };
+    }
+    case 'FINDING_DISMISSED':
+      if (!state.turns[event.payload.turn_id]) fail(event, 'dismissal for an unknown turn');
+      return { ...state, dismissed_findings: { ...state.dismissed_findings, [event.payload.finding_id]: event.event_id } };
+    case 'REASON_TRANSLATED': {
+      const p = event.payload;
+      const item = state.items[p.item_id];
+      if (!item) fail(event, 'reason for an unknown item');
+      // Evidence and display only: an item's state, price or approval never changes here.
+      return { ...state, reasons: { ...state.reasons, [p.item_id]: { item_id: p.item_id, item_version: p.item_version, source_text: p.source_text, translated_text: p.translated_text, target_language: p.target_language, status: p.status, detail: p.detail } } };
+    }
     case 'LINK_ISSUED': {
       const current = state.customer_link?.status === 'active' ? state.customer_link.link_id : null;
       if (event.payload.replaces !== current) fail(event, 'link replacement does not match the current link');

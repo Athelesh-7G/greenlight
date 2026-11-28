@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { testRateCard } from '../engine/test-helpers.ts';
 import {
   budgetSet,
+  confirmedByCustomer,
   confirmedNotice,
   FIXED_TEMPLATES,
   itemLine,
@@ -90,6 +91,18 @@ describe('other templates (Appendix B)', () => {
     expect(reviewPrompt('en')).toBe('Review what I heard. Tap Confirm only if the selection and amount are correct.');
     expect(reviewPrompt('hi')).toBe('मैंने जो सुना वह देखिए। चयन और रकम सही हो तभी हरा बटन दबाइए।');
     expect(reviewPrompt('ta')).toBe('நான் கேட்டதைப் பாருங்கள். தேர்வும் தொகையும் சரியாக இருந்தால் மட்டும் பச்சை பொத்தானை அழுத்துங்கள்.');
+  });
+  it('B3 fix 1: mechanic-facing confirmation lines are third person (en, ta, hi)', () => {
+    expect(confirmedByCustomer('en', 'Deepak', 70000)).toBe('Deepak confirmed work worth ₹700');
+    expect(confirmedByCustomer('ta', 'தீபக்', 70000)).toBe('தீபக் ₹700 மதிப்புள்ள வேலைகளை உறுதி செய்தார்');
+    expect(confirmedByCustomer('hi', 'दीपक', 60000)).toBe('दीपक ने ₹600 के काम पक्के किए');
+    for (const lang of ['en', 'ta', 'hi'] as const) expect(confirmedByCustomer(lang, 'X', 100)).not.toMatch(/You |நீங்கள்|आपने/);
+  });
+  it('B3 fix 8: tap selections use "Review your selection"; "Review what I heard" stays for speech', () => {
+    expect(FIXED_TEMPLATES.review_selection.en).toBe('Review your selection. Tap Confirm only if the selection and amount are correct.');
+    expect(FIXED_TEMPLATES.review_selection.hi).toBe('अपना चयन देखिए। चयन और रकम सही हो तभी हरा बटन दबाइए।');
+    expect(FIXED_TEMPLATES.review_selection.ta).toContain('உங்கள் தேர்வைப் பாருங்கள்');
+    expect(reviewPrompt('en')).toBe('Review what I heard. Tap Confirm only if the selection and amount are correct.');
   });
   it('stale and confirmed notices', () => {
     expect(staleNotice('hi')).toBe('कुछ बदल गया है। कृपया नया विवरण देखिए।');

@@ -109,7 +109,13 @@ function eventsFor(command: Command, state: CaseState, deps: EngineDeps): Engine
           type: 'CASE_OPENED',
           actor: 'mechanic',
           source: command.source,
-          payload: { garage_name: command.garage_name ?? null, vehicle_label: command.vehicle_label ?? null, customer_language: command.customer_language ?? 'hi' },
+          payload: {
+            garage_name: command.garage_name ?? null,
+            vehicle_label: command.vehicle_label ?? null,
+            customer_language: command.customer_language ?? 'hi',
+            ...(command.customer_name ? { customer_name: command.customer_name } : {}),
+            ...(command.customer_name_ta ? { customer_name_ta: command.customer_name_ta } : {}),
+          },
         },
       ];
 
@@ -165,6 +171,8 @@ function eventsFor(command: Command, state: CaseState, deps: EngineDeps): Engine
               source_phrase: sourcePhrase,
               corrected_transcript: transcript,
               original_transcript: command.original_transcript ?? null,
+              ...(command.turn_id ? { turn_id: command.turn_id } : {}),
+              ...(command.finding_id ? { finding_id: command.finding_id } : {}),
             },
           },
         },
@@ -276,6 +284,7 @@ function eventsFor(command: Command, state: CaseState, deps: EngineDeps): Engine
             total_paise: total,
             over_budget: state.budget_paise !== null && total > state.budget_paise,
             budget_paise: state.budget_paise,
+            ...(command.basis === 'speech' ? { basis: 'speech' as const } : {}),
           },
         },
       ];
@@ -335,7 +344,22 @@ function eventsFor(command: Command, state: CaseState, deps: EngineDeps): Engine
       return [{ ...env(command.provider), type: 'PROVIDER_FAULT', actor: 'system', source: 'system', payload: { stage: command.stage, status: command.status, message: command.message } }];
 
     case 'ask_question':
-      return [{ ...env(command.provider ?? null), type: 'QUESTION_ASKED', actor: 'customer', source: command.source, payload: { language: language(command.language), text: command.text.trim() } }];
+      return [
+        {
+          ...env(command.provider ?? null),
+          type: 'QUESTION_ASKED',
+          actor: 'customer',
+          source: command.source,
+          payload: {
+            language: language(command.language),
+            text: command.text.trim(),
+            ...(command.original_transcript !== undefined ? { original_transcript: command.original_transcript } : {}),
+            ...(command.translated_text !== undefined ? { translated_text: command.translated_text } : {}),
+            ...(command.target_language !== undefined ? { target_language: command.target_language } : {}),
+            ...(command.translation_status !== undefined ? { translation_status: command.translation_status } : {}),
+          },
+        },
+      ];
 
     case 'send_answer':
       return [
@@ -350,9 +374,60 @@ function eventsFor(command: Command, state: CaseState, deps: EngineDeps): Engine
             translated_text: command.translated_text.trim(),
             target_language: command.target_language,
             translation_label: 'machine_translated',
+            ...(command.question_id !== undefined ? { question_id: command.question_id } : {}),
+            ...(command.original_transcript !== undefined ? { original_transcript: command.original_transcript } : {}),
           },
         },
       ];
+
+    case 'record_turn':
+      if (state.turns[command.turn_id]) reject('DUPLICATE_ITEM', 'this turn was already recorded');
+      return [
+        {
+          ...env(command.provider ?? null),
+          type: 'MECHANIC_TURN',
+          actor: 'mechanic',
+          source: command.source,
+          payload: {
+            turn_id: command.turn_id,
+            language: 'ta',
+            original_transcript: command.original_transcript ?? null,
+            corrected_transcript: command.corrected_transcript.trim(),
+            stt: command.stt ?? null,
+            translation_source_text: command.translation_source_text ?? null,
+          },
+        },
+      ];
+
+    case 'dismiss_finding':
+      if (!state.turns[command.turn_id]) reject('UNKNOWN_ITEM', 'no such turn');
+      if (state.dismissed_findings[command.finding_id]) reject('NO_CHANGE', 'finding already dismissed');
+      return [{ ...env(), type: 'FINDING_DISMISSED', actor: 'mechanic', source: 'tap', payload: { turn_id: command.turn_id, finding_id: command.finding_id, text: command.text } }];
+
+    case 'record_reason_translation': {
+      const item = itemOf(state, command.item_id);
+      return [
+        {
+          ...env(command.provider ?? null),
+          type: 'REASON_TRANSLATED',
+          actor: 'system',
+          source: 'translation',
+          payload: {
+            item_id: item.item_id,
+            item_version: item.version,
+            source_text: command.source_text,
+            sent_text: command.sent_text,
+            translated_text: command.translated_text,
+            target_language: command.target_language,
+            status: command.status,
+            detail: command.detail,
+            model: command.model,
+            mode: command.mode,
+            latency_ms: command.latency_ms,
+          },
+        },
+      ];
+    }
   }
 }
 

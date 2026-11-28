@@ -5,63 +5,235 @@
   "items": [
     {
       "key": "brake_pad_set",
-      "labels": { "en": "Brake pad set (front)", "hi": "ब्रेक पैड सेट", "ta": "பிரேக் பேட் செட்" },
+      "labels": {
+        "en": "Brake pad set (front)",
+        "hi": "ब्रेक पैड सेट",
+        "ta": "பிரேக் பேட் செட்"
+      },
       "unit_price_paise": 45000,
-      "aliases": ["front brake pad", "brake pad set", "brake pad", "front brake", "பிரேக் பேட்", "பிரேக் பேட் செட்", "ஃபிரண்ட் பிரேக் பேட்"]
+      "aliases": [
+        "front brake pad",
+        "brake pad set",
+        "brake pad",
+        "front brake",
+        "பிரேக் பேட்",
+        "பிரேக் பேட் செட்",
+        "ஃபிரண்ட் பிரேக் பேட்",
+        "break pad",
+        "brake",
+        "brakes",
+        "பிரேக்",
+        "ப்ரேக் பேட்",
+        "ப்ரேக்"
+      ],
+      "aliases_hi": [
+        "ब्रेक पैड सेट",
+        "ब्रेक पैड",
+        "ब्रेक",
+        "brake pad",
+        "brake"
+      ]
     },
     {
       "key": "chain_set",
-      "labels": { "en": "Chain set", "hi": "चेन सेट", "ta": "செயின் செட்" },
+      "labels": {
+        "en": "Chain set",
+        "hi": "चेन सेट",
+        "ta": "செயின் செட்"
+      },
       "unit_price_paise": 12000,
-      "aliases": ["chain set", "chain", "செயின் செட்", "செயின்"]
+      "aliases": [
+        "chain set",
+        "chain",
+        "செயின் செட்",
+        "செயின்",
+        "செயின்செட்",
+        "chain sprocket",
+        "சைன்"
+      ],
+      "aliases_hi": [
+        "चेन सेट",
+        "चेन",
+        "चैन",
+        "chain"
+      ]
     },
     {
       "key": "horn",
-      "labels": { "en": "Horn", "hi": "हॉर्न", "ta": "ஹாரன்" },
+      "labels": {
+        "en": "Horn",
+        "hi": "हॉर्न",
+        "ta": "ஹாரன்"
+      },
       "unit_price_paise": 25000,
-      "aliases": ["horn", "ஹாரன்"]
+      "aliases": [
+        "horn",
+        "ஹாரன்",
+        "ஹார்ன்",
+        "haaran",
+        "haran"
+      ],
+      "aliases_hi": [
+        "हॉर्न",
+        "हार्न",
+        "होर्न",
+        "horn"
+      ]
     },
     {
       "key": "clutch_cable",
-      "labels": { "en": "Clutch cable", "hi": "क्लच केबल", "ta": "கிளட்ச் கேபிள்" },
+      "labels": {
+        "en": "Clutch cable",
+        "hi": "क्लच केबल",
+        "ta": "கிளட்ச் கேபிள்"
+      },
       "unit_price_paise": 18000,
-      "aliases": ["clutch cable", "clutch wire", "கிளட்ச் கேபிள்", "கிளட்ச் வயர்"]
+      "aliases": [
+        "clutch cable",
+        "clutch wire",
+        "கிளட்ச் கேபிள்",
+        "கிளட்ச் வயர்",
+        "clutch",
+        "கிளட்ச்"
+      ],
+      "aliases_hi": [
+        "क्लच केबल",
+        "क्लच का तार",
+        "क्लच",
+        "clutch cable",
+        "clutch"
+      ]
     },
     {
       "key": "spark_plug",
-      "labels": { "en": "Spark plug", "hi": "स्पार्क प्लग", "ta": "ஸ்பார்க் பிளக்" },
+      "labels": {
+        "en": "Spark plug",
+        "hi": "स्पार्क प्लग",
+        "ta": "ஸ்பார்க் பிளக்"
+      },
       "unit_price_paise": 15000,
-      "aliases": ["spark plug", "plug", "ஸ்பார்க் பிளக்", "பிளக்"]
+      "aliases": [
+        "spark plug",
+        "plug",
+        "ஸ்பார்க் பிளக்",
+        "பிளக்",
+        "spark",
+        "ஸ்பார்க்"
+      ],
+      "aliases_hi": [
+        "स्पार्क प्लग",
+        "प्लग",
+        "spark plug"
+      ]
     },
     {
       "key": "headlight_bulb",
-      "labels": { "en": "Headlight bulb", "hi": "हेडलाइट बल्ब", "ta": "ஹெட்லைட் பல்ப்" },
+      "labels": {
+        "en": "Headlight bulb",
+        "hi": "हेडलाइट बल्ब",
+        "ta": "ஹெட்லைட் பல்ப்"
+      },
       "unit_price_paise": 20000,
-      "aliases": ["headlight bulb", "headlight", "ஹெட்லைட் பல்ப்", "ஹெட்லைட்"]
+      "aliases": [
+        "headlight bulb",
+        "headlight",
+        "ஹெட்லைட் பல்ப்",
+        "ஹெட்லைட்",
+        "bulb",
+        "பல்ப்"
+      ],
+      "aliases_hi": [
+        "हेडलाइट",
+        "हेडलाइट बल्ब",
+        "बल्ब",
+        "headlight"
+      ]
     },
     {
       "key": "front_tyre",
-      "labels": { "en": "Front tyre", "hi": "आगे का टायर", "ta": "முன் டயர்" },
+      "labels": {
+        "en": "Front tyre",
+        "hi": "आगे का टायर",
+        "ta": "முன் டயர்"
+      },
       "unit_price_paise": 180000,
-      "aliases": ["front tyre", "front tire", "tyre", "முன் டயர்", "டயர்"]
+      "aliases": [
+        "front tyre",
+        "front tire",
+        "tyre",
+        "முன் டயர்",
+        "டயர்",
+        "tire"
+      ],
+      "aliases_hi": [
+        "टायर",
+        "आगे का टायर",
+        "tyre",
+        "tire"
+      ]
     },
     {
       "key": "battery",
-      "labels": { "en": "Battery", "hi": "बैटरी", "ta": "பேட்டரி" },
+      "labels": {
+        "en": "Battery",
+        "hi": "बैटरी",
+        "ta": "பேட்டரி"
+      },
       "unit_price_paise": 160000,
-      "aliases": ["battery", "பேட்டரி"]
+      "aliases": [
+        "battery",
+        "பேட்டரி",
+        "batteri"
+      ],
+      "aliases_hi": [
+        "बैटरी",
+        "battery"
+      ]
     },
     {
       "key": "engine_oil",
-      "labels": { "en": "Engine oil", "hi": "इंजन ऑयल", "ta": "இன்ஜின் ஆயில்" },
+      "labels": {
+        "en": "Engine oil",
+        "hi": "इंजन ऑयल",
+        "ta": "இன்ஜின் ஆயில்"
+      },
       "unit_price_paise": 40000,
-      "aliases": ["engine oil", "oil", "இன்ஜின் ஆயில்", "ஆயில்"]
+      "aliases": [
+        "engine oil",
+        "oil",
+        "இன்ஜின் ஆயில்",
+        "ஆயில்",
+        "oil change"
+      ],
+      "aliases_hi": [
+        "इंजन ऑयल",
+        "ऑयल",
+        "तेल",
+        "engine oil",
+        "oil"
+      ]
     },
     {
       "key": "air_filter",
-      "labels": { "en": "Air filter", "hi": "एयर फ़िल्टर", "ta": "ஏர் ஃபில்டர்" },
+      "labels": {
+        "en": "Air filter",
+        "hi": "एयर फ़िल्टर",
+        "ta": "ஏர் ஃபில்டர்"
+      },
       "unit_price_paise": 25000,
-      "aliases": ["air filter", "ஏர் ஃபில்டர்"]
+      "aliases": [
+        "air filter",
+        "ஏர் ஃபில்டர்",
+        "filter",
+        "ஃபில்டர்"
+      ],
+      "aliases_hi": [
+        "एयर फ़िल्टर",
+        "एयर फिल्टर",
+        "फ़िल्टर",
+        "air filter",
+        "filter"
+      ]
     }
   ]
 }

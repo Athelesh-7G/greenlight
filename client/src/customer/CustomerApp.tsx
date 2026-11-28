@@ -1,14 +1,18 @@
-// Deepak's experience (FR-C1..C3, C6, C7, C9..C12). One screen at a time; Hindi-first with an English UI toggle.
-// Nothing here can approve except the Confirm control; no state change is shown before the server confirms it.
-import { useEffect, useMemo, useRef, useState } from 'react';
+// Deepak's experience (FR-C1..C12). One screen at a time; Hindi-first with an English UI toggle that never changes
+// the case language, the selection or the audio (A1). Nothing here can approve except the Confirm control: speech
+// only fills in what the screen proposes, and every change needs a tap (GL-2, DEC-20).
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { formatRupees } from '../../../src/render/numbers.ts';
 import type { CustomerItemView, CustomerView } from '../../../server/view-types.ts';
-import { command } from '../lib/api.ts';
+import { AudioButton } from '../lib/AudioButton.tsx';
+import { api, command, newCommandId } from '../lib/api.ts';
+import { DebugOverlay, startTiming } from '../lib/debug.tsx';
 import { useLiveView, type Connection } from '../lib/live.ts';
 import { useUiLocale, type UiLocale } from '../lib/locale.ts';
+import { fmtSeconds, MAX_RECORD_MS, useRecorder, type Recording, type RecorderError } from '../lib/recorder.ts';
 import { Banners } from './Banners.tsx';
 import { ConfirmButton } from './ConfirmButton.tsx';
-import { both, t } from './strings.ts';
+import { both, t, type StringKey } from './strings.ts';
 
 type Step = 'items' | 'budget' | 'choose' | 'review' | 'done';
 
@@ -21,10 +25,18 @@ function Bi({ hi, en, locale, className }: { hi: string; en: string; locale: UiL
   );
 }
 
-function L({ k, locale }: { k: Parameters<typeof both>[0]; locale: UiLocale }) {
-  // Buttons and labels follow the UI locale only.
+function L({ k, locale }: { k: StringKey; locale: UiLocale }) {
   return <span lang={locale}>{t(k, locale)}</span>;
 }
+
+const audioLabels = (locale: UiLocale, listenKey: StringKey = 'listen') => ({
+  listen: t(listenKey, locale),
+  loading: t('loadingAudio', locale),
+  pause: t('pause', locale),
+  resume: t('resume', locale),
+  again: t('again', locale),
+  retry: t('retryAudio', locale),
+});
 
 /** Which screen the server state forces, if any. */
 export function autoStep(view: CustomerView): Step | null {
@@ -37,7 +49,7 @@ export function autoStep(view: CustomerView): Step | null {
 }
 
 function StateBadge({ item, locale }: { item: CustomerItemView; locale: UiLocale }) {
-  const map: Partial<Record<CustomerItemView['state'], Parameters<typeof both>[0]>> = { APPROVED: 'approved', DEFERRED: 'deferred', DECLINED: 'declined', REAUTH_REQUIRED: 'needsReconfirm' };
+  const map: Partial<Record<CustomerItemView['state'], StringKey>> = { APPROVED: 'approved', DEFERRED: 'deferred', DECLINED: 'declined', REAUTH_REQUIRED: 'needsReconfirm' };
   const k = map[item.state];
   if (!k) return null;
   const icon = item.state === 'APPROVED' ? '✓' : item.state === 'REAUTH_REQUIRED' ? '!' : '…';
@@ -49,12 +61,22 @@ function StateBadge({ item, locale }: { item: CustomerItemView; locale: UiLocale
   );
 }
 
-function ItemRow({ item, locale, children }: { item: CustomerItemView; locale: UiLocale; children?: React.ReactNode }) {
+function ItemRow({ item, locale, children, showReason = false }: { item: CustomerItemView; locale: UiLocale; children?: React.ReactNode; showReason?: boolean }) {
   return (
     <li className="item-row" data-item={item.item_id}>
       {children}
       <div className="item-main">
         <Bi hi={item.label} en={item.label_en} locale={locale} className="item-label" />
+        {showReason && item.reason && (
+          <p className="reason">
+            <span lang="hi">{item.reason.text}</span>
+            <span className="chip chip-machine">
+              <span aria-hidden="true">⇄ </span>
+              {locale === 'en' ? item.reason.chip.en : item.reason.chip.text}
+            </span>
+          </p>
+        )}
+        {showReason && locale === 'en' && <span className="twin">{item.line_en}</span>}
         <span className="chips">
           <span className="chip">{t('chipSelvam', locale)}</span>
           <span className="chip">{t('chipRateCard', locale)}</span>
@@ -66,6 +88,7 @@ function ItemRow({ item, locale, children }: { item: CustomerItemView; locale: U
           )}
           <StateBadge item={item} locale={locale} />
         </span>
+        {showReason && item.has_audio && <AudioButton src={`/api/me/audio/item/${encodeURIComponent(item.item_id)}`} labels={audioLabels(locale, 'listenHindi')} failText={t('audioFailed', locale)} className="secondary small" />}
       </div>
       <div className="item-price">
         <strong>{item.price_display}</strong>
@@ -79,20 +102,211 @@ function ItemRow({ item, locale, children }: { item: CustomerItemView; locale: U
   );
 }
 
-function ItemsScreen({ view, locale, go }: { view: CustomerView; locale: UiLocale; go: (s: Step) => void }) {
-  const visible = view.items;
-  if (visible.length === 0) return <p className="hint">{t('waiting', locale)}</p>;
+// ---------------- speaking: "What I heard" (FR-C4, FR-C6, FR-C8) ----------------
+type Intent =
+  | { kind: 'budget'; amount_paise: number; amount_display: string }
+  | { kind: 'selection'; item_ids: string[]; deferred_item_ids: string[]; labels: string[]; labels_en: string[]; deferred_labels: string[]; deferred_labels_en: string[] }
+  | { kind: 'question' }
+  | { kind: 'confirm_like' }
+  | { kind: 'unclear'; reason: string };
+
+const recorderMessage: Record<RecorderError, StringKey> = { insecure: 'micInsecure', unsupported: 'micUnsupported', permission: 'micPermission', no_mic: 'micUnsupported', busy: 'speechError', too_large: 'tooLarge', failed: 'speechError' };
+const serverMessage = (code: string): StringKey => (code === 'UNSUPPORTED_LANGUAGE' ? 'unsupported' : code === 'NOTHING_HEARD' ? 'nothingHeard' : code === 'PROVIDER_CAP' ? 'speechPaused' : 'speechError');
+
+export function SpeakPanel({ locale, onSelection, onBudget }: { locale: UiLocale; onSelection: (ids: string[], deferred: string[]) => void; onBudget: (paise: number) => Promise<void> }) {
+  const [heard, setHeard] = useState<{ text: string; draft: string | null; intent: Intent } | null>(null);
+  const [busy, setBusy] = useState<StringKey | null>(null);
+  const [message, setMessage] = useState<StringKey | null>(null);
+  const [typing, setTyping] = useState(false);
+  const [typed, setTyped] = useState('');
+  const lastUpload = useRef<Recording | null>(null);
+
+  const upload = useCallback(async (r: Recording) => {
+    lastUpload.current = r;
+    setBusy('understanding');
+    setMessage(r.capped ? 'capped' : null);
+    const commandId = newCommandId();
+    try {
+      const res = await fetch('/api/me/turns/audio', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': r.mime, 'X-Command-Id': commandId, 'X-Duration-Ms': String(r.durationMs) }, body: r.blob });
+      const json = (await res.json().catch(() => ({}))) as { transcript?: string; intent?: Intent; code?: string };
+      if (!res.ok) setMessage(serverMessage(json.code ?? ''));
+      else setHeard({ text: json.transcript ?? '', draft: commandId, intent: json.intent ?? { kind: 'unclear', reason: 'empty' } });
+    } catch {
+      setMessage('speechError');
+    }
+    setBusy(null);
+  }, []);
+  const rec = useRecorder((r) => void upload(r));
+
+  // Re-read the intent when the customer edits the text (no state change, no command).
+  const reparse = useCallback(async (text: string, draft: string | null) => {
+    const r = await api<{ intent: Intent }>('POST', '/api/me/understand', { text });
+    if (r.ok) setHeard({ text, draft, intent: r.data.intent });
+  }, []);
+  useEffect(() => {
+    if (!heard) return;
+    const h = heard;
+    const timer = window.setTimeout(() => void reparse(h.text, h.draft), 450);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [heard?.text]);
+
+  const send = async () => {
+    if (!heard) return;
+    setBusy('sending');
+    const r = await command('POST', '/api/me/questions', { text: heard.text, ...(heard.draft ? { draft_id: heard.draft } : {}) });
+    setBusy(null);
+    if (r.ok) setHeard(null);
+    else setMessage('error');
+  };
+
+  const recording = rec.state.kind === 'recording';
+  const intent = heard?.intent;
+  return (
+    <section className="card speak" aria-labelledby="speak-title">
+      <h2 id="speak-title">
+        <L k="speakTitle" locale={locale} />
+      </h2>
+      <p className="hint">{t('speakHelp', locale)}</p>
+      <button type="button" className={`mic${recording ? ' on' : ''}`} onClick={() => (recording ? rec.stop() : void rec.start())} disabled={rec.state.kind === 'requesting' || busy !== null} aria-pressed={recording}>
+        <span aria-hidden="true">{recording ? '■' : '🎤'} </span>
+        {recording ? `${t('stop', locale)} · ${fmtSeconds(rec.state.kind === 'recording' ? rec.state.elapsedMs : 0)} / ${fmtSeconds(MAX_RECORD_MS)}` : busy ? t(busy, locale) : t('mic', locale)}
+      </button>
+      {rec.state.kind === 'error' && (
+        <p className="status status-stale" role="alert">
+          {t(recorderMessage[rec.state.error], locale)}
+        </p>
+      )}
+      {message && (
+        <p className={`status ${message === 'capped' ? 'status-pending' : 'status-stale'}`} role="alert">
+          {t(message, locale)}
+          {message !== 'capped' && lastUpload.current && (
+            <button type="button" className="link-inline" onClick={() => lastUpload.current && void upload(lastUpload.current)}>
+              {t('retryAudio', locale)}
+            </button>
+          )}
+        </p>
+      )}
+      {!typing && !heard && (
+        <button type="button" className="link-inline" onClick={() => setTyping(true)}>
+          {t('typeInstead', locale)}
+        </button>
+      )}
+      {typing && !heard && (
+        <div className="field">
+          <label>
+            <span className="sr-only">{t('yourText', locale)}</span>
+            <textarea lang="hi" value={typed} onChange={(e) => setTyped(e.target.value)} rows={2} placeholder={t('yourText', locale)} />
+          </label>
+          <button type="button" className="secondary" disabled={!typed.trim()} onClick={() => void reparse(typed.trim(), null)}>
+            {t('next', locale)}
+          </button>
+        </div>
+      )}
+      {heard && (
+        <div className="heard" data-intent={intent?.kind}>
+          <h3>
+            <L k="whatIHeard" locale={locale} />
+          </h3>
+          <textarea lang="hi" value={heard.text} onChange={(e) => setHeard({ ...heard, text: e.target.value })} rows={2} aria-label={t('whatIHeard', locale)} />
+          {intent?.kind === 'question' && (
+            <button type="button" className="primary" disabled={busy !== null || !heard.text.trim()} onClick={() => void send()}>
+              {busy === 'sending' ? t('sending', locale) : t('sendQuestion', locale)}
+            </button>
+          )}
+          {intent?.kind === 'budget' && (
+            <button
+              type="button"
+              className="primary"
+              onClick={async () => {
+                await onBudget(intent.amount_paise);
+                setHeard(null);
+              }}
+            >
+              {t('setBudgetTo', locale)} {intent.amount_display}
+            </button>
+          )}
+          {intent?.kind === 'selection' && (
+            <button
+              type="button"
+              className="primary"
+              onClick={() => {
+                onSelection(intent.item_ids, intent.deferred_item_ids);
+                setHeard(null);
+              }}
+            >
+              {t('reviewThese', locale)}: {(locale === 'en' ? intent.labels_en : intent.labels).join(' + ')}
+              {intent.deferred_labels.length > 0 && `, ${(locale === 'en' ? intent.deferred_labels_en : intent.deferred_labels).join(' + ')} ${t('later', locale)}`}
+            </button>
+          )}
+          {intent?.kind === 'confirm_like' && <p className="status status-pending">{t('tapToConfirm', locale)}</p>}
+          {intent?.kind === 'unclear' && <p className="status status-pending">{t('unclear', locale)}</p>}
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => {
+              setHeard(null);
+              void rec.start();
+            }}
+          >
+            {t('recordAgain', locale)}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Questions({ view, locale }: { view: CustomerView; locale: UiLocale }) {
+  if (view.questions.length === 0) return null;
+  return (
+    <section className="card" aria-labelledby="q-title">
+      <h2 id="q-title">
+        <L k="questionsTitle" locale={locale} />
+      </h2>
+      <ul className="plain-list">
+        {view.questions.map((q) => (
+          <li key={q.question_id} className="qa">
+            <p lang="hi" className="q-text">
+              {q.text}
+            </p>
+            {q.status === 'waiting' && (
+              <p className="hint" role="status">
+                <span className="spinner" aria-hidden="true" /> {t('waitingSelvam', locale)}
+              </p>
+            )}
+            {q.answers.map((a) => (
+              <div key={a.answer_id} className="answer">
+                <p lang="hi">{a.text}</p>
+                <span className="chip chip-machine">
+                  <span aria-hidden="true">⇄ </span>
+                  {locale === 'en' ? a.label.en : a.label.text}
+                </span>
+                {a.has_audio && <AudioButton src={`/api/me/audio/answer/${encodeURIComponent(a.answer_id)}`} labels={audioLabels(locale)} failText={t('audioFailed', locale)} className="primary" />}
+              </div>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ItemsScreen({ view, locale, go, speak }: { view: CustomerView; locale: UiLocale; go: (s: Step) => void; speak: React.ReactNode }) {
+  if (view.items.length === 0) return <p className="hint">{t('waiting', locale)}</p>;
   return (
     <section className="screen">
       <h2>
         <L k="fromSelvam" locale={locale} />
       </h2>
       <ul className="item-list">
-        {visible.map((i) => (
-          <ItemRow key={i.item_id} item={i} locale={locale} />
+        {view.items.map((i) => (
+          <ItemRow key={`${i.item_id}-${i.version}`} item={i} locale={locale} showReason />
         ))}
       </ul>
-      <div className="actions">
+      {speak}
+      <Questions view={view} locale={locale} />
+      <div className="action-bar">
         <button type="button" className="primary" onClick={() => go('choose')}>
           <L k="chooseWork" locale={locale} />
         </button>
@@ -104,16 +318,17 @@ function ItemsScreen({ view, locale, go }: { view: CustomerView; locale: UiLocal
   );
 }
 
-function BudgetScreen({ view, locale, go, onPreset }: { view: CustomerView; locale: UiLocale; go: (s: Step) => void; onPreset: (ids: readonly string[]) => void }) {
+function BudgetScreen({ view, locale, go, onPreset, setBudget }: { view: CustomerView; locale: UiLocale; go: (s: Step) => void; onPreset: (ids: readonly string[]) => void; setBudget: (paise: number) => Promise<boolean> }) {
   const [rupees, setRupees] = useState(view.budget_paise !== null ? String(view.budget_paise / 100) : '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const save = async (value: number) => {
+    if (busy) return;
     setBusy(true);
     setError(null);
-    const r = await command<{ view: CustomerView }>('POST', '/api/me/budget', { amount_paise: Math.round(value * 100) });
+    const ok = await setBudget(Math.round(value * 100));
     setBusy(false);
-    if (!r.ok) setError(r.code === 'INVALID_REQUEST' || r.code === 'INVALID_MONEY' ? t('budgetHelp', locale) : t('error', locale));
+    if (!ok) setError(t('error', locale));
   };
   const parsed = Number(rupees);
   const valid = rupees.trim() !== '' && Number.isInteger(parsed) && parsed >= 0 && parsed <= 99999;
@@ -131,17 +346,20 @@ function BudgetScreen({ view, locale, go, onPreset }: { view: CustomerView; loca
       </label>
       <div className="quick-chips">
         {[500, 700, 1000].map((v) => (
-          <button key={v} type="button" className="chip-button" onClick={() => {
-            setRupees(String(v));
-            void save(v);
-          }}>
+          <button
+            key={v}
+            type="button"
+            className="chip-button"
+            disabled={busy}
+            onClick={() => {
+              setRupees(String(v));
+              void save(v);
+            }}
+          >
             {formatRupees(v * 100)}
           </button>
         ))}
       </div>
-      <button type="button" className="primary" disabled={!valid || busy} onClick={() => void save(parsed)}>
-        <L k="saveBudget" locale={locale} />
-      </button>
       {error && <p className="status status-stale">{error}</p>}
       {view.budget && (
         <p className="template">
@@ -167,20 +385,24 @@ function BudgetScreen({ view, locale, go, onPreset }: { view: CustomerView; loca
         </>
       )}
       {view.options.kind === 'narrow_first' && <p className="hint">{t('narrow', locale)}</p>}
-      <button type="button" className="secondary" onClick={() => go('choose')}>
-        <L k="chooseWork" locale={locale} />
-      </button>
+      <div className="action-bar">
+        <button type="button" className="primary" disabled={!valid || busy} aria-busy={busy} onClick={() => void save(parsed)}>
+          {busy ? <span className="spinner" aria-hidden="true" /> : null}
+          {busy ? t('saving', locale) : t('saveBudget', locale)}
+        </button>
+        <button type="button" className="secondary" onClick={() => go('choose')}>
+          <L k="chooseWork" locale={locale} />
+        </button>
+      </div>
     </section>
   );
 }
 
-function ChooseScreen({ view, locale, preset, go }: { view: CustomerView; locale: UiLocale; preset: readonly string[] | null; go: (s: Step) => void }) {
+function ChooseScreen({ view, locale, preset, go, review }: { view: CustomerView; locale: UiLocale; preset: { ids: readonly string[]; deferred: readonly string[]; from: 'speech' | 'option' } | null; go: (s: Step) => void; review: (ids: string[], deferred: string[], basis: 'taps' | 'speech') => void }) {
   const selectable = view.items.filter((i) => i.selectable);
   const others = view.items.filter((i) => !i.selectable);
-  const [picked, setPicked] = useState<Set<string>>(() => new Set(preset ?? selectable.map((i) => i.item_id).filter((id) => view.selection?.items.some((s) => s.item_id === id))));
-  const [later, setLater] = useState<Set<string>>(new Set());
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(preset?.ids ?? selectable.map((i) => i.item_id).filter((id) => view.selection?.items.some((s) => s.item_id === id))));
+  const [later, setLater] = useState<Set<string>>(() => new Set(preset?.deferred ?? []));
   const total = selectable.filter((i) => picked.has(i.item_id)).reduce((s, i) => s + i.price_paise, 0);
   const over = view.budget_paise !== null && total > view.budget_paise;
   const toggle = (set: Set<string>, id: string) => {
@@ -188,17 +410,6 @@ function ChooseScreen({ view, locale, preset, go }: { view: CustomerView; locale
     if (n.has(id)) n.delete(id);
     else n.add(id);
     return n;
-  };
-  const submit = async () => {
-    setBusy(true);
-    setError(null);
-    const r = await command<{ view: CustomerView }>('POST', '/api/me/selection', {
-      item_ids: selectable.filter((i) => picked.has(i.item_id)).map((i) => i.item_id),
-      deferred_item_ids: selectable.filter((i) => !picked.has(i.item_id) && later.has(i.item_id)).map((i) => i.item_id),
-    });
-    setBusy(false);
-    if (!r.ok) setError(t('error', locale));
-    else go('review');
   };
   return (
     <section className="screen">
@@ -226,75 +437,78 @@ function ChooseScreen({ view, locale, preset, go }: { view: CustomerView; locale
           <ItemRow key={i.item_id} item={i} locale={locale} />
         ))}
       </ul>
-      <p className="running-total">
-        <L k="runningTotal" locale={locale} />: <strong>{formatRupees(total)}</strong>
-      </p>
       {over && <p className="status status-pending">{t('overBudget', locale)}</p>}
-      <button type="button" className="primary" disabled={picked.size === 0 || busy} onClick={() => void submit()}>
-        <L k="review" locale={locale} />
-      </button>
-      {error && <p className="status status-stale">{error}</p>}
+      <div className="action-bar">
+        <p className="running-total">
+          <L k="runningTotal" locale={locale} />: <strong>{formatRupees(total)}</strong>
+        </p>
+        <button
+          type="button"
+          className="primary"
+          disabled={picked.size === 0}
+          onClick={() => review(selectable.filter((i) => picked.has(i.item_id)).map((i) => i.item_id), selectable.filter((i) => !picked.has(i.item_id) && later.has(i.item_id)).map((i) => i.item_id), preset?.from === 'speech' ? 'speech' : 'taps')}
+        >
+          <L k="review" locale={locale} />
+        </button>
+      </div>
     </section>
   );
 }
 
-export function ReviewScreen({ view, locale, connection, onConfirm, busy, onChange }: { view: CustomerView; locale: UiLocale; connection: Connection; onConfirm: (id: string, total: number) => void; busy: boolean; onChange: () => void }) {
-  const sel = view.selection;
-  const audio = useRef<HTMLAudioElement | null>(null);
-  const [audioFailed, setAudioFailed] = useState(false);
-  if (!sel) return null;
-  const play = () => {
-    // Set the source and play inside the tap handler, so iOS treats it as a user gesture.
-    const el = audio.current;
-    if (!el) return;
-    setAudioFailed(false);
-    el.src = `/api/me/selection/${encodeURIComponent(sel.selection_id)}/audio`;
-    el.play().catch(() => setAudioFailed(true));
-  };
+export function ReviewScreen({ view, locale, connection, onConfirm, busy, onChange, pending = false }: { view: CustomerView; locale: UiLocale; connection: Connection; onConfirm: (id: string, total: number) => void; busy: boolean; onChange: () => void; pending?: boolean }) {
+  const sel = pending ? null : view.selection;
+  const active = sel?.status === 'ACTIVE' ? sel : null;
+  const readyTimer = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    readyTimer.current = active ? startTiming('audio ready (read-back, from review)') : null;
+  }, [active?.selection_id]);
   return (
-    <section className="screen">
+    <section className="screen review">
       <h2>
         <L k="reviewTitle" locale={locale} />
       </h2>
-      <p className="template readback">
-        <Bi hi={sel.readback.text} en={sel.readback.en} locale={locale} />
-      </p>
-      <span className="chip">{t('chipRateCard', locale)}</span>
-      {sel.has_audio ? (
-        <button type="button" className="secondary" onClick={play}>
-          {t('play', locale)}
-        </button>
+      {!sel ? (
+        <p className="card hint" role="status" aria-busy="true">
+          <span className="spinner" aria-hidden="true" /> {t('preparingReview', locale)}
+        </p>
       ) : (
-        <p className="hint">{view.speech === 'paused' ? t('speechPaused', locale) : t('audioUnavailable', locale)}</p>
+        <>
+          <p className="template readback">
+            <Bi hi={sel.readback.text} en={sel.readback.en} locale={locale} />
+          </p>
+          <span className="chip">{t('chipRateCard', locale)}</span>
+          {sel.has_audio ? (
+            <AudioButton src={`/api/me/selection/${encodeURIComponent(sel.selection_id)}/audio`} prefetch labels={audioLabels(locale)} failText={t('audioFailed', locale)} onPlaying={() => readyTimer.current?.()} />
+          ) : (
+            <p className="hint">{view.speech === 'paused' ? t('speechPaused', locale) : t('audioUnavailable', locale)}</p>
+          )}
+          <ul className="item-list compact">
+            {sel.items.map((i) => (
+              <li key={i.item_id} className="item-row">
+                <Bi hi={i.label} en={i.label_en} locale={locale} className="item-label" />
+                <strong>{i.price_display}</strong>
+              </li>
+            ))}
+            {sel.deferred.map((d) => (
+              <li key={d.item_id} className="item-row muted">
+                <Bi hi={d.label} en={d.label_en} locale={locale} className="item-label" />
+                <span>{t('later', locale)}</span>
+              </li>
+            ))}
+          </ul>
+          {sel.over_budget && <p className="status status-pending">{t('overBudget', locale)}</p>}
+          <button type="button" className="secondary" onClick={onChange}>
+            <L k="change" locale={locale} />
+          </button>
+        </>
       )}
-      <audio ref={audio} onError={() => setAudioFailed(true)} preload="none" />
-      {audioFailed && <p className="hint">{t('audioUnavailable', locale)}</p>}
-      <ul className="item-list compact">
-        {sel.items.map((i) => (
-          <li key={i.item_id} className="item-row">
-            <Bi hi={i.label} en={i.label_en} locale={locale} className="item-label" />
-            <strong>{i.price_display}</strong>
-          </li>
-        ))}
-        {sel.deferred.map((d) => (
-          <li key={d.item_id} className="item-row muted">
-            <Bi hi={d.label} en={d.label_en} locale={locale} className="item-label" />
-            <span>{t('later', locale)}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="running-total">
-        {t('total', locale)}: <strong>{sel.total_display}</strong>
-      </p>
-      {sel.over_budget && <p className="status status-pending">{t('overBudget', locale)}</p>}
-      <p className="neutral-line">
-        <span lang="hi">{view.texts.review_prompt.text}</span>
-        {locale === 'en' && <span className="twin">{view.texts.review_prompt.en}</span>}
-      </p>
-      <ConfirmButton selection={sel} connection={connection} busy={busy} onConfirm={onConfirm} />
-      <button type="button" className="secondary" onClick={onChange}>
-        <L k="change" locale={locale} />
-      </button>
+      <div className="confirm-bar">
+        <p className="neutral-line">
+          <span lang="hi">{sel ? sel.review_line.text : view.texts.review_selection.text}</span>
+          {locale === 'en' && <span className="twin">{sel ? sel.review_line.en : view.texts.review_selection.en}</span>}
+        </p>
+        <ConfirmButton selection={sel} connection={connection} busy={busy} pending={pending} onConfirm={onConfirm} />
+      </div>
     </section>
   );
 }
@@ -314,6 +528,12 @@ function DoneScreen({ view, locale, go }: { view: CustomerView; locale: UiLocale
           <Bi hi={view.confirmed_notice.text} en={view.confirmed_notice.en} locale={locale} />
         </p>
       )}
+      <p className="status status-ok">
+        <span className="status-icon" aria-hidden="true">
+          ✓
+        </span>
+        <Bi {...both('selvamSees')} locale={locale} />
+      </p>
       <ul className="item-list compact">
         {view.summary.lines.map((l) => (
           <li key={l.item_id} className="item-row">
@@ -340,9 +560,12 @@ function DoneScreen({ view, locale, go }: { view: CustomerView; locale: UiLocale
           </ul>
         </>
       )}
-      <button type="button" className="secondary" onClick={() => go('items')}>
-        <L k="fromSelvam" locale={locale} />
-      </button>
+      <Questions view={view} locale={locale} />
+      <div className="action-bar">
+        <button type="button" className="secondary" onClick={() => go('items')}>
+          <L k="seeAllWork" locale={locale} />
+        </button>
+      </div>
     </section>
   );
 }
@@ -365,18 +588,18 @@ export function CustomerApp() {
   const [locale, setLocale] = useUiLocale('hi');
   const { view, connection, refetch, accept } = useLiveView<CustomerView>('/api/me', '/api/me/stream');
   const [step, setStep] = useState<Step>('items');
-  const [preset, setPreset] = useState<readonly string[] | null>(null);
+  const [preset, setPreset] = useState<{ ids: readonly string[]; deferred: readonly string[]; from: 'speech' | 'option' } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pendingReview, setPendingReview] = useState(false);
   const [confirmError, setConfirmError] = useState<string | null>(null);
 
-  // Drop the token from the address bar if the browser kept it (GET /c/<token> redirects to /c).
   useEffect(() => {
-    if (window.location.pathname !== '/c') window.history.replaceState({}, '', '/c');
+    if (window.location.pathname !== '/c') window.history.replaceState({}, '', `/c${window.location.search}`);
   }, []);
 
   const signature = useMemo(() => (view ? `${view.selection?.selection_id ?? ''}:${view.selection?.status ?? ''}:${view.items.filter((i) => i.state === 'REAUTH_REQUIRED').length}` : ''), [view]);
   useEffect(() => {
-    if (!view) return;
+    if (!view || pendingReview) return;
     const forced = autoStep(view);
     if (forced) setStep(forced);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -393,9 +616,35 @@ export function CustomerApp() {
   }
   if (!view) return <main className="page customer" aria-busy="true" />;
 
+  // Writes return the new view: apply it directly (no refetch). Errors re-read state (DEC-30).
+  const setBudget = async (paise: number): Promise<boolean> => {
+    const done = startTiming('budget');
+    const r = await command<{ view: CustomerView }>('POST', '/api/me/budget', { amount_paise: paise });
+    if (r.ok) accept(r.data.view);
+    else await refetch();
+    done();
+    return r.ok;
+  };
+  const review = async (ids: string[], deferred: string[], basis: 'taps' | 'speech') => {
+    // Switch at once; the Confirm bar stays visible but disabled ("Preparing…") until the ACTIVE selection arrives.
+    setPendingReview(true);
+    setStep('review');
+    const done = startTiming('selection');
+    const r = await command<{ view: CustomerView }>('POST', '/api/me/selection', { item_ids: ids, deferred_item_ids: deferred, basis });
+    if (r.ok) accept(r.data.view);
+    else {
+      await refetch();
+      setStep('choose');
+      setConfirmError(t('error', locale));
+    }
+    setPendingReview(false);
+    setPreset(null);
+    done();
+  };
   const confirm = async (selectionId: string, total: number) => {
     setBusy(true);
     setConfirmError(null);
+    const done = startTiming('confirm');
     const r = await command<{ view: CustomerView }>('POST', '/api/me/confirm', { selection_id: selectionId, expected_total_paise: total });
     setBusy(false);
     if (r.ok) accept(r.data.view);
@@ -403,7 +652,22 @@ export function CustomerApp() {
       setConfirmError(r.code === 'STALE_VIEW' || r.status === 409 ? view.texts.stale.text : t('error', locale));
       await refetch();
     }
+    done();
   };
+
+  const speak = (
+    <SpeakPanel
+      locale={locale}
+      onBudget={async (paise) => {
+        await setBudget(paise);
+        setStep('budget');
+      }}
+      onSelection={(ids, deferred) => {
+        setPreset({ ids, deferred, from: 'speech' });
+        setStep('choose');
+      }}
+    />
+  );
 
   return (
     <main className="page customer">
@@ -416,22 +680,28 @@ export function CustomerApp() {
       </header>
       <Banners view={view} connection={connection} locale={locale} />
       {confirmError && <p className="banner banner-stale">{confirmError}</p>}
-      {step === 'items' && <ItemsScreen view={view} locale={locale} go={setStep} />}
+      {step === 'items' && <ItemsScreen view={view} locale={locale} go={setStep} speak={speak} />}
       {step === 'budget' && (
         <BudgetScreen
           view={view}
           locale={locale}
           go={setStep}
+          setBudget={setBudget}
           onPreset={(ids) => {
-            setPreset(ids);
+            setPreset({ ids, deferred: [], from: 'option' });
             setStep('choose');
           }}
         />
       )}
-      {step === 'choose' && <ChooseScreen key={`${view.revision}-${preset?.join() ?? ''}`} view={view} locale={locale} preset={preset} go={setStep} />}
-      {step === 'review' && view.selection && <ReviewScreen view={view} locale={locale} connection={connection} onConfirm={(id, total) => void confirm(id, total)} busy={busy} onChange={() => setStep('choose')} />}
-      {step === 'review' && !view.selection && <ItemsScreen view={view} locale={locale} go={setStep} />}
+      {step === 'choose' && (
+        <>
+          <ChooseScreen key={`${view.revision}-${preset?.ids.join() ?? ''}`} view={view} locale={locale} preset={preset} go={setStep} review={(ids, deferred, basis) => void review(ids, deferred, basis)} />
+          {speak}
+        </>
+      )}
+      {step === 'review' && <ReviewScreen view={view} locale={locale} connection={connection} onConfirm={(id, total) => void confirm(id, total)} busy={busy} pending={pendingReview} onChange={() => setStep('choose')} />}
       {step === 'done' && <DoneScreen view={view} locale={locale} go={setStep} />}
+      <DebugOverlay />
     </main>
   );
 }

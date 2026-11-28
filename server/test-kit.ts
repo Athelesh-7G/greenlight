@@ -4,7 +4,10 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import request from 'supertest';
+import type { SttOptions, SttProvider } from '../src/speech/stt.ts';
+import type { TranslateProvider } from '../src/speech/translate.ts';
 import type { TtsProvider } from '../src/speech/tts.ts';
+import type { SpeechConfig } from './speech.ts';
 import { createApp } from './app.ts';
 import { loadConfig } from './config.ts';
 import { createServices, type Services } from './services.ts';
@@ -31,17 +34,60 @@ export function stubTts(opts: { fail?: () => Error | null; delayMs?: number } = 
   };
 }
 
+/**
+ * Fake "audio": the bytes "say:<text>\u0000<marker>". The stub STT returns <text> (or the transcribe-mode variant from
+ * `alt` when asked for mode=transcribe); the marker lets tests prove the upload never reaches disk or logs.
+ */
+export const AUDIO_MARKER = 'RAW-AUDIO-BYTES-7f3e9c';
+export const fakeAudio = (text: string): Buffer => Buffer.from(`say:${text}\u0000${AUDIO_MARKER}`, 'utf8');
+
+export function stubStt(opts: { alt?: Record<string, string>; fail?: () => Error | null; detected?: string | null } = {}): SttProvider & { calls: SttOptions[] } {
+  const calls: SttOptions[] = [];
+  return {
+    calls,
+    label: (o) => `stub/${o.model}`,
+    async transcribe(audio, _mime, o) {
+      calls.push(o);
+      const err = opts.fail?.();
+      if (err) throw err;
+      const text = Buffer.from(audio).toString('utf8').split('\u0000')[0]!.replace(/^say:/, '');
+      const out = o.mode === 'transcribe' && opts.alt?.[text] ? opts.alt[text]! : text;
+      return { transcript: out, language_code: opts.detected === undefined ? null : opts.detected, language_probability: null };
+    },
+  };
+}
+
+/** Table-driven fake translation; unknown input becomes "[<target>] <input>". */
+export function stubTranslate(table: Record<string, string> = {}, opts: { fail?: () => Error | null } = {}): TranslateProvider & { calls: Array<{ text: string; source: string; target: string }> } {
+  const calls: Array<{ text: string; source: string; target: string }> = [];
+  return {
+    calls,
+    label: (o) => `stub/${o.model}`,
+    async translate(text, source, target) {
+      calls.push({ text, source, target });
+      const err = opts.fail?.();
+      if (err) throw err;
+      return table[text] ?? `[${target}] ${text}`;
+    },
+  };
+}
+
 export interface Kit {
   services: Services;
   app: ReturnType<typeof createApp>;
   dir: string;
   logs: string[];
   tts: ReturnType<typeof stubTts>;
+  stt: ReturnType<typeof stubStt>;
+  translate: ReturnType<typeof stubTranslate>;
   garage: ReturnType<typeof request.agent>;
   close(): Promise<void>;
 }
 
-export async function makeKit(env: Record<string, string> = {}, opts: { tts?: ReturnType<typeof stubTts>; now?: () => Date } = {}): Promise<Kit> {
+export async function makeKit(
+  env: Record<string, string> = {},
+  opts: { tts?: ReturnType<typeof stubTts>; stt?: ReturnType<typeof stubStt>; translate?: ReturnType<typeof stubTranslate>; speechConfig?: SpeechConfig; now?: () => Date } = {},
+): Promise<Kit> {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'gl-api-'));
   const dist = path.join(dir, 'dist');
   // Minimal client shell for page routes.
@@ -49,8 +95,10 @@ export async function makeKit(env: Record<string, string> = {}, opts: { tts?: Re
   writeFileSync(path.join(dist, 'index.html'), '<!doctype html><html><body><div id="root"><h1>Greenlight</h1><!--gl:live-status--></div></body></html>');
   const logs: string[] = [];
   const tts = opts.tts ?? stubTts();
+  const stt = opts.stt ?? stubStt();
+  const translate = opts.translate ?? stubTranslate();
   const config = loadConfig({ SARVAM_API_KEY: FAKE_KEY, GARAGE_PASSCODE: PASSCODE, ...env, DATA_DIR: path.join(dir, 'data'), CLIENT_DIST: dist });
-  const services = await createServices(config, { ttsProvider: tts, log: (l) => logs.push(l), ...(opts.now ? { now: opts.now } : {}) });
+  const services = await createServices(config, { ttsProvider: tts, sttProvider: stt, translateProvider: translate, log: (l) => logs.push(l), ...(opts.speechConfig ? { speechConfig: opts.speechConfig } : {}), ...(opts.now ? { now: opts.now } : {}) });
   const app = createApp(services);
   const garage = request.agent(app);
   return {
@@ -59,6 +107,8 @@ export async function makeKit(env: Record<string, string> = {}, opts: { tts?: Re
     dir,
     logs,
     tts,
+    stt,
+    translate,
     garage,
     async close() {
       services.stop();
@@ -73,7 +123,7 @@ export async function login(kit: Kit): Promise<void> {
 }
 
 export async function newCase(kit: Kit, vehicle = 'Demo bike'): Promise<MechanicView> {
-  const r = await kit.garage.post('/api/cases').send({ command_id: cmd(), vehicle_label: vehicle, customer_language: 'hi' });
+  const r = await kit.garage.post('/api/cases').send({ command_id: cmd(), vehicle_label: vehicle, customer_language: 'hi', customer_name: 'Deepak', customer_name_ta: 'தீபக்' });
   if (r.status !== 201 && r.status !== 200) throw new Error(`create case ${r.status} ${JSON.stringify(r.body)}`);
   return r.body.view as MechanicView;
 }

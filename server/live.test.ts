@@ -192,7 +192,7 @@ describe('read-back audio (DEC-37) and spend guard (A3)', () => {
     const guard = kit.services.spend;
     const results = await Promise.all(
       Array.from({ length: 20 }, async () => {
-        const res = await guard.reserve(150); // 30 paise each; cap 100 paise
+        const res = await guard.reserve({ chars: 150 }); // 30 paise each; cap 100 paise
         if (!res) return 0;
         await new Promise((r) => setTimeout(r, 10));
         await guard.commit(res, 'stub/bulbul:v4-flash');

@@ -23,6 +23,8 @@ const OpenCase = z.strictObject({
   vehicle_label: z.string().trim().min(1).max(80).optional(),
   /** Language of translated content and spoken audio for the customer (default hi). */
   customer_language: z.enum(['hi', 'en', 'ta']).optional(),
+  customer_name: z.string().trim().min(1).max(60).optional(),
+  customer_name_ta: z.string().trim().min(1).max(60).optional(),
 });
 // Customer-link bookkeeping (B2). The token itself never enters the ledger; only a random link id does.
 const IssueLink = z.strictObject({ ...base, type: z.literal('issue_link'), actor: z.literal('mechanic'), source: z.literal('tap'), link_id: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/) });
@@ -45,6 +47,8 @@ const ProposeItem = z.strictObject({
   urgency: Urgency,
   urgency_source_phrase: Text.optional(),
   provider: z.string().max(200).optional(),
+  turn_id: z.string().regex(/^[A-Za-z0-9_.:-]{1,128}$/).optional(),
+  finding_id: z.string().max(160).optional(),
 });
 
 const EditItem = z.strictObject({
@@ -69,7 +73,16 @@ const EditItem = z.strictObject({
 const RemoveItem = z.strictObject({ ...base, type: z.literal('remove_item'), actor: z.literal('mechanic'), source: z.enum(['tap', 'typed']), item_id: ItemId, expected_version: Num.optional() });
 const SendItems = z.strictObject({ ...base, type: z.literal('send_items'), actor: z.literal('mechanic'), source: z.literal('tap'), item_ids: z.array(ItemId).optional() });
 const SetBudget = z.strictObject({ ...base, type: z.literal('set_budget'), actor: z.enum(['customer', 'mechanic']), source: z.enum(['tap', 'typed', 'stt', 'rules']), budget_paise: Num, provider: z.string().max(200).optional() });
-const ProposeSelection = z.strictObject({ ...base, type: z.literal('propose_selection'), actor: z.literal('customer'), source: z.literal('tap'), item_ids: z.array(ItemId), deferred_item_ids: z.array(ItemId).optional() });
+const ProposeSelection = z.strictObject({
+  ...base,
+  type: z.literal('propose_selection'),
+  actor: z.literal('customer'),
+  source: z.literal('tap'),
+  item_ids: z.array(ItemId),
+  deferred_item_ids: z.array(ItemId).optional(),
+  /** Still a tap; `speech` only records that the choice was first shown from speech (review wording). */
+  basis: z.enum(['taps', 'speech']).optional(),
+});
 const CustomerConfirm = z.strictObject({
   ...base,
   type: z.literal('customer_confirm'),
@@ -102,7 +115,19 @@ const ProviderFault = z.strictObject({
   status: z.number().int().nullable(),
   message: z.string().max(1000),
 });
-const AskQuestion = z.strictObject({ ...base, type: z.literal('ask_question'), actor: z.literal('customer'), source: z.enum(['typed', 'stt']), language: LangField, text: NonBlank, provider: z.string().max(200).optional() });
+const AskQuestion = z.strictObject({
+  ...base,
+  type: z.literal('ask_question'),
+  actor: z.literal('customer'),
+  source: z.enum(['typed', 'stt']),
+  language: LangField,
+  text: NonBlank,
+  provider: z.string().max(200).optional(),
+  original_transcript: Text.optional(),
+  translated_text: z.string().max(4000).nullable().optional(),
+  target_language: z.enum(['hi', 'ta', 'en']).optional(),
+  translation_status: z.enum(['ok', 'rejected', 'failed']).optional(),
+});
 const SendAnswer = z.strictObject({
   ...base,
   type: z.literal('send_answer'),
@@ -114,6 +139,39 @@ const SendAnswer = z.strictObject({
   translated_text: NonBlank,
   target_language: z.enum(['hi', 'ta', 'en']),
   translation_label: z.literal('machine_translated'),
+  provider: z.string().max(200).optional(),
+  question_id: z.string().max(128).optional(),
+  original_transcript: Text.optional(),
+});
+const SttMeta = z.strictObject({ model: z.string().max(60), mode: z.string().max(30), latency_ms: z.number().int().nonnegative(), detected_language: z.string().max(16).nullable() });
+const RecordTurn = z.strictObject({
+  ...base,
+  type: z.literal('record_turn'),
+  actor: z.literal('mechanic'),
+  source: z.enum(['stt', 'typed']),
+  turn_id: z.string().regex(/^[A-Za-z0-9_.:-]{1,128}$/),
+  original_transcript: Text.optional(),
+  corrected_transcript: NonBlank,
+  stt: SttMeta.optional(),
+  translation_source_text: Text.optional(),
+  provider: z.string().max(200).optional(),
+});
+const DismissFinding = z.strictObject({ ...base, type: z.literal('dismiss_finding'), actor: z.literal('mechanic'), source: z.literal('tap'), turn_id: z.string().max(128), finding_id: z.string().max(160), text: Text });
+const RecordReasonTranslation = z.strictObject({
+  ...base,
+  type: z.literal('record_reason_translation'),
+  actor: z.literal('system'),
+  source: z.literal('translation'),
+  item_id: ItemId,
+  source_text: Text,
+  sent_text: Text,
+  translated_text: z.string().max(4000).nullable(),
+  target_language: z.enum(['hi', 'ta', 'en']),
+  status: z.enum(['ok', 'rejected', 'failed']),
+  detail: z.string().max(300).nullable(),
+  model: z.string().max(60),
+  mode: z.string().max(30),
+  latency_ms: z.number().int().nonnegative(),
   provider: z.string().max(200).optional(),
 });
 
@@ -133,6 +191,9 @@ export const CommandSchema = z.discriminatedUnion('type', [
   SendAnswer,
   IssueLink,
   RevokeLink,
+  RecordTurn,
+  DismissFinding,
+  RecordReasonTranslation,
 ]);
 
 export type Command = z.infer<typeof CommandSchema>;

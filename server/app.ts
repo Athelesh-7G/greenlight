@@ -75,7 +75,9 @@ export function createApp(s: Services): Express {
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     const status = typeof err === 'object' && err !== null && 'status' in err && typeof err.status === 'number' ? err.status : 500;
     if (status >= 500) s.log(`error: ${err instanceof Error ? err.message : 'unknown'}`);
-    res.status(status).json({ code: status === 400 ? 'INVALID_JSON' : 'INTERNAL', message: status === 400 ? 'The request body is not valid JSON' : 'Something went wrong' });
+    const code = status === 400 ? 'INVALID_JSON' : status === 413 ? 'TOO_LARGE' : 'INTERNAL';
+    const message = status === 400 ? 'The request body is not valid JSON' : status === 413 ? 'The upload is too large (2 MB at most)' : 'Something went wrong';
+    res.status(status).json({ code, message });
   });
 
   return app;

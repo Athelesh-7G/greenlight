@@ -637,3 +637,186 @@ input,
   font-size: 0.95rem;
   font-weight: 400;
 }
+
+/* ---------------- B3 ---------------- */
+.action-bar,
+.confirm-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  margin: 0 -20px;
+  padding: 10px 20px max(12px, env(safe-area-inset-bottom));
+}
+.confirm-bar .neutral-line {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.confirm-bar .confirm {
+  min-height: 64px;
+}
+.action-bar .running-total {
+  margin: 0;
+}
+.spinner {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: gl-spin 0.8s linear infinite;
+  vertical-align: -0.15em;
+  margin-right: 6px;
+}
+@keyframes gl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+    border-right-color: currentColor;
+    opacity: 0.6;
+  }
+}
+.mic {
+  min-height: 72px;
+  width: 100%;
+  border-radius: var(--radius);
+  border: 2px solid var(--ink);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mic.on {
+  background: var(--ink);
+  color: #fff;
+}
+.mic:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+.link-inline {
+  background: none;
+  border: none;
+  color: var(--ink);
+  text-decoration: underline;
+  font: inherit;
+  min-height: 44px;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+textarea,
+select {
+  width: 100%;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  font: inherit;
+  font-size: 1.1rem;
+  background: #fff;
+  color: var(--ink);
+  min-height: var(--tap);
+}
+.secondary.small {
+  min-height: 44px;
+  padding: 4px 12px;
+  font-size: 0.95rem;
+  margin-top: 6px;
+}
+.reason {
+  margin: 6px 0 0;
+  font-size: 1.02rem;
+}
+.reason .chip,
+.answer .chip {
+  margin-left: 6px;
+}
+.chip-machine {
+  border-color: var(--machine);
+  color: var(--machine);
+}
+.heard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.heard h3 {
+  margin: 0;
+}
+.qa {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  background: #fff;
+}
+.q-text {
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+.answer {
+  border-left: 4px solid var(--machine);
+  padding-left: 10px;
+  margin-top: 8px;
+}
+.audio-control {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.finding {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  background: #fff;
+}
+.finding-unmatched {
+  border-color: var(--stale);
+}
+.transcript {
+  margin: 6px 0;
+  color: var(--muted);
+}
+.transcript mark {
+  background: #fff3c4;
+  color: var(--ink);
+  padding: 0 2px;
+  border-radius: 3px;
+}
+.attention {
+  border: 2px solid var(--pending);
+}
+.reason-pair p {
+  margin: 4px 0;
+}
+.composer,
+.review-transcript {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.status-ok {
+  color: var(--ink);
+}
+.debug-overlay {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  z-index: 10;
+  background: rgba(27, 31, 35, 0.88);
+  color: #fff;
+  font: 12px/1.4 ui-monospace, monospace;
+  padding: 6px 10px;
+  border-radius: 8px;
+  max-width: 60vw;
+}

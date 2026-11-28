@@ -8,16 +8,29 @@ export interface ConfirmButtonProps {
   readonly selection: CustomerSelectionView | null;
   readonly connection: Connection;
   readonly busy: boolean;
+  /** A new selection is being created: the bar stays visible but disabled (B3 fix 4). */
+  readonly pending?: boolean;
   readonly onConfirm: (selectionId: string, expectedTotalPaise: number) => void;
 }
 
-export function confirmEnabled(p: Pick<ConfirmButtonProps, 'selection' | 'connection' | 'busy'>): boolean {
-  return p.selection !== null && p.selection.status === 'ACTIVE' && p.connection === 'live' && !p.busy;
+export function confirmEnabled(p: Pick<ConfirmButtonProps, 'selection' | 'connection' | 'busy' | 'pending'>): boolean {
+  return p.selection !== null && p.selection.status === 'ACTIVE' && p.connection === 'live' && !p.busy && !p.pending;
 }
 
-export function ConfirmButton({ selection, connection, busy, onConfirm }: ConfirmButtonProps) {
-  const enabled = confirmEnabled({ selection, connection, busy });
+export function ConfirmButton({ selection, connection, busy, pending = false, onConfirm }: ConfirmButtonProps) {
+  const enabled = confirmEnabled({ selection, connection, busy, pending });
   const amount = selection ? formatRupees(selection.total_paise) : '';
+  if (pending || !selection) {
+    return (
+      <button type="button" className="confirm" disabled aria-disabled aria-busy>
+        <span className="spinner" aria-hidden="true" />
+        <span>Preparing…</span>
+        <span lang="hi" className="confirm-hi">
+          तैयार हो रहा है…
+        </span>
+      </button>
+    );
+  }
   return (
     <button
       type="button"
@@ -32,7 +45,7 @@ export function ConfirmButton({ selection, connection, busy, onConfirm }: Confir
       <span className="confirm-icon" aria-hidden="true">
         ✓
       </span>
-      <span>Confirm {amount}</span>
+      <span>{busy ? 'Confirming…' : `Confirm ${amount}`}</span>
       <span lang="hi" className="confirm-hi">
         पक्का करें {amount}
       </span>

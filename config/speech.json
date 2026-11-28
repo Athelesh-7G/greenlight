@@ -1,0 +1,9 @@
+{
+  "note": "Speech settings (B3). Change here, not in code. translation_source: which mechanic transcript is translated for the customer (DEC-57).",
+  "mechanic_stt": { "model": "saaras:v4", "mode": "codemix", "language_code": "ta-IN" },
+  "customer_stt": { "model": "saaras:v4", "mode": "transcribe", "language_code": "hi-IN" },
+  "translate": { "model": "mayura:v1", "mode": "code-mixed", "speaker_gender": "Male" },
+  "translation_source": "codemix",
+  "max_record_ms": 25000,
+  "max_upload_bytes": 2097152
+}

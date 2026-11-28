@@ -27,6 +27,11 @@ export interface CustomerItemView {
   /** Set when the item changed after the customer's latest selection (before/after for FR-C12). */
   readonly previous_price_paise: number | null;
   readonly previous_price_display: string | null;
+  /** Selvam's reason, machine-translated (B3); null when there is none or it was not translated. */
+  readonly reason: { readonly text: string; readonly chip: Twin } | null;
+  /** Templated English item line (shown under the Hindi when the UI locale is English). */
+  readonly line_en: string;
+  readonly has_audio: boolean;
 }
 
 export interface SelectionLineView {
@@ -48,6 +53,9 @@ export interface CustomerSelectionView {
   readonly deferred: readonly { readonly item_id: string; readonly label: string; readonly label_en: string }[];
   readonly readback: Twin;
   readonly has_audio: boolean;
+  /** Taps: "Review your selection"; first shown from speech: "Review what I heard" (B3 fix 8). */
+  readonly review_line: Twin;
+  readonly basis: 'taps' | 'speech';
 }
 
 export interface BudgetOptionView {
@@ -71,6 +79,22 @@ export interface SummaryView {
   readonly later: readonly SelectionLineView[];
 }
 
+export interface CustomerAnswerView {
+  readonly answer_id: string;
+  readonly at: string;
+  readonly text: string;
+  readonly label: Twin;
+  readonly has_audio: boolean;
+}
+
+export interface CustomerQuestionView {
+  readonly question_id: string;
+  readonly at: string;
+  readonly text: string;
+  readonly status: 'waiting' | 'answered';
+  readonly answers: readonly CustomerAnswerView[];
+}
+
 export type Banner = 'price_changed' | 'stale_selection' | 'confirmed';
 export type SpeechStatus = 'available' | 'key_not_set' | 'paused' | 'no_voice';
 
@@ -87,7 +111,8 @@ export interface CustomerView {
   readonly summary: SummaryView;
   readonly banners: readonly Banner[];
   readonly confirmed_notice: Twin | null;
-  readonly texts: { readonly review_prompt: Twin; readonly stale: Twin; readonly machine_label: Twin; readonly greeting: Twin };
+  readonly questions: readonly CustomerQuestionView[];
+  readonly texts: { readonly review_prompt: Twin; readonly review_selection: Twin; readonly stale: Twin; readonly machine_label: Twin; readonly greeting: Twin; readonly answer_label: Twin; readonly reason_chip: Twin };
   readonly speech: SpeechStatus;
   readonly integrity: 'OK' | 'BROKEN';
 }
@@ -106,7 +131,44 @@ export interface MechanicItemView {
   readonly price_source: 'rate_card' | 'mechanic_override';
   readonly urgency: 'urgent' | 'can_wait' | 'unspecified';
   readonly urgency_source: 'transcript' | 'mechanic_tap' | null;
+  readonly urgency_phrase: string | null;
   readonly state: ItemStateName;
+  readonly source_phrase: string | null;
+  readonly turn_id: string | null;
+  readonly reason: { readonly source: string | null; readonly translated: string | null; readonly status: 'ok' | 'rejected' | 'failed' | 'not_sent' | 'none'; readonly detail: string | null };
+}
+
+export interface FindingView {
+  readonly finding_id: string;
+  readonly turn_id: string;
+  readonly kind: 'match' | 'unmatched';
+  readonly key: string | null;
+  readonly label_en: string | null;
+  readonly label_ta: string | null;
+  readonly text: string;
+  readonly start: number;
+  readonly end: number;
+  readonly urgency: 'urgent' | 'can_wait' | 'unspecified';
+  readonly urgency_phrase: string | null;
+  readonly status: 'pending' | 'accepted' | 'dismissed';
+}
+
+export interface TurnView {
+  readonly turn_id: string;
+  readonly at: string;
+  readonly input: 'stt' | 'typed';
+  readonly original_transcript: string | null;
+  readonly corrected_transcript: string;
+}
+
+export interface MechanicQuestionView {
+  readonly question_id: string;
+  readonly at: string;
+  readonly original: string;
+  readonly original_language: string;
+  readonly translated: string | null;
+  readonly translation_status: 'ok' | 'rejected' | 'failed' | null;
+  readonly answers: readonly { readonly answer_id: string; readonly at: string; readonly text: string; readonly translated: string }[];
 }
 
 export interface FeedEntry {
@@ -116,7 +178,10 @@ export interface FeedEntry {
   readonly actor: 'mechanic' | 'customer' | 'system';
   readonly source: string;
   readonly chip: string;
+  readonly chips: readonly string[];
   readonly text: string;
+  /** A second line (for example the original Hindi under a Tamil translation). */
+  readonly detail: string | null;
 }
 
 export interface SpendView {
@@ -133,7 +198,13 @@ export interface MechanicView {
   readonly case_id: string;
   readonly vehicle_label: string | null;
   readonly customer_language: CustomerLanguage;
+  readonly customer_name: string;
   readonly opened_at: string | null;
+  readonly turns: readonly TurnView[];
+  readonly findings: readonly FindingView[];
+  /** Findings still pending or needing attention: sending is blocked until each is accepted, mapped or dismissed. */
+  readonly unresolved: number;
+  readonly questions: readonly MechanicQuestionView[];
   readonly integrity: 'OK' | 'BROKEN';
   readonly integrity_reason: string | null;
   readonly items: readonly MechanicItemView[];

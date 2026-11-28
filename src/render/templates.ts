@@ -2,7 +2,7 @@
 // integer qty) through numbers.ts; no figure is ever taken from free text or translation (GL-9).
 // Hindi and Tamil wording is a draft pending native-speaker validation.
 import { labelFor, type Lang, type RateCard } from '../engine/rate-card.ts';
-import { countToWords, formatAmountDigits, rupeesToWords } from './numbers.ts';
+import { countToWords, formatAmountDigits, formatRupees, rupeesToWords } from './numbers.ts';
 
 export interface Rendered {
   /** For the screen: digits. */
@@ -115,6 +115,17 @@ export function confirmedNotice(lang: Lang, totalPaise: number): Rendered {
   return { display: CONFIRMED[lang](a.display), spoken: CONFIRMED[lang](a.spoken) };
 }
 
+/**
+ * Mechanic-facing, third person (B3 fix 1): "Deepak confirmed work worth ₹700". The customer's own screen keeps the
+ * second-person confirmedNotice. The amount is a ledger value through formatRupees (GL-9).
+ */
+export function confirmedByCustomer(lang: Lang, name: string, totalPaise: number): string {
+  const a = formatRupees(totalPaise);
+  if (lang === 'ta') return `${name} ${a} மதிப்புள்ள வேலைகளை உறுதி செய்தார்`;
+  if (lang === 'hi') return `${name} ने ${a} के काम पक्के किए`;
+  return `${name} confirmed work worth ${a}`;
+}
+
 /** Fixed (figure-free) templates from Appendix B. */
 export const FIXED_TEMPLATES = {
   greeting: {
@@ -126,6 +137,22 @@ export const FIXED_TEMPLATES = {
     hi: 'मैंने जो सुना वह देखिए। चयन और रकम सही हो तभी हरा बटन दबाइए।',
     ta: 'நான் கேட்டதைப் பாருங்கள். தேர்வும் தொகையும் சரியாக இருந்தால் மட்டும் பச்சை பொத்தானை அழுத்துங்கள்.',
     en: 'Review what I heard. Tap Confirm only if the selection and amount are correct.',
+  },
+  /** For a selection the customer made by taps (B3 fix 8). */
+  review_selection: {
+    hi: 'अपना चयन देखिए। चयन और रकम सही हो तभी हरा बटन दबाइए।',
+    ta: 'உங்கள் தேர்வைப் பாருங்கள். தேர்வும் தொகையும் சரியாக இருந்தால் மட்டும் பச்சை பொத்தானை அழுத்துங்கள்.',
+    en: 'Review your selection. Tap Confirm only if the selection and amount are correct.',
+  },
+  answer_label: {
+    hi: 'सेल्वम का जवाब · मशीन अनुवाद · आवाज़ Greenlight की',
+    ta: 'செல்வத்தின் பதில் · இயந்திர மொழிபெயர்ப்பு · குரல் Greenlight',
+    en: "Selvam's answer · machine-translated · spoken by Greenlight",
+  },
+  reason_chip: {
+    hi: 'सेल्वम ने कहा · मशीन अनुवाद',
+    ta: 'செல்வம் சொன்னது · இயந்திர மொழிபெயர்ப்பு',
+    en: 'Selvam said · machine-translated',
   },
   stale: {
     hi: 'कुछ बदल गया है। कृपया नया विवरण देखिए।',

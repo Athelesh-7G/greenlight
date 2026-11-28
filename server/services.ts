@@ -7,11 +7,14 @@ import type { Command } from '../src/engine/commands.ts';
 import type { RateCard } from '../src/engine/rate-card.ts';
 import { CaseStore, type ExecuteResult } from '../src/ledger/case-store.ts';
 import { loadRateCardFile } from '../src/ledger/rate-card-file.ts';
+import { sarvamStt, type SttProvider } from '../src/speech/stt.ts';
+import { sarvamTranslate, type TranslateProvider } from '../src/speech/translate.ts';
 import { sarvamTts, type TtsProvider } from '../src/speech/tts.ts';
 import { parseVoices, type Voices } from '../src/speech/voices.ts';
 import { ReadbackAudio } from './audio.ts';
 import type { Config } from './config.ts';
 import { SessionStore } from './sessions.ts';
+import { loadSpeechConfig, SpeechService, type SpeechConfig } from './speech.ts';
 import { SpendGuard } from './spend.ts';
 import { SseHub } from './sse.ts';
 import { TokenStore } from './tokens.ts';
@@ -20,6 +23,9 @@ import { customerView, mechanicView } from './views.ts';
 
 export interface ServiceOverrides {
   readonly ttsProvider?: TtsProvider | null;
+  readonly sttProvider?: SttProvider | null;
+  readonly translateProvider?: TranslateProvider | null;
+  readonly speechConfig?: SpeechConfig;
   readonly log?: (line: string) => void;
   readonly now?: () => Date;
 }
@@ -35,6 +41,7 @@ export interface Services {
   readonly tokens: TokenStore;
   readonly spend: SpendGuard;
   readonly audio: ReadbackAudio;
+  readonly speech: SpeechService;
   readonly hub: SseHub;
   /** Results of delete-case commands, so a repeated command_id is idempotent (in memory). */
   readonly deletedCommands: Map<string, string>;
@@ -64,6 +71,16 @@ export async function createServices(config: Config, overrides: ServiceOverrides
   await spend.load();
   const provider = config.sarvamApiKey ? (overrides.ttsProvider === undefined ? sarvamTts(config.sarvamApiKey) : overrides.ttsProvider) : null;
   const audio = new ReadbackAudio({ provider, voices, spend, now: () => now().getTime() });
+  const key = config.sarvamApiKey;
+  const pick = <T>(override: T | null | undefined, make: () => T): T | null => (key ? (override === undefined ? make() : override) : null);
+  const speech = new SpeechService({
+    stt: pick(overrides.sttProvider, () => sarvamStt(key)),
+    translate: pick(overrides.translateProvider, () => sarvamTranslate(key)),
+    spend,
+    config: overrides.speechConfig ?? loadSpeechConfig(),
+    rateCard,
+    now: () => now().getTime(),
+  });
   const hub = new SseHub();
   const timers: NodeJS.Timeout[] = [];
 
@@ -80,6 +97,7 @@ export async function createServices(config: Config, overrides: ServiceOverrides
     tokens,
     spend,
     audio,
+    speech,
     hub,
     deletedCommands: new Map(),
 
@@ -106,6 +124,7 @@ export async function createServices(config: Config, overrides: ServiceOverrides
       await tokens.removeCase(caseId);
       await sessions.revokeWhere((s) => s.case_id === caseId);
       audio.dropCase(caseId);
+      speech.dropCase(caseId);
       hub.endWhere((s) => s.caseId === caseId, 'deleted');
       return existed;
     },

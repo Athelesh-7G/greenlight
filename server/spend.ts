@@ -8,12 +8,15 @@ import path from 'node:path';
 import { z } from 'zod';
 import { WriteQueue } from './json-file.ts';
 
-const UsageLine = z.strictObject({ at: z.string(), provider: z.string(), chars: z.number().int().nonnegative(), est_paise: z.number().int().nonnegative() });
+const UsageLine = z.strictObject({ at: z.string(), provider: z.string(), chars: z.number().int().nonnegative().optional(), ms: z.number().int().nonnegative().optional(), est_paise: z.number().int().nonnegative() });
 type UsageLine = z.infer<typeof UsageLine>;
+
+/** What a provider call is measured in: characters (Mayura, Bulbul) or audio milliseconds (Saaras). */
+export type Usage = { readonly chars: number } | { readonly ms: number };
 
 export interface Reservation {
   readonly id: number;
-  readonly chars: number;
+  readonly usage: Usage;
   readonly est_paise: number;
   readonly day: string;
 }
@@ -27,6 +30,9 @@ export interface SpendTotals {
 }
 
 export const estimatePaise = (chars: number): number => Math.ceil(chars / 10) * 2;
+/** Saaras at 49 paise per minute of audio, rounded up per call. */
+export const sttEstimatePaise = (ms: number): number => Math.max(1, Math.ceil((ms / 60_000) * 49));
+export const estimateFor = (u: Usage): number => ('ms' in u ? sttEstimatePaise(u.ms) : estimatePaise(u.chars));
 
 /** Calendar day in IST (UTC+05:30). */
 export const istDay = (d: Date): string => new Date(d.getTime() + 330 * 60_000).toISOString().slice(0, 10);
@@ -80,17 +86,17 @@ export class SpendGuard {
     return { today, total };
   }
 
-  /** Reserves the estimate for `chars` characters, or returns null when either cap would be exceeded. */
-  reserve(chars: number): Promise<Reservation | null> {
+  /** Reserves the estimate for a call, or returns null when either cap would be exceeded. */
+  reserve(usage: Usage): Promise<Reservation | null> {
     return this.mutex.run(async () => {
       const day = istDay(this.now());
-      const est = estimatePaise(chars);
+      const est = estimateFor(usage);
       const { today, total } = this.sums(day);
       if (today + est > this.dailyCap || total + est > this.totalCap) {
         this.refusedDay = day;
         return null;
       }
-      const r: Reservation = { id: this.nextId++, chars, est_paise: est, day };
+      const r: Reservation = { id: this.nextId++, usage, est_paise: est, day };
       this.pending.set(r.id, r);
       return r;
     });
@@ -99,7 +105,7 @@ export class SpendGuard {
   commit(r: Reservation, provider: string): Promise<void> {
     return this.mutex.run(async () => {
       if (!this.pending.delete(r.id)) return;
-      const line: UsageLine = { at: this.now().toISOString(), provider, chars: r.chars, est_paise: r.est_paise };
+      const line: UsageLine = { at: this.now().toISOString(), provider, ...r.usage, est_paise: r.est_paise };
       this.lines.push(line);
       await mkdir(path.dirname(this.file), { recursive: true });
       await appendFile(this.file, `${JSON.stringify(line)}\n`);

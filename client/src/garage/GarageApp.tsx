@@ -1,12 +1,16 @@
-// Selvam's workspace (FR-M1, M5, M7, M8, M11, M15). English UI with Tamil item names beside English.
-// No optimistic updates for anything approval-related: the screen shows only what the server view says.
+// Selvam's workspace (FR-M1..M11, M15). English UI with Tamil beside it. He records or types in Tamil, corrects the
+// Tamil transcript (never Hindi), decides each finding, sends, and answers questions. No optimistic updates for
+// anything approval-related: the screen shows only what the server view says.
 import QRCode from 'qrcode';
 import { useEffect, useMemo, useState } from 'react';
-import type { CaseListEntry, MechanicItemView, MechanicView, RateCardEntry } from '../../../server/view-types.ts';
-import { api, command, navigate } from '../lib/api.ts';
+import type { CaseListEntry, FindingView, MechanicItemView, MechanicQuestionView, MechanicView, RateCardEntry } from '../../../server/view-types.ts';
+import { api, command, navigate, newCommandId } from '../lib/api.ts';
+import { DebugOverlay, startTiming } from '../lib/debug.tsx';
 import { useLiveView } from '../lib/live.ts';
+import { fmtSeconds, MAX_RECORD_MS, useRecorder, type Recording, type RecorderError } from '../lib/recorder.ts';
 
 type Status = { login_required: boolean; logged_in: boolean; configured: boolean };
+type Urgency = 'urgent' | 'can_wait' | 'unspecified';
 
 const STATE_LABEL: Record<MechanicItemView['state'], { text: string; icon: string; tone: string }> = {
   PROPOSED: { text: 'Draft', icon: '✎', tone: 'muted' },
@@ -16,6 +20,27 @@ const STATE_LABEL: Record<MechanicItemView['state'], { text: string; icon: strin
   DECLINED: { text: 'Declined', icon: '✗', tone: 'muted' },
   REAUTH_REQUIRED: { text: 'Needs re-confirmation', icon: '!', tone: 'stale' },
   REMOVED: { text: 'Removed', icon: '✗', tone: 'muted' },
+};
+const URGENCY: ReadonlyArray<readonly [Urgency, string]> = [
+  ['urgent', 'Urgent'],
+  ['can_wait', 'Can wait'],
+  ['unspecified', 'Not stated'],
+];
+const MIC_ERRORS: Record<RecorderError, string> = {
+  insecure: 'The microphone needs a secure (https) address. Use the tunnel link, or type instead.',
+  unsupported: 'This browser cannot record audio. Please type instead.',
+  permission: 'Microphone permission was denied. Allow it in the browser settings, or type instead.',
+  no_mic: 'No microphone was found. Please type instead.',
+  busy: 'The microphone is busy in another app. Close it and try again.',
+  too_large: 'The recording is too large. Please keep it shorter.',
+  failed: 'Recording failed. Try again, or type instead.',
+};
+const SERVER_ERRORS: Record<string, string> = {
+  UNSUPPORTED_LANGUAGE: 'I could not understand this language. Please speak Tamil.',
+  NOTHING_HEARD: 'I could not hear anything. Please try again.',
+  PROVIDER_CAP: 'Live speech paused (spend cap reached). Please type instead.',
+  KEY_NOT_SET: 'Speech provider key not set. Please type instead.',
+  RATE_LIMITED: 'Too many requests. Wait a moment and try again.',
 };
 
 function ErrorLine({ text }: { text: string | null }) {
@@ -64,6 +89,8 @@ function Login({ onDone }: { onDone: () => void }) {
 function CaseList() {
   const [cases, setCases] = useState<CaseListEntry[] | null>(null);
   const [vehicle, setVehicle] = useState('Demo bike');
+  const [name, setName] = useState('Deepak');
+  const [nameTa, setNameTa] = useState('தீபக்');
   const [lang, setLang] = useState<'hi' | 'en'>('hi');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -83,7 +110,12 @@ function CaseList() {
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true);
-          const r = await command<{ case_id: string }>('POST', '/api/cases', { vehicle_label: vehicle.trim(), customer_language: lang });
+          const r = await command<{ case_id: string }>('POST', '/api/cases', {
+            vehicle_label: vehicle.trim(),
+            customer_language: lang,
+            ...(name.trim() ? { customer_name: name.trim() } : {}),
+            ...(nameTa.trim() ? { customer_name_ta: nameTa.trim() } : {}),
+          });
           setBusy(false);
           if (r.ok) navigate(`/garage/case/${r.data.case_id}`);
           else setError(r.message);
@@ -93,6 +125,14 @@ function CaseList() {
         <label className="field">
           <span>Vehicle</span>
           <input value={vehicle} onChange={(e) => setVehicle(e.target.value)} maxLength={80} />
+        </label>
+        <label className="field">
+          <span>Customer name</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
+        </label>
+        <label className="field">
+          <span>Customer name in Tamil script (for your Tamil lines)</span>
+          <input lang="ta" value={nameTa} onChange={(e) => setNameTa(e.target.value)} maxLength={60} />
         </label>
         <div className="field">
           <span>Customer language</span>
@@ -136,11 +176,170 @@ function CaseList() {
   );
 }
 
-function AddFinding({ caseId, card, onError }: { caseId: string; card: RateCardEntry[]; onError: (s: string | null) => void }) {
+/** Record (or type) Tamil, review the transcript, then hand the corrected text on. */
+function TamilComposer({ caseId, purpose, onUse, useLabel }: { caseId: string; purpose: 'findings' | 'answer'; onUse: (text: string, draftId: string | null) => Promise<boolean>; useLabel: string }) {
+  const [draft, setDraft] = useState<{ text: string; original: string | null; id: string | null } | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [last, setLast] = useState<Recording | null>(null);
+  const upload = async (r: Recording) => {
+    setLast(r);
+    setBusy('Listening to the recording…');
+    setError(r.capped ? 'Stopped at 25 seconds (the limit). Check the end of the transcript.' : null);
+    const id = newCommandId();
+    try {
+      const res = await fetch(`/api/cases/${caseId}/turns/audio?purpose=${purpose}`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': r.mime, 'X-Command-Id': id, 'X-Duration-Ms': String(r.durationMs) }, body: r.blob });
+      const json = (await res.json().catch(() => ({}))) as { transcript?: string; code?: string; message?: string };
+      if (!res.ok) setError(SERVER_ERRORS[json.code ?? ''] ?? `${json.message ?? 'Speech service problem'}. Retry, or type instead.`);
+      else setDraft({ text: json.transcript ?? '', original: json.transcript ?? '', id });
+    } catch {
+      setError('No connection. Retry, or type instead.');
+    }
+    setBusy(null);
+  };
+  const rec = useRecorder((r) => void upload(r));
+  const recording = rec.state.kind === 'recording';
+  return (
+    <div className="composer">
+      {!draft && (
+        <>
+          <button type="button" className={`mic${recording ? ' on' : ''}`} onClick={() => (recording ? rec.stop() : void rec.start())} disabled={rec.state.kind === 'requesting' || busy !== null} aria-pressed={recording}>
+            <span aria-hidden="true">{recording ? '■' : '🎤'} </span>
+            {recording ? `Stop · ${fmtSeconds(rec.state.kind === 'recording' ? rec.state.elapsedMs : 0)} / ${fmtSeconds(MAX_RECORD_MS)}` : busy ?? 'Record in Tamil'}
+          </button>
+          <button type="button" className="link-inline" onClick={() => setDraft({ text: '', original: null, id: null })}>
+            Type instead
+          </button>
+        </>
+      )}
+      {rec.state.kind === 'error' && <ErrorLine text={MIC_ERRORS[rec.state.error]} />}
+      <ErrorLine text={error} />
+      {error && last && !draft && (
+        <button type="button" className="secondary" onClick={() => void upload(last)}>
+          Retry
+        </button>
+      )}
+      {draft && (
+        <div className="review-transcript">
+          <label className="field">
+            <span>{draft.original === null ? 'Type in Tamil (or Tanglish)' : 'Check and correct the Tamil transcript'}</span>
+            <textarea lang="ta" rows={4} value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} />
+          </label>
+          {draft.original !== null && draft.original !== draft.text && <p className="hint">Heard: {draft.original}</p>}
+          <div className="actions">
+            <button
+              type="button"
+              className="primary"
+              disabled={!draft.text.trim() || busy !== null}
+              onClick={async () => {
+                setBusy('Saving…');
+                const ok = await onUse(draft.text.trim(), draft.id);
+                setBusy(null);
+                if (ok) setDraft(null);
+              }}
+            >
+              {busy ?? useLabel}
+            </button>
+            <button type="button" className="secondary" onClick={() => setDraft(null)}>
+              Discard
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Highlight({ text, start, end }: { text: string; start: number; end: number }) {
+  return (
+    <p lang="ta" className="transcript">
+      {text.slice(0, start)}
+      <mark>{text.slice(start, end)}</mark>
+      {text.slice(end)}
+    </p>
+  );
+}
+
+function FindingCard({ caseId, f, transcript, card, onError }: { caseId: string; f: FindingView; transcript: string; card: RateCard; onError: (s: string | null) => void }) {
+  const [qty, setQty] = useState(1);
+  const [urgency, setUrgency] = useState<Urgency>(f.urgency);
+  const [mapKey, setMapKey] = useState('');
+  const [busy, setBusy] = useState(false);
+  const act = async (path: string, body: Record<string, unknown>) => {
+    setBusy(true);
+    const r = await command('POST', `/api/cases/${caseId}/findings/${path}`, { finding_id: f.finding_id, ...body });
+    setBusy(false);
+    onError(r.ok ? null : r.message);
+  };
+  return (
+    <li className={`finding finding-${f.kind}`}>
+      {f.kind === 'match' ? (
+        <strong>
+          {f.label_en} <span lang="ta" className="muted">{f.label_ta}</span>
+        </strong>
+      ) : (
+        <strong className="status-stale">⚠ Needs attention: not on the rate card</strong>
+      )}
+      <Highlight text={transcript} start={f.start} end={f.end} />
+      {f.kind === 'match' && (
+        <>
+          <div className="field">
+            <span>Urgency{f.urgency !== 'unspecified' && f.urgency_phrase ? ` (you said: "${f.urgency_phrase}")` : ''}</span>
+            <div className="segmented" role="group">
+              {URGENCY.map(([v, label]) => (
+                <button key={v} type="button" aria-pressed={urgency === v} onClick={() => setUrgency(v)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="actions">
+            <div className="stepper">
+              <button type="button" aria-label="Less" onClick={() => setQty((q) => Math.max(1, q - 1))}>
+                −
+              </button>
+              <output>{qty}</output>
+              <button type="button" aria-label="More" onClick={() => setQty((q) => Math.min(99, q + 1))}>
+                +
+              </button>
+            </div>
+            <button type="button" className="primary" disabled={busy} onClick={() => void act('accept', { qty, urgency })}>
+              {busy ? 'Saving…' : 'Accept'}
+            </button>
+            <button type="button" className="secondary" disabled={busy} onClick={() => void act('dismiss', {})}>
+              Dismiss
+            </button>
+          </div>
+        </>
+      )}
+      {f.kind === 'unmatched' && (
+        <div className="actions">
+          <select value={mapKey} onChange={(e) => setMapKey(e.target.value)} aria-label="Map to a rate-card item">
+            <option value="">Map to a rate-card item…</option>
+            {card.map((c) => (
+              <option key={c.key} value={c.key}>
+                {c.label_en} · {c.label_ta} · {c.price_display}
+              </option>
+            ))}
+          </select>
+          <button type="button" className="primary" disabled={!mapKey || busy} onClick={() => void act('map', { key: mapKey })}>
+            Map
+          </button>
+          <button type="button" className="secondary" disabled={busy} onClick={() => void act('dismiss', {})}>
+            Dismiss
+          </button>
+        </div>
+      )}
+    </li>
+  );
+}
+type RateCard = RateCardEntry[];
+
+function AddFinding({ caseId, card, onError }: { caseId: string; card: RateCard; onError: (s: string | null) => void }) {
   const [query, setQuery] = useState('');
   const [key, setKey] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
-  const [urgency, setUrgency] = useState<'urgent' | 'can_wait' | 'unspecified'>('unspecified');
+  const [urgency, setUrgency] = useState<Urgency>('unspecified');
   const [busy, setBusy] = useState(false);
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -148,8 +347,10 @@ function AddFinding({ caseId, card, onError }: { caseId: string; card: RateCardE
   }, [query, card]);
   const chosen = card.find((c) => c.key === key);
   return (
-    <section className="card">
-      <h2>Add finding</h2>
+    <details className="card">
+      <summary>
+        <h2>Add a finding by tap</h2>
+      </summary>
       <input className="search" placeholder="Search: brake, chain, பிரேக்…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search the rate card" />
       <ul className="picker">
         {matches.map((c) => (
@@ -178,13 +379,7 @@ function AddFinding({ caseId, card, onError }: { caseId: string; card: RateCardE
       <div className="field">
         <span>Urgency (you decide)</span>
         <div className="segmented" role="group">
-          {(
-            [
-              ['urgent', 'Urgent'],
-              ['can_wait', 'Can wait'],
-              ['unspecified', 'Not stated'],
-            ] as const
-          ).map(([v, label]) => (
+          {URGENCY.map(([v, label]) => (
             <button key={v} type="button" aria-pressed={urgency === v} onClick={() => setUrgency(v)}>
               {label}
             </button>
@@ -211,11 +406,11 @@ function AddFinding({ caseId, card, onError }: { caseId: string; card: RateCardE
       >
         {busy ? 'Adding…' : chosen ? `Add ${chosen.label_en}` : 'Choose an item'}
       </button>
-    </section>
+    </details>
   );
 }
 
-function ItemCard({ caseId, item, inSelection, onError }: { caseId: string; item: MechanicItemView; inSelection: boolean; onError: (s: string | null) => void }) {
+function ItemCard({ caseId, item, inSelection, customer, onError }: { caseId: string; item: MechanicItemView; inSelection: boolean; customer: string; onError: (s: string | null) => void }) {
   const [editing, setEditing] = useState(false);
   const [price, setPrice] = useState(String(item.unit_price_paise / 100));
   const [qty, setQty] = useState(item.qty);
@@ -243,6 +438,7 @@ function ItemCard({ caseId, item, inSelection, onError }: { caseId: string; item
         <div>
           <strong>{item.label_en}</strong> <span lang="ta" className="muted">{item.label_ta}</span>
           <div className="chips">
+            {item.source_phrase && <span className="chip">Selvam said</span>}
             <span className="chip">{item.price_source === 'rate_card' ? 'From rate card' : 'Your price'}</span>
             {item.urgency === 'urgent' && <span className="chip chip-urgent">⚑ You marked urgent</span>}
             {item.urgency === 'can_wait' && <span className="chip">You said: can wait</span>}
@@ -258,6 +454,22 @@ function ItemCard({ caseId, item, inSelection, onError }: { caseId: string; item
           {item.qty > 1 && <span className="muted">×{item.qty}</span>}
         </div>
       </div>
+      {item.source_phrase && (
+        <div className="reason-pair">
+          <p lang="ta">
+            <span className="chip">Selvam said</span> {item.source_phrase}
+          </p>
+          {item.reason.status === 'ok' ? (
+            <p lang="hi">
+              <span className="chip chip-machine">⇄ Machine-translated · {customer} sees</span> {item.reason.translated}
+            </p>
+          ) : item.reason.status === 'not_sent' ? (
+            <p className="hint">Translated for {customer} when you send.</p>
+          ) : (
+            <p className="hint status-pending">Reason not translated ({item.reason.detail ?? item.reason.status}); {customer} sees only the item and price.</p>
+          )}
+        </div>
+      )}
       {editing ? (
         <div className="edit">
           {sensitive && (
@@ -265,7 +477,9 @@ function ItemCard({ caseId, item, inSelection, onError }: { caseId: string; item
               <span className="status-icon" aria-hidden="true">
                 !
               </span>
-              <span>Changing a confirmed item asks Deepak to confirm again.{inSelection ? ' His current review becomes out of date.' : ''}</span>
+              <span>
+                Changing a confirmed item asks {customer} to confirm again.{inSelection ? ` ${customer}'s current review becomes out of date.` : ''}
+              </span>
             </p>
           )}
           <label className="field">
@@ -310,7 +524,7 @@ function ItemCard({ caseId, item, inSelection, onError }: { caseId: string; item
                 onError(r.ok ? null : r.message);
               }}
             >
-              {sensitive ? 'Remove (voids his confirmation)' : 'Yes, remove'}
+              {sensitive ? `Remove (voids ${customer}'s confirmation)` : 'Yes, remove'}
             </button>
           ) : (
             <button type="button" className="secondary" onClick={() => setConfirmRemove(true)}>
@@ -319,6 +533,42 @@ function ItemCard({ caseId, item, inSelection, onError }: { caseId: string; item
           )}
         </div>
       )}
+    </li>
+  );
+}
+
+function QuestionCard({ caseId, q, customer, onError }: { caseId: string; q: MechanicQuestionView; customer: string; onError: (s: string | null) => void }) {
+  return (
+    <li className="qa">
+      <p lang="ta" className="q-text">
+        {q.translated ?? `(translation ${q.translation_status ?? 'not available'})`}
+      </p>
+      <span className="chip chip-machine">⇄ Machine-translated from Hindi</span>
+      <p lang="hi" className="hint">
+        {customer} said: {q.original}
+      </p>
+      {q.answers.map((a) => (
+        <div key={a.answer_id} className="answer">
+          <p lang="ta">
+            <span className="chip">You answered</span> {a.text}
+          </p>
+          <p lang="hi" className="hint">
+            <span className="chip chip-machine">⇄ {customer} hears (machine-translated)</span> {a.translated}
+          </p>
+        </div>
+      ))}
+      <TamilComposer
+        caseId={caseId}
+        purpose="answer"
+        useLabel="Send answer"
+        onUse={async (text, draftId) => {
+          const done = startTiming('answer');
+          const r = await command('POST', `/api/cases/${caseId}/answers`, { text, question_id: q.question_id, ...(draftId ? { draft_id: draftId } : {}) });
+          done();
+          onError(r.ok ? null : r.message);
+          return r.ok;
+        }}
+      />
     </li>
   );
 }
@@ -358,7 +608,7 @@ function LinkCard({ view, onError }: { view: MechanicView; onError: (s: string |
       </p>
       {url && (
         <div className="link-once">
-          <p className="hint">Shown once. Let Deepak scan the code or send him the link.</p>
+          <p className="hint">Shown once. Let {view.customer_name} scan the code or send the link.</p>
           {qr && <img src={qr} alt="QR code for the customer link" width={240} height={240} />}
           <input readOnly value={url} aria-label="Customer link" onFocus={(e) => e.currentTarget.select()} />
           <div className="actions">
@@ -382,10 +632,10 @@ function LinkCard({ view, onError }: { view: MechanicView; onError: (s: string |
           </div>
         </div>
       )}
-      {active && !url && <p className="hint">The link was shown when it was created. Create a new one if Deepak needs it again.</p>}
+      {active && !url && <p className="hint">The link was shown when it was created. Create a new one if {view.customer_name} needs it again.</p>}
       <div className="actions">
         <button type="button" className="primary" disabled={busy} onClick={() => void create()}>
-          {active ? 'New link (old one stops working)' : 'Create customer link'}
+          {busy ? 'Working…' : active ? 'New link (old one stops working)' : 'Create customer link'}
         </button>
         {active && (
           <button type="button" className="secondary" disabled={busy} onClick={() => void revoke()}>
@@ -399,7 +649,7 @@ function LinkCard({ view, onError }: { view: MechanicView; onError: (s: string |
 
 function CaseScreen({ caseId }: { caseId: string }) {
   const { view, connection } = useLiveView<MechanicView>(`/api/cases/${caseId}`, `/api/cases/${caseId}/stream`);
-  const [card, setCard] = useState<RateCardEntry[]>([]);
+  const [card, setCard] = useState<RateCard>([]);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -417,10 +667,13 @@ function CaseScreen({ caseId }: { caseId: string }) {
     );
   }
   if (!view) return <main className="page" aria-busy="true" />;
+  const customer = view.customer_name;
   const drafts = view.items.filter((i) => i.state === 'PROPOSED');
   const activeSel = view.selection?.status === 'ACTIVE' ? view.selection : null;
   const inSel = (id: string) => !!activeSel && (activeSel.items.some((i) => i.item_id === id) || activeSel.deferred.some((d) => d.item_id === id));
   const readOnly = view.integrity === 'BROKEN';
+  const pending = view.findings.filter((f) => f.status === 'pending');
+  const transcriptOf = (turnId: string) => view.turns.find((t) => t.turn_id === turnId)?.corrected_transcript ?? '';
   return (
     <main className="page wide">
       <header className="masthead">
@@ -438,7 +691,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
         </p>
         <h1>{view.vehicle_label ?? 'Case'}</h1>
         <p className="muted">
-          Customer language: {view.customer_language === 'hi' ? 'हिन्दी (Hindi)' : 'English'} · link {view.link.status}
+          Customer: {customer} · {view.customer_language === 'hi' ? 'हिन्दी (Hindi)' : 'English'} · link {view.link.status}
           {connection !== 'live' && ' · reconnecting…'}
         </p>
       </header>
@@ -450,14 +703,14 @@ function CaseScreen({ caseId }: { caseId: string }) {
             ✓
           </span>
           <div>
-            <strong>Deepak confirmed {view.summary.total_display}</strong>
-            <p>{view.confirmed.en}</p>
+            <strong>{view.confirmed.en}</strong>
             <p lang="ta">{view.confirmed.ta}</p>
           </div>
         </section>
       )}
       <section className="card">
-        <h2>What Deepak sees</h2>
+        <h2>What {customer} sees on the phone</h2>
+        <p className="hint">The customer's own screen, in their words.</p>
         {view.customer_sees.text && (
           <p lang={view.customer_language} className="template">
             {view.customer_sees.text}
@@ -466,6 +719,36 @@ function CaseScreen({ caseId }: { caseId: string }) {
         <p className="twin">{view.customer_sees.en}</p>
       </section>
       <ErrorLine text={error} />
+
+      {!readOnly && (
+        <section className="card">
+          <h2>Tell me what you found</h2>
+          <p className="hint">Speak in Tamil or Tanglish (up to 25 seconds). You will see the transcript and can correct it.</p>
+          <TamilComposer
+            caseId={caseId}
+            purpose="findings"
+            useLabel="Use this transcript"
+            onUse={async (text, draftId) => {
+              const r = await command('POST', `/api/cases/${caseId}/turns`, { text, ...(draftId ? { draft_id: draftId } : {}) });
+              setError(r.ok ? null : r.message);
+              return r.ok;
+            }}
+          />
+        </section>
+      )}
+
+      {pending.length > 0 && (
+        <section className="card attention">
+          <h2>
+            Decide each finding <span className="badge badge-pending">{pending.length}</span>
+          </h2>
+          <ul className="plain-list">
+            {pending.map((f) => (
+              <FindingCard key={f.finding_id} caseId={caseId} f={f} transcript={transcriptOf(f.turn_id)} card={card} onError={setError} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       {!readOnly && <AddFinding caseId={caseId} card={card} onError={setError} />}
 
@@ -476,24 +759,38 @@ function CaseScreen({ caseId }: { caseId: string }) {
         ) : (
           <ul className="plain-list">
             {view.items.map((i) => (
-              <ItemCard key={`${i.item_id}-${i.version}`} caseId={caseId} item={i} inSelection={inSel(i.item_id)} onError={setError} />
+              <ItemCard key={`${i.item_id}-${i.version}`} caseId={caseId} item={i} inSelection={inSel(i.item_id)} customer={customer} onError={setError} />
             ))}
           </ul>
         )}
+        {view.unresolved > 0 && <p className="status status-pending">Decide the {view.unresolved} finding(s) above before sending.</p>}
         <button
           type="button"
           className="primary"
-          disabled={drafts.length === 0 || sending || readOnly}
+          disabled={drafts.length === 0 || sending || readOnly || view.unresolved > 0}
           onClick={async () => {
             setSending(true);
+            const done = startTiming('send');
             const r = await command('POST', `/api/cases/${caseId}/send`, { item_ids: drafts.map((d) => d.item_id) });
+            done();
             setSending(false);
             setError(r.ok ? null : r.message);
           }}
         >
-          {sending ? 'Sending…' : drafts.length > 0 ? `Send ${drafts.length} to customer` : 'Send to customer'}
+          {sending ? 'Translating and sending…' : drafts.length > 0 ? `Send ${drafts.length} to ${customer}` : `Send to ${customer}`}
         </button>
       </section>
+
+      {view.questions.length > 0 && (
+        <section className="card">
+          <h2>Questions from {customer}</h2>
+          <ul className="plain-list">
+            {view.questions.map((q) => (
+              <QuestionCard key={q.question_id} caseId={caseId} q={q} customer={customer} onError={setError} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       {!readOnly && <LinkCard view={view} onError={setError} />}
 
@@ -548,11 +845,19 @@ function CaseScreen({ caseId }: { caseId: string }) {
       </section>
 
       <section className="card">
-        <h2>Activity</h2>
+        <h2>Conversation</h2>
         <ol className="feed" reversed>
           {[...view.feed].reverse().map((f) => (
             <li key={f.seq}>
-              <span className={`chip chip-${f.actor}`}>{f.chip}</span> {f.text} <time className="muted">{new Date(f.at).toLocaleTimeString()}</time>
+              <span className="chips">
+                {f.chips.map((c) => (
+                  <span key={c} className={`chip${c.startsWith('Machine') ? ' chip-machine' : ''}`}>
+                    {c}
+                  </span>
+                ))}
+              </span>{' '}
+              {f.text} <time className="muted">{new Date(f.at).toLocaleTimeString()}</time>
+              {f.detail && <span className="twin">{f.detail}</span>}
             </li>
           ))}
         </ol>
@@ -579,6 +884,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
           {deleting ? 'Tap again to delete for good' : 'Delete case'}
         </button>
       </section>
+      <DebugOverlay />
     </main>
   );
 }

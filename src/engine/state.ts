@@ -37,6 +37,8 @@ interface ItemFields {
   readonly source_phrase: string | null;
   readonly corrected_transcript: string | null;
   readonly original_transcript: string | null;
+  readonly turn_id?: string | undefined;
+  readonly finding_id?: string | undefined;
 }
 
 export interface UnapprovedItem extends ItemFields {
@@ -72,6 +74,7 @@ export interface Selection {
   readonly created_event_id: string;
   readonly stale_reason: string | null;
   readonly confirm_event_id: string | null;
+  readonly basis: 'taps' | 'speech';
 }
 
 /** A suggestion derived from speech. It is not a snapshot and can never be confirmed. */
@@ -119,6 +122,30 @@ export interface QaRecord {
   readonly translated_text: string | null;
   readonly target_language: string | null;
   readonly translation_label: 'machine_translated' | null;
+  /** B3: raw STT text before the speaker's correction; translation outcome; which question an answer answers. */
+  readonly original_transcript: string | null;
+  readonly translation_status: 'ok' | 'rejected' | 'failed' | null;
+  readonly question_id: string | null;
+}
+
+export interface TurnRecord {
+  readonly turn_id: string;
+  readonly event_id: string;
+  readonly at: string;
+  readonly input: 'stt' | 'typed';
+  readonly original_transcript: string | null;
+  readonly corrected_transcript: string;
+  readonly translation_source_text: string | null;
+}
+
+export interface ReasonRecord {
+  readonly item_id: string;
+  readonly item_version: number;
+  readonly source_text: string;
+  readonly translated_text: string | null;
+  readonly target_language: string;
+  readonly status: 'ok' | 'rejected' | 'failed';
+  readonly detail: string | null;
 }
 
 export interface RecoveryRecord {
@@ -133,6 +160,12 @@ export interface CaseState {
   readonly garage_name: string | null;
   readonly vehicle_label: string | null;
   readonly customer_language: 'hi' | 'en' | 'ta';
+  readonly customer_name: string | null;
+  readonly customer_name_ta: string | null;
+  readonly turns: Readonly<Record<string, TurnRecord>>;
+  readonly turn_order: readonly string[];
+  readonly dismissed_findings: Readonly<Record<string, string>>;
+  readonly reasons: Readonly<Record<string, ReasonRecord>>;
   /** Bookkeeping only: which customer link is current. Never the token. */
   readonly customer_link: { readonly link_id: string; readonly status: 'active' | 'revoked'; readonly at: string } | null;
   readonly opened_at: string | null;
@@ -161,6 +194,12 @@ export function initialState(): CaseState {
     garage_name: null,
     vehicle_label: null,
     customer_language: 'hi',
+    customer_name: null,
+    customer_name_ta: null,
+    turns: {},
+    turn_order: [],
+    dismissed_findings: {},
+    reasons: {},
     customer_link: null,
     opened_at: null,
     items: {},

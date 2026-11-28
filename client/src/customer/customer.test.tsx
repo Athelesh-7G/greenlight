@@ -77,15 +77,17 @@ describe('UI locale is independent of the customer language (A1)', () => {
     );
   }
 
-  it('toggling never calls the server and Confirm sends the identical selection_id and total in both locales', () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+  it('toggling never calls the server and Confirm sends the identical selection_id and total in both locales', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('RIFF', { status: 200 }));
     const onConfirm = vi.fn();
     render(<Harness onConfirm={onConfirm} />);
+    await screen.findByRole('button', { name: /सुनिए/ }); // read-back prefetched once (B3 fix 5)
+    const callsAfterMount = fetchSpy.mock.calls.length;
     const confirm = () => fireEvent.click(screen.getByRole('button', { name: /Confirm ₹570/ }));
     confirm();
     fireEvent.click(screen.getByRole('button', { name: 'EN' }));
-    expect(screen.getByText('Review what I heard. Tap Confirm only if the selection and amount are correct.')).toBeTruthy();
-    expect(screen.getByText('मैंने जो सुना वह देखिए। चयन और रकम सही हो तभी हरा बटन दबाइए।')).toBeTruthy();
+    expect(screen.getByText('Review your selection. Tap Confirm only if the selection and amount are correct.')).toBeTruthy();
+    expect(screen.getByText('अपना चयन देखिए। चयन और रकम सही हो तभी हरा बटन दबाइए।')).toBeTruthy();
     expect(screen.getByText(/You selected: Brake pad set/)).toBeTruthy();
     confirm();
     fireEvent.click(screen.getByRole('button', { name: 'हिन्दी' }));
@@ -95,18 +97,52 @@ describe('UI locale is independent of the customer language (A1)', () => {
       ['sel-570', 57000],
       ['sel-570', 57000],
     ]);
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(fetchSpy.mock.calls.length).toBe(callsAfterMount);
   });
 
-  it('the Play control always requests the selection audio (customer language), whatever the UI locale', () => {
+  it('the Play control always requests the selection audio (customer language), whatever the UI locale', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('RIFF', { status: 200 }));
     const play = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(HTMLMediaElement.prototype, 'play', { configurable: true, value: play });
     render(<Harness onConfirm={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'EN' }));
-    fireEvent.click(screen.getByRole('button', { name: /Listen/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Listen/ }));
     const audio = document.querySelector('audio')!;
-    expect(audio.getAttribute('src') ?? audio.src).toContain('/api/me/selection/sel-570/audio');
+    expect(audio.src).toContain('/api/me/selection/sel-570/audio');
     expect(audio.src).not.toMatch(/locale|lang/);
     expect(play).toHaveBeenCalledOnce();
+  });
+});
+
+describe('Review screen states (B3 fixes 4, 5, 8)', () => {
+  it('while the selection is being created the Confirm bar is visible but disabled ("Preparing…")', () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('RIFF', { status: 200 }));
+    render(<ReviewScreen view={reviewView()} locale="hi" connection="live" busy={false} pending onConfirm={vi.fn()} onChange={() => undefined} />);
+    const btn = document.querySelector('button.confirm') as HTMLButtonElement;
+    expect(btn.disabled).toBe(true);
+    expect(btn.textContent).toContain('Preparing…');
+    expect(screen.getByText(/चयन तैयार हो रहा है/)).toBeTruthy();
+  });
+  it('a selection that came from speech shows "Review what I heard"', () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('RIFF', { status: 200 }));
+    const v = reviewView();
+    const speech = { ...v, selection: { ...v.selection!, basis: 'speech' as const, review_line: v.texts.review_prompt } };
+    render(<ReviewScreen view={speech} locale="en" connection="live" busy={false} onConfirm={vi.fn()} onChange={() => undefined} />);
+    expect(screen.getByText('Review what I heard. Tap Confirm only if the selection and amount are correct.')).toBeTruthy();
+  });
+  it('a slow read-back shows "Preparing audio…" and no error; a failed fetch shows Retry and the message', async () => {
+    let resolve: (r: Response) => void = () => undefined;
+    vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(new Promise<Response>((r) => (resolve = r)));
+    const { unmount } = render(<ReviewScreen view={reviewView()} locale="en" connection="live" busy={false} onConfirm={vi.fn()} onChange={() => undefined} />);
+    expect(screen.getByRole('button', { name: /Preparing audio/ })).toBeTruthy();
+    expect(screen.queryByText('Audio could not be loaded.')).toBeNull();
+    resolve(new Response('RIFF', { status: 200 }));
+    expect(await screen.findByRole('button', { name: /Listen/ })).toBeTruthy();
+    expect(screen.queryByText('Audio could not be loaded.')).toBeNull();
+    unmount();
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response('{}', { status: 503 }));
+    render(<ReviewScreen view={reviewView()} locale="en" connection="live" busy={false} onConfirm={vi.fn()} onChange={() => undefined} />);
+    expect(await screen.findByRole('button', { name: /Retry/ })).toBeTruthy();
+    expect(screen.getByText('Audio could not be loaded.')).toBeTruthy();
   });
 });

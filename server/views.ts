@@ -1,6 +1,7 @@
 // Role-specific views built from ledger state only. All money and quantity text comes from src/render
-// (templates and numbers.ts) applied to ledger values (GL-9). Customer views carry no hashes, provider names,
-// other cases or mechanic-only data.
+// (templates and numbers.ts) applied to ledger values (GL-9); translated text is shown only as Selvam's reason or
+// answer, labelled machine-translated, and has passed the number guard (DEC-56). Customer views carry no hashes,
+// provider names, other cases or mechanic-only data.
 import { budgetOptions } from '../src/engine/budget.ts';
 import type { EngineEvent } from '../src/engine/events.ts';
 import { lineTotal } from '../src/engine/money.ts';
@@ -9,14 +10,18 @@ import type { CaseState, Item, Selection } from '../src/engine/state.ts';
 import { summary } from '../src/engine/summary.ts';
 import type { LedgerLine } from '../src/ledger/chain.ts';
 import { formatRupees } from '../src/render/numbers.ts';
-import { budgetSet, confirmedNotice, FIXED_TEMPLATES, itemLine, readback } from '../src/render/templates.ts';
+import { budgetSet, confirmedByCustomer, confirmedNotice, FIXED_TEMPLATES, itemLine, readback } from '../src/render/templates.ts';
+import { extractFindings } from '../src/understand/findings.ts';
 import type { SpendTotals } from './spend.ts';
 import type {
   Banner,
   CustomerItemView,
+  CustomerQuestionView,
   CustomerSelectionView,
   CustomerView,
   FeedEntry,
+  FindingView,
+  MechanicQuestionView,
   MechanicView,
   OptionsView,
   SelectionLineView,
@@ -25,7 +30,8 @@ import type {
   Twin,
 } from './view-types.ts';
 
-const twinFixed = (name: keyof typeof FIXED_TEMPLATES, lang: CaseState['customer_language']): Twin => ({ text: FIXED_TEMPLATES[name][lang], en: FIXED_TEMPLATES[name].en });
+type Lang = CaseState['customer_language'];
+const twinFixed = (name: keyof typeof FIXED_TEMPLATES, lang: Lang): Twin => ({ text: FIXED_TEMPLATES[name][lang], en: FIXED_TEMPLATES[name].en });
 
 function items(state: CaseState): Item[] {
   return state.item_order.map((id) => state.items[id]).filter((i): i is Item => i !== undefined);
@@ -36,7 +42,7 @@ function latestSelection(state: CaseState): Selection | null {
   return id ? (state.selections[id] ?? null) : null;
 }
 
-function line(card: RateCard, lang: CaseState['customer_language'], key: string, itemId: string, qty: number, unit: number): SelectionLineView {
+function line(card: RateCard, lang: Lang, key: string, itemId: string, qty: number, unit: number): SelectionLineView {
   const total = lineTotal(qty, unit);
   return { item_id: itemId, label: labelFor(card, key, lang), label_en: labelFor(card, key, 'en'), qty, price_paise: total, price_display: formatRupees(total) };
 }
@@ -56,6 +62,8 @@ function selectionView(sel: Selection, state: CaseState, card: RateCard, speech:
     }),
     readback: { text: readback(lang, sel, card).display, en: readback('en', sel, card).display },
     has_audio: sel.status === 'ACTIVE' && speech === 'available',
+    review_line: twinFixed(sel.basis === 'speech' ? 'review_prompt' : 'review_selection', lang),
+    basis: sel.basis,
   };
 }
 
@@ -82,6 +90,13 @@ export interface ViewContext {
   readonly integrity: 'OK' | 'BROKEN';
 }
 
+/** Questions (from QUESTION_ASKED) with the answers that reference them (ANSWER_SENT.question_id). */
+function qa(state: CaseState) {
+  const questions = state.evidence.qa.filter((q) => q.kind === 'question');
+  const answers = state.evidence.qa.filter((q) => q.kind === 'answer');
+  return questions.map((q) => ({ q, answers: answers.filter((a) => a.question_id === q.event_id) }));
+}
+
 export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
   const lang = state.customer_language;
   const card = ctx.rateCard;
@@ -91,6 +106,7 @@ export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
     const total = lineTotal(i.qty, i.unit_price_paise);
     const snap = latest?.items.find((s) => s.item_id === i.item_id);
     const prev = snap && snap.version !== i.version ? lineTotal(snap.qty, snap.unit_price_paise) : null;
+    const reason = state.reasons[i.item_id];
     return {
       item_id: i.item_id,
       version: i.version,
@@ -106,6 +122,9 @@ export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
       selectable: i.state === 'SENT' || i.state === 'REAUTH_REQUIRED',
       previous_price_paise: prev !== null && prev !== total ? prev : null,
       previous_price_display: prev !== null && prev !== total ? formatRupees(prev) : null,
+      reason: reason && reason.status === 'ok' && reason.translated_text && reason.target_language === lang ? { text: reason.translated_text, chip: twinFixed('reason_chip', lang) } : null,
+      line_en: itemLine('en', i, card).display,
+      has_audio: ctx.speech === 'available',
     };
   });
 
@@ -127,6 +146,14 @@ export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
           };
   }
 
+  const questions: CustomerQuestionView[] = qa(state).map(({ q, answers }) => ({
+    question_id: q.event_id,
+    at: q.at,
+    text: q.text,
+    status: answers.length > 0 ? 'answered' : 'waiting',
+    answers: answers.map((a) => ({ answer_id: a.event_id, at: a.at, text: a.translated_text ?? '', label: twinFixed('answer_label', lang), has_audio: ctx.speech === 'available' })),
+  }));
+
   const sum = summaryView(state, card);
   const b = banners(state);
   return {
@@ -142,7 +169,16 @@ export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
     summary: sum,
     banners: b,
     confirmed_notice: sum.total_paise > 0 && b.includes('confirmed') ? { text: confirmedNotice(lang, sum.total_paise).display, en: confirmedNotice('en', sum.total_paise).display } : null,
-    texts: { review_prompt: twinFixed('review_prompt', lang), stale: twinFixed('stale', lang), machine_label: twinFixed('machine_label', lang), greeting: twinFixed('greeting', lang) },
+    questions,
+    texts: {
+      review_prompt: twinFixed('review_prompt', lang),
+      review_selection: twinFixed('review_selection', lang),
+      stale: twinFixed('stale', lang),
+      machine_label: twinFixed('machine_label', lang),
+      greeting: twinFixed('greeting', lang),
+      answer_label: twinFixed('answer_label', lang),
+      reason_chip: twinFixed('reason_chip', lang),
+    },
     speech: ctx.speech,
     integrity: ctx.integrity,
   };
@@ -155,20 +191,45 @@ function labelOf(state: CaseState, card: RateCard, itemId: string): string {
   return it ? labelFor(card, it.key, 'en') : 'item';
 }
 
-function chipFor(e: EngineEvent): string {
-  if (e.actor === 'mechanic') return 'You';
-  if (e.actor === 'system') return 'System';
-  if (e.type === 'SPOKEN_HINT' || (e.type === 'SELECTION_PROPOSED' && e.source !== 'tap')) return 'Heard (evidence only)';
-  return e.type === 'CUSTOMER_CONFIRM' ? 'Customer confirmed (tap)' : 'Customer tap';
+const customerName = (state: CaseState) => state.customer_name ?? 'Customer';
+
+function chipsFor(e: EngineEvent): string[] {
+  switch (e.type) {
+    case 'ITEM_PROPOSED':
+      return [e.payload.item.item_origin === 'transcript' ? 'Selvam said' : 'You added', e.payload.item.price_source === 'rate_card' ? 'From rate card' : 'Your price'];
+    case 'MECHANIC_TURN':
+      return ['Selvam said', e.source === 'stt' ? 'Voice' : 'Typed'];
+    case 'ANSWER_SENT':
+      return ['Selvam said', 'Machine-translated'];
+    case 'QUESTION_ASKED':
+      return ['Customer asked', 'Machine-translated'];
+    case 'REASON_TRANSLATED':
+      return ['Machine-translated'];
+    case 'CUSTOMER_CONFIRM':
+      return ['Customer confirmed'];
+    case 'BUDGET_SET':
+    case 'SELECTION_PROPOSED':
+    case 'CUSTOMER_DECLINE':
+      return e.source === 'tap' ? ['Customer tapped'] : ['Heard (evidence only)'];
+    case 'SPOKEN_HINT':
+      return ['Heard (evidence only)'];
+    default:
+      return e.actor === 'system' ? ['System'] : e.actor === 'mechanic' ? ['You'] : ['Customer'];
+  }
 }
 
-function describe(e: EngineEvent, state: CaseState, card: RateCard): string {
+function describe(e: EngineEvent, state: CaseState, card: RateCard): { text: string; detail: string | null } {
+  const name = customerName(state);
+  const t = (text: string, detail: string | null = null) => ({ text, detail });
   switch (e.type) {
     case 'CASE_OPENED':
-      return `Case opened${e.payload.vehicle_label ? ` for ${e.payload.vehicle_label}` : ''} (customer language: ${e.payload.customer_language})`;
+      return t(`Case opened${e.payload.vehicle_label ? ` for ${e.payload.vehicle_label}` : ''} (customer language: ${e.payload.customer_language})`);
     case 'ITEM_PROPOSED': {
       const it = e.payload.item;
-      return `Added ${labelFor(card, it.key, 'en')} x${it.qty} at ${formatRupees(it.unit_price_paise)}${it.price_source === 'rate_card' ? ' (rate card)' : ' (your price)'}${it.urgency === 'urgent' ? ', marked urgent' : it.urgency === 'can_wait' ? ', can wait' : ''}`;
+      return t(
+        `Added ${labelFor(card, it.key, 'en')} x${it.qty} at ${formatRupees(it.unit_price_paise)}${it.urgency === 'urgent' ? ', marked urgent' : it.urgency === 'can_wait' ? ', can wait' : ''}`,
+        it.source_phrase,
+      );
     }
     case 'ITEM_EDITED': {
       const c = e.payload.changes;
@@ -177,36 +238,45 @@ function describe(e: EngineEvent, state: CaseState, card: RateCard): string {
       if (c.qty !== undefined) parts.push(`qty ${c.qty}`);
       if (c.key !== undefined) parts.push(`item ${labelFor(card, c.key, 'en')}`);
       if (c.urgency !== undefined) parts.push(`urgency ${c.urgency.replace('_', ' ')}`);
-      return `Changed ${labelOf(state, card, e.payload.item_id)}: ${parts.join(', ') || 'details'} (version ${e.payload.to_version})`;
+      return t(`Changed ${labelOf(state, card, e.payload.item_id)}: ${parts.join(', ') || 'details'} (version ${e.payload.to_version})`);
     }
     case 'ITEM_REMOVED':
-      return `Removed ${labelOf(state, card, e.payload.item_id)}`;
+      return t(`Removed ${labelOf(state, card, e.payload.item_id)}`);
     case 'ITEMS_SENT':
-      return `Sent ${e.payload.item_ids.length} item${e.payload.item_ids.length === 1 ? '' : 's'} to the customer`;
+      return t(`Sent ${e.payload.item_ids.length} item${e.payload.item_ids.length === 1 ? '' : 's'} to ${name}`);
     case 'BUDGET_SET':
-      return `Customer set a budget of ${formatRupees(e.payload.budget_paise)}`;
+      return t(`${name} set a budget of ${formatRupees(e.payload.budget_paise)}`);
     case 'SELECTION_PROPOSED':
       return e.payload.origin === 'customer_tap'
-        ? `Customer is reviewing ${e.payload.items.map((i) => labelFor(card, i.key, 'en')).join(' + ')}: ${formatRupees(e.payload.total_paise)}`
-        : 'A spoken suggestion was shown to the customer (not a decision)';
+        ? t(`${name} is reviewing ${e.payload.items.map((i) => labelFor(card, i.key, 'en')).join(' + ')}: ${formatRupees(e.payload.total_paise)}`)
+        : t(`A spoken suggestion was shown to ${name} (not a decision)`);
     case 'CUSTOMER_CONFIRM':
-      return `Customer confirmed ${e.payload.items.map((i) => labelFor(card, i.key, 'en')).join(' + ')}: ${formatRupees(e.payload.total_paise)}`;
+      return t(`${name} confirmed ${e.payload.items.map((i) => labelFor(card, i.key, 'en')).join(' + ')}: ${formatRupees(e.payload.total_paise)}`);
     case 'CUSTOMER_DECLINE':
-      return `Customer declined ${e.payload.item_ids.map((id) => labelOf(state, card, id)).join(', ')}`;
+      return t(`${name} declined ${e.payload.item_ids.map((id) => labelOf(state, card, id)).join(', ')}`);
     case 'SPOKEN_HINT':
-      return 'Customer reply heard (evidence only)';
+      return t(`${name}'s reply heard (evidence only)`);
     case 'PROVIDER_FAULT':
-      return `Speech service problem during ${e.payload.stage}; nothing changed`;
+      return t(`Speech service problem during ${e.payload.stage}; nothing changed`);
     case 'QUESTION_ASKED':
-      return 'Customer asked a question';
+      return t(e.payload.translated_text ?? `${name} asked a question (translation ${e.payload.translation_status ?? 'not available'})`, e.payload.text);
     case 'ANSWER_SENT':
-      return 'You answered the customer';
+      return t(e.payload.corrected_text, e.payload.translated_text);
+    case 'MECHANIC_TURN':
+      return t(e.payload.corrected_transcript, e.payload.original_transcript && e.payload.original_transcript !== e.payload.corrected_transcript ? `Heard: ${e.payload.original_transcript}` : null);
+    case 'FINDING_DISMISSED':
+      return t(`Dismissed a finding: ${e.payload.text}`);
+    case 'REASON_TRANSLATED':
+      return t(
+        `${labelOf(state, card, e.payload.item_id)}: ${e.payload.status === 'ok' ? 'reason translated' : 'reason not translated'}`,
+        e.payload.status === 'ok' ? e.payload.translated_text : e.payload.detail,
+      );
     case 'RECOVERY_NOTE':
-      return 'The record set aside an incomplete final line after a restart';
+      return t('The record set aside an incomplete final line after a restart');
     case 'LINK_ISSUED':
-      return e.payload.replaces ? 'New customer link created (the old one no longer works)' : 'Customer link created';
+      return t(e.payload.replaces ? 'New customer link created (the old one no longer works)' : 'Customer link created');
     case 'LINK_REVOKED':
-      return 'Customer link revoked';
+      return t('Customer link revoked');
   }
 }
 
@@ -228,6 +298,26 @@ function customerSees(state: CaseState, card: RateCard, integrity: 'OK' | 'BROKE
   return { text: '', en: 'Nothing has been sent to the customer yet.' };
 }
 
+/** Findings from every mechanic turn (recomputed from the corrected transcript; deterministic). */
+export function findingsFor(state: CaseState, card: RateCard): FindingView[] {
+  const accepted = new Set(items(state).map((i) => i.finding_id).filter((x): x is string => typeof x === 'string'));
+  const out: FindingView[] = [];
+  for (const turnId of state.turn_order) {
+    const turn = state.turns[turnId]!;
+    const ex = extractFindings(turn.corrected_transcript, card);
+    const status = (id: string): FindingView['status'] => (accepted.has(id) ? 'accepted' : state.dismissed_findings[id] ? 'dismissed' : 'pending');
+    for (const f of ex.findings) {
+      const id = `${turnId}:f${f.index}`;
+      out.push({ finding_id: id, turn_id: turnId, kind: 'match', key: f.key, label_en: labelFor(card, f.key, 'en'), label_ta: labelFor(card, f.key, 'ta'), text: f.source_phrase, start: f.start, end: f.end, urgency: f.urgency, urgency_phrase: f.urgency_phrase, status: status(id) });
+    }
+    for (const u of ex.unmatched) {
+      const id = `${turnId}:u${u.index}`;
+      out.push({ finding_id: id, turn_id: turnId, kind: 'unmatched', key: null, label_en: null, label_ta: null, text: u.text, start: u.start, end: u.end, urgency: 'unspecified', urgency_phrase: null, status: status(id) });
+    }
+  }
+  return out;
+}
+
 export interface MechanicContext extends ViewContext {
   readonly caseId: string;
   readonly lines: readonly LedgerLine[];
@@ -241,34 +331,65 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
   const latest = latestSelection(state);
   const reauth = items(state).some((i) => i.state === 'REAUTH_REQUIRED');
   const sum = summaryView(state, card);
-  const feed: FeedEntry[] = ctx.lines.map((l) => ({ seq: l.seq, at: l.event.at, type: l.event.type, actor: l.event.actor, source: l.event.source, chip: chipFor(l.event), text: describe(l.event, state, card) }));
+  const findings = findingsFor(state, card);
+  const feed: FeedEntry[] = ctx.lines.map((l) => {
+    const chips = chipsFor(l.event);
+    const d = describe(l.event, state, card);
+    return { seq: l.seq, at: l.event.at, type: l.event.type, actor: l.event.actor, source: l.event.source, chip: chips[0] ?? '', chips, text: d.text, detail: d.detail };
+  });
+  const questions: MechanicQuestionView[] = qa(state).map(({ q, answers }) => ({
+    question_id: q.event_id,
+    at: q.at,
+    original: q.text,
+    original_language: q.language,
+    translated: q.translated_text,
+    translation_status: q.translation_status,
+    answers: answers.map((a) => ({ answer_id: a.event_id, at: a.at, text: a.text, translated: a.translated_text ?? '' })),
+  }));
+  const name = customerName(state);
+  const nameTa = state.customer_name_ta ?? name;
   return {
     role: 'mechanic',
     revision: state.event_count,
     case_id: ctx.caseId,
     vehicle_label: state.vehicle_label,
     customer_language: lang,
+    customer_name: name,
     opened_at: state.opened_at,
     integrity: ctx.integrity,
     integrity_reason: ctx.integrityReason,
+    turns: state.turn_order.map((id) => {
+      const t = state.turns[id]!;
+      return { turn_id: id, at: t.at, input: t.input, original_transcript: t.original_transcript, corrected_transcript: t.corrected_transcript };
+    }),
+    findings,
+    unresolved: findings.filter((f) => f.status === 'pending').length,
+    questions,
     items: items(state)
       .filter((i) => i.state !== 'REMOVED')
-      .map((i) => ({
-        item_id: i.item_id,
-        version: i.version,
-        key: i.key,
-        label_en: labelFor(card, i.key, 'en'),
-        label_ta: labelFor(card, i.key, 'ta'),
-        label_customer: labelFor(card, i.key, lang),
-        qty: i.qty,
-        unit_price_paise: i.unit_price_paise,
-        price_paise: lineTotal(i.qty, i.unit_price_paise),
-        price_display: formatRupees(lineTotal(i.qty, i.unit_price_paise)),
-        price_source: i.price_source,
-        urgency: i.urgency,
-        urgency_source: i.urgency_source,
-        state: i.state,
-      })),
+      .map((i) => {
+        const r = state.reasons[i.item_id];
+        return {
+          item_id: i.item_id,
+          version: i.version,
+          key: i.key,
+          label_en: labelFor(card, i.key, 'en'),
+          label_ta: labelFor(card, i.key, 'ta'),
+          label_customer: labelFor(card, i.key, lang),
+          qty: i.qty,
+          unit_price_paise: i.unit_price_paise,
+          price_paise: lineTotal(i.qty, i.unit_price_paise),
+          price_display: formatRupees(lineTotal(i.qty, i.unit_price_paise)),
+          price_source: i.price_source,
+          urgency: i.urgency,
+          urgency_source: i.urgency_source,
+          urgency_phrase: i.urgency_source_phrase,
+          state: i.state,
+          source_phrase: i.source_phrase,
+          turn_id: i.turn_id ?? null,
+          reason: { source: i.source_phrase, translated: r?.translated_text ?? null, status: r ? r.status : i.source_phrase ? 'not_sent' : 'none', detail: r?.detail ?? null },
+        };
+      }),
     budget_paise: state.budget_paise,
     selection: latest ? selectionView(latest, state, card, ctx.speech) : null,
     summary: sum,
@@ -277,7 +398,7 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
     customer_sees: customerSees(state, card, ctx.integrity),
     confirmed:
       latest?.status === 'CONFIRMED' && !reauth && sum.total_paise > 0
-        ? { total_paise: sum.total_paise, en: confirmedNotice('en', sum.total_paise).display, ta: confirmedNotice('ta', sum.total_paise).display, customer: confirmedNotice(lang, sum.total_paise).display }
+        ? { total_paise: sum.total_paise, en: confirmedByCustomer('en', name, sum.total_paise), ta: confirmedByCustomer('ta', nameTa, sum.total_paise), customer: confirmedNotice(lang, sum.total_paise).display }
         : null,
     spend: ctx.spend,
     speech: ctx.speech,

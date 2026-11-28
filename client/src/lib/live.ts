@@ -42,7 +42,7 @@ export function useLiveView<V extends { revision: number }>(fetchUrl: string, st
       es.addEventListener('open', () => {
         delay = 1000;
         setConnection('live');
-        void refetch();
+        // No refetch here: the server sends the full current view as the first SSE message (B3 fix 7).
       });
       es.addEventListener('view', (e) => {
         try {

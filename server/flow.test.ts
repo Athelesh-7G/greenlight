@@ -49,7 +49,8 @@ describe('HTTP seed scenario (AT-2, FR-M1, FR-M5, FR-M7, FR-C3, FR-C6, FR-C7, FR
     expect(me.confirmed_notice?.text).toBe('आपने 570 रुपये के काम पक्के किए।');
 
     let mech = mechanicView((await kit.garage.get(`/api/cases/${caseId}`)).body);
-    expect(mech.confirmed).toMatchObject({ total_paise: 57000, en: 'You confirmed work worth 570 rupees.', ta: 'நீங்கள் 570 ரூபாய் வேலைகளை உறுதி செய்தீர்கள்.' });
+    // B3 fix 1: the mechanic sees third-person lines; the customer's second-person text stays on the customer screen.
+    expect(mech.confirmed).toMatchObject({ total_paise: 57000, en: 'Deepak confirmed work worth ₹570', ta: 'தீபக் ₹570 மதிப்புள்ள வேலைகளை உறுதி செய்தார்', customer: 'आपने 570 रुपये के काम पक्के किए।' });
 
     // A6: mechanic edits brake 450 -> 480 after confirmation.
     const edit = await kit.garage.patch(`/api/cases/${caseId}/items/${ids.brake}`).send({ command_id: cmd(), unit_price_paise: 48000 });

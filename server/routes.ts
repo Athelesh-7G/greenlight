@@ -2,17 +2,23 @@
 // and goes through Services.exec -> CaseStore (single writer, fsync before success). Bodies are strict:
 // unknown fields such as a state or an approval are rejected. Errors are {code, message}.
 import { createHash } from 'node:crypto';
-import { Router, type NextFunction, type Request, type Response } from 'express';
+import express, { Router, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
 import type { Command } from '../src/engine/commands.ts';
 import type { ExecuteResult } from '../src/ledger/case-store.ts';
+import type { RateCard } from '../src/engine/rate-card.ts';
+import type { CaseState } from '../src/engine/state.ts';
 import { formatRupees } from '../src/render/numbers.ts';
-import { readback } from '../src/render/templates.ts';
+import { itemLine, readback } from '../src/render/templates.ts';
+import { extractFindings } from '../src/understand/findings.ts';
+import { parseCustomerIntent } from '../src/understand/intent.ts';
 import { garageAccess } from './config.ts';
 import { clearSessionCookie, parseCookies, RateLimiter, safeEqual, setSessionCookie } from './security.ts';
 import { hashSecret } from './sessions.ts';
 import { newId, type Services } from './services.ts';
+import type { Lang2 } from './speech.ts';
 import type { CaseListEntry, RateCardEntry } from './view-types.ts';
+import { findingsFor } from './views.ts';
 
 export const GARAGE_COOKIE = 'gl_garage';
 export const CUSTOMER_COOKIE = 'gl_customer';
@@ -44,6 +50,7 @@ const STATUS: Record<string, number> = {
   VERSION_MISMATCH: 409,
   ITEM_STATE_INVALID: 409,
   NO_ACTIVE_LINK: 409,
+  NEEDS_ATTENTION: 409,
   LEDGER_BROKEN: 423,
   LEDGER_WRITE_FAILED: 500,
   INTERNAL: 500,
@@ -69,6 +76,19 @@ function body<T extends z.ZodRawShape>(req: Request, res: Response, shape: T, { 
   return parsed.data as z.infer<z.ZodObject<T>> & { command_id: string };
 }
 
+/**
+ * Text to translate for an item's reason. DEC-57: with translation_source "transcribe", use the same item's phrase
+ * from the parallel transcribe-mode transcript, matched by rate-card key, but only if the mechanic did not edit the
+ * transcript (otherwise his corrections would be lost); otherwise his corrected codemix phrase.
+ */
+function reasonSource(state: CaseState, card: RateCard, item: { key: string; source_phrase: string | null; turn_id?: string | undefined }): { text: string; note: string | null } {
+  const own = { text: item.source_phrase ?? '', note: null };
+  const turn = item.turn_id ? state.turns[item.turn_id] : undefined;
+  if (!turn?.translation_source_text) return own;
+  if (turn.original_transcript !== turn.corrected_transcript) return { ...own, note: 'codemix used: transcript was corrected' };
+  const alt = extractFindings(turn.translation_source_text, card).findings.find((f) => f.key === item.key);
+  return alt ? { text: alt.source_phrase, note: 'from transcribe-mode transcript' } : { ...own, note: 'codemix used: item not found in transcribe-mode text' };
+}
 function caseIdFor(commandId: string): string {
   return `c${createHash('sha256').update(`case:${commandId}`).digest('hex').slice(0, 15)}`;
 }
@@ -157,14 +177,18 @@ export function apiRoutes(s: Services): Router {
     if (!writeLimit(res)) return;
     const b = body(req, res, { amount_paise: z.number() });
     if (!b) return;
+    // B3 fix 2: the same amount again (for example a repeated tap) is a no-op: current view, no ledger line.
+    const st = s.store.get(caseOf(res))?.state;
+    if (st?.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.customerViewFor(caseOf(res)) });
+    if (st?.budget_paise === b.amount_paise) return res.json({ ok: true, duplicate: false, unchanged: true, view: s.customerViewFor(caseOf(res)) });
     await runC(res, { command_id: b.command_id, case_id: caseOf(res), type: 'set_budget', actor: 'customer', source: 'tap', budget_paise: b.amount_paise });
   });
 
   c.post('/selection', async (req, res) => {
     if (!writeLimit(res)) return;
-    const b = body(req, res, { item_ids: z.array(z.string().min(1).max(128)).max(20), deferred_item_ids: z.array(z.string().min(1).max(128)).max(20) });
+    const b = body(req, res, { item_ids: z.array(z.string().min(1).max(128)).max(20), deferred_item_ids: z.array(z.string().min(1).max(128)).max(20), basis: z.enum(['taps', 'speech']).optional() });
     if (!b) return;
-    await runC(res, { command_id: b.command_id, case_id: caseOf(res), type: 'propose_selection', actor: 'customer', source: 'tap', item_ids: b.item_ids, deferred_item_ids: b.deferred_item_ids });
+    await runC(res, { command_id: b.command_id, case_id: caseOf(res), type: 'propose_selection', actor: 'customer', source: 'tap', item_ids: b.item_ids, deferred_item_ids: b.deferred_item_ids, ...(b.basis ? { basis: b.basis } : {}) });
   });
 
   c.post('/confirm', async (req, res) => {
@@ -211,6 +235,135 @@ export function apiRoutes(s: Services): Router {
     sendAudio(req, res, out.audio);
   });
 
+  // ---- B3: customer speech. Nothing here changes state except the explicit tap routes above. ----
+  const raw = express.raw({ type: () => true, limit: s.speech.config.max_upload_bytes });
+  const audioHeaders = (req: Request, res: Response): { commandId: string; durationMs: number; mime: string } | null => {
+    const commandId = String(req.get('x-command-id') ?? '');
+    if (!commandId) {
+      fail(res, 400, 'MISSING_COMMAND_ID', 'Every upload needs an X-Command-Id header');
+      return null;
+    }
+    if (!CommandIdField.safeParse(commandId).success) {
+      fail(res, 400, 'INVALID_REQUEST', 'Bad X-Command-Id');
+      return null;
+    }
+    const durationMs = Number(req.get('x-duration-ms') ?? '0');
+    const mime = String(req.get('content-type') ?? 'application/octet-stream');
+    if (!/^audio\//.test(mime)) {
+      fail(res, 415, 'UNSUPPORTED_MEDIA', 'Send audio (audio/mp4, audio/webm, audio/ogg, audio/wav)');
+      return null;
+    }
+    return { commandId, durationMs, mime };
+  };
+
+  const describeIntent = (state: CaseState, text: string) => {
+    const intent = parseCustomerIntent(text, s.rateCard);
+    if (intent.kind === 'budget') return { kind: 'budget' as const, amount_paise: intent.amount_paise, amount_display: formatRupees(intent.amount_paise) };
+    if (intent.kind === 'selection') {
+      const byKey = (k: string) => state.item_order.map((id) => state.items[id]!).find((i) => i.key === k && (i.state === 'SENT' || i.state === 'REAUTH_REQUIRED'));
+      const pick = (keys: readonly string[]) => keys.map(byKey).filter((i): i is NonNullable<typeof i> => i !== undefined);
+      const chosen = pick(intent.keys);
+      const later = pick(intent.deferred_keys).filter((i) => !chosen.includes(i));
+      if (chosen.length === 0) return { kind: 'unclear' as const, reason: 'no_selectable_items' };
+      const lang = state.customer_language;
+      return {
+        kind: 'selection' as const,
+        item_ids: chosen.map((i) => i.item_id),
+        deferred_item_ids: later.map((i) => i.item_id),
+        labels: chosen.map((i) => labelOf(i.key, lang)),
+        labels_en: chosen.map((i) => labelOf(i.key, 'en')),
+        deferred_labels: later.map((i) => labelOf(i.key, lang)),
+        deferred_labels_en: later.map((i) => labelOf(i.key, 'en')),
+      };
+    }
+    return intent;
+  };
+  const labelOf = (key: string, lang: 'hi' | 'en' | 'ta') => s.rateCard.items.find((i) => i.key === key)!.labels[lang].replace(/\s*\(.*\)$/, '');
+
+  c.post('/turns/audio', raw, async (req, res) => {
+    if (!writeLimit(res)) return;
+    const h = audioHeaders(req, res);
+    if (!h) return;
+    const id = caseOf(res);
+    const state = s.store.get(id)!.state;
+    const lang = (state.customer_language === 'ta' ? 'hi' : state.customer_language) as Lang2;
+    const audio = Buffer.isBuffer(req.body) ? new Uint8Array(req.body) : new Uint8Array();
+    const out = await s.speech.transcribe(id, h.commandId, 'customer', lang, audio, h.mime, h.durationMs);
+    if (!out.ok) {
+      if (out.providerFault) await s.exec(id, { command_id: `fault-${newId()}`, type: 'provider_fault', actor: 'system', source: 'system', provider: 'stt', stage: 'customer_stt', status: out.status, message: out.code });
+      return fail(res, out.status, out.code, out.message);
+    }
+    const intent = describeIntent(state, out.transcript);
+    if (intent.kind === 'confirm_like') {
+      // GL-2: a spoken yes/no is journalled as evidence only; it never confirms anything.
+      const no = /नहीं|नही|\bno\b/i.test(out.transcript);
+      await s.exec(id, { command_id: `hint-${h.commandId}`, type: 'spoken_hint', actor: 'customer', source: 'stt', provider: 'stt', language: lang, transcript: out.transcript, hint: no ? 'no' : 'yes' });
+    }
+    res.json({ ok: true, draft_id: h.commandId, transcript: out.transcript, intent });
+  });
+
+  c.post('/understand', (req, res) => {
+    if (!writeLimit(res)) return;
+    const b = body(req, res, { text: z.string().max(2000) }, { needsCommand: false });
+    if (!b) return;
+    res.json({ ok: true, intent: describeIntent(s.store.get(caseOf(res))!.state, b.text) });
+  });
+
+  c.post('/questions', async (req, res) => {
+    if (!writeLimit(res)) return;
+    const b = body(req, res, { text: z.string().trim().min(1).max(2000), draft_id: CommandIdField.optional() });
+    if (!b) return;
+    const id = caseOf(res);
+    const state = s.store.get(id)!.state;
+    if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.customerViewFor(id) });
+    const lang = (state.customer_language === 'ta' ? 'hi' : state.customer_language) as Lang2;
+    const draft = b.draft_id ? s.speech.draft(id, b.draft_id) : undefined;
+    const tr = await s.speech.translate(id, b.text, lang, 'ta');
+    if (tr.providerFault) await s.exec(id, { command_id: `fault-${newId()}`, type: 'provider_fault', actor: 'system', source: 'system', provider: 'translate', stage: 'question_translate', status: null, message: tr.detail ?? 'failed' });
+    await runC(res, {
+      command_id: b.command_id,
+      case_id: id,
+      type: 'ask_question',
+      actor: 'customer',
+      source: draft ? 'stt' : 'typed',
+      language: lang,
+      text: b.text,
+      ...(draft ? { original_transcript: draft.transcript } : {}),
+      translated_text: tr.text,
+      target_language: 'ta',
+      translation_status: tr.status,
+    });
+  });
+
+  const sendSpeech = async (req: Request, res: Response, caseId: string, text: string) => {
+    const lang = s.store.get(caseId)!.state.customer_language;
+    const out = await s.audio.get(caseId, lang, text);
+    if (!out.ok) {
+      if (out.providerFault) await s.exec(caseId, { command_id: `fault-${newId()}`, type: 'provider_fault', actor: 'system', source: 'system', provider: 'tts', stage: 'tts', status: out.status, message: out.code });
+      return fail(res, out.status, out.code, out.message);
+    }
+    sendAudio(req, res, out.audio);
+  };
+
+  c.get('/audio/item/:item_id', async (req, res) => {
+    const id = caseOf(res);
+    const state = s.store.get(id)!.state;
+    const item = state.items[String(req.params['item_id'])];
+    if (!item || item.state === 'PROPOSED' || item.state === 'REMOVED') return fail(res, 404, 'NOT_FOUND', 'No such item');
+    const reason = state.reasons[item.item_id];
+    const lang = state.customer_language;
+    const text = `${itemLine(lang, item, s.rateCard).spoken}।${reason?.status === 'ok' && reason.translated_text && reason.target_language === lang ? ` ${reason.translated_text}` : ''}`;
+    await sendSpeech(req, res, id, text);
+  });
+
+  c.get('/audio/answer/:answer_id', async (req, res) => {
+    const id = caseOf(res);
+    // GL-18: only an ANSWER_SENT (sent by the mechanic after correcting the Tamil) can be spoken.
+    const answer = s.store.get(id)!.state.evidence.qa.find((q) => q.kind === 'answer' && q.event_id === String(req.params['answer_id']));
+    if (!answer?.translated_text) return fail(res, 404, 'NOT_FOUND', 'No such answer');
+    await sendSpeech(req, res, id, answer.translated_text);
+  });
+
   r.use('/me', c);
 
   // ---------------- mechanic ----------------
@@ -234,10 +387,20 @@ export function apiRoutes(s: Services): Router {
   });
 
   g.post('/cases', async (req, res) => {
-    const b = body(req, res, { vehicle_label: z.string().trim().min(1).max(80), customer_language: z.enum(['hi', 'en']) });
+    const b = body(req, res, { vehicle_label: z.string().trim().min(1).max(80), customer_language: z.enum(['hi', 'en']), customer_name: z.string().trim().min(1).max(60).optional(), customer_name_ta: z.string().trim().min(1).max(60).optional() });
     if (!b) return;
     const caseId = caseIdFor(b.command_id);
-    const result = await s.exec(caseId, { command_id: b.command_id, type: 'open_case', actor: 'mechanic', source: 'tap', case_id: caseId, vehicle_label: b.vehicle_label, customer_language: b.customer_language });
+    const result = await s.exec(caseId, {
+      command_id: b.command_id,
+      type: 'open_case',
+      actor: 'mechanic',
+      source: 'tap',
+      case_id: caseId,
+      vehicle_label: b.vehicle_label,
+      customer_language: b.customer_language,
+      ...(b.customer_name ? { customer_name: b.customer_name } : {}),
+      ...(b.customer_name_ta ? { customer_name_ta: b.customer_name_ta } : {}),
+    });
     if (!result.ok) return failExec(res, result);
     res.status(result.duplicate ? 200 : 201).json({ ok: true, duplicate: result.duplicate, case_id: caseId, view: s.mechanicViewFor(caseId) });
   });
@@ -301,6 +464,41 @@ export function apiRoutes(s: Services): Router {
     if (!id) return;
     const b = body(req, res, { item_ids: z.array(z.string().min(1).max(128)).optional() });
     if (!b) return;
+    const state = s.store.get(id)!.state;
+    if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
+    // DEC-58: nothing is sent while a finding is still pending or needs attention (never dropped silently).
+    const unresolved = findingsFor(state, s.rateCard).filter((f) => f.status === 'pending');
+    if (unresolved.length > 0) return fail(res, 409, 'NEEDS_ATTENTION', `${unresolved.length} finding(s) still need a decision: accept, map or dismiss each one before sending.`);
+    const ids = b.item_ids ?? state.item_order.filter((x) => state.items[x]?.state === 'PROPOSED');
+    // Translate each item's reason (Selvam's own words) before the items become visible (DEC-56).
+    const lang = state.customer_language;
+    const toTranslate = ids.map((x) => state.items[x]).filter((i): i is NonNullable<typeof i> => !!i && i.state === 'PROPOSED' && !!i.source_phrase && state.reasons[i.item_id]?.status !== 'ok');
+    const outcomes = await Promise.all(
+      toTranslate.map(async (item) => {
+        const src = reasonSource(state, s.rateCard, item);
+        return { item, src, tr: await s.speech.translate(id, src.text, 'ta', lang === 'ta' ? 'ta' : lang) };
+      }),
+    );
+    let n = 0;
+    for (const { item, src, tr } of outcomes) {
+      n += 1;
+      await s.exec(id, {
+        command_id: `${b.command_id}-r${n}`,
+        type: 'record_reason_translation',
+        actor: 'system',
+        source: 'translation',
+        item_id: item.item_id,
+        source_text: item.source_phrase!,
+        sent_text: tr.sent_text,
+        translated_text: tr.text,
+        target_language: lang,
+        status: tr.status,
+        detail: [tr.detail, src.note].filter(Boolean).join('; ') || null,
+        model: tr.model,
+        mode: tr.mode,
+        latency_ms: tr.latency_ms,
+      });
+    }
     await run(res, id, { command_id: b.command_id, case_id: id, type: 'send_items', actor: 'mechanic', source: 'tap', ...(b.item_ids ? { item_ids: b.item_ids } : {}) });
   });
 
@@ -342,6 +540,148 @@ export function apiRoutes(s: Services): Router {
     await s.deleteCase(id);
     s.deletedCommands.set(b.command_id, id);
     res.json({ ok: true, duplicate: false, deleted: true });
+  });
+
+  // ---- B3: mechanic speech turns, findings and answers ----
+  const rawM = express.raw({ type: () => true, limit: s.speech.config.max_upload_bytes });
+  g.post('/cases/:id/turns/audio', rawM, async (req, res) => {
+    const id = withCase(req, res);
+    if (!id) return;
+    const h = audioHeaders(req, res);
+    if (!h) return;
+    const audio = Buffer.isBuffer(req.body) ? new Uint8Array(req.body) : new Uint8Array();
+    const out = await s.speech.transcribe(id, h.commandId, 'mechanic', 'ta', audio, h.mime, h.durationMs);
+    if (!out.ok) {
+      if (out.providerFault) await s.exec(id, { command_id: `fault-${newId()}`, type: 'provider_fault', actor: 'system', source: 'system', provider: 'stt', stage: 'mechanic_stt', status: out.status, message: out.code });
+      return fail(res, out.status, out.code, out.message);
+    }
+    res.json({ ok: true, draft_id: h.commandId, transcript: out.transcript, stt: out.stt });
+  });
+
+  g.post('/cases/:id/turns', async (req, res) => {
+    const id = withCase(req, res);
+    if (!id) return;
+    const b = body(req, res, { text: z.string().trim().min(1).max(4000), draft_id: CommandIdField.optional() });
+    if (!b) return;
+    const draft = b.draft_id ? s.speech.draft(id, b.draft_id) : undefined;
+    await run(res, id, {
+      command_id: b.command_id,
+      case_id: id,
+      type: 'record_turn',
+      actor: 'mechanic',
+      source: draft ? 'stt' : 'typed',
+      turn_id: `t${createHash('sha256').update(b.command_id).digest('hex').slice(0, 12)}`,
+      corrected_transcript: b.text,
+      ...(draft ? { original_transcript: draft.transcript, stt: draft.stt } : {}),
+      ...(draft?.translation_source_text ? { translation_source_text: draft.translation_source_text } : {}),
+    });
+  });
+
+  const findingOf = (state: CaseState, findingId: string) => findingsFor(state, s.rateCard).find((f) => f.finding_id === findingId);
+
+  g.post('/cases/:id/findings/accept', async (req, res) => {
+    const id = withCase(req, res);
+    if (!id) return;
+    const b = body(req, res, { finding_id: z.string().max(160), qty: z.number().optional(), urgency: z.enum(['urgent', 'can_wait', 'unspecified']).optional() });
+    if (!b) return;
+    const state = s.store.get(id)!.state;
+    if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
+    const f = findingOf(state, b.finding_id);
+    if (!f || f.kind !== 'match' || f.status !== 'pending') return fail(res, 409, 'FINDING_NOT_PENDING', 'This finding is not waiting for a decision');
+    const turn = state.turns[f.turn_id]!;
+    const urgency = b.urgency ?? f.urgency;
+    const fromSpeech = urgency === f.urgency;
+    await run(res, id, {
+      command_id: b.command_id,
+      case_id: id,
+      type: 'propose_item',
+      actor: 'mechanic',
+      // Proposed by rules from his words; if he changes the urgency by tap, it is recorded as his tap (GL-10).
+      source: fromSpeech ? 'rules' : 'tap',
+      key: f.key!,
+      qty: b.qty ?? 1,
+      item_origin: 'transcript',
+      source_phrase: f.text,
+      corrected_transcript: turn.corrected_transcript,
+      ...(turn.original_transcript ? { original_transcript: turn.original_transcript } : {}),
+      urgency,
+      ...(fromSpeech && f.urgency_phrase ? { urgency_source_phrase: f.urgency_phrase } : {}),
+      turn_id: f.turn_id,
+      finding_id: f.finding_id,
+    });
+  });
+
+  g.post('/cases/:id/findings/map', async (req, res) => {
+    const id = withCase(req, res);
+    if (!id) return;
+    const b = body(req, res, { finding_id: z.string().max(160), key: z.string().min(1).max(64), qty: z.number().optional(), urgency: z.enum(['urgent', 'can_wait', 'unspecified']).optional() });
+    if (!b) return;
+    const state = s.store.get(id)!.state;
+    if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
+    const f = findingOf(state, b.finding_id);
+    if (!f || f.status !== 'pending') return fail(res, 409, 'FINDING_NOT_PENDING', 'This finding is not waiting for a decision');
+    const turn = state.turns[f.turn_id]!;
+    await run(res, id, {
+      command_id: b.command_id,
+      case_id: id,
+      type: 'propose_item',
+      actor: 'mechanic',
+      source: 'tap',
+      key: b.key,
+      qty: b.qty ?? 1,
+      item_origin: 'transcript',
+      source_phrase: f.text,
+      corrected_transcript: turn.corrected_transcript,
+      urgency: b.urgency ?? 'unspecified',
+      turn_id: f.turn_id,
+      finding_id: f.finding_id,
+    });
+  });
+
+  g.post('/cases/:id/findings/dismiss', async (req, res) => {
+    const id = withCase(req, res);
+    if (!id) return;
+    const b = body(req, res, { finding_id: z.string().max(160) });
+    if (!b) return;
+    const state = s.store.get(id)!.state;
+    if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
+    const f = findingOf(state, b.finding_id);
+    if (!f || f.status !== 'pending') return fail(res, 409, 'FINDING_NOT_PENDING', 'This finding is not waiting for a decision');
+    await run(res, id, { command_id: b.command_id, case_id: id, type: 'dismiss_finding', actor: 'mechanic', source: 'tap', turn_id: f.turn_id, finding_id: f.finding_id, text: f.text });
+  });
+
+  g.post('/cases/:id/answers', async (req, res) => {
+    const id = withCase(req, res);
+    if (!id) return;
+    const b = body(req, res, { text: z.string().trim().min(1).max(2000), question_id: z.string().min(1).max(128), draft_id: CommandIdField.optional() });
+    if (!b) return;
+    const state = s.store.get(id)!.state;
+    if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
+    if (!state.evidence.qa.some((q) => q.kind === 'question' && q.event_id === b.question_id)) return fail(res, 404, 'NOT_FOUND', 'No such question');
+    const draft = b.draft_id ? s.speech.draft(id, b.draft_id) : undefined;
+    const lang = state.customer_language;
+    // GL-18: translation happens only now, after he sent his corrected Tamil text.
+    const tr = await s.speech.translate(id, b.text, 'ta', lang === 'ta' ? 'ta' : lang);
+    if (tr.status !== 'ok' || !tr.text) {
+      if (tr.providerFault) await s.exec(id, { command_id: `fault-${newId()}`, type: 'provider_fault', actor: 'system', source: 'system', provider: 'translate', stage: 'answer_translate', status: null, message: tr.detail ?? 'failed' });
+      return tr.status === 'rejected'
+        ? fail(res, 422, 'TRANSLATION_REJECTED', 'The translation contained an amount you did not say, so it was not sent. Please rephrase; prices come from the price list.')
+        : fail(res, 503, 'TRANSLATION_FAILED', 'Translation is not available right now. Try again in a moment.');
+    }
+    await run(res, id, {
+      command_id: b.command_id,
+      case_id: id,
+      type: 'send_answer',
+      actor: 'mechanic',
+      source: draft ? 'stt' : 'typed',
+      language: 'ta',
+      corrected_text: b.text,
+      translated_text: tr.text,
+      target_language: lang,
+      translation_label: 'machine_translated',
+      question_id: b.question_id,
+      ...(draft ? { original_transcript: draft.transcript } : {}),
+    });
   });
 
   g.get('/cases/:id/stream', (req, res) => {
@@ -393,6 +733,7 @@ export function customerLinkRoute(s: Services, neutralPage: () => string) {
     const raw = await s.sessions.create('customer', ttl, link.case_id, link.link_id);
     setSessionCookie(req, res, CUSTOMER_COOKIE, raw, ttl);
     res.setHeader('Cache-Control', 'no-store');
-    res.redirect(302, '/c');
+    // Keep ?debug=1 across the token exchange (the latency overlay); nothing else from the URL survives.
+    res.redirect(302, req.query['debug'] === '1' ? '/c?debug=1' : '/c');
   };
 }
