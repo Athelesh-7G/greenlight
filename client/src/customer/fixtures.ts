@@ -5,6 +5,7 @@ export function reviewView(overrides: Partial<CustomerView> = {}, status: 'ACTIV
   return {
     role: 'customer',
     mode: 'live',
+    scenario_id: null,
     has_receipt: false,
     revision: 9,
     vehicle_label: 'Demo bike',

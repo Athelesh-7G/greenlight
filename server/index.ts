@@ -1,15 +1,19 @@
 import { createApp } from './app.ts';
 import { garageAccess, isLiveAvailable, loadConfig } from './config.ts';
+import { installNetGuard } from './net-guard.ts';
 import { createServices } from './services.ts';
 
 const config = loadConfig(process.env);
+// B6: Sample mode never calls a provider; make that a property of the process, not just of the code paths.
+const guard = config.mode === 'sample' ? installNetGuard((l) => console.log(l)) : null;
 const services = await createServices(config);
-const app = createApp(services);
+const app = createApp(services, guard);
 services.startTimers();
 
 const server = app.listen(config.port, config.host, () => {
   console.log(`Greenlight listening on http://${config.host}:${config.port}`);
   console.log(`Live mode: ${isLiveAvailable(config) ? 'speech provider key set' : 'speech provider key not set'}`);
+  console.log(`Mode: ${config.mode}${config.mode === 'sample' ? ' (recorded Sarvam results; outbound network blocked)' : config.sampleEnabled ? ' (+ /sample enabled)' : ''}`);
   const access = garageAccess(config);
   if (access === 'misconfigured') console.log('Garage locked: SARVAM_API_KEY is set but GARAGE_PASSCODE is not. Set a passcode to use the garage.');
   else console.log(`Garage access: ${access === 'open' ? 'open (no key, no passcode)' : 'passcode required'}`);

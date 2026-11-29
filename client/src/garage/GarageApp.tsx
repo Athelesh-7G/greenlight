@@ -13,8 +13,20 @@ import { fmtSeconds, MAX_RECORD_MS, useRecorder, type Recording, type RecorderEr
 import { ReceiptLoader } from '../receipt/ReceiptLoader.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { AppBar, Banner, Button, Chip, EmptyState, ErrorLine, MicButton, Skeleton, StatusPill, Toast, TranscriptBox, UpdatedAgo, useToast, type Tone } from '../ui/components.tsx';
+import type { Provenance } from '../../../src/engine/provenance.ts';
+import { EXACT_MATCH_NOTE, provenanceView, type ProvenanceView } from '../../../src/render/provenance-label.ts';
+import { clipRecording, leaveSample, useScenario, voiceLabel, type ClipStatus, type ScenarioSummary } from '../lib/sample.ts';
+import { ComputedChip, ProvChip, SampleBanner, WhatsReal } from '../ui/Provenance.tsx';
 
-type Status = { login_required: boolean; logged_in: boolean; configured: boolean };
+/** B6: what a sample scenario offers to a composer: a recorded clip and/or scenario texts (for example GATE's answer). */
+interface SampleSource {
+  readonly clip: ClipStatus | null;
+  readonly texts: ScenarioSummary['texts'];
+}
+const provViews = (list: readonly Provenance[] | undefined): ProvenanceView[] => (list ?? []).map(provenanceView);
+const EMBEDDED = typeof window !== 'undefined' && window.location.pathname.startsWith('/sample/');
+
+type Status = { login_required: boolean; logged_in: boolean; configured: boolean; sample_case?: string | null };
 
 /** Writes return the new view; apply it at once instead of waiting for SSE or refetching (B3 fix 7). */
 const AcceptCtx = createContext<(v: MechanicView) => void>(() => undefined);
@@ -57,6 +69,7 @@ const SERVER_ERRORS: Record<string, string> = {
   NOTHING_HEARD: 'I could not hear anything. Please try again.',
   PROVIDER_CAP: 'Live speech is paused on this server. Please type instead.',
   KEY_NOT_SET: 'Speech provider key not set. Please type instead.',
+  NEEDS_KEY: 'Transcribing a new recording needs a Sarvam key. Use a recorded clip or add a key to run this live.',
   RATE_LIMITED: 'Too many requests. Wait a moment and try again.',
 };
 const DEBUG = typeof window !== 'undefined' && readEnabled();
@@ -230,6 +243,7 @@ function TamilComposer({
   useLabel,
   initialText = null,
   hint = null,
+  sample = null,
 }: {
   caseId: string;
   purpose: 'findings' | 'answer';
@@ -237,8 +251,9 @@ function TamilComposer({
   useLabel: string;
   initialText?: string | null;
   hint?: string | null;
+  sample?: SampleSource | null;
 }) {
-  const [draft, setDraft] = useState<{ text: string; original: string | null; id: string | null } | null>(initialText !== null ? { text: initialText, original: null, id: null } : null);
+  const [draft, setDraft] = useState<{ text: string; original: string | null; id: string | null; prov?: ProvenanceView[]; label?: string } | null>(initialText !== null ? { text: initialText, original: null, id: null } : null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [last, setLast] = useState<Recording | null>(null);
@@ -249,19 +264,37 @@ function TamilComposer({
     const id = newCommandId();
     try {
       const res = await fetch(`/api/cases/${caseId}/turns/audio?purpose=${purpose}`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': r.mime, 'X-Command-Id': id, 'X-Duration-Ms': String(r.durationMs) }, body: r.blob });
-      const json = (await res.json().catch(() => ({}))) as { transcript?: string; code?: string };
-      if (!res.ok) setError(SERVER_ERRORS[json.code ?? ''] ?? 'The speech service did not answer. Retry, or type instead.');
-      else setDraft({ text: json.transcript ?? '', original: json.transcript ?? '', id });
+      const json = (await res.json().catch(() => ({}))) as { transcript?: string; code?: string; message?: string; provenance?: Provenance[] };
+      if (!res.ok) setError(json.code === 'NEEDS_KEY' ? (json.message ?? SERVER_ERRORS['NEEDS_KEY']!) : (SERVER_ERRORS[json.code ?? ''] ?? 'The speech service did not answer. Retry, or type instead.'));
+      else setDraft({ text: json.transcript ?? '', original: json.transcript ?? '', id, prov: provViews(json.provenance) });
     } catch {
       setError('No connection. Retry, or type instead.');
     }
     setBusy(null);
   };
+  // B6 Sample mode: the recorded clip goes through the same upload path when its file is here; otherwise the same
+  // transcription path looks its recorded transcript up by the clip's audio hash.
+  const useClip = async (clip: ClipStatus) => {
+    const rec = await clipRecording(clip);
+    if (rec) return upload(rec);
+    setBusy('Reading the recorded clip…');
+    setError(null);
+    const id = newCommandId();
+    const r = await api<{ transcript: string; provenance: Provenance[] }>('POST', `/api/cases/${caseId}/sample/clip`, { clip_id: clip.clip_id, command_id: id });
+    setBusy(null);
+    if (r.ok) setDraft({ text: r.data.transcript, original: r.data.transcript, id, prov: provViews(r.data.provenance) });
+    else setError(r.message);
+  };
+  const useText = async (t: ScenarioSummary['texts'][number]) => {
+    const r = await api<{ text: string }>('POST', `/api/cases/${caseId}/sample/text`, { text_id: t.text_id });
+    if (r.ok) setDraft({ text: r.data.text, original: null, id: null, label: t.label });
+    else setError(r.message);
+  };
   const rec = useRecorder((r) => void upload(r));
   const recording = rec.state.kind === 'recording';
   const elapsed = rec.state.kind === 'recording' ? rec.state.elapsedMs : 0;
   return (
-    <div className="composer">
+    <div className="composer" data-composer={purpose}>
       {!draft && (
         <>
           <MicButton
@@ -278,6 +311,25 @@ function TamilComposer({
           <button type="button" className="link-inline" style={{ alignSelf: 'center' }} onClick={() => setDraft({ text: '', original: null, id: null })}>
             Type instead
           </button>
+          {sample && (sample.clip?.recorded || sample.texts.length > 0) && (
+            <div className="sample-sources" data-sample-sources={purpose}>
+              {sample.clip?.recorded && (
+                <Button variant="secondary" icon="history" disabled={busy !== null} onClick={() => void useClip(sample.clip!)} data-sample="use-clip">
+                  {purpose === 'answer' ? "Use Selvam's recorded answer" : "Use Selvam's recorded clip"}
+                  <span className="twin">
+                    {voiceLabel(sample.clip.voice)}
+                    {sample.clip.audio_available ? '' : ' · audio not in this copy: its recorded transcript is used'}
+                  </span>
+                </Button>
+              )}
+              {purpose === 'answer' &&
+                sample.texts.map((t) => (
+                  <Button key={t.text_id} variant="secondary" icon="edit" disabled={busy !== null} onClick={() => void useText(t)} data-sample="use-text" data-sample-text={t.text_id}>
+                    {t.label}
+                  </Button>
+                ))}
+            </div>
+          )}
         </>
       )}
       {rec.state.kind === 'error' && <ErrorLine text={MIC_ERRORS[rec.state.error]} />}
@@ -290,6 +342,14 @@ function TamilComposer({
               <span>{hint}</span>
             </p>
           )}
+          {(draft.prov?.length ?? 0) > 0 && (
+            <div className="chips">
+              {draft.prov!.filter((p) => p.stage === 'stt').map((p, i) => (
+                <ProvChip key={i} p={p} extra={p.voice === 'maintainer' ? <span className="chip">{voiceLabel('maintainer')}</span> : undefined} />
+              ))}
+            </div>
+          )}
+          {draft.label && <p className="hint">{draft.label}</p>}
           <TranscriptBox
             label={draft.original === null ? 'Type in Tamil (or Tanglish)' : 'Check and correct the Tamil transcript'}
             lang="ta"
@@ -301,6 +361,7 @@ function TamilComposer({
           <div className="actions">
             <Button
               variant="primary"
+              data-action="use-transcript"
               icon={purpose === 'answer' ? 'swap' : 'check'}
               loading={busy !== null}
               loadingText={busy ?? undefined}
@@ -366,11 +427,11 @@ function FindingCard({ caseId, f, transcript, card, onError }: { caseId: string;
           </div>
           <div className="actions">
             <QtyStepper value={qty} onChange={setQty} />
-            <button type="button" className="primary" disabled={busy} onClick={() => void act('accept', { qty, urgency })}>
+            <button type="button" className="primary" disabled={busy} onClick={() => void act('accept', { qty, urgency })} data-action="accept-finding">
               {busy ? <span className="spinner" aria-hidden="true" /> : <Icon name="check" />}
               <span>{busy ? 'Saving…' : 'Accept'}</span>
             </button>
-            <button type="button" className="secondary" disabled={busy} onClick={() => void act('dismiss', {})}>
+            <button type="button" className="secondary" disabled={busy} onClick={() => void act('dismiss', {})} data-action="dismiss-finding">
               Dismiss
             </button>
           </div>
@@ -386,10 +447,10 @@ function FindingCard({ caseId, f, transcript, card, onError }: { caseId: string;
               </option>
             ))}
           </select>
-          <button type="button" className="primary" disabled={!mapKey || busy} onClick={() => void act('map', { key: mapKey })}>
+          <button type="button" className="primary" disabled={!mapKey || busy} onClick={() => void act('map', { key: mapKey })} data-action="map-finding">
             Map
           </button>
-          <button type="button" className="secondary" disabled={busy} onClick={() => void act('dismiss', {})}>
+          <button type="button" className="secondary" disabled={busy} onClick={() => void act('dismiss', {})} data-action="dismiss-finding">
             Dismiss
           </button>
         </div>
@@ -511,8 +572,17 @@ export function ReasonBlock({ caseId, item, customer }: { caseId: string; item: 
       </div>
       {r.status === 'ok' && (
         <div className={`seen${warn ? ' warn' : ''}`}>
-          <Chip kind="machine">Machine-translated · {customer} sees</Chip>
+          <span className="chips">
+            <Chip kind="machine">Machine-translated · {customer} sees</Chip>
+            <ProvChip p={r.provenance} />
+          </span>
           <span lang="hi">{r.translated}</span>
+          {r.provenance?.match_label && <span className="hint">{EXACT_MATCH_NOTE}</span>}
+          {DEBUG && r.gloss_en && (
+            <span className="hint" data-debug="gloss">
+              English (recorded Mayura gloss, debug only): {r.gloss_en}
+            </span>
+          )}
           {r.check?.status === 'ok' && (
             <span className="hint">
               <strong>Tamil check:</strong> <span lang="ta">{r.check.back}</span>
@@ -631,7 +701,7 @@ function ItemCard({ caseId, item, inSelection, customer, onError }: { caseId: st
             {item.version > 1 && <Chip>v{item.version}</Chip>}
           </div>
         </div>
-        <div className="item-price">
+        <div className="item-price" data-item-key={item.key}>
           <strong>{item.price_display}</strong>
           {item.qty > 1 && <span className="muted">×{item.qty}</span>}
         </div>
@@ -649,14 +719,14 @@ function ItemCard({ caseId, item, inSelection, customer, onError }: { caseId: st
           )}
           <label className="field">
             <span>Unit price (₹)</span>
-            <input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9.]/g, ''))} />
+            <input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9.]/g, ''))} data-field="price" />
           </label>
           <div className="field">
             <span>Quantity</span>
             <QtyStepper value={qty} onChange={setQty} />
           </div>
           <div className="actions">
-            <button type="button" className="primary" disabled={busy} onClick={() => void save()}>
+            <button type="button" className="primary" disabled={busy} onClick={() => void save()} data-action="apply-change">
               {busy ? <span className="spinner" aria-hidden="true" /> : null}
               <span>{busy ? 'Saving…' : 'Apply change'}</span>
             </button>
@@ -667,7 +737,7 @@ function ItemCard({ caseId, item, inSelection, customer, onError }: { caseId: st
         </div>
       ) : (
         <div className="actions">
-          <button type="button" className="secondary small" onClick={() => setEditing(true)}>
+          <button type="button" className="secondary small" onClick={() => setEditing(true)} data-action="edit-item" data-key={item.key}>
             <Icon name="edit" size={18} />
             <span>Edit</span>
           </button>
@@ -704,9 +774,10 @@ interface AnswerPreview {
   translated: string;
   back: string | null;
   check: CheckView;
+  provenance: ProvenanceView | null;
 }
 
-export function QuestionCard({ caseId, q, customer, onError }: { caseId: string; q: MechanicQuestionView; customer: string; onError: (s: string | null) => void }) {
+export function QuestionCard({ caseId, q, customer, onError, sample = null }: { caseId: string; q: MechanicQuestionView; customer: string; onError: (s: string | null) => void; sample?: SampleSource | null }) {
   const cmd = useCmd();
   const [preview, setPreview] = useState<AnswerPreview | null>(null);
   const [override, setOverride] = useState(false);
@@ -716,10 +787,10 @@ export function QuestionCard({ caseId, q, customer, onError }: { caseId: string;
   const [composerKey, setComposerKey] = useState(0);
   const runPreview = async (text: string, draftId: string | null): Promise<boolean> => {
     // FR-M10 + B5: translate, read it back into Tamil and check the meaning before anything can be sent.
-    const r = await api<{ preview_id: string; translated: string; back_translation: string | null; check: CheckView }>('POST', `/api/cases/${caseId}/answers/preview`, { text, question_id: q.question_id });
+    const r = await api<{ preview_id: string; translated: string; back_translation: string | null; check: CheckView; provenance?: Provenance | null }>('POST', `/api/cases/${caseId}/answers/preview`, { text, question_id: q.question_id });
     onError(r.ok ? null : r.message);
     if (r.ok) {
-      setPreview({ text, draftId, preview_id: r.data.preview_id, translated: r.data.translated, back: r.data.back_translation, check: r.data.check });
+      setPreview({ text, draftId, preview_id: r.data.preview_id, translated: r.data.translated, back: r.data.back_translation, check: r.data.check, provenance: r.data.provenance ? provenanceView(r.data.provenance) : null });
       setOverride(false);
       setEdit(null);
     }
@@ -728,23 +799,41 @@ export function QuestionCard({ caseId, q, customer, onError }: { caseId: string;
   const canSend = !!preview && (preview.check.ok || override);
   return (
     <li className="qa">
-      <Chip kind="machine">Machine-translated from Hindi</Chip>
+      <span className="chips">
+        <Chip kind="machine">Machine-translated from Hindi</Chip>
+        {q.provenance.map((p, i) => (
+          <ProvChip key={i} p={p} />
+        ))}
+      </span>
       <p lang="ta" className="q-text">
         {q.translated ?? 'The question could not be translated. Ask the customer to type it again.'}
       </p>
       <p lang="hi" className="hint">
         {customer} said: {q.original}
       </p>
+      {DEBUG && q.gloss_en && (
+        <p className="hint" data-debug="gloss">
+          English (recorded Mayura gloss, debug only): {q.gloss_en}
+        </p>
+      )}
       {q.answers.map((a) => (
         <div key={a.answer_id} className="answer">
           <Chip kind="said">You answered</Chip>
           <span lang="ta">{a.text}</span>
-          <Chip kind="machine">{customer} hears (machine-translated)</Chip>
+          <span className="chips">
+            <Chip kind="machine">{customer} hears (machine-translated)</Chip>
+            <ProvChip p={a.provenance} />
+          </span>
           <span lang="hi">{a.translated}</span>
+          {DEBUG && a.gloss_en && (
+            <span className="hint" data-debug="gloss">
+              English (recorded Mayura gloss, debug only): {a.gloss_en}
+            </span>
+          )}
         </div>
       ))}
       {!preview && (
-        <TamilComposer key={composerKey} caseId={caseId} purpose="answer" useLabel="Check translation" initialText={edit?.text ?? null} hint={edit?.hint ?? null} onUse={runPreview} />
+        <TamilComposer key={composerKey} caseId={caseId} purpose="answer" useLabel="Check translation" initialText={edit?.text ?? null} hint={edit?.hint ?? null} onUse={runPreview} sample={sample} />
       )}
       {preview && (
         <div className={`preview${preview.check.ok ? '' : ' warn'}`}>
@@ -760,9 +849,10 @@ export function QuestionCard({ caseId, q, customer, onError }: { caseId: string;
           </div>
           <div>
             <span className="label">
-              <Icon name="swap" size={16} /> {customer} will see (machine-translated)
+              <Icon name="swap" size={16} /> {customer} will see (machine-translated) <ProvChip p={preview.provenance} />
             </span>
             <p lang="hi">{preview.translated}</p>
+            {preview.provenance?.match_label && <p className="hint">{EXACT_MATCH_NOTE}</p>}
           </div>
           {preview.check.ok ? (
             <p className="status status-neutral" data-gate="pass">
@@ -814,6 +904,7 @@ export function QuestionCard({ caseId, q, customer, onError }: { caseId: string;
             <button
               type="button"
               className="primary"
+              data-action="send-answer"
               disabled={sending || !canSend}
               aria-disabled={!canSend}
               onClick={async () => {
@@ -946,6 +1037,8 @@ function Steps({ current }: { current: 0 | 1 | 2 | 3 | 4 }) {
 
 function CaseScreen({ caseId }: { caseId: string }) {
   const { view, connection, accept, transport, updatedAt, refetch } = useLiveView<MechanicView>(`/api/cases/${caseId}`, `/api/cases/${caseId}/stream`);
+  const scenario = useScenario(view?.scenario_id ?? null);
+  const [whatsReal, setWhatsReal] = useState(false);
   const cmd = useCmd(accept);
   const [card, setCard] = useState<RateCard>([]);
   const [error, setError] = useState<string | null>(null);
@@ -1046,6 +1139,8 @@ function CaseScreen({ caseId }: { caseId: string }) {
           {!readOnly && <Steps current={step} />}
         </header>
 
+        {view.mode === 'sample' && !EMBEDDED && <SampleBanner onWhatsReal={() => setWhatsReal((x) => !x)} />}
+        {whatsReal && <WhatsReal onClose={() => setWhatsReal(false)} />}
         {readOnly && <ErrorLine text="This case cannot be changed: its record failed verification." />}
         {view.confirmed && (
           <Banner tone="confirmed" title={view.confirmed.en}>
@@ -1082,6 +1177,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
                 <TamilComposer
                   caseId={caseId}
                   purpose="findings"
+                  sample={scenario ? { clip: scenario.findings, texts: [] } : null}
                   useLabel="Use this transcript"
                   onUse={async (text, draftId) => {
                     const r = await cmd('POST', `/api/cases/${caseId}/turns`, { text, ...(draftId ? { draft_id: draftId } : {}) });
@@ -1089,6 +1185,25 @@ function CaseScreen({ caseId }: { caseId: string }) {
                     return r.ok;
                   }}
                 />
+                {view.turns.length > 0 && (
+                  <ul className="plain-list turns" aria-label="Saved transcripts">
+                    {view.turns.map((t) => (
+                      <li key={t.turn_id}>
+                        <span className="chips">
+                          <Chip kind="said">{t.input === 'stt' ? 'Selvam said (transcript)' : 'Selvam typed'}</Chip>
+                          {t.provenance
+                            .filter((p) => p.stage === 'stt')
+                            .map((p, i) => (
+                              <ProvChip key={i} p={p} />
+                            ))}
+                        </span>
+                        <p lang="ta" className="hint">
+                          {t.corrected_transcript}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </section>
             )}
 
@@ -1115,6 +1230,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
                   <Icon name="tag" size={16} />
                 </span>
                 <h2>Items for {customer}</h2>
+                <ComputedChip />
               </div>
               {view.items.length === 0 ? (
                 <EmptyState icon="wrench" title="No items yet">
@@ -1135,7 +1251,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
               )}
               {drafts.length > 0 && (
                 <div className="sticky-bar">
-                  <button type="button" className="primary" disabled={sending || readOnly || view.unresolved > 0} onClick={() => void send()}>
+                  <button type="button" className="primary" disabled={sending || readOnly || view.unresolved > 0} onClick={() => void send()} data-action="send">
                     {sending ? <span className="spinner" aria-hidden="true" /> : <Icon name="arrow-right" />}
                     <span>{sending ? 'Translating and sending…' : `Send ${drafts.length} to ${customer}`}</span>
                   </button>
@@ -1158,7 +1274,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
               ) : (
                 <ul className="plain-list">
                   {view.questions.map((q) => (
-                    <QuestionCard key={q.question_id} caseId={caseId} q={q} customer={customer} onError={setError} />
+                    <QuestionCard key={q.question_id} caseId={caseId} q={q} customer={customer} onError={setError} sample={scenario ? { clip: scenario.answer?.kind === 'clip' ? scenario.answer : null, texts: scenario.texts } : null} />
                   ))}
                 </ul>
               )}
@@ -1166,7 +1282,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
 
             <section className="card">
               <h2>
-                <Icon name="check" /> Authorised work
+                <Icon name="check" /> Authorised work <ComputedChip />
               </h2>
               {view.summary.lines.length === 0 ? (
                 <p className="hint">Nothing confirmed yet. Only {customer}'s tap on Confirm authorises work.</p>
@@ -1233,6 +1349,9 @@ function CaseScreen({ caseId }: { caseId: string }) {
               <summary>
                 <h2>Conversation record</h2>
               </summary>
+              <p className="hint">
+                <ComputedChip /> Every entry is hash-chained in this case's record.
+              </p>
               <ol className="feed" reversed>
                 {[...view.feed].reverse().map((f) => (
                   <li key={f.seq}>
@@ -1382,5 +1501,35 @@ export function GarageApp({ path }: { path: string }) {
   const rc = /^\/garage\/case\/([A-Za-z0-9_-]+)\/receipt$/.exec(path);
   if (rc) return <GarageReceipt caseId={rc[1]!} />;
   const m = /^\/garage\/case\/([A-Za-z0-9_-]+)$/.exec(path);
+  // B6: this browser holds a sample session (scoped to one sample case): offer to go back to it or leave it.
+  if (!m && status.sample_case) {
+    const sampleCase = status.sample_case;
+    return (
+      <>
+        <AppBar role="Garage" />
+        <main className="page">
+          <Banner tone="pending" title="This browser is in a sample">
+            <p>The garage list is not open to a sample session. Go back to the sample, or leave it to open the garage.</p>
+            <div className="actions">
+              <button type="button" className="secondary" onClick={() => navigate(`/sample/run/${sampleCase}`)}>
+                Back to the sample
+              </button>
+              <button
+                type="button"
+                className="secondary"
+                data-action="leave-sample"
+                onClick={async () => {
+                  await leaveSample();
+                  load();
+                }}
+              >
+                Leave the sample
+              </button>
+            </div>
+          </Banner>
+        </main>
+      </>
+    );
+  }
   return m ? <CaseScreen caseId={m[1]!} /> : <CaseList />;
 }

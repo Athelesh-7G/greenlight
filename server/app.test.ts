@@ -46,7 +46,7 @@ describe('server without a key (AT-3 keyless start)', () => {
   it('GET /api/health returns status ok and an ISO time', async () => {
     const res = await fetch(`${r.base}/api/health`);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ status: 'ok', time: FIXED_NOW.toISOString() });
+    expect(await res.json()).toEqual({ status: 'ok', time: FIXED_NOW.toISOString(), mode: 'sample' });
   });
 
   it('AT-3: GET /api/config reports liveAvailable=false', async () => {

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { Icon } from './ui/Icon.tsx';
 import { AppBar, StatusPill } from './ui/components.tsx';
+import { RunItLive } from './ui/Provenance.tsx';
 
 export const PRODUCT_LINE =
   'Greenlight lets a customer hear a repair explained in their own language, ask the mechanic questions, choose individual repairs within a budget, and authorise the exact items, prices and versions, with every decision recorded.';
@@ -11,19 +12,19 @@ export const PRODUCT_LINE =
 /** The repository README, copied into the client build (client/vite.config.ts), so it works offline and keyless. */
 const README_URL = '/README.md';
 
-const PublicConfig = z.object({ liveAvailable: z.boolean() });
+const PublicConfig = z.object({ liveAvailable: z.boolean(), mode: z.enum(['live', 'sample']).optional(), sampleEnabled: z.boolean().optional() });
 
-type LiveState = { kind: 'checking' } | { kind: 'known'; liveAvailable: boolean } | { kind: 'unreachable' };
+type LiveState = { kind: 'checking' } | { kind: 'known'; liveAvailable: boolean; mode: 'live' | 'sample'; sampleEnabled: boolean } | { kind: 'unreachable' };
 
 function useLiveState(initialLive: boolean | null): LiveState {
-  const [state, setState] = useState<LiveState>(initialLive === null ? { kind: 'checking' } : { kind: 'known', liveAvailable: initialLive });
+  const [state, setState] = useState<LiveState>(initialLive === null ? { kind: 'checking' } : { kind: 'known', liveAvailable: initialLive, mode: initialLive ? 'live' : 'sample', sampleEnabled: !initialLive });
   useEffect(() => {
     let cancelled = false;
     fetch('/api/config', { cache: 'no-store' })
       .then(async (res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const parsed = PublicConfig.parse(await res.json());
-        if (!cancelled) setState({ kind: 'known', liveAvailable: parsed.liveAvailable });
+        if (!cancelled) setState({ kind: 'known', liveAvailable: parsed.liveAvailable, mode: parsed.mode ?? (parsed.liveAvailable ? 'live' : 'sample'), sampleEnabled: parsed.sampleEnabled ?? !parsed.liveAvailable });
       })
       .catch(() => {
         if (!cancelled) setState({ kind: 'unreachable' });
@@ -85,23 +86,40 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
         </section>
 
         <div className="mode-grid">
-          <section className="card mode-card disabled" aria-labelledby="sample-title">
-            <h2 id="sample-title">Try the sample conversation</h2>
-            <p className="card-sub">A recorded Tamil-Hindi dialogue you can step through without any key. It is labelled as a sample and never mixed with a live case.</p>
-            <StatusPill tone="muted" icon="clock">
-              Available in the next build
-            </StatusPill>
-          </section>
+          {(live.kind !== 'known' || live.sampleEnabled) && (
+            <section className="card mode-card" aria-labelledby="sample-title" data-card="sample">
+              <h2 id="sample-title">Try the sample (no key needed)</h2>
+              <p className="card-sub">
+                Five recorded Tamil-Hindi scenarios. The Sarvam speech and translation results are real outputs recorded once; everything Greenlight does with them (extraction, prices, budget, the confirm tap, the record and its verification) runs live here.
+              </p>
+              <a className={`button ${live.kind === 'known' && live.mode === 'live' ? 'secondary' : 'primary'}`} href="/sample" data-action="open-sample">
+                <Icon name="play" />
+                <span>Start sample (no key needed)</span>
+              </a>
+            </section>
+          )}
 
           <section className="card mode-card" aria-labelledby="live-title">
             <h2 id="live-title">Live mode</h2>
             <p className="card-sub">Real microphone and speech provider. The mechanic uses a laptop or phone; the customer opens the link or QR code the garage shares.</p>
             <LiveStatus state={live} />
-            {live.kind === 'known' && !live.liveAvailable && <p className="hint">To enable Live mode, set SARVAM_API_KEY in .env and restart. Typing works without a key.</p>}
-            <a className="button primary" href="/garage">
-              <Icon name="wrench" />
-              <span>Open the garage workspace</span>
-            </a>
+            {live.kind === 'known' && !live.liveAvailable ? (
+              <>
+                <details className="run-live-disclosure">
+                  <summary>Run it live</summary>
+                  <RunItLive />
+                </details>
+                <a className="button secondary" href="/garage">
+                  <Icon name="wrench" />
+                  <span>Open the garage workspace</span>
+                </a>
+              </>
+            ) : (
+              <a className="button primary" href="/garage">
+                <Icon name="wrench" />
+                <span>Open the garage workspace</span>
+              </a>
+            )}
           </section>
         </div>
 

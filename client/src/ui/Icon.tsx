@@ -31,7 +31,13 @@ export type IconName =
   | 'clock'
   | 'chat'
   | 'info'
-  | 'tag';
+  | 'tag'
+  | 'history'
+  | 'bolt'
+  | 'cpu'
+  | 'volume'
+  | 'phone'
+  | 'laptop';
 
 const PATHS: Record<IconName, ReactElement> = {
   mic: (
@@ -93,6 +99,22 @@ const PATHS: Record<IconName, ReactElement> = {
     </>
   ),
   tag: <path d="M3 12V4h8l10 10-8 8zM7.5 7.5v.01" />,
+  history: <path d="M3 12a9 9 0 1 0 3-6.7M3 4v4h4M12 8v4l3 2" />,
+  bolt: <path d="M13 3L5 13h6l-1 8 8-10h-6z" />,
+  cpu: (
+    <>
+      <rect x="7" y="7" width="10" height="10" rx="1" />
+      <path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4" />
+    </>
+  ),
+  volume: <path d="M4 10v4h4l5 4V6l-5 4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" />,
+  phone: (
+    <>
+      <rect x="7" y="2" width="10" height="20" rx="2" />
+      <path d="M11 18h2" />
+    </>
+  ),
+  laptop: <path d="M5 5h14v10H5zM2 19h20" />,
 };
 
 export function Icon({ name, size = 20, title, className }: { name: IconName; size?: number; title?: string; className?: string }) {

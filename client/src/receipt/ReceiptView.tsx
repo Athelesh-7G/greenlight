@@ -3,6 +3,7 @@
 // the main body; the hash details sit in a collapsed "Technical details" section under a plain sentence.
 import { useState } from 'react';
 import { Icon } from '../ui/Icon.tsx';
+import { ComputedChip } from '../ui/Provenance.tsx';
 import type { Lang } from '../../../src/engine/rate-card.ts';
 import { formatRupees } from '../../../src/render/numbers.ts';
 import { DISCLAIMER, historyText, istTime, PRIVACY_NOTICE, RECEIPT_TEXT, shareMessage, whatsappUrl, type Receipt, type ReceiptLine } from '../../../src/render/receipt.ts';
@@ -130,6 +131,9 @@ export function ReceiptView({ receipt: r, primary, twin = null, extraName = null
           {r.garage_name ? ` · ${r.garage_name}` : ''}
         </p>
         <p className="muted">{w.made(r.generated_at_ist)}</p>
+        <span className="chips no-print">
+          <ComputedChip />
+        </span>
       </header>
 
       {r.pending.length > 0 && (

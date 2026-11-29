@@ -1,11 +1,12 @@
 // /verify (B4): a public page that checks a Greenlight record file in the browser. No login, no upload: the file is
 // read locally, hashed with WebCrypto and re-folded with the real engine. "Load the sample record" fetches a static
 // synthetic file from this site; nothing is ever sent back.
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatRupees } from '../../../src/render/numbers.ts';
 import { ReceiptView } from '../receipt/ReceiptView.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { AppBar } from '../ui/components.tsx';
+import { ComputedChip } from '../ui/Provenance.tsx';
 import { parseRecordText, tamperOnePrice, verifyRecord, type Tamper, type VerifyReport } from './verify-logic.ts';
 
 const SAMPLE_URL = '/samples/receipt-seed.json';
@@ -48,6 +49,15 @@ export function VerifyPage() {
       setLoadingSample(false);
     }
   };
+  // B6: the sample split screen hands this tab its record through localStorage (same browser only; nothing is uploaded).
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('from') !== 'sample') return;
+    const t = localStorage.getItem('gl-sample-record');
+    if (!t) return;
+    localStorage.removeItem('gl-sample-record');
+    void useText(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const tamper = async () => {
     const t = tamperOnePrice(file);
     if (t) await check(file, t);
@@ -120,6 +130,7 @@ export function VerifyPage() {
                 INVALID
               </p>
               <p>{report.plain}</p>
+              <ComputedChip />
               <p className="hint">
                 Problem at entry {report.seq}: {report.reason}
               </p>
@@ -135,6 +146,7 @@ export function VerifyPage() {
                 <p>
                   All {report.length} entries are linked and unchanged. Record code <code>{report.head.slice(0, 8)}</code>.
                 </p>
+                <ComputedChip />
               </div>
               {report.printed.ok ? (
                 <p className="status status-valid" data-printed="match">

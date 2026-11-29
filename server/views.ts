@@ -122,8 +122,9 @@ export interface ViewContext {
   readonly integrity: 'OK' | 'BROKEN';
   /** B6: the ledger lines (provenance of speech events). */
   readonly lines?: readonly LedgerLine[];
-  /** B6: a sample case (recorded results) or a live one. */
+  /** B6: a sample case (recorded results) or a live one, and its scenario. */
   readonly sample?: boolean;
+  readonly scenarioId?: string | null;
   /** B6: whether this exact text can be spoken here (a recorded file must exist in Sample mode). */
   readonly hasAudio?: (text: string) => boolean;
 }
@@ -229,6 +230,7 @@ export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
     speech: ctx.speech,
     integrity: ctx.integrity,
     mode: ctx.sample ? 'sample' : 'live',
+    scenario_id: ctx.scenarioId ?? null,
   };
 }
 

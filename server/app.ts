@@ -4,6 +4,7 @@ import path from 'node:path';
 import { isLiveAvailable, publicConfig } from './config.ts';
 import { customerLinkRoute, apiRoutes } from './routes.ts';
 import { applyTrustProxy, redactPath, securityHeaders } from './security.ts';
+import type { NetGuard } from './net-guard.ts';
 import type { Services } from './services.ts';
 
 export const LIVE_STATUS_PLACEHOLDER = '<!--gl:live-status-->';
@@ -22,7 +23,7 @@ export function liveStatusMarkup(liveAvailable: boolean): string {
   return `<p data-live="${liveAvailable ? 'true' : 'false'}">${text}</p>`;
 }
 
-export function createApp(s: Services): Express {
+export function createApp(s: Services, guard: NetGuard | null = null): Express {
   const { config } = s;
   const app = express();
   app.disable('x-powered-by');
@@ -41,7 +42,7 @@ export function createApp(s: Services): Express {
   app.use(express.json({ limit: '32kb' }));
 
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', time: s.now().toISOString() });
+    res.json({ status: 'ok', time: s.now().toISOString(), mode: config.mode, ...(guard ? { outbound_requests_blocked: guard.blocked() } : {}) });
   });
   app.get('/api/config', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');

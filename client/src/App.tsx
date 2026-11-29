@@ -3,6 +3,7 @@ import { CustomerApp } from './customer/CustomerApp.tsx';
 import { DiagMic } from './DiagMic.tsx';
 import { GarageApp } from './garage/GarageApp.tsx';
 import { Home } from './Home.tsx';
+import { SamplePicker, SampleRun } from './sample/SamplePage.tsx';
 import { VerifyPage } from './verify/VerifyPage.tsx';
 
 function usePath(): string {
@@ -19,6 +20,13 @@ export function App({ initialLive }: { initialLive: boolean | null }) {
   const path = usePath();
   if (path === '/diag/mic') return <DiagMic />;
   if (path === '/verify') return <VerifyPage />;
+  // B6 Sample mode: picker, split screen, and the two panes it frames (the real garage and customer apps).
+  if (path === '/sample') return <SamplePicker />;
+  const run = /^\/sample\/run\/([A-Za-z0-9_-]+)$/.exec(path);
+  if (run) return <SampleRun caseId={run[1]!} />;
+  const pane = /^\/sample\/garage\/([A-Za-z0-9_-]+)$/.exec(path);
+  if (pane) return <GarageApp path={`/garage/case/${pane[1]!}`} />;
+  if (path === '/sample/customer') return <CustomerApp />;
   if (path === '/garage' || path.startsWith('/garage/')) return <GarageApp path={path} />;
   if (path === '/c' || path.startsWith('/c/')) return <CustomerApp />;
   return <Home initialLive={initialLive} />;

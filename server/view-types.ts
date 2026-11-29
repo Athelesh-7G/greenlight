@@ -133,6 +133,7 @@ export interface CustomerView {
   readonly integrity: 'OK' | 'BROKEN';
   /** B6: "sample" = every provider result here is a recorded real output (Interactive Replay). */
   readonly mode: 'live' | 'sample';
+  readonly scenario_id: string | null;
 }
 
 export interface MechanicItemView {

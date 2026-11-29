@@ -14,6 +14,10 @@ import { ReceiptLoader } from '../receipt/ReceiptLoader.tsx';
 import { RECEIPT_TEXT } from '../../../src/render/receipt.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { AppBar, Banner, Chip, EmptyState, MicButton, Skeleton, Stepper, UpdatedAgo } from '../ui/components.tsx';
+import type { Provenance } from '../../../src/engine/provenance.ts';
+import { provenanceView, type ProvenanceView } from '../../../src/render/provenance-label.ts';
+import { clipRecording, useScenario, type ScenarioSummary } from '../lib/sample.ts';
+import { AudioChip, ComputedChip, ProvChip, SampleAudioNote, SampleBanner, WhatsReal } from '../ui/Provenance.tsx';
 import { Banners } from './Banners.tsx';
 import { ConfirmButton } from './ConfirmButton.tsx';
 import { both, t, type StringKey } from './strings.ts';
@@ -74,7 +78,7 @@ function StateBadge({ item, locale }: { item: CustomerItemView; locale: UiLocale
   );
 }
 
-function ItemRow({ item, locale, children, showReason = false }: { item: CustomerItemView; locale: UiLocale; children?: React.ReactNode; showReason?: boolean }) {
+function ItemRow({ item, locale, children, showReason = false, sample = false }: { item: CustomerItemView; locale: UiLocale; children?: React.ReactNode; showReason?: boolean; sample?: boolean }) {
   return (
     <li className="item-row" data-item={item.item_id}>
       {children}
@@ -97,12 +101,21 @@ function ItemRow({ item, locale, children, showReason = false }: { item: Custome
         </span>
         {showReason && item.reason && (
           <div className="reason">
-            <Chip kind="machine">{locale === 'en' ? item.reason.chip.en : item.reason.chip.text}</Chip>
+            <span className="chips">
+              <Chip kind="machine">{locale === 'en' ? item.reason.chip.en : item.reason.chip.text}</Chip>
+              <ProvChip p={item.reason.provenance} />
+            </span>
             <span lang="hi">{item.reason.text}</span>
           </div>
         )}
         {showReason && locale === 'en' && <span className="twin">{item.line_en}</span>}
-        {showReason && item.has_audio && <AudioButton src={`/api/me/audio/item/${encodeURIComponent(item.item_id)}`} labels={audioLabels(locale, 'listenHindi')} failText={t('audioFailed', locale)} className="secondary small" />}
+        {showReason && item.has_audio && (
+          <span className="audio-with-chip">
+            <AudioButton src={`/api/me/audio/item/${encodeURIComponent(item.item_id)}`} labels={audioLabels(locale, 'listenHindi')} failText={t('audioFailed', locale)} className="secondary small" />
+            <AudioChip sample={sample} />
+          </span>
+        )}
+        {showReason && !item.has_audio && sample && <SampleAudioNote text={item.reason ? `${item.label}। ${item.reason.text}` : item.label} />}
       </div>
     </li>
   );
@@ -117,10 +130,11 @@ type Intent =
   | { kind: 'unclear'; reason: string };
 
 const recorderMessage: Record<RecorderError, StringKey> = { insecure: 'micInsecure', unsupported: 'micUnsupported', permission: 'micPermission', no_mic: 'micUnsupported', busy: 'speechError', too_large: 'tooLarge', failed: 'speechError' };
-const serverMessage = (code: string): StringKey => (code === 'UNSUPPORTED_LANGUAGE' ? 'unsupported' : code === 'NOTHING_HEARD' ? 'nothingHeard' : code === 'PROVIDER_CAP' ? 'speechPaused' : 'speechError');
+const serverMessage = (code: string): StringKey => (code === 'UNSUPPORTED_LANGUAGE' ? 'unsupported' : code === 'NOTHING_HEARD' ? 'nothingHeard' : code === 'PROVIDER_CAP' ? 'speechPaused' : code === 'NEEDS_KEY' ? 'needsKey' : 'speechError');
+const EMBEDDED = typeof window !== 'undefined' && window.location.pathname.startsWith('/sample/');
 
-export function SpeakPanel({ locale, onSelection, onBudget }: { locale: UiLocale; onSelection: (ids: string[], deferred: string[]) => void; onBudget: (paise: number) => Promise<void> }) {
-  const [heard, setHeard] = useState<{ text: string; draft: string | null; intent: Intent } | null>(null);
+export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null }: { locale: UiLocale; onSelection: (ids: string[], deferred: string[]) => void; onBudget: (paise: number) => Promise<void>; sampleLines?: ScenarioSummary['customer_lines'] | null }) {
+  const [heard, setHeard] = useState<{ text: string; draft: string | null; intent: Intent; prov?: ProvenanceView[] } | null>(null);
   const [busy, setBusy] = useState<StringKey | null>(null);
   const [message, setMessage] = useState<StringKey | null>(null);
   const [typing, setTyping] = useState(false);
@@ -134,14 +148,27 @@ export function SpeakPanel({ locale, onSelection, onBudget }: { locale: UiLocale
     const commandId = newCommandId();
     try {
       const res = await fetch('/api/me/turns/audio', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': r.mime, 'X-Command-Id': commandId, 'X-Duration-Ms': String(r.durationMs) }, body: r.blob });
-      const json = (await res.json().catch(() => ({}))) as { transcript?: string; intent?: Intent; code?: string };
+      const json = (await res.json().catch(() => ({}))) as { transcript?: string; intent?: Intent; code?: string; provenance?: Provenance[] };
       if (!res.ok) setMessage(serverMessage(json.code ?? ''));
-      else setHeard({ text: json.transcript ?? '', draft: commandId, intent: json.intent ?? { kind: 'unclear', reason: 'empty' } });
+      else setHeard({ text: json.transcript ?? '', draft: commandId, intent: json.intent ?? { kind: 'unclear', reason: 'empty' }, prov: (json.provenance ?? []).map(provenanceView) });
     } catch {
       setMessage('speechError');
     }
     setBusy(null);
   }, []);
+  // B6 Sample mode: a recorded line goes through the same upload path when its audio is here, otherwise the server
+  // looks its recorded transcript up by the clip's audio hash. Either way the customer still reviews it.
+  const useLine = async (line: ScenarioSummary['customer_lines'][number]) => {
+    const rec = await clipRecording(line);
+    if (rec) return upload(rec);
+    setBusy('understanding');
+    setMessage(null);
+    const commandId = newCommandId();
+    const r = await api<{ transcript: string; intent: Intent; provenance: Provenance[] }>('POST', '/api/me/sample/line', { line_id: line.line_id, command_id: commandId });
+    setBusy(null);
+    if (r.ok) setHeard({ text: r.data.transcript, draft: commandId, intent: r.data.intent, prov: r.data.provenance.map(provenanceView) });
+    else setMessage(serverMessage(r.code));
+  };
   const rec = useRecorder((r) => void upload(r));
 
   // Re-read the intent when the customer edits the text (no state change, no command).
@@ -188,6 +215,17 @@ export function SpeakPanel({ locale, onSelection, onBudget }: { locale: UiLocale
       <p className="hint" style={{ textAlign: 'center' }}>
         <Icon name="lock" size={16} /> {t('noSpeechApproves', locale)}
       </p>
+      {sampleLines && sampleLines.length > 0 && !heard && (
+        <div className="sample-sources" data-sample-sources="customer">
+          <p className="hint">Sample: use a recorded line (synthetic customer voice)</p>
+          {sampleLines.map((l) => (
+            <button key={l.line_id} type="button" className="secondary small" disabled={busy !== null} onClick={() => void useLine(l)} data-sample-line={l.line_id}>
+              <Icon name="history" size={16} />
+              <span lang="hi">{l.text_hi}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {rec.state.kind === 'error' && (
         <p className="status status-stale" role="alert">
           {t(recorderMessage[rec.state.error], locale)}
@@ -224,9 +262,16 @@ export function SpeakPanel({ locale, onSelection, onBudget }: { locale: UiLocale
           <h3>
             <L k="whatIHeard" locale={locale} />
           </h3>
+          {(heard.prov?.length ?? 0) > 0 && (
+            <span className="chips">
+              {heard.prov!.filter((p) => p.stage === 'stt').map((p, i) => (
+                <ProvChip key={i} p={p} />
+              ))}
+            </span>
+          )}
           <textarea lang="hi" value={heard.text} onChange={(e) => setHeard({ ...heard, text: e.target.value })} rows={2} aria-label={t('whatIHeard', locale)} />
           {intent?.kind === 'question' && (
-            <button type="button" className="primary" disabled={busy !== null || !heard.text.trim()} onClick={() => void send()}>
+            <button type="button" className="primary" disabled={busy !== null || !heard.text.trim()} onClick={() => void send()} data-action="send-question">
               {busy === 'sending' ? t('sending', locale) : t('sendQuestion', locale)}
             </button>
           )}
@@ -234,6 +279,7 @@ export function SpeakPanel({ locale, onSelection, onBudget }: { locale: UiLocale
             <button
               type="button"
               className="primary"
+              data-action="set-budget"
               onClick={async () => {
                 await onBudget(intent.amount_paise);
                 setHeard(null);
@@ -246,6 +292,7 @@ export function SpeakPanel({ locale, onSelection, onBudget }: { locale: UiLocale
             <button
               type="button"
               className="primary"
+              data-action="review-these"
               onClick={() => {
                 onSelection(intent.item_ids, intent.deferred_item_ids);
                 setHeard(null);
@@ -257,6 +304,12 @@ export function SpeakPanel({ locale, onSelection, onBudget }: { locale: UiLocale
           )}
           {intent?.kind === 'confirm_like' && <p className="status status-pending">{t('tapToConfirm', locale)}</p>}
           {intent?.kind === 'unclear' && <p className="status status-pending">{t('unclear', locale)}</p>}
+          {/* B6: whatever the rules read it as, Deepak can still send his words to Selvam as a question (no state change). */}
+          {intent && intent.kind !== 'question' && (
+            <button type="button" className="secondary" disabled={busy !== null || !heard.text.trim()} onClick={() => void send()} data-action="send-question">
+              {busy === 'sending' ? t('sending', locale) : t('sendAsQuestion', locale)}
+            </button>
+          )}
           <button
             type="button"
             className="secondary"
@@ -286,6 +339,13 @@ function Questions({ view, locale }: { view: CustomerView; locale: UiLocale }) {
             <p lang="hi" className="q-text">
               {q.text}
             </p>
+            {q.provenance.length > 0 && (
+              <span className="chips">
+                {q.provenance.map((p, i) => (
+                  <ProvChip key={i} p={p} />
+                ))}
+              </span>
+            )}
             {q.status === 'waiting' && (
               <p className="hint" role="status">
                 <span className="spinner" aria-hidden="true" /> {t('waitingSelvam', locale)}
@@ -293,9 +353,18 @@ function Questions({ view, locale }: { view: CustomerView; locale: UiLocale }) {
             )}
             {q.answers.map((a) => (
               <div key={a.answer_id} className="answer">
-                <Chip kind="machine">{locale === 'en' ? a.label.en : a.label.text}</Chip>
+                <span className="chips">
+                  <Chip kind="machine">{locale === 'en' ? a.label.en : a.label.text}</Chip>
+                  <ProvChip p={a.provenance} />
+                </span>
                 <p lang="hi">{a.text}</p>
-                {a.has_audio && <AudioButton src={`/api/me/audio/answer/${encodeURIComponent(a.answer_id)}`} labels={audioLabels(locale)} failText={t('audioFailed', locale)} className="secondary small" />}
+                {a.has_audio && (
+                  <span className="audio-with-chip">
+                    <AudioButton src={`/api/me/audio/answer/${encodeURIComponent(a.answer_id)}`} labels={audioLabels(locale)} failText={t('audioFailed', locale)} className="secondary small" />
+                    <AudioChip sample={view.mode === 'sample'} />
+                  </span>
+                )}
+                {!a.has_audio && view.mode === 'sample' && <SampleAudioNote text={a.text} />}
               </div>
             ))}
           </li>
@@ -319,16 +388,16 @@ function ItemsScreen({ view, locale, go, speak }: { view: CustomerView; locale: 
       </h2>
       <ul className="item-list">
         {view.items.map((i) => (
-          <ItemRow key={`${i.item_id}-${i.version}`} item={i} locale={locale} showReason />
+          <ItemRow key={`${i.item_id}-${i.version}`} item={i} locale={locale} showReason sample={view.mode === 'sample'} />
         ))}
       </ul>
       {speak}
       <Questions view={view} locale={locale} />
       <div className="action-bar">
-        <button type="button" className="primary" onClick={() => go('choose')}>
+        <button type="button" className="primary" onClick={() => go('choose')} data-action="choose">
           <L k="chooseWork" locale={locale} />
         </button>
-        <button type="button" className="secondary" onClick={() => go('budget')}>
+        <button type="button" className="secondary" onClick={() => go('budget')} data-action="budget">
           <L k="setBudget" locale={locale} />
         </button>
       </div>
@@ -387,13 +456,13 @@ function BudgetScreen({ view, locale, go, onPreset, setBudget }: { view: Custome
       {view.options.kind === 'options' && (
         <>
           <h3>
-            <L k="options" locale={locale} />
+            <L k="options" locale={locale} /> <ComputedChip />
           </h3>
           {view.options.options.length === 0 && <p className="hint">{t('noOptions', locale)}</p>}
           <ul className="option-list">
             {view.options.options.map((o) => (
               <li key={o.item_ids.join('+')}>
-                <button type="button" className="option-card" onClick={() => onPreset(o.item_ids)}>
+                <button type="button" className="option-card" onClick={() => onPreset(o.item_ids)} data-option={o.item_ids.length}>
                   <Bi hi={o.labels.join(' + ')} en={o.labels_en.join(' + ')} locale={locale} />
                   <strong>{o.total_display}</strong>
                 </button>
@@ -408,7 +477,7 @@ function BudgetScreen({ view, locale, go, onPreset, setBudget }: { view: Custome
           {busy ? <span className="spinner" aria-hidden="true" /> : null}
           {busy ? t('saving', locale) : t('saveBudget', locale)}
         </button>
-        <button type="button" className="secondary" onClick={() => go('choose')}>
+        <button type="button" className="secondary" onClick={() => go('choose')} data-action="choose">
           <L k="chooseWork" locale={locale} />
         </button>
       </div>
@@ -464,6 +533,7 @@ function ChooseScreen({ view, locale, preset, go, review }: { view: CustomerView
           type="button"
           className="primary"
           disabled={picked.size === 0}
+          data-action="review"
           onClick={() => review(selectable.filter((i) => picked.has(i.item_id)).map((i) => i.item_id), selectable.filter((i) => !picked.has(i.item_id) && later.has(i.item_id)).map((i) => i.item_id), preset?.from === 'speech' ? 'speech' : 'taps')}
         >
           <L k="review" locale={locale} />
@@ -500,9 +570,15 @@ export function ReviewScreen({ view, locale, connection, onConfirm, busy, onChan
           </p>
           <span className="chips">
             <Chip kind="rate">{t('chipRateCard', locale)}</Chip>
+            <ComputedChip />
           </span>
           {sel.has_audio ? (
-            <AudioButton src={`/api/me/selection/${encodeURIComponent(sel.selection_id)}/audio`} prefetch labels={audioLabels(locale)} failText={t('audioFailed', locale)} onPlaying={() => readyTimer.current?.()} />
+            <span className="audio-with-chip">
+              <AudioButton src={`/api/me/selection/${encodeURIComponent(sel.selection_id)}/audio`} prefetch labels={audioLabels(locale)} failText={t('audioFailed', locale)} onPlaying={() => readyTimer.current?.()} />
+              <AudioChip sample={view.mode === 'sample'} />
+            </span>
+          ) : view.mode === 'sample' ? (
+            <SampleAudioNote text={sel.readback.text} />
           ) : (
             <p className="hint">{view.speech === 'paused' ? t('speechPaused', locale) : t('audioUnavailable', locale)}</p>
           )}
@@ -550,6 +626,7 @@ function DoneScreen({ view, locale, go }: { view: CustomerView; locale: UiLocale
       </Banner>
       <span className="chips">
         <Chip kind="confirmed">{t('chipConfirmed', locale)}</Chip>
+        <ComputedChip />
       </span>
       <ul className="item-list compact">
         {view.summary.lines.map((l) => (
@@ -615,9 +692,11 @@ export function CustomerApp() {
   const [busy, setBusy] = useState(false);
   const [pendingReview, setPendingReview] = useState(false);
   const [confirmError, setConfirmError] = useState<string | null>(null);
+  const scenario = useScenario(view?.scenario_id ?? null);
+  const [whatsReal, setWhatsReal] = useState(false);
 
   useEffect(() => {
-    if (window.location.pathname !== '/c') window.history.replaceState({}, '', `/c${window.location.search}`);
+    if (window.location.pathname !== '/c' && !EMBEDDED) window.history.replaceState({}, '', `/c${window.location.search}`);
   }, []);
 
   const signature = useMemo(() => (view ? `${view.selection?.selection_id ?? ''}:${view.selection?.status ?? ''}:${view.items.filter((i) => i.state === 'REAUTH_REQUIRED').length}` : ''), [view]);
@@ -701,6 +780,7 @@ export function CustomerApp() {
         setPreset({ ids, deferred, from: 'speech' });
         setStep('choose');
       }}
+      sampleLines={scenario?.customer_lines ?? null}
     />
   );
 
@@ -730,6 +810,8 @@ export function CustomerApp() {
           </p>
         )}
       </header>
+      {view.mode === 'sample' && !EMBEDDED && <SampleBanner onWhatsReal={() => setWhatsReal((x) => !x)} />}
+      {whatsReal && <WhatsReal onClose={() => setWhatsReal(false)} />}
       {step !== 'receipt' && <Stepper label={t('progress', locale)} current={stepIndex(step, view)} steps={STEPS.map((k) => ({ key: k, label: <span lang={locale}>{t(k, locale)}</span> }))} />}
       <Banners view={view} connection={connection} locale={locale} />
       {confirmError && <p className="banner banner-stale">{confirmError}</p>}

@@ -152,7 +152,7 @@ export async function createServices(config: Config, overrides: ServiceOverrides
       const v = view(caseId);
       if (!v || v.state.case_id === null) return null;
       const a = audioFor(caseId);
-      return customerView(v.state, { rateCard, speech: a.status(v.state.customer_language), integrity: v.integrity, lines: v.lines, sample: isSampleCase(caseId), hasAudio: (text) => a.has(v.state.customer_language, text) });
+      return customerView(v.state, { rateCard, speech: a.status(v.state.customer_language), integrity: v.integrity, lines: v.lines, sample: isSampleCase(caseId), scenarioId: caseId.startsWith('s-') ? (caseId.split('-')[1]?.toUpperCase() ?? null) : null, hasAudio: (text) => a.has(v.state.customer_language, text) });
     },
 
     mechanicViewFor(caseId) {
