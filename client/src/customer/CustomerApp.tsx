@@ -12,6 +12,8 @@ import { useUiLocale, type UiLocale } from '../lib/locale.ts';
 import { fmtSeconds, MAX_RECORD_MS, useRecorder, type Recording, type RecorderError } from '../lib/recorder.ts';
 import { ReceiptLoader } from '../receipt/ReceiptLoader.tsx';
 import { RECEIPT_TEXT } from '../../../src/render/receipt.ts';
+import { Icon } from '../ui/Icon.tsx';
+import { AppBar, Banner, Chip, EmptyState, MicButton, Skeleton, Stepper, UpdatedAgo } from '../ui/components.tsx';
 import { Banners } from './Banners.tsx';
 import { ConfirmButton } from './ConfirmButton.tsx';
 import { both, t, type StringKey } from './strings.ts';
@@ -40,6 +42,15 @@ const audioLabels = (locale: UiLocale, listenKey: StringKey = 'listen') => ({
   retry: t('retryAudio', locale),
 });
 
+const STEPS = ['stepFindings', 'stepAsk', 'stepChoose', 'stepReview', 'stepDone'] as const;
+/** B5: where the customer is (Findings > Ask > Choose > Review > Confirmed). */
+export function stepIndex(step: Step, view: CustomerView): number {
+  if (step === 'done' || step === 'receipt') return 4;
+  if (step === 'review') return 3;
+  if (step === 'choose' || step === 'budget') return 2;
+  return view.questions.length > 0 ? 1 : 0;
+}
+
 /** Which screen the server state forces, if any. */
 export function autoStep(view: CustomerView): Step | null {
   const sel = view.selection;
@@ -54,10 +65,10 @@ function StateBadge({ item, locale }: { item: CustomerItemView; locale: UiLocale
   const map: Partial<Record<CustomerItemView['state'], StringKey>> = { APPROVED: 'approved', DEFERRED: 'deferred', DECLINED: 'declined', REAUTH_REQUIRED: 'needsReconfirm' };
   const k = map[item.state];
   if (!k) return null;
-  const icon = item.state === 'APPROVED' ? '✓' : item.state === 'REAUTH_REQUIRED' ? '!' : '…';
+  const icon = item.state === 'APPROVED' ? 'check' : item.state === 'REAUTH_REQUIRED' ? 'alert' : 'clock';
   return (
     <span className={`badge badge-${item.state.toLowerCase()}`}>
-      <span aria-hidden="true">{icon} </span>
+      <Icon name={icon} size={16} />
       {t(k, locale)}
     </span>
   );
@@ -68,37 +79,30 @@ function ItemRow({ item, locale, children, showReason = false }: { item: Custome
     <li className="item-row" data-item={item.item_id}>
       {children}
       <div className="item-main">
-        <Bi hi={item.label} en={item.label_en} locale={locale} className="item-label" />
-        {showReason && item.reason && (
-          <p className="reason">
-            <span lang="hi">{item.reason.text}</span>
-            <span className="chip chip-machine">
-              <span aria-hidden="true">⇄ </span>
-              {locale === 'en' ? item.reason.chip.en : item.reason.chip.text}
-            </span>
-          </p>
-        )}
-        {showReason && locale === 'en' && <span className="twin">{item.line_en}</span>}
+        <div className="item-top">
+          <Bi hi={item.label} en={item.label_en} locale={locale} className="item-label" />
+          <div className="item-price">
+            <strong>{item.price_display}</strong>
+            {item.previous_price_display && (
+              <span className="was">
+                {t('wasPrice', locale)} <s>{item.previous_price_display}</s>
+              </span>
+            )}
+          </div>
+        </div>
         <span className="chips">
-          <span className="chip">{t('chipSelvam', locale)}</span>
-          <span className="chip">{t('chipRateCard', locale)}</span>
-          {item.urgency_chip && (
-            <span className="chip chip-urgent">
-              <span aria-hidden="true">⚑ </span>
-              {locale === 'en' ? item.urgency_chip.en : item.urgency_chip.text}
-            </span>
-          )}
+          {item.urgency_chip && <Chip kind="urgent">{locale === 'en' ? item.urgency_chip.en : item.urgency_chip.text}</Chip>}
+          <Chip kind="rate">{t('chipRateCard', locale)}</Chip>
           <StateBadge item={item} locale={locale} />
         </span>
-        {showReason && item.has_audio && <AudioButton src={`/api/me/audio/item/${encodeURIComponent(item.item_id)}`} labels={audioLabels(locale, 'listenHindi')} failText={t('audioFailed', locale)} className="secondary small" />}
-      </div>
-      <div className="item-price">
-        <strong>{item.price_display}</strong>
-        {item.previous_price_display && (
-          <span className="was">
-            {t('wasPrice', locale)} <s>{item.previous_price_display}</s>
-          </span>
+        {showReason && item.reason && (
+          <div className="reason">
+            <Chip kind="machine">{locale === 'en' ? item.reason.chip.en : item.reason.chip.text}</Chip>
+            <span lang="hi">{item.reason.text}</span>
+          </div>
         )}
+        {showReason && locale === 'en' && <span className="twin">{item.line_en}</span>}
+        {showReason && item.has_audio && <AudioButton src={`/api/me/audio/item/${encodeURIComponent(item.item_id)}`} labels={audioLabels(locale, 'listenHindi')} failText={t('audioFailed', locale)} className="secondary small" />}
       </div>
     </li>
   );
@@ -170,10 +174,20 @@ export function SpeakPanel({ locale, onSelection, onBudget }: { locale: UiLocale
         <L k="speakTitle" locale={locale} />
       </h2>
       <p className="hint">{t('speakHelp', locale)}</p>
-      <button type="button" className={`mic${recording ? ' on' : ''}`} onClick={() => (recording ? rec.stop() : void rec.start())} disabled={rec.state.kind === 'requesting' || busy !== null} aria-pressed={recording}>
-        <span aria-hidden="true">{recording ? '■' : '🎤'} </span>
-        {recording ? `${t('stop', locale)} · ${fmtSeconds(rec.state.kind === 'recording' ? rec.state.elapsedMs : 0)} / ${fmtSeconds(MAX_RECORD_MS)}` : busy ? t(busy, locale) : t('mic', locale)}
-      </button>
+      <MicButton
+        recording={recording}
+        elapsedMs={rec.state.kind === 'recording' ? rec.state.elapsedMs : 0}
+        maxMs={MAX_RECORD_MS}
+        busy={busy !== null}
+        disabled={rec.state.kind === 'requesting' || busy !== null}
+        label={<span lang={locale}>{t('mic', locale)}</span>}
+        stopLabel={<span lang={locale}>{`${t('stop', locale)} · ${fmtSeconds(rec.state.kind === 'recording' ? rec.state.elapsedMs : 0)} / ${fmtSeconds(MAX_RECORD_MS)}`}</span>}
+        busyLabel={busy ? <span lang={locale}>{t(busy, locale)}</span> : undefined}
+        onClick={() => (recording ? rec.stop() : void rec.start())}
+      />
+      <p className="hint" style={{ textAlign: 'center' }}>
+        <Icon name="lock" size={16} /> {t('noSpeechApproves', locale)}
+      </p>
       {rec.state.kind === 'error' && (
         <p className="status status-stale" role="alert">
           {t(recorderMessage[rec.state.error], locale)}
@@ -190,7 +204,7 @@ export function SpeakPanel({ locale, onSelection, onBudget }: { locale: UiLocale
         </p>
       )}
       {!typing && !heard && (
-        <button type="button" className="link-inline" onClick={() => setTyping(true)}>
+        <button type="button" className="link-inline" style={{ alignSelf: 'center' }} onClick={() => setTyping(true)}>
           {t('typeInstead', locale)}
         </button>
       )}
@@ -279,12 +293,9 @@ function Questions({ view, locale }: { view: CustomerView; locale: UiLocale }) {
             )}
             {q.answers.map((a) => (
               <div key={a.answer_id} className="answer">
+                <Chip kind="machine">{locale === 'en' ? a.label.en : a.label.text}</Chip>
                 <p lang="hi">{a.text}</p>
-                <span className="chip chip-machine">
-                  <span aria-hidden="true">⇄ </span>
-                  {locale === 'en' ? a.label.en : a.label.text}
-                </span>
-                {a.has_audio && <AudioButton src={`/api/me/audio/answer/${encodeURIComponent(a.answer_id)}`} labels={audioLabels(locale)} failText={t('audioFailed', locale)} className="primary" />}
+                {a.has_audio && <AudioButton src={`/api/me/audio/answer/${encodeURIComponent(a.answer_id)}`} labels={audioLabels(locale)} failText={t('audioFailed', locale)} className="secondary small" />}
               </div>
             ))}
           </li>
@@ -295,7 +306,12 @@ function Questions({ view, locale }: { view: CustomerView; locale: UiLocale }) {
 }
 
 function ItemsScreen({ view, locale, go, speak }: { view: CustomerView; locale: UiLocale; go: (s: Step) => void; speak: React.ReactNode }) {
-  if (view.items.length === 0) return <p className="hint">{t('waiting', locale)}</p>;
+  if (view.items.length === 0)
+    return (
+      <EmptyState icon="wrench" title={<span lang="hi">{t('waiting', 'hi')}</span>}>
+        {locale === 'en' && <span>{t('waiting', 'en')}</span>}
+      </EmptyState>
+    );
   return (
     <section className="screen">
       <h2>
@@ -478,7 +494,13 @@ export function ReviewScreen({ view, locale, connection, onConfirm, busy, onChan
           <p className="template readback">
             <Bi hi={sel.readback.text} en={sel.readback.en} locale={locale} />
           </p>
-          <span className="chip">{t('chipRateCard', locale)}</span>
+          <p className="running-total">
+            <span>{t('total', locale)}</span>
+            <strong>{formatRupees(sel.total_paise)}</strong>
+          </p>
+          <span className="chips">
+            <Chip kind="rate">{t('chipRateCard', locale)}</Chip>
+          </span>
           {sel.has_audio ? (
             <AudioButton src={`/api/me/selection/${encodeURIComponent(sel.selection_id)}/audio`} prefetch labels={audioLabels(locale)} failText={t('audioFailed', locale)} onPlaying={() => readyTimer.current?.()} />
           ) : (
@@ -521,21 +543,14 @@ function DoneScreen({ view, locale, go }: { view: CustomerView; locale: UiLocale
       <h2>
         <L k="doneTitle" locale={locale} />
       </h2>
-      <span className="chip chip-confirmed">
-        <span aria-hidden="true">✓ </span>
-        {t('chipConfirmed', locale)}
-      </span>
-      {view.confirmed_notice && (
-        <p className="template">
-          <Bi hi={view.confirmed_notice.text} en={view.confirmed_notice.en} locale={locale} />
-        </p>
-      )}
-      <p className="status status-ok">
-        <span className="status-icon" aria-hidden="true">
-          ✓
+      <Banner tone="confirmed" title={view.confirmed_notice ? <Bi hi={view.confirmed_notice.text} en={view.confirmed_notice.en} locale={locale} /> : <Bi {...both('chipConfirmed')} locale={locale} />}>
+        <span className="status status-confirmed">
+          <Bi {...both('selvamSees')} locale={locale} />
         </span>
-        <Bi {...both('selvamSees')} locale={locale} />
-      </p>
+      </Banner>
+      <span className="chips">
+        <Chip kind="confirmed">{t('chipConfirmed', locale)}</Chip>
+      </span>
       <ul className="item-list compact">
         {view.summary.lines.map((l) => (
           <li key={l.item_id} className="item-row">
@@ -564,7 +579,7 @@ function DoneScreen({ view, locale, go }: { view: CustomerView; locale: UiLocale
       )}
       {view.has_receipt && (
         <button type="button" className="primary" data-action="open-receipt" onClick={() => go('receipt')}>
-          <span aria-hidden="true">🧾 </span>
+          <Icon name="receipt" />
           <Bi hi={RECEIPT_TEXT.hi.receipt} en={RECEIPT_TEXT.en.receipt} locale={locale} />
         </button>
       )}
@@ -594,7 +609,7 @@ export function LocaleToggle({ locale, setLocale }: { locale: UiLocale; setLocal
 
 export function CustomerApp() {
   const [locale, setLocale] = useUiLocale('hi');
-  const { view, connection, refetch, accept } = useLiveView<CustomerView>('/api/me', '/api/me/stream');
+  const { view, connection, refetch, accept, transport, updatedAt } = useLiveView<CustomerView>('/api/me', '/api/me/stream');
   const [step, setStep] = useState<Step>('items');
   const [preset, setPreset] = useState<{ ids: readonly string[]; deferred: readonly string[]; from: 'speech' | 'option' } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -615,14 +630,26 @@ export function CustomerApp() {
 
   if (connection === 'unauthorized' || connection === 'gone') {
     return (
-      <main className="page customer">
-        <p className="banner banner-stale" role="alert" data-neutral="link">
-          <Bi {...both('invalidLink')} locale={locale} />
-        </p>
-      </main>
+      <>
+        <AppBar role={<span lang="hi">{t('role', 'hi')}</span>} />
+        <main className="page customer">
+          <h1 lang="hi">{t('title', 'hi')}</h1>
+          <Banner tone="pending" icon="link" title={<Bi {...both('openLinkAgain')} locale={locale} />} data={{ neutral: 'link' }}>
+            <Bi {...both('invalidLink')} locale={locale} />
+          </Banner>
+        </main>
+      </>
     );
   }
-  if (!view) return <main className="page customer" aria-busy="true" />;
+  if (!view)
+    return (
+      <>
+        <AppBar role={<span lang="hi">{t('role', 'hi')}</span>} />
+        <main className="page customer" aria-busy="true">
+          <Skeleton lines={4} label={t('loading', locale)} />
+        </main>
+      </>
+    );
 
   // Writes return the new view: apply it directly (no refetch). Errors re-read state (DEC-30).
   const setBudget = async (paise: number): Promise<boolean> => {
@@ -678,22 +705,32 @@ export function CustomerApp() {
   );
 
   return (
-    <main className="page customer">
-      <header className="topbar">
-        <h1 lang="hi">
-          {t('title', 'hi')}
-          {view.vehicle_label && <span className="muted">{view.vehicle_label}</span>}
-        </h1>
+    <>
+      <AppBar role={<span lang="hi">{t('role', 'hi')}</span>}>
+        <UpdatedAgo transport={transport} updatedAt={updatedAt} lang={locale} />
         <div className="topbar-actions">
           {view.has_receipt && step !== 'receipt' && (
             <button type="button" className="secondary topbar-receipt" data-action="topbar-receipt" onClick={() => setStep('receipt')}>
+              <Icon name="receipt" size={18} />
               <span lang="hi">{RECEIPT_TEXT.hi.receipt}</span>
               {locale === 'en' && <span> · {RECEIPT_TEXT.en.receipt}</span>}
             </button>
           )}
           <LocaleToggle locale={locale} setLocale={setLocale} />
         </div>
+      </AppBar>
+    <main className="page customer">
+      <header className="masthead">
+        <h1 lang="hi">{t('title', 'hi')}</h1>
+        {(locale === 'en' || view.vehicle_label) && (
+          <p className="muted">
+            {locale === 'en' ? t('title', 'en') : ''}
+            {locale === 'en' && view.vehicle_label ? ' · ' : ''}
+            {view.vehicle_label}
+          </p>
+        )}
       </header>
+      {step !== 'receipt' && <Stepper label={t('progress', locale)} current={stepIndex(step, view)} steps={STEPS.map((k) => ({ key: k, label: <span lang={locale}>{t(k, locale)}</span> }))} />}
       <Banners view={view} connection={connection} locale={locale} />
       {confirmError && <p className="banner banner-stale">{confirmError}</p>}
       {step === 'items' && <ItemsScreen view={view} locale={locale} go={setStep} speak={speak} />}
@@ -731,5 +768,6 @@ export function CustomerApp() {
       )}
       <DebugOverlay />
     </main>
+    </>
   );
 }

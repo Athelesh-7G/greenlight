@@ -2,6 +2,7 @@
 // receipt, which the server (or /verify) recomputed from the ledger; this component only lays it out. Plain words in
 // the main body; the hash details sit in a collapsed "Technical details" section under a plain sentence.
 import { useState } from 'react';
+import { Icon } from '../ui/Icon.tsx';
 import type { Lang } from '../../../src/engine/rate-card.ts';
 import { formatRupees } from '../../../src/render/numbers.ts';
 import { DISCLAIMER, historyText, istTime, PRIVACY_NOTICE, RECEIPT_TEXT, shareMessage, whatsappUrl, type Receipt, type ReceiptLine } from '../../../src/render/receipt.ts';
@@ -52,10 +53,15 @@ function Line({ l, primary, twin, extra }: { l: ReceiptLine; primary: Lang; twin
             {l.price_source === 'rate_card' ? w.rate_card : w.mechanic_typed} · v{l.version}
             {l.qty > 1 ? ` · ${l.qty} × ${formatRupees(l.unit_price_paise)}` : ''}
           </span>
-          {l.urgency && <span className="chip chip-urgent">{l.urgency === 'urgent' ? w.urgent : w.can_wait}</span>}
+          {l.urgency && (
+            <span className={`chip${l.urgency === 'urgent' ? ' chip-urgent' : ''}`}>
+              {l.urgency === 'urgent' && <Icon name="flag" size={16} />}
+              {l.urgency === 'urgent' ? w.urgent : w.can_wait}
+            </span>
+          )}
           {l.confirmed_at && (
             <span className="chip chip-confirmed">
-              <span aria-hidden="true">✓ </span>
+              <Icon name="check" size={16} />
               {w.confirmed_at(istTime(l.confirmed_at))}
             </span>
           )}
@@ -113,7 +119,10 @@ export function ReceiptView({ receipt: r, primary, twin = null, extraName = null
     <article className="receipt" aria-label={w.title}>
       <header className="receipt-head">
         <h2>
-          <T k="title" primary={primary} twin={twin} />
+          <Icon name="receipt" size={26} />
+          <span>
+            <T k="title" primary={primary} twin={twin} />
+          </span>
         </h2>
         <p className="muted">
           {w.case_label} {r.case_short_id}
@@ -126,9 +135,9 @@ export function ReceiptView({ receipt: r, primary, twin = null, extraName = null
       {r.pending.length > 0 && (
         <section className="banner banner-stale" role="status">
           <span className="banner-icon" aria-hidden="true">
-            !
+            <Icon name="alert" />
           </span>
-          <div>
+          <div className="banner-body">
             <strong lang={primary}>{w.updated_record(name)}</strong>
             {twin && twin !== primary && (
               <p className="twin" lang={twin}>
@@ -138,8 +147,7 @@ export function ReceiptView({ receipt: r, primary, twin = null, extraName = null
             <ul className="plain-list">
               {voided.map((h) => (
                 <li key={`${h.item_id}-${h.version}`} className="voided" lang={primary}>
-                  <span aria-hidden="true">✕ </span>
-                  {historyText(h, primary)}
+                  <Icon name="x" size={16} /> {historyText(h, primary)}
                 </li>
               ))}
             </ul>
@@ -160,10 +168,8 @@ export function ReceiptView({ receipt: r, primary, twin = null, extraName = null
           <T k="total" primary={primary} twin={twin} /> <strong>{formatRupees(r.total_paise)}</strong>
         </p>
         {r.budget && (
-          <p className={`status ${r.budget.fits ? 'status-ok' : 'status-pending'}`}>
-            <span className="status-icon" aria-hidden="true">
-              {r.budget.fits ? '✓' : '!'}
-            </span>
+          <p className={`status ${r.budget.fits ? 'status-neutral' : 'status-pending'}`}>
+            <Icon name={r.budget.fits ? 'info' : 'alert'} size={18} className="status-icon" />
             <span lang={primary}>{(r.budget.fits ? w.budget_fits : w.budget_over)(formatRupees(r.budget.budget_paise))}</span>
           </p>
         )}
@@ -223,7 +229,7 @@ export function ReceiptView({ receipt: r, primary, twin = null, extraName = null
           {r.history.map((h) => (
             <li key={`${h.item_id}-${h.version}-${h.confirm_event_id}`} className={h.status === 'voided' ? 'voided' : 'current'}>
               <span className="history-icon" aria-hidden="true">
-                {h.status === 'voided' ? '✕' : '✓'}
+                <Icon name={h.status === 'voided' ? 'x' : 'check'} size={14} />
               </span>
               <span>
                 <span lang={primary}>{historyText(h, primary)}</span>
@@ -241,10 +247,16 @@ export function ReceiptView({ receipt: r, primary, twin = null, extraName = null
       {actions && (
         <section className="receipt-actions no-print" aria-label="Receipt actions">
           <a className="button primary" href={whatsappUrl(r)} target="_blank" rel="noopener noreferrer">
-            <T k="a_share" primary={primary} twin={twin} />
+            <Icon name="share" />
+            <span>
+              <T k="a_share" primary={primary} twin={twin} />
+            </span>
           </a>
           <button type="button" className="secondary" onClick={() => window.print()}>
-            <T k="a_print" primary={primary} twin={twin} />
+            <Icon name="print" />
+            <span>
+              <T k="a_print" primary={primary} twin={twin} />
+            </span>
           </button>
           <button type="button" className="secondary" disabled={busy === 'copying'} onClick={() => void copy()}>
             {busy === 'copied' ? <T k="a_copied" primary={primary} twin={twin} /> : busy === 'copying' ? w.a_working : <T k="a_copy" primary={primary} twin={twin} />}
@@ -271,7 +283,10 @@ export function ReceiptView({ receipt: r, primary, twin = null, extraName = null
             </>
           )}
           <a className="button secondary" href="/verify">
-            <T k="a_verify" primary={primary} twin={twin} />
+            <Icon name="shield" />
+            <span>
+              <T k="a_verify" primary={primary} twin={twin} />
+            </span>
           </a>
           {busy === 'error' && (
             <p className="status status-stale" role="alert">
@@ -291,7 +306,10 @@ export function ReceiptView({ receipt: r, primary, twin = null, extraName = null
 
       <section className="receipt-verify">
         <p>
-          <T k="check_sentence" primary={primary} twin={twin} />
+          <Icon name="shield" size={18} />
+          <span>
+            <T k="check_sentence" primary={primary} twin={twin} />
+          </span>
         </p>
         <details className="no-print">
           <summary>

@@ -5,6 +5,7 @@ import { defineConfig, type Plugin } from 'vite';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const seedReceipt = fileURLToPath(new URL('../samples/receipt-seed.json', import.meta.url));
+const readme = fileURLToPath(new URL('../README.md', import.meta.url));
 
 /**
  * B4: serves samples/receipt-seed.json (synthetic seed record, written by `npm run trace`) at /samples/receipt-seed.json
@@ -18,9 +19,15 @@ function sampleRecord(): Plugin {
         res.setHeader('Content-Type', 'application/json');
         res.end(readFileSync(seedReceipt));
       });
+      server.middlewares.use('/README.md', (_req, res) => {
+        res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+        res.end(readFileSync(readme));
+      });
     },
     generateBundle() {
       this.emitFile({ type: 'asset', fileName: 'samples/receipt-seed.json', source: readFileSync(seedReceipt) });
+      // B5: the landing page links the README (limitations) without needing a public repository URL.
+      this.emitFile({ type: 'asset', fileName: 'README.md', source: readFileSync(readme) });
     },
   };
 }

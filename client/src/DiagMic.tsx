@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { AppBar } from './ui/components.tsx';
 
 // FR-S5: device audio support and HTTPS check. The MIME type is probed at runtime, never hardcoded.
 export const PROBE_TYPES = [
@@ -136,7 +137,9 @@ export function DiagMic() {
   const busy = rec.kind === 'requesting' || rec.kind === 'recording';
 
   return (
-    <main className="page">
+    <>
+    <AppBar role="Microphone check" />
+    <main className="page diag">
       <header className="masthead">
         <p className="crumb">
           <a href="/">Greenlight</a> › Diagnostics
@@ -205,5 +208,6 @@ export function DiagMic() {
         <p className="mono">{navigator.userAgent}</p>
       </section>
     </main>
+    </>
   );
 }

@@ -1,0 +1,169 @@
+{
+  "script": "scripts/screens.ts",
+  "round": "final",
+  "run_at": "2026-11-29T04:27:25.333Z",
+  "axe_version": "4.14.1",
+  "screens": [
+    {
+      "screen": "landing-390x844.png",
+      "violations": []
+    },
+    {
+      "screen": "landing-1440x900.png",
+      "violations": []
+    },
+    {
+      "screen": "diag-mic-390x844.png",
+      "violations": []
+    },
+    {
+      "screen": "verify-empty-390x844.png",
+      "violations": []
+    },
+    {
+      "screen": "verify-valid-390x844.png",
+      "violations": []
+    },
+    {
+      "screen": "verify-valid-1440x900.png",
+      "violations": []
+    },
+    {
+      "screen": "verify-tampered-1440x900.png",
+      "violations": []
+    },
+    {
+      "screen": "verify-tampered-390x844.png",
+      "violations": []
+    },
+    {
+      "screen": "garage-login-1440x900.png",
+      "violations": []
+    },
+    {
+      "screen": "garage-login-390x844.png",
+      "violations": []
+    },
+    {
+      "screen": "garage-cases-empty-390x844.png",
+      "violations": []
+    },
+    {
+      "screen": "garage-case-new-1440x900.png",
+      "violations": []
+    },
+    {
+      "screen": "garage-case-new-390x844.png",
+      "violations": []
+    },
+    {
+      "screen": "garage-transcript-390x844.png",
+      "violations": []
+    },
+    {
+      "screen": "garage-findings-1440x900.png",
+      "violations": []
+    },
+    {
+      "screen": "garage-findings-390x844.png",
+      "violations": []
+    },
+    {
+      "screen": "garage-sent-1440x900.png",
+      "violations": []
+    },
+    {
+      "screen": "garage-sent-390x844.png",
+      "violations": []
+    },
+    {
+      "screen": "customer-findings-390x844.png",
+      "violations": []
+    },
+    {
+      "screen": "customer-ask-heard-390x844.png",
+      "violations": []
+    },
+    {
+      "screen": "garage-answer-gate-1440x900.png",
+      "violations": []
+    },
+    {
+      "screen": "garage-answer-gate-390x844.png",
+      "violations": []
+    },
+    {
+      "screen": "garage-answer-pass-1440x900.png",
+      "violations": []
+    },
+    {
+      "screen": "customer-answer-390x844.png",
+      "violations": []
+    },
+    {
+      "screen": "customer-budget-390x844.png",
+      "violations": []
+    },
+    {
+      "screen": "customer-choose-390x844.png",
+      "violations": []
+    },
+    {
+      "screen": "customer-review-390x844.png",
+      "violations": []
+    },
+    {
+      "screen": "customer-review-full-390x844.png",
+      "violations": []
+    },
+    {
+      "screen": "customer-confirmed-390x844.png",
+      "violations": []
+    },
+    {
+      "screen": "customer-receipt-390x844.png",
+      "violations": []
+    },
+    {
+      "screen": "garage-confirmed-1440x900.png",
+      "violations": []
+    },
+    {
+      "screen": "garage-confirmed-390x844.png",
+      "violations": []
+    },
+    {
+      "screen": "garage-receipt-1440x900.png",
+      "violations": []
+    },
+    {
+      "screen": "customer-price-changed-390x844.png",
+      "violations": []
+    },
+    {
+      "screen": "garage-receipt-updated-1440x900.png",
+      "violations": []
+    },
+    {
+      "screen": "garage-cases-1440x900.png",
+      "violations": []
+    },
+    {
+      "screen": "garage-cases-390x844.png",
+      "violations": []
+    },
+    {
+      "screen": "customer-link-expired-390x844.png",
+      "violations": []
+    }
+  ],
+  "serious_or_critical": [],
+  "overflow_at_320px": {
+    "landing": [],
+    "verify-valid": [],
+    "garage-findings": [],
+    "customer-findings": [],
+    "customer-review": [],
+    "customer-receipt": []
+  }
+}

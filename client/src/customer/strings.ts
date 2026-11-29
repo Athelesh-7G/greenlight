@@ -80,6 +80,19 @@ const S = {
   yourText: { hi: 'आपका सवाल या बात', en: 'Your question or message' },
   next: { hi: 'आगे', en: 'Next' },
   broken: { hi: 'इस मामले को बदला नहीं जा सकता; इसका रिकॉर्ड जाँच में विफल रहा।', en: 'This case cannot be changed; its record failed verification.' },
+  // B5
+  stepFindings: { hi: 'काम', en: 'Findings' },
+  stepAsk: { hi: 'पूछिए', en: 'Ask' },
+  stepChoose: { hi: 'चुनिए', en: 'Choose' },
+  stepReview: { hi: 'देखिए', en: 'Review' },
+  stepDone: { hi: 'पक्का', en: 'Confirmed' },
+  progress: { hi: 'आप कहाँ हैं', en: 'Where you are' },
+  role: { hi: 'ग्राहक', en: 'Customer' },
+  openLinkAgain: { hi: 'कृपया गैराज का भेजा लिंक फिर से खोलिए', en: 'Please open the link from the garage again' },
+  loading: { hi: 'खुल रहा है…', en: 'Loading…' },
+  retry: { hi: 'फिर से कोशिश करें', en: 'Try again' },
+  reasonFrom: { hi: 'सेल्वम की बात, मशीन अनुवाद', en: "Selvam's words, machine-translated" },
+  noSpeechApproves: { hi: 'बोलने से कुछ पक्का नहीं होता। सिर्फ़ हरा बटन दबाने से होता है।', en: 'Speaking never confirms anything. Only the green button does.' },
 } as const;
 
 export type StringKey = keyof typeof S;

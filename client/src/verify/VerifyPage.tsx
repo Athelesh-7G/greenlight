@@ -4,6 +4,8 @@
 import { useRef, useState } from 'react';
 import { formatRupees } from '../../../src/render/numbers.ts';
 import { ReceiptView } from '../receipt/ReceiptView.tsx';
+import { Icon } from '../ui/Icon.tsx';
+import { AppBar } from '../ui/components.tsx';
 import { parseRecordText, tamperOnePrice, verifyRecord, type Tamper, type VerifyReport } from './verify-logic.ts';
 
 const SAMPLE_URL = '/samples/receipt-seed.json';
@@ -54,12 +56,13 @@ export function VerifyPage() {
   const report = phase.kind === 'done' ? phase.report : null;
   const activeTamper = phase.kind === 'done' ? phase.tamper : null;
   return (
-    <main className="page verify-page">
+    <>
+    <AppBar role="Verify a record" />
+    <main className="page doc verify-page">
       <header className="masthead">
-        <p className="crumb">
-          <a href="/">Greenlight</a> › Verify
-        </p>
-        <h1>Check a Greenlight record</h1>
+        <h1>
+          <Icon name="shield" size={28} /> Check a Greenlight record
+        </h1>
         <p className="muted">
           Choose the record file (.json) or paste its text. The check runs in this browser. Nothing is sent to any server.
         </p>
@@ -68,7 +71,8 @@ export function VerifyPage() {
       <section className="card no-print">
         <input ref={inputRef} type="file" accept="application/json,.json" className="visually-hidden" aria-label="Record file" onChange={(e) => void onFile(e.target.files?.[0])} />
         <button type="button" className="primary" onClick={() => inputRef.current?.click()}>
-          Choose a record file
+          <Icon name="download" />
+          <span>Choose a record file</span>
         </button>
         <label className="field">
           <span>Or paste the record text</span>
@@ -94,7 +98,7 @@ export function VerifyPage() {
           {activeTamper && (
             <p className="banner banner-pending" data-tamper="on">
               <span className="banner-icon" aria-hidden="true">
-                ✎
+                <Icon name="edit" />
               </span>
               <span>
                 Tampering demo: entry {activeTamper.seq} ({activeTamper.key}) had its price changed from {formatRupees(activeTamper.from_paise)} to {formatRupees(activeTamper.to_paise)} in this browser tab. Your file is unchanged.
@@ -103,14 +107,17 @@ export function VerifyPage() {
           )}
           {report.kind === 'unreadable' && (
             <p className="verdict verdict-bad" data-verdict="UNREADABLE">
-              <span aria-hidden="true">✕ </span>
-              {report.message}
+              <span className="status status-stale">
+                <Icon name="x" size={20} className="status-icon" />
+                <span>{report.message}</span>
+              </span>
             </p>
           )}
           {report.kind === 'invalid' && (
             <div className="verdict verdict-bad" data-verdict="INVALID">
               <p className="verdict-word">
-                <span aria-hidden="true">✕ </span>INVALID
+                <Icon name="x" size={34} />
+                INVALID
               </p>
               <p>{report.plain}</p>
               <p className="hint">
@@ -122,24 +129,21 @@ export function VerifyPage() {
             <>
               <div className="verdict verdict-ok" data-verdict="VALID">
                 <p className="verdict-word">
-                  <span aria-hidden="true">✓ </span>VALID
+                  <Icon name="check" size={34} />
+                  VALID
                 </p>
                 <p>
                   All {report.length} entries are linked and unchanged. Record code <code>{report.head.slice(0, 8)}</code>.
                 </p>
               </div>
               {report.printed.ok ? (
-                <p className="status status-ok" data-printed="match">
-                  <span className="status-icon" aria-hidden="true">
-                    ✓
-                  </span>
+                <p className="status status-valid" data-printed="match">
+                  <Icon name="check" size={18} className="status-icon" />
                   The printed summary in the file matches the record.
                 </p>
               ) : (
                 <div className="status status-stale" data-printed="mismatch" role="alert">
-                  <span className="status-icon" aria-hidden="true">
-                    !
-                  </span>
+                  <Icon name="alert" size={18} className="status-icon" />
                   <div>
                     <strong>Printed summary does not match the record.</strong>
                     <ul className="plain-list">
@@ -156,13 +160,19 @@ export function VerifyPage() {
           )}
           <div className="no-print verify-actions">
             {file !== null && !activeTamper && report.kind === 'valid' && (
-              <button type="button" className="secondary" data-action="tamper" onClick={() => void tamper()}>
-                Try tampering
-              </button>
+              <div className="tamper-zone">
+                <strong>Tampering demo</strong>
+                <p className="hint">Changes one price in a copy of the file inside this tab, then checks again. Your file stays unchanged.</p>
+                <button type="button" className="secondary" data-action="tamper" onClick={() => void tamper()}>
+                  <Icon name="edit" />
+                  <span>Try tampering</span>
+                </button>
+              </div>
             )}
             {activeTamper && (
               <button type="button" className="secondary" data-action="untamper" onClick={() => void check(file)}>
-                Undo tampering
+                <Icon name="refresh" />
+                <span>Undo tampering</span>
               </button>
             )}
           </div>
@@ -184,5 +194,6 @@ export function VerifyPage() {
         </p>
       </section>
     </main>
+    </>
   );
 }

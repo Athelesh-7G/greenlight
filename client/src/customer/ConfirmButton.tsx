@@ -24,10 +24,10 @@ export function ConfirmButton({ selection, connection, busy, pending = false, on
     return (
       <button type="button" className="confirm" disabled aria-disabled aria-busy>
         <span className="spinner" aria-hidden="true" />
-        <span>Preparing…</span>
-        <span lang="hi" className="confirm-hi">
+        <span lang="hi" className="confirm-main">
           तैयार हो रहा है…
         </span>
+        <span className="confirm-en">Preparing…</span>
       </button>
     );
   }
@@ -45,10 +45,10 @@ export function ConfirmButton({ selection, connection, busy, pending = false, on
       <span className="confirm-icon" aria-hidden="true">
         ✓
       </span>
-      <span>{busy ? 'Confirming…' : `Confirm ${amount}`}</span>
-      <span lang="hi" className="confirm-hi">
-        पक्का करें {amount}
+      <span lang="hi" className="confirm-main">
+        {busy ? 'पक्का हो रहा है…' : `पक्का करें ${amount}`}
       </span>
+      <span className="confirm-en">{busy ? 'Confirming…' : `Confirm ${amount}`}</span>
     </button>
   );
 }

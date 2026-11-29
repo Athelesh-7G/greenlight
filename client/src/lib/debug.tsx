@@ -9,7 +9,7 @@ export interface Timing {
 }
 
 const KEY = 'gl_debug';
-function readEnabled(): boolean {
+export function readEnabled(): boolean {
   try {
     if (new URLSearchParams(window.location.search).get('debug') === '1') sessionStorage.setItem(KEY, '1');
     return sessionStorage.getItem(KEY) === '1';

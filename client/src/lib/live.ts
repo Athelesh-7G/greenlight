@@ -20,9 +20,14 @@ export function useLiveView<V extends { revision: number }>(fetchUrl: string, st
   connection: Connection;
   refetch: () => Promise<void>;
   accept: (v: V | null | undefined) => void;
+  /** B5: how updates arrive, and when the view was last refreshed (for the "Updated … ago" indicator while polling). */
+  transport: 'sse' | 'polling';
+  updatedAt: number | null;
 } {
   const [view, setView] = useState<V | null>(null);
   const [connection, setConnection] = useState<Connection>('connecting');
+  const [transport, setTransport] = useState<'sse' | 'polling'>('sse');
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const latest = useRef(-1);
 
   const accept = useCallback((v: V | null | undefined) => {
@@ -36,8 +41,10 @@ export function useLiveView<V extends { revision: number }>(fetchUrl: string, st
 
   const refetch = useCallback(async () => {
     const r = await api<{ view: V }>('GET', fetchUrl);
-    if (r.ok) accept(r.data.view);
-    else if (r.status === 401) setConnection('unauthorized');
+    if (r.ok) {
+      accept(r.data.view);
+      setUpdatedAt(Date.now());
+    } else if (r.status === 401) setConnection('unauthorized');
     else if (r.status === 404) setConnection('gone');
   }, [fetchUrl, accept]);
 
@@ -52,12 +59,14 @@ export function useLiveView<V extends { revision: number }>(fetchUrl: string, st
     const startPolling = () => {
       if (poll !== undefined || stopped) return;
       window.__glTransport = 'polling';
+      setTransport('polling');
       poll = window.setInterval(() => void refetch(), POLL_MS);
     };
     const stopPolling = () => {
       if (poll !== undefined) window.clearInterval(poll);
       poll = undefined;
       window.__glTransport = 'sse';
+      setTransport('sse');
     };
     const connect = () => {
       if (stopped) return;
@@ -118,5 +127,5 @@ export function useLiveView<V extends { revision: number }>(fetchUrl: string, st
     };
   }, [streamUrl, refetch, accept]);
 
-  return { view, connection, refetch, accept };
+  return { view, connection, refetch, accept, transport, updatedAt };
 }
