@@ -1,6 +1,7 @@
 // Command schemas: what callers (server, scripts) may ask the engine to do. Validated at runtime by decide().
 // There is no command that sets an item state; the only path to APPROVED is customer_confirm with source 'tap'.
 import { z } from 'zod';
+import { ProvenanceList } from './provenance.ts';
 
 export const CommandId = z.string().regex(/^[A-Za-z0-9_:-]{1,128}$/, 'command_id: 1-128 chars of A-Z a-z 0-9 _ : -');
 const ItemId = z.string().min(1).max(128);
@@ -127,6 +128,8 @@ const AskQuestion = z.strictObject({
   translated_text: z.string().max(4000).nullable().optional(),
   target_language: z.enum(['hi', 'ta', 'en']).optional(),
   translation_status: z.enum(['ok', 'rejected', 'failed']).optional(),
+  /** B6 (additive, evidence only): recorded or live origin of the STT and translation results. */
+  provenance: ProvenanceList.optional(),
 });
 const SendAnswer = z.strictObject({
   ...base,
@@ -144,6 +147,7 @@ const SendAnswer = z.strictObject({
   original_transcript: Text.optional(),
   /** B5 (additive, evidence only): the preview's meaning gate result; "override" = Selvam tapped "I checked it, send anyway". */
   meaning_check: z.strictObject({ status: z.enum(['passed', 'override']), issues: z.array(z.enum(['inversion', 'urgency_lost', 'later_lost', 'item_lost', 'item_renamed', 'back_inversion', 'back_urgency_lost'])).max(10) }).optional(),
+  provenance: ProvenanceList.optional(),
 });
 const SttMeta = z.strictObject({ model: z.string().max(60), mode: z.string().max(30), latency_ms: z.number().int().nonnegative(), detected_language: z.string().max(16).nullable() });
 const RecordTurn = z.strictObject({
@@ -157,6 +161,7 @@ const RecordTurn = z.strictObject({
   stt: SttMeta.optional(),
   translation_source_text: Text.optional(),
   provider: z.string().max(200).optional(),
+  provenance: ProvenanceList.optional(),
 });
 const DismissFinding = z.strictObject({ ...base, type: z.literal('dismiss_finding'), actor: z.literal('mechanic'), source: z.literal('tap'), turn_id: z.string().max(128), finding_id: z.string().max(160), text: Text });
 const RecordReasonTranslation = z.strictObject({
@@ -175,6 +180,7 @@ const RecordReasonTranslation = z.strictObject({
   mode: z.string().max(30),
   latency_ms: z.number().int().nonnegative(),
   provider: z.string().max(200).optional(),
+  provenance: ProvenanceList.optional(),
 });
 
 export const CommandSchema = z.discriminatedUnion('type', [

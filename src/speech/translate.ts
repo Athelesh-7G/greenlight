@@ -1,4 +1,5 @@
 // Translation provider interface (Mayura). Always model mayura:v1, mode code-mixed (DEC-38, DEC-56).
+import type { Provenance } from '../engine/provenance.ts';
 import { defaultHttpDeps, sarvamRequest, type HttpDeps } from './http.ts';
 import { TranslateResponse } from './sarvam-schemas.ts';
 
@@ -13,6 +14,8 @@ export interface TranslateOptions {
 export interface TranslateProvider {
   label(opts: TranslateOptions): string;
   translate(text: string, source: LangCode, target: LangCode, opts: TranslateOptions): Promise<string>;
+  /** B6: the recorded provider says where its result came from (same key as translate); live providers omit it. */
+  provenance?(text: string, source: LangCode, target: LangCode, opts: TranslateOptions): Provenance | null;
 }
 
 export const MAYURA_MAX_CHARS = 1000;

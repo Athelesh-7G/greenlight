@@ -357,6 +357,7 @@ function eventsFor(command: Command, state: CaseState, deps: EngineDeps): Engine
             ...(command.translated_text !== undefined ? { translated_text: command.translated_text } : {}),
             ...(command.target_language !== undefined ? { target_language: command.target_language } : {}),
             ...(command.translation_status !== undefined ? { translation_status: command.translation_status } : {}),
+            ...(command.provenance !== undefined ? { provenance: command.provenance } : {}),
           },
         },
       ];
@@ -377,6 +378,7 @@ function eventsFor(command: Command, state: CaseState, deps: EngineDeps): Engine
             ...(command.question_id !== undefined ? { question_id: command.question_id } : {}),
             ...(command.original_transcript !== undefined ? { original_transcript: command.original_transcript } : {}),
             ...(command.meaning_check !== undefined ? { meaning_check: command.meaning_check } : {}),
+            ...(command.provenance !== undefined ? { provenance: command.provenance } : {}),
           },
         },
       ];
@@ -396,6 +398,7 @@ function eventsFor(command: Command, state: CaseState, deps: EngineDeps): Engine
             corrected_transcript: command.corrected_transcript.trim(),
             stt: command.stt ?? null,
             translation_source_text: command.translation_source_text ?? null,
+            ...(command.provenance !== undefined ? { provenance: command.provenance } : {}),
           },
         },
       ];
@@ -425,6 +428,7 @@ function eventsFor(command: Command, state: CaseState, deps: EngineDeps): Engine
             model: command.model,
             mode: command.mode,
             latency_ms: command.latency_ms,
+            ...(command.provenance !== undefined ? { provenance: command.provenance } : {}),
           },
         },
       ];

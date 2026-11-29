@@ -12,9 +12,11 @@ export type TranslationCategory =
   | 'service_account'
   | 'service_refused'
   | 'guard_number'
-  | 'empty';
+  | 'empty'
+  /** B6 Sample mode: no recorded result for this exact text (never a fuzzy or near hit). */
+  | 'needs_key';
 
-export const CATEGORIES: readonly TranslationCategory[] = ['ok', 'no_source', 'not_configured', 'no_response', 'rate_limited', 'spend_cap', 'service_account', 'service_refused', 'guard_number', 'empty'];
+export const CATEGORIES: readonly TranslationCategory[] = ['ok', 'no_source', 'not_configured', 'no_response', 'rate_limited', 'spend_cap', 'service_account', 'service_refused', 'guard_number', 'empty', 'needs_key'];
 
 export interface ParsedDetail {
   readonly category: TranslationCategory;
@@ -73,5 +75,7 @@ export function translationMessage(category: TranslationCategory, info: string |
       return `Not used: the translation contained a number you did not say${info ? ` (${info})` : ''}. Prices come only from the price list.`;
     case 'empty':
       return 'Not translated: the translation came back empty. Tap Translate again.';
+    case 'needs_key':
+      return 'Translating new text needs a Sarvam key. Use a recorded clip or add a key to run this live.';
   }
 }

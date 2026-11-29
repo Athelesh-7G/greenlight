@@ -5,12 +5,12 @@ import { createHash } from 'node:crypto';
 import express, { Router, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
 import type { Command } from '../src/engine/commands.ts';
+import type { Provenance } from '../src/engine/provenance.ts';
 import type { ExecuteResult } from '../src/ledger/case-store.ts';
 import type { RateCard } from '../src/engine/rate-card.ts';
 import type { CaseState } from '../src/engine/state.ts';
 import { formatRupees } from '../src/render/numbers.ts';
 import { buildExport, buildReceipt, ReceiptError } from '../src/render/receipt.ts';
-import { itemLine, readback } from '../src/render/templates.ts';
 import { formatDetail, parseDetail, translationMessage } from '../src/render/translation-status.ts';
 import { extractFindings } from '../src/understand/findings.ts';
 import { parseCustomerIntent } from '../src/understand/intent.ts';
@@ -21,6 +21,8 @@ import { newId, type Services } from './services.ts';
 import { PREVIEW_TTL_MS, type Lang2 } from './speech.ts';
 import type { CaseListEntry, RateCardEntry } from './view-types.ts';
 import { findingsFor } from './views.ts';
+import { itemSpeech, readbackSpeech } from './spoken.ts';
+import { sampleRoutes, scenarioIdOf } from './sample.ts';
 
 export const GARAGE_COOKIE = 'gl_garage';
 export const CUSTOMER_COOKIE = 'gl_customer';
@@ -151,9 +153,24 @@ export function apiRoutes(s: Services): Router {
 
   // ---------------- garage auth ----------------
   function requireGarage(req: Request, res: Response, next: NextFunction): void {
-    if (customerSession(req)) {
+    // B6: a garage session bound to one case comes only from POST /api/sample/start. It opens that sample case and
+    // nothing else (no other case, no new case), with or without a passcode, so live-mode auth is unchanged.
+    const garageSess = s.sessions.lookup(cookies(req)[GARAGE_COOKIE], 'garage');
+    const scoped = garageSess?.case_id && s.isSampleCase(garageSess.case_id) ? garageSess.case_id : null;
+    const cust = customerSession(req);
+    if (cust && !(scoped && cust.case_id === scoped)) {
       fail(res, 403, 'CUSTOMER_SESSION', 'This browser is signed in as a customer. Use another browser profile for the garage.');
       return;
+    }
+    if (scoped) {
+      const m = /^\/cases\/([^/]+)/.exec(req.path);
+      const allowed = (req.method === 'GET' && (req.path === '/rate-card' || req.path === '/cases')) || (m !== null && decodeURIComponent(m[1]!) === scoped);
+      if (!allowed) {
+        fail(res, 403, 'SAMPLE_SESSION', 'This browser is in a sample. Leave the sample to open the garage.');
+        return;
+      }
+      res.locals['scopedCase'] = scoped;
+      return next();
     }
     const access = garageAccess(s.config);
     if (access === 'open') return next();
@@ -167,8 +184,12 @@ export function apiRoutes(s: Services): Router {
 
   r.get('/garage/status', (req, res) => {
     const access = garageAccess(s.config);
-    res.json({ login_required: access !== 'open', logged_in: access === 'open' || s.sessions.lookup(cookies(req)[GARAGE_COOKIE], 'garage') !== null, configured: access !== 'misconfigured' });
+    const sess = s.sessions.lookup(cookies(req)[GARAGE_COOKIE], 'garage');
+    const sample = sess?.case_id && s.isSampleCase(sess.case_id) ? sess.case_id : null;
+    res.json({ login_required: access !== 'open' && !sample, logged_in: access === 'open' || sess !== null, configured: access !== 'misconfigured', sample_case: sample });
   });
+
+  r.use('/sample', sampleRoutes(s, { garage: GARAGE_COOKIE, customer: CUSTOMER_COOKIE }));
 
   r.post('/garage/login', async (req, res) => {
     if (!loginLimiter.hit(req.ip ?? 'unknown')) return fail(res, 429, 'RATE_LIMITED', 'Too many attempts. Wait a minute and try again.');
@@ -265,8 +286,8 @@ export function apiRoutes(s: Services): Router {
     if (!sel) return fail(res, 404, 'NOT_FOUND', 'No such selection');
     if (sel.status !== 'ACTIVE') return fail(res, 409, 'SELECTION_NOT_ACTIVE', 'This selection is no longer current');
     const lang = v.state.customer_language;
-    const text = readback(lang, sel, s.rateCard).spoken;
-    const out = await s.audio.get(id, lang, text);
+    const text = readbackSpeech(v.state, sel, s.rateCard);
+    const out = await s.audioFor(id).get(id, lang, text);
     if (!out.ok) {
       if (out.providerFault) {
         // GL-8: journal the fault; it changes no item or selection.
@@ -330,7 +351,7 @@ export function apiRoutes(s: Services): Router {
     const state = s.store.get(id)!.state;
     const lang = (state.customer_language === 'ta' ? 'hi' : state.customer_language) as Lang2;
     const audio = Buffer.isBuffer(req.body) ? new Uint8Array(req.body) : new Uint8Array();
-    const out = await s.speech.transcribe(id, h.commandId, 'customer', lang, audio, h.mime, h.durationMs);
+    const out = await s.speechFor(id).transcribe(id, h.commandId, 'customer', lang, audio, h.mime, h.durationMs);
     if (!out.ok) {
       if (out.providerFault) await s.exec(id, { command_id: `fault-${newId()}`, type: 'provider_fault', actor: 'system', source: 'system', provider: 'stt', stage: 'customer_stt', status: out.status, message: out.code });
       return fail(res, out.status, out.code, out.message);
@@ -341,7 +362,7 @@ export function apiRoutes(s: Services): Router {
       const no = /नहीं|नही|\bno\b/i.test(out.transcript);
       await s.exec(id, { command_id: `hint-${h.commandId}`, type: 'spoken_hint', actor: 'customer', source: 'stt', provider: 'stt', language: lang, transcript: out.transcript, hint: no ? 'no' : 'yes' });
     }
-    res.json({ ok: true, draft_id: h.commandId, transcript: out.transcript, intent });
+    res.json({ ok: true, draft_id: h.commandId, transcript: out.transcript, intent, provenance: out.provenance });
   });
 
   c.post('/understand', (req, res) => {
@@ -359,8 +380,9 @@ export function apiRoutes(s: Services): Router {
     const state = s.store.get(id)!.state;
     if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.customerViewFor(id) });
     const lang = (state.customer_language === 'ta' ? 'hi' : state.customer_language) as Lang2;
-    const draft = b.draft_id ? s.speech.draft(id, b.draft_id) : undefined;
-    const tr = await s.speech.translate(id, b.text, lang, 'ta');
+    const draft = b.draft_id ? s.speechFor(id).draft(id, b.draft_id) : undefined;
+    const tr = await s.speechFor(id).translate(id, b.text, lang, 'ta');
+    const provenance = [...(draft?.provenance.filter((p) => p.stage === 'stt') ?? []), ...(tr.provenance ? [tr.provenance] : [])];
     if (tr.providerFault) await s.exec(id, { command_id: `fault-${newId()}`, type: 'provider_fault', actor: 'system', source: 'system', provider: 'translate', stage: 'question_translate', status: null, message: tr.detail ?? 'failed' });
     await runC(res, {
       command_id: b.command_id,
@@ -374,12 +396,13 @@ export function apiRoutes(s: Services): Router {
       translated_text: tr.text,
       target_language: 'ta',
       translation_status: tr.status,
+      ...(provenance.length > 0 ? { provenance } : {}),
     });
   });
 
   const sendSpeech = async (req: Request, res: Response, caseId: string, text: string) => {
     const lang = s.store.get(caseId)!.state.customer_language;
-    const out = await s.audio.get(caseId, lang, text);
+    const out = await s.audioFor(caseId).get(caseId, lang, text);
     if (!out.ok) {
       if (out.providerFault) await s.exec(caseId, { command_id: `fault-${newId()}`, type: 'provider_fault', actor: 'system', source: 'system', provider: 'tts', stage: 'tts', status: out.status, message: out.code });
       return fail(res, out.status, out.code, out.message);
@@ -392,10 +415,7 @@ export function apiRoutes(s: Services): Router {
     const state = s.store.get(id)!.state;
     const item = state.items[String(req.params['item_id'])];
     if (!item || item.state === 'PROPOSED' || item.state === 'REMOVED') return fail(res, 404, 'NOT_FOUND', 'No such item');
-    const reason = state.reasons[item.item_id];
-    const lang = state.customer_language;
-    const text = `${itemLine(lang, item, s.rateCard).spoken}।${reason?.status === 'ok' && reason.translated_text && reason.target_language === lang ? ` ${reason.translated_text}` : ''}`;
-    await sendSpeech(req, res, id, text);
+    await sendSpeech(req, res, id, itemSpeech(state, item, s.rateCard));
   });
 
   c.get('/audio/answer/:answer_id', async (req, res) => {
@@ -404,6 +424,24 @@ export function apiRoutes(s: Services): Router {
     const answer = s.store.get(id)!.state.evidence.qa.find((q) => q.kind === 'answer' && q.event_id === String(req.params['answer_id']));
     if (!answer?.translated_text) return fail(res, 404, 'NOT_FOUND', 'No such answer');
     await sendSpeech(req, res, id, answer.translated_text);
+  });
+
+  /** B6: a recorded customer line (synthetic customer voice) through the same transcription and intent path. */
+  c.post('/sample/line', async (req, res) => {
+    if (!writeLimit(res)) return;
+    const id = caseOf(res);
+    if (!s.isSampleCase(id) || !s.library) return fail(res, 404, 'NOT_FOUND', 'No such API route');
+    const b = body(req, res, { line_id: z.enum(['question', 'budget', 'selection']) });
+    if (!b) return;
+    const sc = s.scenarios.find((x) => x.id === scenarioIdOf(id));
+    const line = sc?.customer_lines.find((l) => l.line_id === b.line_id);
+    const clip = line ? s.library.clip(line.clip_id) : undefined;
+    if (!line || !clip) return fail(res, 404, 'NO_CLIP', 'No such recorded line');
+    const state = s.store.get(id)!.state;
+    const lang = (state.customer_language === 'ta' ? 'hi' : state.customer_language) as Lang2;
+    const out = await s.speechFor(id).transcribe(id, b.command_id, 'customer', lang, { sha256: clip.audio_sha256 }, clip.mime, clip.duration_ms);
+    if (!out.ok) return fail(res, out.status, out.code, out.message);
+    res.json({ ok: true, draft_id: b.command_id, transcript: out.transcript, intent: describeIntent(state, out.transcript), provenance: out.provenance });
   });
 
   c.get('/receipt', (_req, res) => sendReceipt(res, caseOf(res), String(res.locals['sessionHash']), false));
@@ -421,8 +459,10 @@ export function apiRoutes(s: Services): Router {
   });
 
   g.get('/cases', (_req, res) => {
+    const scopedCase = res.locals['scopedCase'] as string | undefined;
     const cases: CaseListEntry[] = s.store
       .caseIds()
+      .filter((id) => !scopedCase || id === scopedCase)
       .map((id) => {
         const v = s.store.get(id)!;
         return { case_id: id, vehicle_label: v.state.vehicle_label, opened_at: v.state.opened_at ?? v.lines[0]?.event.at ?? null, items: v.state.item_order.filter((i) => v.state.items[i]?.state !== 'REMOVED').length, integrity: v.integrity };
@@ -529,7 +569,7 @@ export function apiRoutes(s: Services): Router {
     const toTranslate = ids.map((x) => state.items[x]).filter((i): i is NonNullable<typeof i> => !!i && i.state === 'PROPOSED' && !!i.source_phrase && state.reasons[i.item_id]?.status !== 'ok');
     const outcomes = await mapLimit(toTranslate, REASON_CONCURRENCY, async (item) => {
       const src = reasonSource(state, s.rateCard, item);
-      return { item, src, tr: await s.speech.translate(id, src.text, 'ta', lang === 'ta' ? 'ta' : lang) };
+      return { item, src, tr: await s.speechFor(id).translate(id, src.text, 'ta', lang === 'ta' ? 'ta' : lang) };
     });
     let n = 0;
     for (const { item, src, tr } of outcomes) {
@@ -549,13 +589,14 @@ export function apiRoutes(s: Services): Router {
         model: tr.model,
         mode: tr.mode,
         latency_ms: tr.latency_ms,
+        ...(tr.provenance ? { provenance: [tr.provenance] } : {}),
       });
     }
     await run(res, id, { command_id: b.command_id, case_id: id, type: 'send_items', actor: 'mechanic', source: 'tap', ...(b.item_ids ? { item_ids: b.item_ids } : {}) });
     // B5: the Tamil check of each translated reason, after the response (never blocks sending).
     const checks = outcomes.filter((o) => o.tr.status === 'ok' && o.tr.text);
     if (checks.length > 0) {
-      void mapLimit(checks, REASON_CONCURRENCY, (o) => s.speech.checkReason(id, o.item.item_id, o.tr.sent_text, o.tr.text!, lang === 'ta' ? 'ta' : lang))
+      void mapLimit(checks, REASON_CONCURRENCY, (o) => s.speechFor(id).checkReason(id, o.item.item_id, o.tr.sent_text, o.tr.text!, lang === 'ta' ? 'ta' : lang))
         .then(() => s.hub.publish(id))
         .catch(() => {});
     }
@@ -584,11 +625,12 @@ export function apiRoutes(s: Services): Router {
     if (!item) return;
     const lang = state.customer_language;
     const src = reasonSource(state, s.rateCard, item);
-    const p = await s.speech.previewReason(id, item, src.text, lang === 'ta' ? 'ta' : lang);
+    const p = await s.speechFor(id).previewReason(id, item, src.text, lang === 'ta' ? 'ta' : lang);
     if (p.outcome.status !== 'ok' || !p.outcome.text) {
+      if (p.outcome.category === 'needs_key') return fail(res, 409, 'NEEDS_KEY', translationMessage('needs_key'));
       return res.status(p.outcome.category === 'guard_number' ? 422 : 503).json({ code: 'TRANSLATION_FAILED', message: translationMessage(p.outcome.category, parseDetail(p.outcome.status, p.outcome.detail).info), category: p.outcome.category, http_status: p.outcome.http_status });
     }
-    res.json({ ok: true, preview_id: p.id, translated: p.outcome.text, back_translation: p.back, check: p.check });
+    res.json({ ok: true, preview_id: p.id, translated: p.outcome.text, back_translation: p.back, check: p.check, provenance: p.outcome.provenance });
   });
 
   g.post('/cases/:id/items/:item_id/reason/apply', async (req, res) => {
@@ -600,7 +642,7 @@ export function apiRoutes(s: Services): Router {
     if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
     const item = reasonItem(req, res, id);
     if (!item) return;
-    const p = s.speech.reasonPreview(id, b.preview_id, item.item_id);
+    const p = s.speechFor(id).reasonPreview(id, b.preview_id, item.item_id);
     if (!p || p.outcome.status !== 'ok' || !p.outcome.text) return fail(res, 409, 'PREVIEW_EXPIRED', 'That translation is no longer available. Tap Translate again.');
     // The old reason stays in the ledger; this new REASON_TRANSLATED event becomes the one Deepak sees.
     await run(res, id, {
@@ -618,6 +660,7 @@ export function apiRoutes(s: Services): Router {
       model: p.outcome.model,
       mode: p.outcome.mode,
       latency_ms: p.outcome.latency_ms,
+      ...(p.outcome.provenance ? { provenance: [p.outcome.provenance] } : {}),
     });
   });
 
@@ -632,7 +675,7 @@ export function apiRoutes(s: Services): Router {
     const r = state.reasons[item.item_id];
     if (!r || r.status !== 'ok' || !r.translated_text) return fail(res, 409, 'NOT_TRANSLATED', 'This reason has no translation to check yet. Tap Translate again.');
     const lang = state.customer_language;
-    const c = await s.speech.checkReason(id, item.item_id, r.source_text, r.translated_text, lang === 'ta' ? 'ta' : lang, true);
+    const c = await s.speechFor(id).checkReason(id, item.item_id, r.source_text, r.translated_text, lang === 'ta' ? 'ta' : lang, true);
     res.json({ ok: true, check: c, view: s.mechanicViewFor(id) });
   });
 
@@ -684,12 +727,12 @@ export function apiRoutes(s: Services): Router {
     const h = audioHeaders(req, res);
     if (!h) return;
     const audio = Buffer.isBuffer(req.body) ? new Uint8Array(req.body) : new Uint8Array();
-    const out = await s.speech.transcribe(id, h.commandId, 'mechanic', 'ta', audio, h.mime, h.durationMs);
+    const out = await s.speechFor(id).transcribe(id, h.commandId, 'mechanic', 'ta', audio, h.mime, h.durationMs);
     if (!out.ok) {
       if (out.providerFault) await s.exec(id, { command_id: `fault-${newId()}`, type: 'provider_fault', actor: 'system', source: 'system', provider: 'stt', stage: 'mechanic_stt', status: out.status, message: out.code });
       return fail(res, out.status, out.code, out.message);
     }
-    res.json({ ok: true, draft_id: h.commandId, transcript: out.transcript, stt: out.stt });
+    res.json({ ok: true, draft_id: h.commandId, transcript: out.transcript, stt: out.stt, provenance: out.provenance });
   });
 
   g.post('/cases/:id/turns', async (req, res) => {
@@ -697,7 +740,7 @@ export function apiRoutes(s: Services): Router {
     if (!id) return;
     const b = body(req, res, { text: z.string().trim().min(1).max(4000), draft_id: CommandIdField.optional() });
     if (!b) return;
-    const draft = b.draft_id ? s.speech.draft(id, b.draft_id) : undefined;
+    const draft = b.draft_id ? s.speechFor(id).draft(id, b.draft_id) : undefined;
     await run(res, id, {
       command_id: b.command_id,
       case_id: id,
@@ -708,6 +751,7 @@ export function apiRoutes(s: Services): Router {
       corrected_transcript: b.text,
       ...(draft ? { original_transcript: draft.transcript, stt: draft.stt } : {}),
       ...(draft?.translation_source_text ? { translation_source_text: draft.translation_source_text } : {}),
+      ...(draft && draft.provenance.length > 0 ? { provenance: [...draft.provenance] } : {}),
     });
   });
 
@@ -792,12 +836,13 @@ export function apiRoutes(s: Services): Router {
     const state = s.store.get(id)!.state;
     if (!state.evidence.qa.some((q) => q.kind === 'question' && q.event_id === b.question_id)) return fail(res, 404, 'NOT_FOUND', 'No such question');
     const lang = state.customer_language;
-    const p = await s.speech.previewAnswer(id, b.text, lang === 'ta' ? 'ta' : lang);
+    const p = await s.speechFor(id).previewAnswer(id, b.text, lang === 'ta' ? 'ta' : lang);
     if (!p.ok) {
+      if (p.outcome.category === 'needs_key') return res.status(409).json({ code: 'NEEDS_KEY', message: translationMessage('needs_key'), category: 'needs_key', http_status: null });
       const d = parseDetail(p.outcome.status, p.outcome.detail);
       return res.status(p.outcome.status === 'rejected' ? 422 : 503).json({ code: p.outcome.status === 'rejected' ? 'TRANSLATION_REJECTED' : 'TRANSLATION_FAILED', message: translationMessage(p.outcome.category, d.info), category: p.outcome.category, http_status: p.outcome.http_status });
     }
-    res.json({ ok: true, preview_id: p.preview.id, translated: p.preview.translated, back_translation: p.preview.back, check: p.preview.check, expires_in_ms: PREVIEW_TTL_MS });
+    res.json({ ok: true, preview_id: p.preview.id, translated: p.preview.translated, back_translation: p.preview.back, check: p.preview.check, expires_in_ms: PREVIEW_TTL_MS, provenance: p.preview.provenance });
   });
 
   g.post('/cases/:id/answers', async (req, res) => {
@@ -808,11 +853,11 @@ export function apiRoutes(s: Services): Router {
     const state = s.store.get(id)!.state;
     if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
     if (!state.evidence.qa.some((q) => q.kind === 'question' && q.event_id === b.question_id)) return fail(res, 404, 'NOT_FOUND', 'No such question');
-    const draft = b.draft_id ? s.speech.draft(id, b.draft_id) : undefined;
+    const draft = b.draft_id ? s.speechFor(id).draft(id, b.draft_id) : undefined;
     const lang = state.customer_language;
     // B5 (DEC-87 closed): Send needs a preview of exactly this Tamil text, younger than 5 minutes; the customer gets
     // exactly the previewed Hindi. A failed meaning check needs the explicit override, which is recorded.
-    const pv = s.speech.answerPreview(id, b.preview_id, b.text);
+    const pv = s.speechFor(id).answerPreview(id, b.preview_id, b.text);
     if (!pv.ok) {
       const msg = { missing: 'Check the translation before sending.', changed: 'Your words changed after the check. Check the translation again before sending.', expired: 'The translation check is older than 5 minutes. Check it again before sending.' }[pv.reason];
       return fail(res, 409, pv.reason === 'expired' ? 'PREVIEW_EXPIRED' : 'PREVIEW_REQUIRED', msg);
@@ -833,7 +878,48 @@ export function apiRoutes(s: Services): Router {
       question_id: b.question_id,
       ...(draft ? { original_transcript: draft.transcript } : {}),
       meaning_check: { status: check.ok ? 'passed' : 'override', issues: check.issues.map((i) => i.kind) },
+      ...((): { provenance?: Provenance[] } => {
+        const list = [...(draft?.provenance.filter((p) => p.stage === 'stt') ?? []), ...(pv.preview.provenance ? [pv.preview.provenance] : [])];
+        return list.length > 0 ? { provenance: list } : {};
+      })(),
     });
+  });
+
+  // ---- B6 Sample mode: feed a recorded clip or a scenario text into the normal flow (sample cases only) ----
+  const sampleCase = (req: Request, res: Response): string | null => {
+    const id = withCase(req, res);
+    if (!id) return null;
+    if (!s.isSampleCase(id) || !s.library) {
+      fail(res, 404, 'NOT_FOUND', 'No such API route');
+      return null;
+    }
+    return id;
+  };
+
+  /** A recorded clip whose audio file is not in this checkout: the same transcription path, keyed by its audio hash. */
+  g.post('/cases/:id/sample/clip', async (req, res) => {
+    const id = sampleCase(req, res);
+    if (!id) return;
+    const b = body(req, res, { clip_id: z.string().max(80) });
+    if (!b) return;
+    const clip = s.library!.clip(b.clip_id);
+    if (!clip) return fail(res, 404, 'NO_CLIP', 'No such recorded clip');
+    const out = await s.speechFor(id).transcribe(id, b.command_id, 'mechanic', 'ta', { sha256: clip.audio_sha256 }, clip.mime, clip.duration_ms);
+    if (!out.ok) return fail(res, out.status, out.code, out.message);
+    res.json({ ok: true, draft_id: b.command_id, transcript: out.transcript, stt: out.stt, provenance: out.provenance });
+  });
+
+  /** A typed text that belongs to the scenario (for example the GATE answer); it then counts as a scenario step. */
+  g.post('/cases/:id/sample/text', (req, res) => {
+    const id = sampleCase(req, res);
+    if (!id) return;
+    const b = body(req, res, { text_id: z.string().max(40) }, { needsCommand: false });
+    if (!b) return;
+    const sc = s.scenarios.find((x) => x.id === scenarioIdOf(id));
+    const t = sc?.texts.find((x) => x.text_id === b.text_id);
+    if (!t) return fail(res, 404, 'NO_TEXT', 'No such scenario text');
+    s.speechFor(id).addFlow(id, t.text_ta);
+    res.json({ ok: true, text: t.text_ta });
   });
 
   g.get('/cases/:id/stream', (req, res) => {

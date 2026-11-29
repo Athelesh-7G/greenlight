@@ -39,10 +39,25 @@ describe('config (AT-3 keyless start)', () => {
 
   it('publicConfig exposes only liveAvailable, never the key or passcode', () => {
     const pub = publicConfig(loadConfig({ SARVAM_API_KEY: 'fake-test-key-0001', GARAGE_PASSCODE: 'fake-pass-0001' }));
-    expect(Object.keys(pub)).toEqual(['liveAvailable']);
+    expect(Object.keys(pub)).toEqual(['liveAvailable', 'mode', 'sampleEnabled']);
     const json = JSON.stringify(pub);
     expect(json).not.toContain('fake-test-key-0001');
     expect(json).not.toContain('fake-pass-0001');
+  });
+
+  it('B6 mode: auto means live with a key and sample without; GL_MODE forces either; GL_SAMPLE_ENABLED adds /sample to live', () => {
+    expect(loadConfig({})).toMatchObject({ mode: 'sample', sampleEnabled: true, sampleAudio: 'auto' });
+    expect(loadConfig({ SARVAM_API_KEY: 'k' })).toMatchObject({ mode: 'live', sampleEnabled: false });
+    expect(loadConfig({ SARVAM_API_KEY: 'k', GL_SAMPLE_ENABLED: '1' })).toMatchObject({ mode: 'live', sampleEnabled: true });
+    const forced = loadConfig({ SARVAM_API_KEY: 'k', GL_MODE: 'sample' });
+    expect(forced).toMatchObject({ mode: 'sample', sampleEnabled: true });
+    expect(isLiveAvailable(forced)).toBe(false);
+    expect(loadConfig({ GL_MODE: 'LIVE' }).mode).toBe('live');
+    expect(isLiveAvailable(loadConfig({ GL_MODE: 'live' }))).toBe(false);
+    expect(loadConfig({ GL_SAMPLE_AUDIO: 'off' }).sampleAudio).toBe('off');
+    expect(() => loadConfig({ GL_MODE: 'demo' })).toThrow(/GL_MODE/);
+    expect(() => loadConfig({ GL_SAMPLE_ENABLED: 'yes' })).toThrow(/GL_SAMPLE_ENABLED/);
+    expect(publicConfig(loadConfig({}))).toEqual({ liveAvailable: false, mode: 'sample', sampleEnabled: true });
   });
 
   it('returns a frozen object (env is read once)', () => {

@@ -95,7 +95,9 @@ describe('AT-1: the spoken loop A1..A6 over HTTP (stub providers)', () => {
 
     const { customer } = await customerFor(kit, caseId);
     let c = cv(await customer.get('/api/me'));
-    expect(c.items[0]!.reason).toEqual({ text: 'front brake pad बहुत घिस गया है। इसे urgent बदलना है।', chip: { text: 'सेल्वम ने कहा · मशीन अनुवाद', en: 'Selvam said · machine-translated' } });
+    expect(c.items[0]!.reason).toMatchObject({ text: 'front brake pad बहुत घिस गया है। इसे urgent बदलना है।', chip: { text: 'सेल्वम ने कहा · मशीन अनुवाद', en: 'Selvam said · machine-translated' } });
+    // B6: a live result is labelled live with the model name (no recorded fields).
+    expect(c.items[0]!.reason!.provenance).toMatchObject({ source: 'live', label: 'Live · Mayura v1', match_label: null, captured_at: null });
     expect(c.items[0]!.line_en).toBe('Brake pad set (front), 450 rupees');
     log.push(`customer reasons: ${c.items.map((i) => `${i.label}: ${i.reason?.text}`).join(' | ')}`);
 

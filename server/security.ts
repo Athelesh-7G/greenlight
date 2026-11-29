@@ -22,11 +22,15 @@ export const CSP = [
   "frame-ancestors 'none'",
 ].join('; ');
 
-export function securityHeaders(_req: Request, res: Response, next: NextFunction): void {
+/** B6: only the two sample panes may be framed, and only by this same origin (the /sample split screen). */
+export const SAMPLE_PANE = /^\/sample\/(garage\/[A-Za-z0-9_-]+|customer)\/?$/;
+export const CSP_SAMPLE_PANE = CSP.replace("frame-ancestors 'none'", "frame-ancestors 'self'");
+
+export function securityHeaders(req: Request, res: Response, next: NextFunction): void {
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Permissions-Policy', 'microphone=(self), camera=(), geolocation=()');
-  res.setHeader('Content-Security-Policy', CSP);
+  res.setHeader('Content-Security-Policy', SAMPLE_PANE.test(req.path) ? CSP_SAMPLE_PANE : CSP);
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   next();
 }

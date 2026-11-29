@@ -4,7 +4,9 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
+import type { Provenance } from '../src/engine/provenance.ts';
 import type { RateCard } from '../src/engine/rate-card.ts';
+import { NeedsKeyError, normaliseText, type RecordedSttProvider } from '../src/speech/recorded.ts';
 import { ProviderError } from '../src/speech/http.ts';
 import type { SttProvider } from '../src/speech/stt.ts';
 import type { LangCode, TranslateProvider } from '../src/speech/translate.ts';
@@ -45,6 +47,8 @@ export interface Draft {
   /** The parallel transcribe-mode transcript, when translation_source is "transcribe" (DEC-57). */
   readonly translation_source_text: string | null;
   readonly stt: { readonly model: string; readonly mode: string; readonly latency_ms: number; readonly detected_language: string | null };
+  /** B6: where the transcript(s) came from (recorded in Sample mode, live otherwise); recorded on the turn event. */
+  readonly provenance: readonly Provenance[];
   readonly at: number;
 }
 
@@ -60,6 +64,8 @@ export interface TranslationOutcome {
   readonly model: string;
   readonly mode: string;
   readonly providerFault: boolean;
+  /** B6: origin of an ok result (recorded with its match kind, or live); null when nothing was translated. */
+  readonly provenance: Provenance | null;
 }
 
 const LETTERS = /[\p{L}]/gu;
@@ -86,6 +92,7 @@ export interface AnswerPreview {
   readonly translated: string;
   readonly back: string | null;
   readonly check: TranslationCheck;
+  readonly provenance: Provenance | null;
   readonly at: number;
 }
 export interface ReasonPreview {
@@ -104,6 +111,8 @@ export type ReasonCheck =
   | { readonly status: 'skipped_cost'; readonly est_paise: number }
   | { readonly status: 'failed'; readonly message: string };
 
+export const liveProvenance = (stage: Provenance['stage'], model: string, mode: string | null): Provenance => ({ stage, source: 'live', provider: 'sarvam', model, mode, captured_at: null, scenario_id: null, step_id: null, match: null, voice: null });
+
 const textHash = (caseId: string, text: string) => createHash('sha256').update(`${caseId}\n${text.trim()}`, 'utf8').digest('hex');
 const newPreviewId = () => `p${createHash('sha256').update(`${Math.random()}:${process.hrtime.bigint()}`).digest('hex').slice(0, 20)}`;
 
@@ -119,10 +128,15 @@ export class SpeechService {
   private readonly previews = new Map<string, AnswerPreview>();
   private readonly reasonPreviews = new Map<string, ReasonPreview>();
   private readonly reasonChecks = new Map<string, ReasonCheck>();
+  /** B6: per case, normalised texts that came out of recorded results here (decides scenario-step vs exact-text-match). */
+  private readonly flow = new Map<string, Set<string>>();
   private readonly log: (line: string) => void;
+  /** B6: recorded providers are replayed from files: no spend reservation, no usage line. */
+  readonly recorded: boolean;
 
   constructor(opts: { stt: SttProvider | null; translate: TranslateProvider | null; spend: SpendGuard; config: SpeechConfig; rateCard: RateCard; now: () => number; log?: (line: string) => void }) {
     this.log = opts.log ?? (() => {});
+    this.recorded = (opts.stt !== null && 'recorded' in opts.stt) || (opts.translate !== null && 'recorded' in opts.translate);
     this.stt = opts.stt;
     this.tr = opts.translate;
     this.spend = opts.spend;
@@ -155,7 +169,34 @@ export class SpeechService {
     return d;
   }
 
+  /** B6: a text handed out by a sample step (a recorded transcript or a scenario text) belongs to this case's flow. */
+  addFlow(caseId: string, text: string | null | undefined): void {
+    if (!text) return;
+    const set = this.flow.get(caseId) ?? new Set<string>();
+    set.add(normaliseText(text));
+    this.flow.set(caseId, set);
+  }
+
+  private matchKind(caseId: string, text: string): 'scenario-step' | 'exact-text-match' {
+    const t = normaliseText(text);
+    for (const f of this.flow.get(caseId) ?? []) if (f.includes(t)) return 'scenario-step';
+    return 'exact-text-match';
+  }
+
+  private async reserve(usage: { chars: number } | { ms: number }) {
+    if (this.recorded) return { free: true as const };
+    const r = await this.spend.reserve(usage);
+    return r ? { free: false as const, r } : null;
+  }
+  private async commitR(x: { free: true } | { free: false; r: import('./spend.ts').Reservation }, label: string) {
+    if (!x.free) await this.spend.commit(x.r, label);
+  }
+  private releaseR(x: { free: true } | { free: false; r: import('./spend.ts').Reservation }) {
+    if (!x.free) this.spend.release(x.r);
+  }
+
   dropCase(caseId: string): void {
+    this.flow.delete(caseId);
     for (const k of [...this.drafts.keys()]) if (k.startsWith(`${caseId}:`)) this.drafts.delete(k);
     for (const [k, p] of this.previews) if (p.case_id === caseId) this.previews.delete(k);
     for (const [k, p] of this.reasonPreviews) if (p.case_id === caseId) this.reasonPreviews.delete(k);
@@ -172,7 +213,7 @@ export class SpeechService {
     if (fwd.status !== 'ok' || !fwd.text) return { ok: false, outcome: fwd };
     const back = target === 'ta' ? { status: 'ok' as const, text: fwd.text } : await this.translate(caseId, fwd.text, target, 'ta');
     const backText = back.status === 'ok' ? back.text : null;
-    const preview: AnswerPreview = { id: newPreviewId(), case_id: caseId, text_hash: textHash(caseId, text), target, translated: fwd.text, back: backText, check: checkTranslation({ source: fwd.sent_text, hindi: fwd.text, back: backText, card: this.card }), at: this.now() };
+    const preview: AnswerPreview = { id: newPreviewId(), case_id: caseId, text_hash: textHash(caseId, text), target, translated: fwd.text, back: backText, check: checkTranslation({ source: fwd.sent_text, hindi: fwd.text, back: backText, card: this.card }), provenance: fwd.provenance, at: this.now() };
     this.previews.set(preview.id, preview);
     if (this.previews.size > 500) this.previews.delete(this.previews.keys().next().value!);
     return { ok: true, preview };
@@ -256,12 +297,15 @@ export class SpeechService {
    * Transcribes one recorded turn (memory only) and keeps the result as a draft under its command id, so a repeated
    * upload with the same command id returns the same transcript without a second paid call.
    */
-  async transcribe(caseId: string, commandId: string, role: 'mechanic' | 'customer', lang: Lang2, audio: Uint8Array, mime: string, durationMs: number): Promise<({ ok: true } & Draft) | SpeechError> {
+  async transcribe(caseId: string, commandId: string, role: 'mechanic' | 'customer', lang: Lang2, audio: Uint8Array | { readonly sha256: string }, mime: string, durationMs: number): Promise<({ ok: true } & Draft) | SpeechError> {
     const existing = this.draft(caseId, commandId);
     if (existing) return { ok: true, ...existing };
     if (!this.stt) return this.fail(503, 'KEY_NOT_SET', 'Speech provider key not set');
-    if (audio.length === 0) return this.fail(400, 'EMPTY_AUDIO', 'No audio was received');
-    if (audio.length > this.config.max_upload_bytes) return this.fail(413, 'AUDIO_TOO_LARGE', 'The recording is too large');
+    const byHash = !(audio instanceof Uint8Array);
+    // B6: a recorded clip whose audio file is not in this checkout is looked up by its audio hash (Sample mode only).
+    if (byHash && !('transcribeSha' in this.stt)) return this.fail(400, 'EMPTY_AUDIO', 'No audio was received');
+    if (!byHash && audio.length === 0) return this.fail(400, 'EMPTY_AUDIO', 'No audio was received');
+    if (!byHash && audio.length > this.config.max_upload_bytes) return this.fail(413, 'AUDIO_TOO_LARGE', 'The recording is too large');
     if (!Number.isFinite(durationMs) || durationMs <= 0 || durationMs > this.config.max_record_ms + 2000) return this.fail(400, 'BAD_DURATION', 'Recordings can be up to 25 seconds');
     const cfg = role === 'mechanic' ? this.config.mechanic_stt : this.config.customer_stt;
     const languageCode = cfg.language_code === 'auto' ? null : role === 'mechanic' ? cfg.language_code : CODE[lang];
@@ -270,9 +314,9 @@ export class SpeechService {
     if (!this.limiter.hit(caseId) || (parallel && !this.limiter.hit(caseId))) return this.fail(429, 'RATE_LIMITED', 'Too many requests; try again in a minute');
     const reservations = [];
     for (let i = 0; i < calls; i += 1) {
-      const r = await this.spend.reserve({ ms: durationMs });
+      const r = await this.reserve({ ms: durationMs });
       if (!r) {
-        for (const x of reservations) this.spend.release(x);
+        for (const x of reservations) this.releaseR(x);
         return this.fail(503, 'PROVIDER_CAP', 'Live speech is paused on this server');
       }
       reservations.push(r);
@@ -281,9 +325,11 @@ export class SpeechService {
     const opts = { model: cfg.model, mode: cfg.mode, language_code: languageCode, ...(cfg.keyterms ? { keyterms: this.keyterms(role) } : {}) } as const;
     const t = this.config.translation_stt;
     const altOpts = { model: t.model, mode: t.mode, language_code: t.language_code === 'auto' ? null : t.language_code, ...(t.keyterms ? { keyterms: this.keyterms('mechanic') } : {}) } as const;
+    const stt = this.stt;
+    const call = (o: typeof opts | typeof altOpts) => (byHash ? (stt as RecordedSttProvider).transcribeSha(audio.sha256, o) : stt.transcribe(audio, mime, o));
     try {
-      const [main, alt] = await Promise.all([this.stt.transcribe(audio, mime, opts), parallel ? this.stt.transcribe(audio, mime, altOpts) : Promise.resolve(null)]);
-      for (const r of reservations) await this.spend.commit(r, this.stt.label(opts));
+      const [main, alt] = await Promise.all([call(opts), parallel ? call(altOpts) : Promise.resolve(null)]);
+      for (const r of reservations) await this.commitR(r, this.stt.label(opts));
       const transcript = main.transcript.trim();
       if (!transcript) return this.fail(422, 'NOTHING_HEARD', 'I could not hear anything. Please try again.');
       const detected = main.language_code;
@@ -291,12 +337,19 @@ export class SpeechService {
       if ((detected && !allowedCodes.includes(detected)) || scriptMismatch(transcript, role === 'mechanic' ? SCRIPTS.ta : SCRIPTS[lang])) {
         return this.fail(422, 'UNSUPPORTED_LANGUAGE', role === 'mechanic' ? 'I could not understand this language. Please speak Tamil.' : 'I could not understand this language. Please speak Hindi.');
       }
-      const d: Draft = { case_id: caseId, role, transcript, translation_source_text: alt?.transcript.trim() || null, stt: { model: cfg.model, mode: cfg.mode, latency_ms: this.now() - t0, detected_language: detected }, at: this.now() };
+      const provenance: Provenance[] = [main.provenance ? { ...main.provenance, match: 'scenario-step' } : liveProvenance('stt', cfg.model, cfg.mode)];
+      if (alt) provenance.push(alt.provenance ? { ...alt.provenance, stage: 'stt_translation_source', match: 'scenario-step' } : liveProvenance('stt_translation_source', t.model, t.mode));
+      if (main.provenance) {
+        this.addFlow(caseId, transcript);
+        this.addFlow(caseId, alt?.transcript);
+      }
+      const d: Draft = { case_id: caseId, role, transcript, translation_source_text: alt?.transcript.trim() || null, stt: { model: cfg.model, mode: cfg.mode, latency_ms: main.provenance ? 0 : this.now() - t0, detected_language: detected }, provenance, at: this.now() };
       this.drafts.set(this.draftKey(caseId, commandId), d);
       if (this.drafts.size > 500) this.drafts.delete(this.drafts.keys().next().value!);
       return { ok: true, ...d };
     } catch (e) {
-      for (const r of reservations) this.spend.release(r);
+      for (const r of reservations) this.releaseR(r);
+      if (e instanceof NeedsKeyError) return this.fail(422, 'NEEDS_KEY', e.message);
       return this.mapError(e);
     }
   }
@@ -308,26 +361,32 @@ export class SpeechService {
   async translate(caseId: string, text: string, source: Lang2, target: Lang2): Promise<TranslationOutcome> {
     const { model, mode, speaker_gender } = this.config.translate;
     const sent = stripVocative(text).trim() || text.trim();
-    const base = { sent_text: sent, model, mode, http_status: null, providerFault: false, latency_ms: 0 };
+    const base = { sent_text: sent, model, mode, http_status: null, providerFault: false, latency_ms: 0, provenance: null };
     const failed = (category: TranslationCategory, extra: Partial<TranslationOutcome> = {}): TranslationOutcome => ({ ...base, status: category === 'guard_number' ? 'rejected' : 'failed', text: null, category, detail: formatDetail(category, extra.http_status ?? null, null), ...extra });
     if (!sent) return failed('no_source');
     if (!this.tr) return failed('not_configured');
     if (source === target) return { ...base, status: 'ok', text: sent, detail: null, category: 'ok' };
     if (!this.limiter.hit(caseId)) return failed('rate_limited');
-    const reservation = await this.spend.reserve({ chars: sent.length });
+    const reservation = await this.reserve({ chars: sent.length });
     if (!reservation) return failed('spend_cap');
     const t0 = this.now();
+    const opts = { model, mode, speaker_gender } as const;
     try {
-      const raw = await this.tr.translate(sent, CODE[source], CODE[target], { model, mode, speaker_gender });
-      await this.spend.commit(reservation, this.tr.label({ model, mode, speaker_gender }));
-      const latency_ms = this.now() - t0;
+      const raw = await this.tr.translate(sent, CODE[source], CODE[target], opts);
+      await this.commitR(reservation, this.tr.label(opts));
+      const recorded = this.tr.provenance?.(sent, CODE[source], CODE[target], opts) ?? null;
+      // A replayed result has no latency of its own (never show the historical provider latency as this request's).
+      const latency_ms = recorded ? 0 : this.now() - t0;
       const out = normaliseItemNames(raw.trim(), this.card);
       const guard = guardNumbers(sent, out);
       if (!guard.ok) return { ...failed('guard_number', { latency_ms }), detail: formatDetail('guard_number', null, guard.extra.join(', ')) };
       if (!out) return failed('empty', { latency_ms });
-      return { ...base, status: 'ok', text: out, detail: null, category: 'ok', latency_ms };
+      const provenance: Provenance = recorded ? { ...recorded, match: this.matchKind(caseId, sent) } : liveProvenance('translation', model, mode);
+      if (recorded) this.addFlow(caseId, out);
+      return { ...base, status: 'ok', text: out, detail: null, category: 'ok', latency_ms, provenance };
     } catch (e) {
-      this.spend.release(reservation);
+      this.releaseR(reservation);
+      if (e instanceof NeedsKeyError) return failed('needs_key');
       const latency_ms = this.now() - t0;
       const kind = e instanceof ProviderError ? e.kind : 'unknown';
       const http = e instanceof ProviderError ? e.status : null;

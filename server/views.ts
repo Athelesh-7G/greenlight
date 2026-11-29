@@ -14,6 +14,9 @@ import type { LedgerLine } from '../src/ledger/chain.ts';
 import { formatRupees } from '../src/render/numbers.ts';
 import { budgetSet, confirmedByCustomer, confirmedNotice, FIXED_TEMPLATES, itemLine, readback } from '../src/render/templates.ts';
 import { extractFindings } from '../src/understand/findings.ts';
+import type { Provenance } from '../src/engine/provenance.ts';
+import { provenanceView } from '../src/render/provenance-label.ts';
+import { itemSpeech, readbackSpeech } from './spoken.ts';
 import type {
   Banner,
   CustomerItemView,
@@ -49,7 +52,34 @@ function line(card: RateCard, lang: Lang, key: string, itemId: string, qty: numb
   return { item_id: itemId, label: labelFor(card, key, lang), label_en: labelFor(card, key, 'en'), qty, price_paise: total, price_display: formatRupees(total) };
 }
 
-function selectionView(sel: Selection, state: CaseState, card: RateCard, speech: SpeechStatus): CustomerSelectionView {
+/** B6: provenance recorded on the speech events, indexed for the views (latest reason translation per item). */
+interface ProvIndex {
+  readonly reason: Map<string, Provenance[]>;
+  readonly turn: Map<string, Provenance[]>;
+  readonly qa: Map<string, Provenance[]>;
+  /** The exact text sent to translation for each item's latest reason (keys the recorded English gloss). */
+  readonly reasonSent: Map<string, string>;
+}
+function provenanceIndex(lines: readonly LedgerLine[] | undefined): ProvIndex {
+  const idx: ProvIndex = { reason: new Map(), turn: new Map(), qa: new Map(), reasonSent: new Map() };
+  for (const l of lines ?? []) {
+    const e = l.event;
+    if (e.type === 'REASON_TRANSLATED') {
+      idx.reason.set(e.payload.item_id, e.payload.status === 'ok' ? [...(e.payload.provenance ?? [])] : []);
+      idx.reasonSent.set(e.payload.item_id, e.payload.sent_text);
+    }
+    else if (e.type === 'MECHANIC_TURN') idx.turn.set(e.payload.turn_id, [...(e.payload.provenance ?? [])]);
+    else if (e.type === 'QUESTION_ASKED' || e.type === 'ANSWER_SENT') idx.qa.set(e.event_id, [...(e.payload.provenance ?? [])]);
+  }
+  return idx;
+}
+const translationProv = (list: readonly Provenance[] | undefined) => {
+  const p = list?.find((x) => x.stage === 'translation');
+  return p ? provenanceView(p) : null;
+};
+const sttProv = (list: readonly Provenance[] | undefined) => (list ?? []).filter((x) => x.stage === 'stt').map(provenanceView);
+
+function selectionView(sel: Selection, state: CaseState, card: RateCard, speech: SpeechStatus, hasAudio?: (text: string) => boolean): CustomerSelectionView {
   const lang = state.customer_language;
   return {
     selection_id: sel.selection_id,
@@ -63,7 +93,7 @@ function selectionView(sel: Selection, state: CaseState, card: RateCard, speech:
       return { item_id: id, label: labelFor(card, it.key, lang), label_en: labelFor(card, it.key, 'en') };
     }),
     readback: { text: readback(lang, sel, card).display, en: readback('en', sel, card).display },
-    has_audio: sel.status === 'ACTIVE' && speech === 'available',
+    has_audio: sel.status === 'ACTIVE' && speech === 'available' && (hasAudio ? hasAudio(readbackSpeech(state, sel, card)) : true),
     review_line: twinFixed(sel.basis === 'speech' ? 'review_prompt' : 'review_selection', lang),
     basis: sel.basis,
   };
@@ -90,6 +120,12 @@ export interface ViewContext {
   readonly rateCard: RateCard;
   readonly speech: SpeechStatus;
   readonly integrity: 'OK' | 'BROKEN';
+  /** B6: the ledger lines (provenance of speech events). */
+  readonly lines?: readonly LedgerLine[];
+  /** B6: a sample case (recorded results) or a live one. */
+  readonly sample?: boolean;
+  /** B6: whether this exact text can be spoken here (a recorded file must exist in Sample mode). */
+  readonly hasAudio?: (text: string) => boolean;
 }
 
 /** Questions (from QUESTION_ASKED) with the answers that reference them (ANSWER_SENT.question_id). */
@@ -109,6 +145,8 @@ export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
   const card = ctx.rateCard;
   const latest = latestSelection(state);
   const visible = items(state).filter((i) => i.state !== 'PROPOSED' && i.state !== 'REMOVED');
+  const prov = provenanceIndex(ctx.lines);
+  const can = (text: string) => ctx.speech === 'available' && (ctx.hasAudio ? ctx.hasAudio(text) : true);
   const itemViews: CustomerItemView[] = visible.map((i) => {
     const total = lineTotal(i.qty, i.unit_price_paise);
     const snap = latest?.items.find((s) => s.item_id === i.item_id);
@@ -129,9 +167,9 @@ export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
       selectable: i.state === 'SENT' || i.state === 'REAUTH_REQUIRED',
       previous_price_paise: prev !== null && prev !== total ? prev : null,
       previous_price_display: prev !== null && prev !== total ? formatRupees(prev) : null,
-      reason: reason && reason.status === 'ok' && reason.translated_text && reason.target_language === lang ? { text: reason.translated_text, chip: twinFixed('reason_chip', lang) } : null,
+      reason: reason && reason.status === 'ok' && reason.translated_text && reason.target_language === lang ? { text: reason.translated_text, chip: twinFixed('reason_chip', lang), provenance: translationProv(prov.reason.get(i.item_id)) } : null,
       line_en: itemLine('en', i, card).display,
-      has_audio: ctx.speech === 'available',
+      has_audio: can(itemSpeech(state, i, card)),
     };
   });
 
@@ -158,7 +196,8 @@ export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
     at: q.at,
     text: q.text,
     status: answers.length > 0 ? 'answered' : 'waiting',
-    answers: answers.map((a) => ({ answer_id: a.event_id, at: a.at, text: a.translated_text ?? '', label: twinFixed('answer_label', lang), has_audio: ctx.speech === 'available' })),
+    answers: answers.map((a) => ({ answer_id: a.event_id, at: a.at, text: a.translated_text ?? '', label: twinFixed('answer_label', lang), has_audio: !!a.translated_text && can(a.translated_text), provenance: translationProv(prov.qa.get(a.event_id)) })),
+    provenance: sttProv(prov.qa.get(q.event_id)),
   }));
 
   const sum = summaryView(state, card);
@@ -172,7 +211,7 @@ export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
     budget: state.budget_paise === null ? null : { text: budgetSet(lang, state.budget_paise).display, en: budgetSet('en', state.budget_paise).display },
     items: itemViews,
     options,
-    selection: latest ? selectionView(latest, state, card, ctx.speech) : null,
+    selection: latest ? selectionView(latest, state, card, ctx.speech, ctx.hasAudio) : null,
     summary: sum,
     banners: b,
     has_receipt: hasConfirmation(state) && ctx.integrity === 'OK',
@@ -189,6 +228,7 @@ export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
     },
     speech: ctx.speech,
     integrity: ctx.integrity,
+    mode: ctx.sample ? 'sample' : 'live',
   };
 }
 
@@ -332,6 +372,8 @@ export interface MechanicContext extends ViewContext {
   readonly integrityReason: string | null;
   /** B5: the Tamil check of a sent reason, if one was made (in memory; absent after a restart until re-run). */
   readonly reasonCheck?: (itemId: string, hindi: string) => ReasonCheck | null;
+  /** B6: a recorded English gloss of exactly this text (Sample mode; debug view only). */
+  readonly gloss?: ((text: string, source: 'ta' | 'hi') => string | null) | undefined;
 }
 
 function reasonCheckView(c: ReasonCheck | null | undefined): ReasonCheckView | null {
@@ -348,6 +390,8 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
   const reauth = items(state).some((i) => i.state === 'REAUTH_REQUIRED');
   const sum = summaryView(state, card);
   const findings = findingsFor(state, card);
+  const prov = provenanceIndex(ctx.lines);
+  const gloss = (text: string | null | undefined, source: 'ta' | 'hi') => (text && ctx.gloss ? ctx.gloss(text, source) : null);
   const feed: FeedEntry[] = ctx.lines.map((l) => {
     const chips = chipsFor(l.event);
     const d = describe(l.event, state, card);
@@ -360,7 +404,9 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
     original_language: q.language,
     translated: q.translated_text,
     translation_status: q.translation_status,
-    answers: answers.map((a) => ({ answer_id: a.event_id, at: a.at, text: a.text, translated: a.translated_text ?? '' })),
+    answers: answers.map((a) => ({ answer_id: a.event_id, at: a.at, text: a.text, translated: a.translated_text ?? '', provenance: translationProv(prov.qa.get(a.event_id)), gloss_en: gloss(a.text, 'ta') })),
+    provenance: (prov.qa.get(q.event_id) ?? []).map(provenanceView),
+    gloss_en: gloss(q.text, 'hi'),
   }));
   const name = customerName(state);
   const nameTa = state.customer_name_ta ?? name;
@@ -376,7 +422,7 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
     integrity_reason: ctx.integrityReason,
     turns: state.turn_order.map((id) => {
       const t = state.turns[id]!;
-      return { turn_id: id, at: t.at, input: t.input, original_transcript: t.original_transcript, corrected_transcript: t.corrected_transcript };
+      return { turn_id: id, at: t.at, input: t.input, original_transcript: t.original_transcript, corrected_transcript: t.corrected_transcript, provenance: (prov.turn.get(id) ?? []).map(provenanceView) };
     }),
     findings,
     unresolved: findings.filter((f) => f.status === 'pending').length,
@@ -415,12 +461,14 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
               http_status: parsed?.http ?? null,
               message: parsed && r && r.status !== 'ok' ? translationMessage(parsed.category, parsed.info) : null,
               check: r?.status === 'ok' && r.translated_text ? reasonCheckView(ctx.reasonCheck?.(i.item_id, r.translated_text)) : null,
+              provenance: r?.status === 'ok' ? translationProv(prov.reason.get(i.item_id)) : null,
+              gloss_en: gloss(prov.reasonSent.get(i.item_id), 'ta'),
             };
           })(),
         };
       }),
     budget_paise: state.budget_paise,
-    selection: latest ? selectionView(latest, state, card, ctx.speech) : null,
+    selection: latest ? selectionView(latest, state, card, ctx.speech, ctx.hasAudio) : null,
     summary: sum,
     feed,
     link: state.customer_link ? { status: state.customer_link.status, at: state.customer_link.at } : { status: 'none', at: null },
@@ -431,5 +479,7 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
         ? { total_paise: sum.total_paise, en: confirmedByCustomer('en', name, sum.total_paise), ta: confirmedByCustomer('ta', nameTa, sum.total_paise), customer: confirmedNotice(lang, sum.total_paise).display }
         : null,
     speech: ctx.speech,
+    mode: ctx.sample ? 'sample' : 'live',
+    scenario_id: ctx.caseId.startsWith('s-') ? (ctx.caseId.split('-')[1]?.toUpperCase() ?? null) : null,
   };
 }

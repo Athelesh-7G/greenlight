@@ -1,5 +1,6 @@
 // Speech-to-text provider interface (Saaras). Tests inject stubs; the Sarvam implementation calls REST directly
 // with explicit model, mode and language every time (PLAN 9.1, DEC-55). Audio stays in memory.
+import type { Provenance } from '../engine/provenance.ts';
 import { defaultHttpDeps, sarvamRequest, type HttpDeps } from './http.ts';
 import { SttResponse } from './sarvam-schemas.ts';
 
@@ -15,6 +16,8 @@ export interface SttResult {
   readonly transcript: string;
   readonly language_code: string | null;
   readonly language_probability: number | null;
+  /** B6: set by the recorded provider (Sample mode); live results carry none and are labelled live by the caller. */
+  readonly provenance?: Provenance;
 }
 
 export interface SttProvider {

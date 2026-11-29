@@ -1,5 +1,8 @@
-// View shapes sent to browsers. Pure types (no imports) so the client can import them type-only.
-// Customer views never contain ledger hashes, other cases, provider names or mechanic-only data.
+// View shapes sent to browsers. Pure types so the client can import them type-only.
+// Customer views never contain ledger hashes, other cases or mechanic-only data. B6 (DEC-114): they now carry the
+// provenance chips' model names ("Recorded from Sarvam · Mayura v1" / "Live · Mayura v1"), as the B6 prompt requires.
+import type { ProvenanceView } from '../src/render/provenance-label.ts';
+export type { ProvenanceView };
 
 export type ItemStateName = 'PROPOSED' | 'SENT' | 'APPROVED' | 'DECLINED' | 'DEFERRED' | 'REAUTH_REQUIRED' | 'REMOVED';
 export type SelectionStatusName = 'ACTIVE' | 'STALE' | 'CONFIRMED';
@@ -28,7 +31,7 @@ export interface CustomerItemView {
   readonly previous_price_paise: number | null;
   readonly previous_price_display: string | null;
   /** Selvam's reason, machine-translated (B3); null when there is none or it was not translated. */
-  readonly reason: { readonly text: string; readonly chip: Twin } | null;
+  readonly reason: { readonly text: string; readonly chip: Twin; readonly provenance: ProvenanceView | null } | null;
   /** Templated English item line (shown under the Hindi when the UI locale is English). */
   readonly line_en: string;
   readonly has_audio: boolean;
@@ -85,6 +88,7 @@ export interface CustomerAnswerView {
   readonly text: string;
   readonly label: Twin;
   readonly has_audio: boolean;
+  readonly provenance: ProvenanceView | null;
 }
 
 export interface CustomerQuestionView {
@@ -93,6 +97,8 @@ export interface CustomerQuestionView {
   readonly text: string;
   readonly status: 'waiting' | 'answered';
   readonly answers: readonly CustomerAnswerView[];
+  /** B6: where the question's transcript came from (null when typed). */
+  readonly provenance: readonly ProvenanceView[];
 }
 
 export interface ReasonCheckView {
@@ -125,6 +131,8 @@ export interface CustomerView {
   readonly texts: { readonly review_prompt: Twin; readonly review_selection: Twin; readonly stale: Twin; readonly machine_label: Twin; readonly greeting: Twin; readonly answer_label: Twin; readonly reason_chip: Twin };
   readonly speech: SpeechStatus;
   readonly integrity: 'OK' | 'BROKEN';
+  /** B6: "sample" = every provider result here is a recorded real output (Interactive Replay). */
+  readonly mode: 'live' | 'sample';
 }
 
 export interface MechanicItemView {
@@ -157,6 +165,9 @@ export interface MechanicItemView {
     readonly message: string | null;
     /** B5: Tamil back-translation of the Hindi reason with the meaning check (non-blocking). */
     readonly check: ReasonCheckView | null;
+    readonly provenance: ProvenanceView | null;
+    /** B6: recorded Mayura English gloss (Sample mode, debug view only). */
+    readonly gloss_en: string | null;
   };
 }
 
@@ -181,6 +192,7 @@ export interface TurnView {
   readonly input: 'stt' | 'typed';
   readonly original_transcript: string | null;
   readonly corrected_transcript: string;
+  readonly provenance: readonly ProvenanceView[];
 }
 
 export interface MechanicQuestionView {
@@ -190,7 +202,9 @@ export interface MechanicQuestionView {
   readonly original_language: string;
   readonly translated: string | null;
   readonly translation_status: 'ok' | 'rejected' | 'failed' | null;
-  readonly answers: readonly { readonly answer_id: string; readonly at: string; readonly text: string; readonly translated: string }[];
+  readonly answers: readonly { readonly answer_id: string; readonly at: string; readonly text: string; readonly translated: string; readonly provenance: ProvenanceView | null; readonly gloss_en: string | null }[];
+  readonly provenance: readonly ProvenanceView[];
+  readonly gloss_en: string | null;
 }
 
 export interface FeedEntry {
@@ -232,6 +246,9 @@ export interface MechanicView {
   /** B4: a receipt exists (at least one confirmation, ledger intact). */
   readonly has_receipt: boolean;
   readonly speech: SpeechStatus;
+  readonly mode: 'live' | 'sample';
+  /** B6: the sample scenario of this case (from its id), or null. */
+  readonly scenario_id: string | null;
 }
 
 export interface CaseListEntry {

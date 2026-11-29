@@ -9,6 +9,8 @@ export interface TtsProvider {
   label(voice: Voice): string;
   /** Returns WAV bytes. Throws ProviderError on provider failure. */
   synthesize(text: string, voice: Voice): Promise<Uint8Array>;
+  /** B6: the recorded provider answers whether audio for this exact text exists here (no call, no fallback). */
+  available?(text: string, voice: Voice): boolean;
 }
 
 export const TTS_TIMEOUT_MS = 30_000;

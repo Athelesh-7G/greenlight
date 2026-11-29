@@ -3,6 +3,7 @@
 // cache hits, such as iOS range requests, are free). Failures never block the text flow.
 import { createHash } from 'node:crypto';
 import { ProviderError } from '../src/speech/http.ts';
+import { NeedsKeyError } from '../src/speech/recorded.ts';
 import type { TtsProvider } from '../src/speech/tts.ts';
 import type { Voice, Voices } from '../src/speech/voices.ts';
 import { RateLimiter } from './security.ts';
@@ -39,11 +40,23 @@ export class ReadbackAudio {
     return this.voices[lang];
   }
 
+  /** B6: recorded (Sample mode) audio is replayed from files; it is never metered and never falls back to a call. */
+  get recorded(): boolean {
+    return this.provider !== null && 'recorded' in this.provider;
+  }
+
   status(lang: CustomerLanguage): SpeechStatus {
     if (!this.provider) return 'key_not_set';
     if (!this.voiceFor(lang)) return 'no_voice';
-    if (this.spend.totals().paused) return 'paused';
+    if (!this.recorded && this.spend.totals().paused) return 'paused';
     return 'available';
+  }
+
+  /** Whether this exact text can be spoken here: live when available; recorded only if its audio file exists. */
+  has(lang: CustomerLanguage, text: string): boolean {
+    const voice = this.voiceFor(lang);
+    if (!voice || this.status(lang) !== 'available') return false;
+    return this.provider?.available ? this.provider.available(text, voice) : true;
   }
 
   private key(text: string, voice: Voice): string {
@@ -62,6 +75,14 @@ export class ReadbackAudio {
       this.cache.set(key, hit); // most recently used
       hit.cases.add(caseId);
       return { ok: true, audio: hit.audio, cached: true };
+    }
+    if (this.recorded) {
+      try {
+        return { ok: true, audio: await this.provider.synthesize(text, voice), cached: false };
+      } catch (e) {
+        if (e instanceof NeedsKeyError) return { ok: false, status: 404, code: 'NEEDS_KEY', message: e.message, providerFault: false };
+        return { ok: false, status: 503, code: 'PROVIDER_ERROR', message: 'Audio unavailable', providerFault: false };
+      }
     }
     if (!this.limiter.hit(caseId)) return { ok: false, status: 429, code: 'RATE_LIMITED', message: 'Too many audio requests; try again in a minute', providerFault: false };
     const reservation = await this.spend.reserve({ chars: text.length });

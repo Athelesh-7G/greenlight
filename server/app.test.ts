@@ -52,7 +52,7 @@ describe('server without a key (AT-3 keyless start)', () => {
   it('AT-3: GET /api/config reports liveAvailable=false', async () => {
     const res = await fetch(`${r.base}/api/config`);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ liveAvailable: false });
+    expect(await res.json()).toEqual({ liveAvailable: false, mode: 'sample', sampleEnabled: true });
   });
 
   it('AT-3: the main page is served with "Speech provider key not set"', async () => {
@@ -93,7 +93,7 @@ describe('server with a key', () => {
   it('GET /api/config reports liveAvailable=true and never contains the key or passcode', async () => {
     const res = await fetch(`${r.base}/api/config`);
     const text = await res.text();
-    expect(JSON.parse(text)).toEqual({ liveAvailable: true });
+    expect(JSON.parse(text)).toEqual({ liveAvailable: true, mode: 'live', sampleEnabled: false });
     expect(text).not.toContain(FAKE_KEY);
     expect(text).not.toContain(FAKE_PASS);
   });

@@ -2,6 +2,7 @@
 // CUSTOMER_CONFIRM is typed with actor 'customer' and source 'tap' as literals, so an approval event
 // sourced from STT, an LLM, translation or TTS does not type-check and is refused at runtime (GL-2).
 import { z } from 'zod';
+import { ProvenanceList } from './provenance.ts';
 
 const Id = z.string().regex(/^[A-Za-z0-9_.:-]{1,128}$/);
 const Iso = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/);
@@ -148,6 +149,8 @@ const QuestionAsked = z.strictObject({
     translated_text: Text.nullable().optional(),
     target_language: Lang.optional(),
     translation_status: z.enum(['ok', 'rejected', 'failed']).optional(),
+    /** B6 (additive, evidence only; never read by the fold): recorded or live origin of STT and translation. */
+    provenance: ProvenanceList.optional(),
   }),
 });
 const AnswerSent = z.strictObject({
@@ -166,6 +169,7 @@ const AnswerSent = z.strictObject({
     original_transcript: Text.nullable().optional(),
     /** B5 (additive, evidence only; never read by the fold): meaning gate result of the previewed translation. */
     meaning_check: z.strictObject({ status: z.enum(['passed', 'override']), issues: z.array(z.enum(['inversion', 'urgency_lost', 'later_lost', 'item_lost', 'item_renamed', 'back_inversion', 'back_urgency_lost'])).max(10) }).optional(),
+    provenance: ProvenanceList.optional(),
   }),
 });
 const SttMeta = z.strictObject({ model: z.string().max(60), mode: z.string().max(30), latency_ms: z.number().int().nonnegative(), detected_language: z.string().max(16).nullable() });
@@ -175,7 +179,7 @@ const MechanicTurn = z.strictObject({
   type: z.literal('MECHANIC_TURN'),
   actor: z.literal('mechanic'),
   source: z.enum(['stt', 'typed']),
-  payload: z.strictObject({ turn_id: Id, language: Lang, original_transcript: Text.nullable(), corrected_transcript: NonBlank, stt: SttMeta.nullable(), translation_source_text: Text.nullable() }),
+  payload: z.strictObject({ turn_id: Id, language: Lang, original_transcript: Text.nullable(), corrected_transcript: NonBlank, stt: SttMeta.nullable(), translation_source_text: Text.nullable(), provenance: ProvenanceList.optional() }),
 });
 // B3: a finding the mechanic dismissed (DEC-58: never dropped silently).
 const FindingDismissed = z.strictObject({
@@ -203,6 +207,7 @@ const ReasonTranslated = z.strictObject({
     model: z.string().max(60),
     mode: z.string().max(30),
     latency_ms: z.number().int().nonnegative(),
+    provenance: ProvenanceList.optional(),
   }),
 });
 const RecoveryNote = z.strictObject({

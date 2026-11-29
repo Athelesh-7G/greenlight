@@ -165,8 +165,8 @@ describe('read-back audio (DEC-37) and spend guard (A3)', () => {
     expect(existsSync(path.join(kit.dir, 'data', 'usage.jsonl'))).toBe(false);
   });
 
-  it('without a key the read-back is text only (speech key_not_set)', async () => {
-    kit = await makeKit({ SARVAM_API_KEY: '', GARAGE_PASSCODE: PASSCODE });
+  it('without a key the read-back is text only (speech key_not_set; GL_MODE=live, so no sample replay)', async () => {
+    kit = await makeKit({ SARVAM_API_KEY: '', GARAGE_PASSCODE: PASSCODE, GL_MODE: 'live' });
     const r = await reviewing(kit);
     const me = (await r.customer.get('/api/me')).body.view as CustomerView;
     expect(me.speech).toBe('key_not_set');

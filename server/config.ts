@@ -16,10 +16,19 @@ export interface Config {
   /** Express "trust proxy" value: which peers may set X-Forwarded-* (DEC-44). */
   readonly trustProxy: string;
   readonly linkTtlHours: number;
+  /** B6: resolved mode. GL_MODE=auto (default): a Sarvam key means live, no key means sample. */
+  readonly mode: 'live' | 'sample';
+  /** /sample and its endpoints work (always in sample mode; in live mode only with GL_SAMPLE_ENABLED=1). */
+  readonly sampleEnabled: boolean;
+  /** GL_SAMPLE_AUDIO=auto|off: play recorded Bulbul audio when its (gitignored) file exists, or never. */
+  readonly sampleAudio: 'auto' | 'off';
+  readonly samplesDir: string;
 }
 
 export interface PublicConfig {
   readonly liveAvailable: boolean;
+  readonly mode: 'live' | 'sample';
+  readonly sampleEnabled: boolean;
 }
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -49,11 +58,23 @@ function parsePositive(env: Env, name: string, fallback: number, { integer = fal
   return n;
 }
 
+function parseEnum<T extends string>(env: Env, name: string, allowed: readonly T[], fallback: T): T {
+  const raw = read(env, name).toLowerCase();
+  if (raw === '') return fallback;
+  if (!(allowed as readonly string[]).includes(raw)) throw new Error(`${name} must be one of ${allowed.join(', ')} (got "${raw}")`);
+  return raw as T;
+}
+
 export function loadConfig(env: Env): Config {
+  const key = read(env, 'SARVAM_API_KEY');
+  const modeSetting = parseEnum(env, 'GL_MODE', ['auto', 'live', 'sample'] as const, 'auto');
+  const mode: 'live' | 'sample' = modeSetting === 'auto' ? (key ? 'live' : 'sample') : modeSetting;
+  const sampleFlag = read(env, 'GL_SAMPLE_ENABLED');
+  if (sampleFlag !== '' && sampleFlag !== '0' && sampleFlag !== '1') throw new Error(`GL_SAMPLE_ENABLED must be 0 or 1 (got "${sampleFlag}")`);
   return Object.freeze({
     port: parsePort(read(env, 'PORT')),
     host: read(env, 'HOST') || '0.0.0.0',
-    sarvamApiKey: read(env, 'SARVAM_API_KEY'),
+    sarvamApiKey: key,
     garagePasscode: read(env, 'GARAGE_PASSCODE'),
     dataDir: read(env, 'DATA_DIR') || 'data',
     clientDist: read(env, 'CLIENT_DIST') || 'client/dist',
@@ -62,12 +83,16 @@ export function loadConfig(env: Env): Config {
     retentionDays: parsePositive(env, 'GL_RETENTION_DAYS', 7),
     trustProxy: read(env, 'GL_TRUST_PROXY') || DEFAULT_TRUST_PROXY,
     linkTtlHours: parsePositive(env, 'GL_LINK_TTL_HOURS', 8),
+    mode,
+    sampleEnabled: mode === 'sample' || sampleFlag === '1',
+    sampleAudio: parseEnum(env, 'GL_SAMPLE_AUDIO', ['auto', 'off'] as const, 'auto'),
+    samplesDir: read(env, 'GL_SAMPLES_DIR') || 'samples',
   });
 }
 
-/** Live mode is available only when a non-empty Sarvam key is configured. */
+/** Live mode is available only when a non-empty Sarvam key is configured and the mode is live (GL_MODE). */
 export function isLiveAvailable(config: Config): boolean {
-  return config.sarvamApiKey.length > 0;
+  return config.sarvamApiKey.length > 0 && config.mode === 'live';
 }
 
 export type GarageAccess = 'open' | 'passcode' | 'misconfigured';
@@ -79,10 +104,11 @@ export type GarageAccess = 'open' | 'passcode' | 'misconfigured';
  */
 export function garageAccess(config: Config): GarageAccess {
   if (config.garagePasscode.length > 0) return 'passcode';
+  // B6: in sample mode no paid provider can be called (every result is replayed), so the garage is open as keyless.
   return isLiveAvailable(config) ? 'misconfigured' : 'open';
 }
 
 /** The only configuration a browser may see. Never add secrets here. */
 export function publicConfig(config: Config): PublicConfig {
-  return { liveAvailable: isLiveAvailable(config) };
+  return { liveAvailable: isLiveAvailable(config), mode: config.mode, sampleEnabled: config.sampleEnabled };
 }

@@ -7,12 +7,15 @@ import type { Command } from '../src/engine/commands.ts';
 import type { RateCard } from '../src/engine/rate-card.ts';
 import { CaseStore, type ExecuteResult } from '../src/ledger/case-store.ts';
 import { loadRateCardFile } from '../src/ledger/rate-card-file.ts';
+import { loadLibrary, recordedStt, recordedTranslate, recordedTts, translateKey, type RecordedLibrary } from '../src/speech/recorded.ts';
+import { stripVocative } from '../src/understand/translation.ts';
 import { sarvamStt, type SttProvider } from '../src/speech/stt.ts';
 import { sarvamTranslate, type TranslateProvider } from '../src/speech/translate.ts';
 import { sarvamTts, type TtsProvider } from '../src/speech/tts.ts';
 import { parseVoices, type Voices } from '../src/speech/voices.ts';
 import { ReadbackAudio } from './audio.ts';
 import type { Config } from './config.ts';
+import { loadScenarios, type Scenario } from './sample.ts';
 import { SessionStore } from './sessions.ts';
 import { loadSpeechConfig, SpeechService, type SpeechConfig } from './speech.ts';
 import { SpendGuard } from './spend.ts';
@@ -28,6 +31,8 @@ export interface ServiceOverrides {
   readonly speechConfig?: SpeechConfig;
   readonly log?: (line: string) => void;
   readonly now?: () => Date;
+  /** B6: the recorded library for Sample mode (tests pass a fixture; default samples/recorded/manifest.json). */
+  readonly library?: RecordedLibrary;
 }
 
 export interface Services {
@@ -40,8 +45,18 @@ export interface Services {
   readonly sessions: SessionStore;
   readonly tokens: TokenStore;
   readonly spend: SpendGuard;
+  /** Live speech/audio (Sarvam). In sample mode these have no providers. */
   readonly audio: ReadbackAudio;
   readonly speech: SpeechService;
+  /** B6: recorded providers (Sample mode); null when sample is not enabled. */
+  readonly library: RecordedLibrary | null;
+  readonly scenarios: readonly Scenario[];
+  readonly sampleSpeech: SpeechService | null;
+  readonly sampleAudio: ReadbackAudio | null;
+  /** A sample case replays recorded results; every case is one in sample mode, only "s-" cases in live mode. */
+  isSampleCase(caseId: string): boolean;
+  speechFor(caseId: string): SpeechService;
+  audioFor(caseId: string): ReadbackAudio;
   readonly hub: SseHub;
   /** Results of delete-case commands, so a repeated command_id is idempotent (in memory). */
   readonly deletedCommands: Map<string, string>;
@@ -56,6 +71,12 @@ export interface Services {
 
 export const newId = (): string => randomBytes(9).toString('base64url');
 
+/** B6: a recorded Mayura English gloss of exactly this text (debug view only; never a live call). */
+function glossFor(lib: RecordedLibrary, cfg: SpeechConfig, text: string, source: 'ta' | 'hi'): string | null {
+  const sent = stripVocative(text).trim() || text.trim();
+  return lib.translation(translateKey({ model: cfg.translate.model, mode: cfg.translate.mode, source: source === 'ta' ? 'ta-IN' : 'hi-IN', target: 'en-IN', text: sent }))?.output ?? null;
+}
+
 export async function createServices(config: Config, overrides: ServiceOverrides = {}): Promise<Services> {
   const now = overrides.now ?? (() => new Date());
   const log = overrides.log ?? ((line: string) => console.log(line));
@@ -69,19 +90,31 @@ export async function createServices(config: Config, overrides: ServiceOverrides
   const tokens = await TokenStore.open(path.join(dataDir, 'tokens.json'), now);
   const spend = new SpendGuard({ file: path.join(dataDir, 'usage.jsonl'), now, dailyCapPaise: config.spendCapDailyPaise, totalCapPaise: config.spendCapTotalPaise });
   await spend.load();
-  const provider = config.sarvamApiKey ? (overrides.ttsProvider === undefined ? sarvamTts(config.sarvamApiKey) : overrides.ttsProvider) : null;
+  // B6: live providers exist only in live mode with a key; sample mode never builds a Sarvam client (no network).
+  const key = config.mode === 'live' ? config.sarvamApiKey : '';
+  const provider = key ? (overrides.ttsProvider === undefined ? sarvamTts(key) : overrides.ttsProvider) : null;
   const audio = new ReadbackAudio({ provider, voices, spend, now: () => now().getTime() });
-  const key = config.sarvamApiKey;
   const pick = <T>(override: T | null | undefined, make: () => T): T | null => (key ? (override === undefined ? make() : override) : null);
+  const speechConfig = overrides.speechConfig ?? loadSpeechConfig();
   const speech = new SpeechService({
     stt: pick(overrides.sttProvider, () => sarvamStt(key)),
     translate: pick(overrides.translateProvider, () => sarvamTranslate(key)),
     spend,
-    config: overrides.speechConfig ?? loadSpeechConfig(),
+    config: speechConfig,
     rateCard,
     now: () => now().getTime(),
     log,
   });
+  const samplesDir = path.resolve(config.samplesDir);
+  const library = config.sampleEnabled
+    ? (overrides.library ?? loadLibrary({ manifest: path.join(samplesDir, 'recorded', 'manifest.json'), audioDir: path.join(samplesDir, 'recorded-audio'), samplesDir, audioMode: config.sampleAudio }))
+    : null;
+  if (library) log(`sample mode: ${library.manifest.translate.length} recorded translations, ${library.manifest.stt.length} transcripts, ${library.manifest.tts.length} voice clips listed (audio ${config.sampleAudio === 'off' ? 'off' : 'played only if its file exists'})`);
+  const sampleSpeech = library ? new SpeechService({ stt: recordedStt(library), translate: recordedTranslate(library), spend, config: speechConfig, rateCard, now: () => now().getTime(), log }) : null;
+  const sampleAudio = library ? new ReadbackAudio({ provider: recordedTts(library), voices, spend, now: () => now().getTime() }) : null;
+  const isSampleCase = (caseId: string) => library !== null && (config.mode === 'sample' || caseId.startsWith('s-'));
+  const speechFor = (caseId: string) => (isSampleCase(caseId) && sampleSpeech ? sampleSpeech : speech);
+  const audioFor = (caseId: string) => (isSampleCase(caseId) && sampleAudio ? sampleAudio : audio);
   const hub = new SseHub();
   const timers: NodeJS.Timeout[] = [];
 
@@ -99,6 +132,13 @@ export async function createServices(config: Config, overrides: ServiceOverrides
     spend,
     audio,
     speech,
+    library,
+    scenarios: library ? loadScenarios(path.join(samplesDir, 'scenarios')) : [],
+    sampleSpeech,
+    sampleAudio,
+    isSampleCase,
+    speechFor,
+    audioFor,
     hub,
     deletedCommands: new Map(),
 
@@ -111,13 +151,27 @@ export async function createServices(config: Config, overrides: ServiceOverrides
     customerViewFor(caseId) {
       const v = view(caseId);
       if (!v || v.state.case_id === null) return null;
-      return customerView(v.state, { rateCard, speech: audio.status(v.state.customer_language), integrity: v.integrity });
+      const a = audioFor(caseId);
+      return customerView(v.state, { rateCard, speech: a.status(v.state.customer_language), integrity: v.integrity, lines: v.lines, sample: isSampleCase(caseId), hasAudio: (text) => a.has(v.state.customer_language, text) });
     },
 
     mechanicViewFor(caseId) {
       const v = view(caseId);
       if (!v || v.state.case_id === null) return null;
-      return mechanicView(v.state, { caseId, lines: v.lines, rateCard, speech: audio.status(v.state.customer_language), integrity: v.integrity, integrityReason: v.reason, reasonCheck: (itemId, hindi) => speech.reasonCheck(caseId, itemId, hindi) });
+      const a = audioFor(caseId);
+      const sp = speechFor(caseId);
+      return mechanicView(v.state, {
+        caseId,
+        lines: v.lines,
+        rateCard,
+        speech: a.status(v.state.customer_language),
+        integrity: v.integrity,
+        integrityReason: v.reason,
+        reasonCheck: (itemId, hindi) => sp.reasonCheck(caseId, itemId, hindi),
+        sample: isSampleCase(caseId),
+        hasAudio: (text) => a.has(v.state.customer_language, text),
+        gloss: library && isSampleCase(caseId) ? (text, source) => glossFor(library, speechConfig, text, source) : undefined,
+      });
     },
 
     async deleteCase(caseId) {
@@ -126,6 +180,8 @@ export async function createServices(config: Config, overrides: ServiceOverrides
       await sessions.revokeWhere((s) => s.case_id === caseId);
       audio.dropCase(caseId);
       speech.dropCase(caseId);
+      sampleAudio?.dropCase(caseId);
+      sampleSpeech?.dropCase(caseId);
       hub.endWhere((s) => s.caseId === caseId, 'deleted');
       return existed;
     },

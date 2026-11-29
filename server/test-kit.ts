@@ -7,6 +7,7 @@ import request from 'supertest';
 import type { SttOptions, SttProvider } from '../src/speech/stt.ts';
 import type { TranslateProvider } from '../src/speech/translate.ts';
 import type { TtsProvider } from '../src/speech/tts.ts';
+import type { RecordedLibrary } from '../src/speech/recorded.ts';
 import type { SpeechConfig } from './speech.ts';
 import { createApp } from './app.ts';
 import { loadConfig } from './config.ts';
@@ -86,7 +87,7 @@ export interface Kit {
 
 export async function makeKit(
   env: Record<string, string> = {},
-  opts: { tts?: ReturnType<typeof stubTts>; stt?: ReturnType<typeof stubStt>; translate?: ReturnType<typeof stubTranslate>; speechConfig?: SpeechConfig; now?: () => Date } = {},
+  opts: { tts?: ReturnType<typeof stubTts>; stt?: ReturnType<typeof stubStt>; translate?: ReturnType<typeof stubTranslate>; speechConfig?: SpeechConfig; now?: () => Date; library?: RecordedLibrary } = {},
 ): Promise<Kit> {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'gl-api-'));
   const dist = path.join(dir, 'dist');
@@ -98,7 +99,7 @@ export async function makeKit(
   const stt = opts.stt ?? stubStt();
   const translate = opts.translate ?? stubTranslate();
   const config = loadConfig({ SARVAM_API_KEY: FAKE_KEY, GARAGE_PASSCODE: PASSCODE, ...env, DATA_DIR: path.join(dir, 'data'), CLIENT_DIST: dist });
-  const services = await createServices(config, { ttsProvider: tts, sttProvider: stt, translateProvider: translate, log: (l) => logs.push(l), ...(opts.speechConfig ? { speechConfig: opts.speechConfig } : {}), ...(opts.now ? { now: opts.now } : {}) });
+  const services = await createServices(config, { ttsProvider: tts, sttProvider: stt, translateProvider: translate, log: (l) => logs.push(l), ...(opts.speechConfig ? { speechConfig: opts.speechConfig } : {}), ...(opts.now ? { now: opts.now } : {}), ...(opts.library ? { library: opts.library } : {}) });
   const app = createApp(services);
   const garage = request.agent(app);
   return {

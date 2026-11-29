@@ -4,6 +4,7 @@ import type { CustomerView } from '../../../server/view-types.ts';
 export function reviewView(overrides: Partial<CustomerView> = {}, status: 'ACTIVE' | 'STALE' | 'CONFIRMED' = 'ACTIVE'): CustomerView {
   return {
     role: 'customer',
+    mode: 'live',
     has_receipt: false,
     revision: 9,
     vehicle_label: 'Demo bike',
