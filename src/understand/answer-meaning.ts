@@ -98,6 +98,15 @@ const NEG_HI = /(मत|नहीं|न करें|ना करें|don'?t
 // B5 (live tunnel run): Mayura's Tamil read-back of the inversion said "beforehand"; B3 saw "முன்னாடியே".
 const ALREADY_TA = /(ஏற்கனவே|ஏற்கெனவே|முன்பே|முன்னாடியே|already|beforehand)/i;
 const NOW_HI_ANY = new RegExp(`(${START}(अभी|अब|तुरंत|तुरन्त|फ़ौरन|फौरन|आज ही|इसी वक़्त|इसी वक्त|इसी समय)${END}|right now|\\bnow\\b|immediately|urgent|today|(मत|न) टाल|टाल(िए|ें|ना|ो)? (मत|नहीं)|देर (मत|न) कर)`, 'i');
+// B7 (DEC-126, needs native-speaker review): "without delay" and "soon" forms also carry the urgency into Hindi for
+// the lost-urgency comparison only (they never create urgency, and every inversion check stays as it was).
+const SOON_HI = new RegExp(`(बिना delay|बिना देरी|बिना देर|जल्दी|जल्द${END}|${START}आज ही${END}|as soon as|without delay|quickly)`, 'i');
+// "சீக்கிரம்" (soon / quickly) is a SOON signal, not "immediately": it asks the Hindi to keep some urgency or soon form,
+// and a read-back that says it keeps the urgency; it never makes a finding Urgent (findings.ts does not list it) and
+// never counts in a clause that also says "later".
+const SOON_TA = /(சீக்கிரம்|சீக்கிரமா|சீக்கிரமாக)/;
+const clausesOf = (t: string) => t.split(/[.!?।,;\n]+/u);
+const soonWithoutLater = (t: string) => clausesOf(t).some((c) => SOON_TA.test(c) && !LATER_TA.test(c));
 const INVERSION_HI_GATE = new RegExp(`(पहले ही|पहले से|already|earlier|beforehand|(बदल|change कर|change) (दिया|दी|दिए|चुके|चुका|चुकी)${END}|बदला जा चुका)`, 'i');
 
 export type MeaningIssueKind = 'inversion' | 'urgency_lost' | 'later_lost' | 'item_lost' | 'item_renamed' | 'back_inversion' | 'back_urgency_lost';
@@ -141,8 +150,8 @@ export function checkTranslation(input: { source: string; hindi: string; back: s
     const s = hindi.split(/[।.!?]/).find((x) => POSTPONE_HI.test(x));
     if (s && !NEG_HI.test(s)) issues.push({ kind: 'inversion', detail: 'The Hindi says to postpone; you said not to postpone.' });
   }
-  const urgent = URGENT_TA.test(source);
-  if (urgent && !NOW_HI_ANY.test(hindi)) issues.push({ kind: 'urgency_lost', detail: 'You said it is needed now; the Hindi does not say "now" or "urgent".' });
+  const urgent = URGENT_TA.test(source) || soonWithoutLater(source);
+  if (urgent && !NOW_HI_ANY.test(hindi) && !SOON_HI.test(hindi)) issues.push({ kind: 'urgency_lost', detail: 'You said it is needed now; the Hindi does not say "now" or "urgent".' });
   if (LATER_TA.test(source) && !LATER_HI.test(hindi)) issues.push({ kind: 'later_lost', detail: 'You said something can wait; the Hindi does not say "later".' });
   const srcKeys = new Set(keysIn(normalizeForMatch(source), tamilAliases(card)));
   const hiKeys = new Set(keysIn(normalizeForMatch(hindi), hindiAliases(card)));
@@ -150,7 +159,7 @@ export function checkTranslation(input: { source: string; hindi: string; back: s
   for (const k of hiKeys) if (!srcKeys.has(k)) issues.push({ kind: 'item_renamed', detail: `The Hindi mentions ${enName(card, k)}, which you did not say.` });
   if (back !== null) {
     if (ALREADY_TA.test(back) && !sourceAlready) issues.push({ kind: 'back_inversion', detail: 'Read back into Tamil, it says "already".' });
-    if (urgent && !URGENT_TA.test(back)) issues.push({ kind: 'back_urgency_lost', detail: 'Read back into Tamil, the "now" is gone.' });
+    if (urgent && !URGENT_TA.test(back) && !soonWithoutLater(back)) issues.push({ kind: 'back_urgency_lost', detail: 'Read back into Tamil, the "now" is gone.' });
   }
   return { ok: issues.length === 0, issues };
 }

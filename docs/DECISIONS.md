@@ -233,3 +233,12 @@ DEC-125 | 2026-11-29 | permanent | ACTIVE | Docker build hardening:
   - runtime `--ignore-scripts` (no production dependency has an install script or native build).
   - The only network dependency is registry.npmjs.org.
   - The earlier B6 `npm ci` failure was NOT reproduced in 16 no-cache builds (8 before, 8 after hardening; 0 retries used; logs in results/docker-builds/). Classification (c); the cause is not determinable from the one surviving line. | B6b Task 5. | PLAN 7.1
+DEC-126 | 2026-11-29 | permanent | ACTIVE | NEEDS NATIVE-SPEAKER REVIEW. Meaning check (src/understand/answer-meaning.ts):
+  - Hindi "बिना delay", "बिना देरी (के)", "बिना देर", "जल्दी", "जल्द" and "आज ही" satisfy the lost-urgency comparison.
+  - Tamil "சீக்கிரம்" (soon/quickly) is a SOON signal:
+    - in the source it asks the Hindi to keep an urgency or soon form;
+    - in the Tamil read-back it keeps the urgency;
+    - it never counts in a clause that also has a later-marker;
+    - the parser never makes a finding Urgent from it (findings.ts does not list it).
+  - Inversion checks are unchanged (tests in src/understand/b7-meaning.test.ts).
+  - Re-check of the recorded library (scripts/recheck-library.ts → results/b7-recheck.json): S1's answer loses its two false warnings (urgency_lost, back_urgency_lost) on the kept take and on 5 of 6 takes. Take 3 keeps back_urgency_lost ("எந்த delay-ம் இல்லாம", not added). S3's answer keeps its false back_urgency_lost ("இன்னைக்கு தான்", not in the prompt's list). The real warnings (S2 "don't push", GATE inversion) are unchanged. The check still catches only the patterns it knows. | B7 Task 0. | -

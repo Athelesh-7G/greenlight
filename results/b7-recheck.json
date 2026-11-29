@@ -1,0 +1,293 @@
+{
+  "script": "scripts/recheck-library.ts",
+  "at": "2026-11-29T11:36:19.213Z",
+  "changed_takes": [
+    {
+      "scenario": "S1",
+      "step": "answer",
+      "take": 1,
+      "selected": true,
+      "before": [
+        "urgency_lost",
+        "back_urgency_lost"
+      ],
+      "after": [],
+      "removed": [
+        "urgency_lost",
+        "back_urgency_lost"
+      ],
+      "added": [],
+      "hindi": "Brake को बिना delay repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+      "back": "Brake-அ சீக்கிரம் repair பண்ணனும். நம்ம horn-அ அப்பறமா observe பண்ணலாம்."
+    },
+    {
+      "scenario": "S1",
+      "step": "answer",
+      "take": 2,
+      "selected": false,
+      "before": [
+        "urgency_lost",
+        "back_urgency_lost"
+      ],
+      "after": [],
+      "removed": [
+        "urgency_lost",
+        "back_urgency_lost"
+      ],
+      "added": [],
+      "hindi": "Brake को बिना delay repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+      "back": "Brake-அ சீக்கிரம் repair பண்ணனும். நம்ம horn-அ அப்பறமா observe பண்ணலாம்."
+    },
+    {
+      "scenario": "S1",
+      "step": "answer",
+      "take": 3,
+      "selected": false,
+      "before": [
+        "urgency_lost",
+        "back_urgency_lost"
+      ],
+      "after": [
+        "back_urgency_lost"
+      ],
+      "removed": [
+        "urgency_lost"
+      ],
+      "added": [],
+      "hindi": "Brake को बिना delay के repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+      "back": "Brakes-ல repair work பண்ணணும், எந்த delay-ம் இல்லாம. நம்ம horn-அ அப்பறமா observe பண்ணலாம்."
+    },
+    {
+      "scenario": "S1",
+      "step": "answer",
+      "take": 4,
+      "selected": false,
+      "before": [
+        "urgency_lost",
+        "back_urgency_lost"
+      ],
+      "after": [],
+      "removed": [
+        "urgency_lost",
+        "back_urgency_lost"
+      ],
+      "added": [],
+      "hindi": "Brake को जल्दी से जल्दी repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+      "back": "Brake-அ சீக்கிரமா repair பண்ணனும். நம்ம horn-அ அப்பறமா observe பண்ணலாம்."
+    },
+    {
+      "scenario": "S1",
+      "step": "answer",
+      "take": 5,
+      "selected": false,
+      "before": [
+        "urgency_lost",
+        "back_urgency_lost"
+      ],
+      "after": [],
+      "removed": [
+        "urgency_lost",
+        "back_urgency_lost"
+      ],
+      "added": [],
+      "hindi": "Brake को बिना delay repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+      "back": "Brake-அ சீக்கிரம் repair பண்ணனும். நம்ம horn-அ அப்பறமா observe பண்ணலாம்."
+    },
+    {
+      "scenario": "S1",
+      "step": "answer",
+      "take": 6,
+      "selected": false,
+      "before": [
+        "urgency_lost",
+        "back_urgency_lost"
+      ],
+      "after": [],
+      "removed": [
+        "urgency_lost",
+        "back_urgency_lost"
+      ],
+      "added": [],
+      "hindi": "Brake को बिना delay repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+      "back": "Brake-அ சீக்கிரம் repair பண்ணனும். நம்ம horn-அ அப்பறமா observe பண்ணலாம்."
+    }
+  ],
+  "library_checks": [
+    {
+      "scenario": "S1",
+      "step": "reason:brake_pad_set",
+      "before": [],
+      "after": [],
+      "removed": [],
+      "added": []
+    },
+    {
+      "scenario": "S1",
+      "step": "reason:chain_set",
+      "before": [],
+      "after": [],
+      "removed": [],
+      "added": []
+    },
+    {
+      "scenario": "S1",
+      "step": "reason:horn",
+      "before": [],
+      "after": [],
+      "removed": [],
+      "added": []
+    },
+    {
+      "scenario": "S1",
+      "step": "answer",
+      "before": [
+        "urgency_lost",
+        "back_urgency_lost"
+      ],
+      "after": [],
+      "removed": [
+        "urgency_lost",
+        "back_urgency_lost"
+      ],
+      "added": []
+    },
+    {
+      "scenario": "S2",
+      "step": "reason:battery",
+      "before": [],
+      "after": [],
+      "removed": [],
+      "added": []
+    },
+    {
+      "scenario": "S2",
+      "step": "reason:headlight_bulb",
+      "before": [],
+      "after": [],
+      "removed": [],
+      "added": []
+    },
+    {
+      "scenario": "S2",
+      "step": "answer",
+      "before": [
+        "urgency_lost",
+        "back_urgency_lost"
+      ],
+      "after": [
+        "urgency_lost",
+        "back_urgency_lost"
+      ],
+      "removed": [],
+      "added": []
+    },
+    {
+      "scenario": "S2",
+      "step": "alt:s2-corrected",
+      "before": [
+        "urgency_lost",
+        "back_urgency_lost"
+      ],
+      "after": [
+        "urgency_lost",
+        "back_urgency_lost"
+      ],
+      "removed": [],
+      "added": []
+    },
+    {
+      "scenario": "S3",
+      "step": "reason:front_tyre",
+      "before": [],
+      "after": [],
+      "removed": [],
+      "added": []
+    },
+    {
+      "scenario": "S3",
+      "step": "reason:clutch_cable",
+      "before": [],
+      "after": [],
+      "removed": [],
+      "added": []
+    },
+    {
+      "scenario": "S3",
+      "step": "reason:spark_plug",
+      "before": [],
+      "after": [],
+      "removed": [],
+      "added": []
+    },
+    {
+      "scenario": "S3",
+      "step": "answer",
+      "before": [
+        "back_urgency_lost"
+      ],
+      "after": [
+        "back_urgency_lost"
+      ],
+      "removed": [],
+      "added": []
+    },
+    {
+      "scenario": "S4",
+      "step": "reason:brake_pad_set",
+      "before": [],
+      "after": [],
+      "removed": [],
+      "added": []
+    },
+    {
+      "scenario": "GATE",
+      "step": "reason:brake_pad_set",
+      "before": [],
+      "after": [],
+      "removed": [],
+      "added": []
+    },
+    {
+      "scenario": "GATE",
+      "step": "reason:chain_set",
+      "before": [],
+      "after": [],
+      "removed": [],
+      "added": []
+    },
+    {
+      "scenario": "GATE",
+      "step": "reason:horn",
+      "before": [],
+      "after": [],
+      "removed": [],
+      "added": []
+    },
+    {
+      "scenario": "GATE",
+      "step": "answer",
+      "before": [
+        "inversion",
+        "urgency_lost",
+        "back_inversion",
+        "back_urgency_lost"
+      ],
+      "after": [
+        "inversion",
+        "urgency_lost",
+        "back_inversion",
+        "back_urgency_lost"
+      ],
+      "removed": [],
+      "added": []
+    },
+    {
+      "scenario": "GATE",
+      "step": "alt:gate-rephrase",
+      "before": [],
+      "after": [],
+      "removed": [],
+      "added": []
+    }
+  ]
+}
