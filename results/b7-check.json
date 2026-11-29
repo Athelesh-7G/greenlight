@@ -1,0 +1,363 @@
+{
+  "at": "2026-11-29T15:07:35.261Z",
+  "base": "http://localhost:3100",
+  "checks": [
+    {
+      "n": 1,
+      "ok": true,
+      "what": "server runs keyless in sample mode (outbound guard 0)"
+    },
+    {
+      "n": 2,
+      "ok": true,
+      "what": "no theme flash on /: at the first animation frame data-theme=dark, body rgb(17, 18, 20); settled rgb(17, 18, 20)"
+    },
+    {
+      "n": 3,
+      "ok": true,
+      "what": "no theme flash on /sample: at the first animation frame data-theme=dark, body rgb(17, 18, 20); settled rgb(17, 18, 20)"
+    },
+    {
+      "n": 4,
+      "ok": true,
+      "what": "no theme flash on /verify: at the first animation frame data-theme=dark, body rgb(17, 18, 20); settled rgb(17, 18, 20)"
+    },
+    {
+      "n": 5,
+      "ok": true,
+      "what": "self-hosted fonts loaded and usable: {\"inter\":true,\"devanagari\":true,\"tamil\":true}"
+    },
+    {
+      "n": 6,
+      "ok": true,
+      "what": "hero vignette animates (26 running CSS animations)"
+    },
+    {
+      "n": 7,
+      "ok": true,
+      "what": "hero under prefers-reduced-motion (light): 0 running animations, all five beats fully visible, unclipped (opacity 1,1,1,1,1)"
+    },
+    {
+      "n": 8,
+      "ok": true,
+      "what": "hero under prefers-reduced-motion (dark): 0 running animations, all five beats fully visible, unclipped (opacity 1,1,1,1,1)"
+    },
+    {
+      "n": 9,
+      "ok": true,
+      "what": "/sample/customer alone at 390 px (light, receipt state): layout width 390, scrollWidth 390"
+    },
+    {
+      "n": 10,
+      "ok": true,
+      "what": "/sample/customer alone at 390 px (dark, receipt state): layout width 390, scrollWidth 390"
+    },
+    {
+      "n": 11,
+      "ok": true,
+      "what": "/sample/customer alone at 320 px (light, receipt state): layout width 320, scrollWidth 320"
+    },
+    {
+      "n": 12,
+      "ok": true,
+      "what": "/sample/customer alone at 320 px (dark, receipt state): layout width 320, scrollWidth 320"
+    },
+    {
+      "n": 13,
+      "ok": true,
+      "what": "/sample/garage/<case> alone at 390 px (light, receipt state): layout width 390, scrollWidth 390"
+    },
+    {
+      "n": 14,
+      "ok": true,
+      "what": "/sample/garage/<case> alone at 390 px (dark, receipt state): layout width 390, scrollWidth 390"
+    },
+    {
+      "n": 15,
+      "ok": true,
+      "what": "/sample/garage/<case> alone at 320 px (light, receipt state): layout width 320, scrollWidth 320"
+    },
+    {
+      "n": 16,
+      "ok": true,
+      "what": "/sample/garage/<case> alone at 320 px (dark, receipt state): layout width 320, scrollWidth 320"
+    },
+    {
+      "n": 17,
+      "ok": true,
+      "what": "/sample/run at 390 px: no zoom-out, no horizontal scroll (layout width 390, scrollWidth 390)"
+    },
+    {
+      "n": 18,
+      "ok": true,
+      "what": "/ at 320 px (light): no horizontal scroll, no zoom-out (layout width 320, scrollWidth 320)"
+    },
+    {
+      "n": 19,
+      "ok": true,
+      "what": "/ at 320 px (dark): no horizontal scroll, no zoom-out (layout width 320, scrollWidth 320)"
+    },
+    {
+      "n": 20,
+      "ok": true,
+      "what": "/ at 1280 px (light): no horizontal scroll, no zoom-out (layout width 1280, scrollWidth 1280)"
+    },
+    {
+      "n": 21,
+      "ok": true,
+      "what": "/ at 1920 px (light): no horizontal scroll, no zoom-out (layout width 1920, scrollWidth 1920)"
+    },
+    {
+      "n": 22,
+      "ok": true,
+      "what": "/sample at 320 px (light): no horizontal scroll, no zoom-out (layout width 320, scrollWidth 320)"
+    },
+    {
+      "n": 23,
+      "ok": true,
+      "what": "/sample at 320 px (dark): no horizontal scroll, no zoom-out (layout width 320, scrollWidth 320)"
+    },
+    {
+      "n": 24,
+      "ok": true,
+      "what": "/sample at 1280 px (light): no horizontal scroll, no zoom-out (layout width 1280, scrollWidth 1280)"
+    },
+    {
+      "n": 25,
+      "ok": true,
+      "what": "/sample at 1920 px (light): no horizontal scroll, no zoom-out (layout width 1920, scrollWidth 1920)"
+    },
+    {
+      "n": 26,
+      "ok": true,
+      "what": "/sample/run at 1280 px: no horizontal scroll (layout width 1280, scrollWidth 1280)"
+    },
+    {
+      "n": 27,
+      "ok": true,
+      "what": "zero requests left http://localhost:3100 during the whole run (534 requests recorded, 4 font files, all same-origin)"
+    },
+    {
+      "n": 28,
+      "ok": true,
+      "what": "server outbound guard after the run: 0"
+    },
+    {
+      "n": 29,
+      "ok": true,
+      "what": "no spend/credit/balance text on any page or pane (74 texts checked)"
+    },
+    {
+      "n": 30,
+      "ok": true,
+      "what": "axe-core: 74 audits over 23 routes/states x light+dark (pages and both panes), 0 with violations (docs/screens/b7-axe.json)"
+    }
+  ],
+  "audits": {
+    "total": 74,
+    "with_violations": 0,
+    "light": 37,
+    "dark": 37,
+    "routes": [
+      "/",
+      "/sample",
+      "/sample/run (S1 start)",
+      "/sample/run (S1 question asked)",
+      "/sample/run (S1 answer heard, glosses)",
+      "/sample/run (S1 chosen)",
+      "/sample/run (S1 confirmed)",
+      "/sample/run (S1 Decision Receipt)",
+      "/verify (S1 record VALID)",
+      "/verify (tampered, INVALID)",
+      "/sample/customer (alone, 390 px)",
+      "/sample/garage/<case> (alone, 390 px)",
+      "/garage",
+      "/c",
+      "/verify",
+      "/diag/mic",
+      "/design",
+      "/ (phone)",
+      "/sample (phone)",
+      "/sample/run (phone, S2 start)",
+      "/design (phone)",
+      "/ (320 px)",
+      "/sample (320 px)"
+    ]
+  },
+  "theme_flash": [
+    {
+      "route": "/",
+      "first": {
+        "theme": "dark",
+        "bg": "rgba(0, 0, 0, 0)",
+        "bodyBg": "rgb(17, 18, 20)"
+      },
+      "settled": "rgb(17, 18, 20)"
+    },
+    {
+      "route": "/sample",
+      "first": {
+        "theme": "dark",
+        "bg": "rgba(0, 0, 0, 0)",
+        "bodyBg": "rgb(17, 18, 20)"
+      },
+      "settled": "rgb(17, 18, 20)"
+    },
+    {
+      "route": "/verify",
+      "first": {
+        "theme": "dark",
+        "bg": "rgba(0, 0, 0, 0)",
+        "bodyBg": "rgb(17, 18, 20)"
+      },
+      "settled": "rgb(17, 18, 20)"
+    }
+  ],
+  "standalone_phone": [
+    {
+      "route": "/sample/customer",
+      "width": 390,
+      "theme": "light",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "offenders": []
+    },
+    {
+      "route": "/sample/customer",
+      "width": 390,
+      "theme": "dark",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "offenders": []
+    },
+    {
+      "route": "/sample/customer",
+      "width": 320,
+      "theme": "light",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "offenders": []
+    },
+    {
+      "route": "/sample/customer",
+      "width": 320,
+      "theme": "dark",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "offenders": []
+    },
+    {
+      "route": "/sample/garage/s-s1-e620c71f06d1",
+      "width": 390,
+      "theme": "light",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "offenders": []
+    },
+    {
+      "route": "/sample/garage/s-s1-e620c71f06d1",
+      "width": 390,
+      "theme": "dark",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "offenders": []
+    },
+    {
+      "route": "/sample/garage/s-s1-e620c71f06d1",
+      "width": 320,
+      "theme": "light",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "offenders": []
+    },
+    {
+      "route": "/sample/garage/s-s1-e620c71f06d1",
+      "width": 320,
+      "theme": "dark",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "offenders": []
+    }
+  ],
+  "widths": [
+    {
+      "route": "/",
+      "width": 320,
+      "theme": "light",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "offenders": []
+    },
+    {
+      "route": "/",
+      "width": 320,
+      "theme": "dark",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "offenders": []
+    },
+    {
+      "route": "/",
+      "width": 1280,
+      "theme": "light",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "offenders": []
+    },
+    {
+      "route": "/",
+      "width": 1920,
+      "theme": "light",
+      "scrollWidth": 1920,
+      "innerWidth": 1920,
+      "offenders": []
+    },
+    {
+      "route": "/sample",
+      "width": 320,
+      "theme": "light",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "offenders": []
+    },
+    {
+      "route": "/sample",
+      "width": 320,
+      "theme": "dark",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "offenders": []
+    },
+    {
+      "route": "/sample",
+      "width": 1280,
+      "theme": "light",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "offenders": []
+    },
+    {
+      "route": "/sample",
+      "width": 1920,
+      "theme": "light",
+      "scrollWidth": 1920,
+      "innerWidth": 1920,
+      "offenders": []
+    },
+    {
+      "route": "/sample/run",
+      "width": 1280,
+      "theme": "light",
+      "scrollWidth": 1280,
+      "innerWidth": 1280,
+      "offenders": []
+    }
+  ],
+  "requests_total": 534,
+  "font_requests": [
+    "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2",
+    "/assets/noto-sans-devanagari-devanagari-wght-normal-DWI_L5Cu.woff2",
+    "/assets/noto-sans-tamil-tamil-wght-normal-iihgzMBi.woff2",
+    "/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2"
+  ]
+}

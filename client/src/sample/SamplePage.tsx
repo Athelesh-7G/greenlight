@@ -314,7 +314,7 @@ export function SampleRun({ caseId }: { caseId: string }) {
       <AppBar role={`Sample ${mv?.scenario_id ?? ''}`}>
         <button type="button" className="secondary small" onClick={() => setWhatsReal((x) => !x)} data-action="whats-real">
           <Icon name="info" size={16} />
-          <span>What's real here</span>
+          <span className="appbar-label">What's real here</span>
         </button>
         <button
           type="button"
@@ -325,7 +325,8 @@ export function SampleRun({ caseId }: { caseId: string }) {
           }}
           data-action="leave-sample"
         >
-          Leave sample
+          <Icon name="arrow-left" size={16} />
+          <span className="appbar-label">Leave sample</span>
         </button>
       </AppBar>
       <main className="sample-run">

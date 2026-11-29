@@ -470,25 +470,26 @@
 .hd-beat-5 {
   animation: hd-on-5 15s linear infinite;
 }
+/* Beats reveal by clipping and movement, never by opacity: while a block is visible its text is at full contrast. */
 @keyframes hd-in-1 {
-  0% { opacity: 0; transform: translateY(8px); }
-  4%, 92% { opacity: 1; transform: none; }
-  98%, 100% { opacity: 0; }
+  0% { visibility: hidden; clip-path: inset(0 0 100% 0); transform: translateY(8px); }
+  4%, 92% { visibility: visible; clip-path: inset(-24px); transform: none; }
+  98%, 100% { visibility: hidden; clip-path: inset(0 0 100% 0); }
 }
 @keyframes hd-in-2 {
-  0%, 18% { opacity: 0; transform: translateY(8px); }
-  22%, 92% { opacity: 1; transform: none; }
-  98%, 100% { opacity: 0; }
+  0%, 18% { visibility: hidden; clip-path: inset(0 0 100% 0); transform: translateY(8px); }
+  22%, 92% { visibility: visible; clip-path: inset(-24px); transform: none; }
+  98%, 100% { visibility: hidden; clip-path: inset(0 0 100% 0); }
 }
 @keyframes hd-in-3 {
-  0%, 36% { opacity: 0; transform: translateY(8px); }
-  40%, 92% { opacity: 1; transform: none; }
-  98%, 100% { opacity: 0; }
+  0%, 36% { visibility: hidden; clip-path: inset(0 0 100% 0); transform: translateY(8px); }
+  40%, 92% { visibility: visible; clip-path: inset(-24px); transform: none; }
+  98%, 100% { visibility: hidden; clip-path: inset(0 0 100% 0); }
 }
 @keyframes hd-in-4 {
-  0%, 52% { opacity: 0; transform: translateY(8px); }
-  56%, 92% { opacity: 1; transform: none; }
-  98%, 100% { opacity: 0; }
+  0%, 52% { visibility: hidden; clip-path: inset(0 0 100% 0); transform: translateY(8px); }
+  56%, 92% { visibility: visible; clip-path: inset(-24px); transform: none; }
+  98%, 100% { visibility: hidden; clip-path: inset(0 0 100% 0); }
 }
 @keyframes hd-press {
   0%, 62% { box-shadow: none; filter: none; }
@@ -496,9 +497,9 @@
   68%, 100% { box-shadow: 0 0 0 0 transparent; filter: none; }
 }
 @keyframes hd-in-5 {
-  0%, 70% { opacity: 0; transform: scale(1.06) rotate(-3deg); }
-  74%, 92% { opacity: 1; transform: none; }
-  98%, 100% { opacity: 0; }
+  0%, 70% { visibility: hidden; clip-path: inset(0 0 100% 0); transform: scale(1.06) rotate(-3deg); }
+  74%, 92% { visibility: visible; clip-path: inset(-24px); transform: none; }
+  98%, 100% { visibility: hidden; clip-path: inset(0 0 100% 0); }
 }
 @keyframes hd-check {
   0%, 44% { background: transparent; border-color: var(--border-strong); }
@@ -522,6 +523,8 @@
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
+    visibility: visible !important;
+    clip-path: none !important;
   }
   .hero-demo .hd-check {
     background: var(--accent);

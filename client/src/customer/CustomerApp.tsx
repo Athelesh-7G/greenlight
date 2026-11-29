@@ -817,7 +817,7 @@ export function CustomerApp() {
             <button type="button" className="secondary topbar-receipt" data-action="topbar-receipt" onClick={() => setStep('receipt')}>
               <Icon name="receipt" size={18} />
               <span lang="hi">{RECEIPT_TEXT.hi.receipt}</span>
-              {showEn && <span lang="en"> · {RECEIPT_TEXT.en.receipt}</span>}
+              {showEn && <span lang="en" className="topbar-receipt-en"> · {RECEIPT_TEXT.en.receipt}</span>}
             </button>
           )}
           <DisplayToggle side="customer" pref={pref} onChange={setPref} />

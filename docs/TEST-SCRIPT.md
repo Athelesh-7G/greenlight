@@ -66,7 +66,7 @@ Please report anything that felt wrong: wording, speed, the Hindi, the Tamil, a 
 No key is used. Run a keyless copy: `GL_PORT=3001 GL_MODE=sample docker compose -p gl-sample up --build -d` (or a fresh clone with no `.env`). Open http://localhost:3001.
 
 **Mac, Brave (split screen):**
-1. Home: "Start sample (no key needed)" is the main button. The Live card says "Speech provider key not set", and "Run it live" opens three steps.
+1. Home: "Try it now (no key needed)" is the main button. The Live card says "Speech provider key not set", and "Run it live" opens three steps.
 2. /sample: five cards (S1, S2, S3, S4, GATE). Start S1.
 3. Check the layout: the banner "Sample mode: AI results are recorded real outputs; Greenlight's logic runs live here", the step strip, the garage on the left and the phone on the right. "What's real here" opens two columns.
 4. Press "Do this step" through all eight steps; also try your own clicks in either pane. At each stage look for the chips:
@@ -76,8 +76,8 @@ No key is used. Run a keyless copy: `GL_PORT=3001 GL_MODE=sample docker compose 
    - totals and receipt: "Computed by Greenlight"
    - expandable chip details: model, capture date, scenario/step, "Recorded result, not a live request"
 5. Answer step (S1's answer is your own voice now):
-   - The meaning check warns on the recorded translation, and the strip PAUSES: the warning is outlined in Selvam's screen, with the caption "Greenlight's check warns…".
-   - Nothing is sent until you press "Selvam checks it and sends anyway (recorded as an override)".
+   - Since B7 Task 0 the meaning check reads "बिना delay" as urgent, so S1's answer passes or warns depending on the recorded take; the strip carries on either way.
+   - The pause is shown in S2: the strip PAUSES at the warning, outlined in Selvam's screen with the caption "Greenlight's check warns…". Nothing is sent until you press "Selvam checks it and sends anyway (recorded as an override)".
    - Open a translation chip: its details say "Selected from 6 recorded takes".
 6. Confirm ₹570 by tap. The strip then changes the brake to ₹480; confirm again, for ₹600.
 7. Receipt, then Verify: the record is VALID; "Try tampering" makes it INVALID.
@@ -96,3 +96,32 @@ No key is used. Run a keyless copy: `GL_PORT=3001 GL_MODE=sample docker compose 
 - with recorded audio present (your local build): "Recorded from Sarvam · Bulbul v4 Flash".
 
 Report anything ugly, unclear, hard to read or hard to tap. Clean up: `docker compose -p gl-sample down -v`.
+
+## 10. Design pass (B7; light and dark; about 10 minutes)
+
+Use the keyless copy: http://localhost:3001 on the Mac, and `http://<Mac LAN IP>:3001` on the iPhone (same Wi-Fi). Switch themes with the System / Light / Dark control in any app bar. On the iPhone, the system setting also works: Settings > Display & Brightness.
+
+**Mac, Brave (light first, then dark):**
+1. Home: the headline, the Hindi line under it, and the vignette playing five beats (Tamil → Hindi with English → tick → green Confirm ₹450 → Record sealed). Reload in dark: no white flash.
+2. Footer links (GitHub, README, Verify, Licence and NOTICE), and the browser tab icon (legible in both themes).
+3. /sample: five cards; start S1. In the split screen:
+   - the laptop frame (Selvam) and the phone frame (Deepak);
+   - the guided strip;
+   - the display toggles (தமிழ் + English | தமிழ் | English on the left, हिंदी + English | हिंदी | English on the right).
+4. Glosses: under each reason, question and answer there is an "English gloss · Machine-translated" line with its chip. Switching the toggle changes the display only; nothing is re-sent.
+5. Run S1 to the receipt and Verify, in dark: everything readable; green appears only on Confirm, success and valid.
+6. If the server runs with GL_DESIGN=1: /design (tokens in both themes, components, the identity sheet with the four concepts).
+7. System Settings > Accessibility > Display > Reduce motion: the home vignette shows its complete final frame and does not move.
+
+**iPhone, Safari (light, then dark):**
+1. Home: no sideways scrolling; the headline wraps cleanly; "Try it now" is easy to tap.
+2. /sample → S1 → "Deepak (phone)":
+   - the strip shows numbered dots, with the step named below;
+   - the app bar fits on one line (icons for "What's real here" and "Leave sample");
+   - the Hindi is not clipped.
+3. Go through to the receipt:
+   - the customer's app bar shows "रसीद" and the display toggle without the page shrinking;
+   - taps land where you touch.
+4. Add to Home Screen: the icon is the dark tile with the mark.
+
+Report anything ugly, hard to read or hard to tap.

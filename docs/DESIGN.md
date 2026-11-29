@@ -56,7 +56,7 @@ They come from the `@fontsource-variable/*` packages (OFL-1.1, no install script
 
 ## Motion rules
 - 150-250 ms, `cubic-bezier(0.2, 0.7, 0.2, 1)`.
-- Only transform, opacity and colour.
+- Only transform, opacity, clip and colour. Text never fades through a low-contrast state: the home vignette reveals each beat by clipping and movement, so any visible text is at full contrast (axe checks it mid-animation).
 - No constant bouncing, pulsing or particles; the recording waveform moves only while recording.
 - `prefers-reduced-motion: reduce` sets every animation and transition to 1 ms and freezes the waveform.
 
@@ -70,6 +70,24 @@ They come from the `@fontsource-variable/*` packages (OFL-1.1, no install script
 - **Sample mode works with no outbound internet at runtime.** Fonts, icons (hand-written inline SVG), illustrations, the logo, styles and scripts are all bundled and served by the app. There are no CDNs, remote fonts, analytics or external asset URLs. The server also refuses and counts outbound requests in Sample mode (`/api/health` reports `outbound_requests_blocked`).
 - **Live mode needs outbound HTTPS to Sarvam only** (`api.sarvam.ai`, server side; keys never reach the browser).
 - The recorded-provider and consent-engine architecture is unchanged.
+
+## Phones
+- No page may be wider than the screen. An overflowing page makes a phone browser zoom the whole page out, and taps then land in the wrong place.
+- App bar actions wrap to a second row rather than overflow. Below 520 px, secondary app-bar buttons become icon buttons (their words stay as accessible names), and the customer's receipt button keeps its Hindi label.
+- `scripts/b7-check.ts` asserts that the layout width equals the device width at 320, 390, 1280 and 1920 px, including each sample side opened on its own.
+
+## How it is checked (B7)
+- `node scripts/contrast-report.ts`: every text/background token pair in both themes; 68 pairs, all AA, body AAA (`docs/design/contrast.md`).
+- `node scripts/b7-check.ts [base]` against a running keyless app with GL_DESIGN=1 checks:
+  - axe on every route and both sample panes, in light and dark;
+  - widths, with no zoom-out;
+  - zero off-origin requests, fonts included;
+  - no theme flash (a saved dark choice is applied at the first animation frame);
+  - the hero under reduced motion, and the favicon at 16 px.
+
+  Screenshots: `docs/screens/b7-*.png`.
+- `node scripts/offline-scan.ts [base]`: every URL in the build, the server code and the server responses is classified. Only navigational links, library strings, instruction text and the server-side Sarvam host are allowed, and no resource loads from another origin.
+- `node scripts/bundle-sizes.ts`: JS/CSS/font bytes against `results/b7-sizes-before.json`.
 
 ## Do / don't
 - **Do:** use tokens, never hex values, in component CSS. Pair every state colour with a shape or icon and words. Keep Hindi and Tamil at full size with English beneath. Label every machine output (machine-translated, recorded or live).

@@ -73,7 +73,9 @@ const og = page(
   C.bg,
 );
 const jobs: Array<[file: string, html: string, w: number, h: number, transparent: boolean]> = [
-  ['favicon-32.png', page(mark(C.ink, C.brand).replace('<svg ', '<svg width="32" height="32" '), 32, 32, 'transparent'), 32, 32, true],
+  // The PNG favicon (browsers without SVG favicons, e.g. Safari) cannot follow the colour scheme: a light rounded plate
+  // keeps the ink bars legible on dark tab strips too.
+  ['favicon-32.png', page(`<div style="width:32px;height:32px;border-radius:7px;background:#ffffff;display:grid;place-items:center">${mark(C.ink, C.brand).replace('<svg ', '<svg width="27" height="27" ')}</div>`, 32, 32, 'transparent'), 32, 32, true],
   ['apple-touch-icon.png', tile(180, 40, 34), 180, 180, false],
   ['icon-192.png', tile(192, 42, 36), 192, 192, true],
   ['icon-512.png', tile(512, 112, 96), 512, 512, true],

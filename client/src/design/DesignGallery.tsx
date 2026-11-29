@@ -19,7 +19,7 @@ function Sheet({ theme, children }: { theme: 'light' | 'dark'; children: ReactNo
   );
 }
 
-function Contents() {
+function Contents({ theme }: { theme: 'light' | 'dark' }) {
   const [seg, setSeg] = useState<'both' | 'native' | 'en'>('both');
   const [fx, setFx] = useState(false);
   return (
@@ -103,7 +103,7 @@ function Contents() {
         <Segmented label="English" value={seg} onChange={setSeg} options={[{ value: 'both', label: 'हिंदी + English' }, { value: 'native', label: 'हिंदी', lang: 'hi' }, { value: 'en', label: 'English' }]} />
         <ThemeToggle />
         <ProgressRail
-          label="Steps"
+          label={`Steps (${theme} sample)`}
           current={2}
           steps={['Records', 'Hears', 'Asks', 'Answers', 'Chooses'].map((l, i) => ({ key: l, label: l, done: i < 2 }))}
         />
@@ -148,10 +148,10 @@ export function DesignGallery() {
         <BilingualGallery />
         <div className="gallery-themes">
           <Sheet theme="light">
-            <Contents />
+            <Contents theme="light" />
           </Sheet>
           <Sheet theme="dark">
-            <Contents />
+            <Contents theme="dark" />
           </Sheet>
         </div>
       </main>

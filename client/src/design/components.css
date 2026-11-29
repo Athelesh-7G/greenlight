@@ -732,6 +732,17 @@ div.bi {
 .brand-icons img {
   border-radius: var(--r-sm);
 }
+/* The icon files and the concept sketches have fixed colours (they are files, not themed components): show them on
+   paper in both themes, as they would appear on a light page. */
+.brand-tile.brand-icons {
+  background: #f7f6f2;
+  border-color: #d8d5cd;
+}
+.brand-concepts img {
+  background: #f7f6f2;
+  border-radius: var(--r-sm);
+  padding: 4px;
+}
 .brand-concepts {
   list-style: none;
   padding: 0;
@@ -832,5 +843,29 @@ button .bi-inline-en {
   }
   .appbar-actions .ds-segmented-sm button {
     padding: 0 8px;
+    white-space: nowrap;
+  }
+}
+
+/* App bars never overflow the screen: if the actions do not fit beside the wordmark they wrap to a second row
+   (an overflowing bar makes phone browsers zoom the whole page out). On phones the customer's receipt button keeps
+   its Hindi label; its English twin stays as an accessible name only. */
+.appbar-inner {
+  flex-wrap: wrap;
+  row-gap: var(--s1);
+}
+.appbar-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
+}
+@media (max-width: 520px) {
+  .topbar-receipt-en {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
   }
 }

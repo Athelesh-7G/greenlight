@@ -1,0 +1,524 @@
+{
+  "at": "2026-11-29T15:07:35.259Z",
+  "base": "http://localhost:3100",
+  "audits": [
+    {
+      "route": "/",
+      "theme": "light",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/sample",
+      "theme": "light",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/sample",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 start)",
+      "theme": "light",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 start)",
+      "theme": "light",
+      "width": 1440,
+      "frame": "garage",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 start)",
+      "theme": "light",
+      "width": 1440,
+      "frame": "customer",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 start)",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 start)",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "garage",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 start)",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "customer",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 question asked)",
+      "theme": "light",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 question asked)",
+      "theme": "light",
+      "width": 1440,
+      "frame": "garage",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 question asked)",
+      "theme": "light",
+      "width": 1440,
+      "frame": "customer",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 question asked)",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 question asked)",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "garage",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 question asked)",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "customer",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 answer heard, glosses)",
+      "theme": "light",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 answer heard, glosses)",
+      "theme": "light",
+      "width": 1440,
+      "frame": "garage",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 answer heard, glosses)",
+      "theme": "light",
+      "width": 1440,
+      "frame": "customer",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 answer heard, glosses)",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 answer heard, glosses)",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "garage",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 answer heard, glosses)",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "customer",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 chosen)",
+      "theme": "light",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 chosen)",
+      "theme": "light",
+      "width": 1440,
+      "frame": "garage",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 chosen)",
+      "theme": "light",
+      "width": 1440,
+      "frame": "customer",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 chosen)",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 chosen)",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "garage",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 chosen)",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "customer",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 confirmed)",
+      "theme": "light",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 confirmed)",
+      "theme": "light",
+      "width": 1440,
+      "frame": "garage",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 confirmed)",
+      "theme": "light",
+      "width": 1440,
+      "frame": "customer",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 confirmed)",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 confirmed)",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "garage",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 confirmed)",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "customer",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 Decision Receipt)",
+      "theme": "light",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 Decision Receipt)",
+      "theme": "light",
+      "width": 1440,
+      "frame": "garage",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 Decision Receipt)",
+      "theme": "light",
+      "width": 1440,
+      "frame": "customer",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 Decision Receipt)",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 Decision Receipt)",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "garage",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (S1 Decision Receipt)",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "customer",
+      "violations": []
+    },
+    {
+      "route": "/verify (S1 record VALID)",
+      "theme": "light",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/verify (S1 record VALID)",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/verify (tampered, INVALID)",
+      "theme": "light",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/verify (tampered, INVALID)",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/sample/customer (alone, 390 px)",
+      "theme": "light",
+      "width": 390,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/sample/customer (alone, 390 px)",
+      "theme": "dark",
+      "width": 390,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/sample/garage/<case> (alone, 390 px)",
+      "theme": "light",
+      "width": 390,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/sample/garage/<case> (alone, 390 px)",
+      "theme": "dark",
+      "width": 390,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/garage",
+      "theme": "light",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/garage",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/c",
+      "theme": "light",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/c",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/verify",
+      "theme": "light",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/verify",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/diag/mic",
+      "theme": "light",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/diag/mic",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/design",
+      "theme": "light",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/design",
+      "theme": "dark",
+      "width": 1440,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/ (phone)",
+      "theme": "light",
+      "width": 390,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/ (phone)",
+      "theme": "dark",
+      "width": 390,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/sample (phone)",
+      "theme": "light",
+      "width": 390,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/sample (phone)",
+      "theme": "dark",
+      "width": 390,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (phone, S2 start)",
+      "theme": "light",
+      "width": 390,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (phone, S2 start)",
+      "theme": "light",
+      "width": 390,
+      "frame": "garage",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (phone, S2 start)",
+      "theme": "light",
+      "width": 390,
+      "frame": "customer",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (phone, S2 start)",
+      "theme": "dark",
+      "width": 390,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (phone, S2 start)",
+      "theme": "dark",
+      "width": 390,
+      "frame": "garage",
+      "violations": []
+    },
+    {
+      "route": "/sample/run (phone, S2 start)",
+      "theme": "dark",
+      "width": 390,
+      "frame": "customer",
+      "violations": []
+    },
+    {
+      "route": "/design (phone)",
+      "theme": "light",
+      "width": 390,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/design (phone)",
+      "theme": "dark",
+      "width": 390,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/ (320 px)",
+      "theme": "light",
+      "width": 320,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/ (320 px)",
+      "theme": "dark",
+      "width": 320,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/sample (320 px)",
+      "theme": "light",
+      "width": 320,
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "route": "/sample (320 px)",
+      "theme": "dark",
+      "width": 320,
+      "frame": "page",
+      "violations": []
+    }
+  ]
+}

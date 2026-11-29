@@ -180,3 +180,15 @@
 .pane iframe {
   background: var(--bg);
 }
+
+/* Phone widths: the strip shows numbered dots only; the bold line under it names the current step. */
+@media (max-width: 720px) {
+  .sample-strip .ds-rail-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+}

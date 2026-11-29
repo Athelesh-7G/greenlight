@@ -95,7 +95,9 @@ class Page {
       if (await this.eval<boolean>(`Boolean(${expr})`).catch(() => false)) return;
       await new Promise((r) => setTimeout(r, 100));
     }
-    throw new Error(`${this.name}: timed out waiting for ${expr}`);
+    const seen = await this.eval<string>(`[...document.querySelectorAll('button')].filter((b) => b.getClientRects().length).map((b) => (b.disabled ? '[disabled] ' : '') + b.textContent.trim()).join(' | ')`).catch(() => '');
+    const body = await this.eval<string>('document.body.innerText').catch(() => '');
+    throw new Error(`${this.name}: timed out waiting for ${expr}\n  buttons: ${seen.slice(0, 900)}\n  text: ${body.replace(/\s+/g, ' ').slice(0, 1500)}`);
   }
   text(): Promise<string> {
     return this.eval<string>('document.body.innerText');
@@ -111,8 +113,12 @@ class Page {
       if (!el) return null;
       el.scrollIntoView({ block: 'center' });
       const r = el.getBoundingClientRect();
-      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const hit = document.elementFromPoint(x, y);
+      if (hit && !el.contains(hit)) console.warn('click target covered by', hit.outerHTML.slice(0, 160));
+      return { x, y, covered: hit && !el.contains(hit) ? hit.outerHTML.slice(0, 160) : null };
     })()`);
+    if (rect && (rect as { covered?: string | null }).covered) console.log(`     (${this.name}: ${selector} "${text}" is covered by ${(rect as { covered?: string | null }).covered})`);
     if (!rect) throw new Error(`${this.name}: nothing to click for ${selector} "${text}"`);
     for (const type of ['mousePressed', 'mouseReleased']) await this.cmd('Input.dispatchMouseEvent', { type, x: rect.x, y: rect.y, button: 'left', clickCount: 1 });
     await new Promise((r) => setTimeout(r, 150));
@@ -148,7 +154,7 @@ try {
   await garage.click('button[type=submit]', 'New case');
   await garage.waitText('Tell me what you found');
   ok(true, 'garage: new case opened');
-  await garage.click('details summary', 'Add a finding by tap');
+  await garage.click('details summary', 'Add an item by tap');
   for (const [label, urgency] of [['Brake pad set', 'Urgent'], ['Chain set', 'Not stated'], ['Horn', 'Can wait']] as const) {
     await garage.click('.pick', label);
     await garage.click('.segmented button', urgency);
@@ -187,11 +193,15 @@ try {
     () => ok(true, 'customer: spoken read-back plays (audio element playing, user-gesture click)'),
     async () => ok(false, `customer: audio did not play (${await phone.text().then((t) => t.slice(0, 120))})`),
   );
-  await phone.click('.locale-toggle button', 'EN');
-  await phone.waitText('Review your selection. Tap Confirm only if the selection and amount are correct.');
-  ok((await phone.text()).includes('अपना चयन देखिए'), 'customer: EN toggle shows English twins and keeps the Hindi review line (tap selection: "Review your selection")');
+  // B7: the display toggle (हिंदी + English | हिंदी | English, radios in that order). The default shows Hindi with its
+  // English twin; "English" shows English only.
+  const reviewEn = 'Review your selection. Tap Confirm only if the selection and amount are correct.';
+  ok((await phone.text()).includes('अपना चयन देखिए') && (await phone.text()).includes(reviewEn), 'customer: default display (हिंदी + English) shows the Hindi review line with its English twin');
+  await phone.click('[aria-label="Screen language"] button[role="radio"]', '', 2);
+  await phone.waitText(reviewEn);
+  ok((await phone.eval<string>(`document.querySelector('[aria-label="Screen language"] [aria-checked="true"]').textContent`)).includes('English'), 'customer: English display selected; the English review line is shown');
   await phone.shot('4-customer-review-en.png');
-  await phone.click('.locale-toggle button', 'हिन्दी');
+  await phone.click('[aria-label="Screen language"] button[role="radio"]', '', 0);
   await phone.click('button.confirm');
   await phone.waitText('आपने ये काम पक्के किए');
   ok((await phone.text()).includes('आपने 570 रुपये के काम पक्के किए।'), 'customer: confirmed screen with the template');
@@ -227,6 +237,7 @@ try {
   await garage.click('button', 'Revoke link');
   await phone.waitText('यह लिंक अब मान्य नहीं है');
   ok(true, 'customer: revoked link -> neutral "link no longer valid" page');
+  if (!(await garage.eval<boolean>(`[...document.querySelectorAll('details')].some((d) => d.open && d.textContent.includes('Delete case'))`))) await garage.click('details summary', 'Delete case');
   await garage.click('button.danger', 'Delete case');
   await garage.click('button.danger', 'Tap again to delete for good');
   await garage.waitText('Recent cases');

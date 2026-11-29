@@ -1,6 +1,6 @@
 # Progress (Claude Code updates this after every task; keep it short)
 
-Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DECISIONS.md (DEC-01..DEC-125).
+Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DECISIONS.md (DEC-01..DEC-133).
 
 | Step | Status | Notes |
 |---|---|---|
@@ -10,10 +10,11 @@ Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DE
 | B3 Language bridge | done | 277 tests; `npm run eval:b3` with the real APIs (251 paise est.); `scripts/browser-check-b3.ts` passes locally and over the HTTPS tunnel with real STT/translation/TTS and injected fake microphones. AT-1 verified once on real devices (Mac + iPhone over the tunnel); one speaker, one session; no accuracy claim |
 | B4 Decision Receipt, /verify, sharing | done | 336 tests in 31 files; receipt recomputed from the ledger on both sides; public client-side /verify with sample record and tamper demo; `npm run eval:answers` (282 paise est., `results/answers-eval.json`); browser check passes locally and over the tunnel |
 | B5 Polish, mandatory preview, hardening | done (live tunnel check partial, see DEC-105) | 381 tests in 35 files; design system and every screen restyled (docs/screens, 2 review rounds, axe 0 violations); mandatory answer preview with meaning gate and recorded override; reason Translate again and Tamil check; B4 typed-run fix (root cause DEC-91); restart and session-expiry tests; Docker restart check passes |
-| B6 Keyless Sample mode (Interactive Replay), spend UI removal, GitHub push, fresh-clone test | partial (push blocked on GitHub authentication) | 416 tests in 43 files; recorded library (S1-S4, GATE) from real Sarvam calls; /sample split screen; provenance chips; keyless check and a fresh-clone rehearsal (local clone, no audio) pass with 32/32 browser checks, 0 axe violations, 0 outbound requests; live regression passes; `git push origin main` failed: GitHub rejected the stored credentials |
-| B6b Push, own-voice S1, best-of-6 takes, honest override step, build hardening | done locally; push and GitHub fresh-clone check are the last step (see the B6b report) | 417 tests in 43 files; sample check 41/41, 0 axe violations, 0 outbound requests; 16 no-cache builds pass (failure not reproduced) |
-| B7 Optional photo | not started | only after B0-B6 |
-| B8 Production | not started | |
+| B6 Keyless Sample mode (Interactive Replay), spend UI removal, GitHub push, fresh-clone test | done (the push and the GitHub fresh-clone check were completed in B6b) | 416 tests in 43 files; recorded library (S1-S4, GATE) from real Sarvam calls; /sample split screen; provenance chips; keyless check and a fresh-clone rehearsal (local clone, no audio) pass with 32/32 browser checks, 0 axe violations, 0 outbound requests; live regression passes; `git push origin main` failed: GitHub rejected the stored credentials |
+| B6b Push, own-voice S1, best-of-6 takes, honest override step, build hardening | done (pushed 5a4161c; GitHub fresh-clone check passed 41/41) | 417 tests in 43 files; sample check 41/41, 0 axe violations, 0 outbound requests; 16 no-cache builds pass (failure not reproduced) |
+| B7 Design foundation (tokens, dark mode, bilingual glosses, identity, home, sample shell) | done (push and fresh-clone check: see the B7 report) | 436 tests in 48 files; contrast 68 pairs AA (0 failures); `scripts/b7-check.ts` 30/30 with 74 axe audits (37 light, 37 dark) and 0 violations, no zoom-out or horizontal scroll at 320/390/1280/1920 px, 0 off-origin requests (534 recorded, 4 same-origin font files), no theme flash; `scripts/offline-scan.ts` passes; sample check 41/41; screens.ts 40 captures axe 0; browser-check (stub providers) 20/20; e2e-local 26/26 |
+| B8 Optional photo | not started | only after B0-B7 |
+| B9 Production | not started | |
 
 ## What exists
 - B0: Express server (`/api/health`, `/api/config`), React main screen and `/diag/mic`, Docker keyless start, Sarvam smoke test (`results/smoke-b0.json`), shared provider HTTP client (`src/speech/http.ts`).
@@ -112,3 +113,11 @@ Mayura code-mixed is not deterministic (DEC-87): the same text can come back rig
 After the push and the fresh-clone check of the pushed repo: B8 (demo video, deck, README/CLAIMS pass) when the user says so.
 
 Earlier: B6 (Sample mode, hosting) when the user says so. Pending from the user: look at the screens on a real phone and laptop (TEST-SCRIPT section 0-7), one tunnel run of the browser check if wanted, and native checks.
+
+- B7, design foundation (prompt: docs/prompts/B7.md):
+  - Task 0: meaning check reads "बिना delay / जल्दी / आज ही" (hi) and "சீக்கிரம்" (ta) as urgent; recheck in `results/b7-recheck.json` (DEC-126)
+  - tokens (`client/src/design/tokens.css`, light + dark), contrast report (`scripts/contrast-report.ts`, `docs/design/contrast.md`), self-hosted variable fonts (DEC-128), components (`client/src/ui/ds.tsx`), theme before first paint (`/theme-init.js`), `/design` gallery (GL_DESIGN=1), `docs/DESIGN.md`
+  - bilingual components and per-device display preference (`client/src/ui/bilingual.tsx`); English glosses (`server/gloss.ts`, hash + language cache, non-blocking, retry; DEC-127)
+  - identity (concept A; `scripts/brand-assets.ts`, `client/public/brand/`, `docs/brand/`; DEC-129); home (`client/src/Home.tsx`, `HeroDemo.tsx`; DEC-130); sample shell (DEC-131); no page wider than the phone (DEC-132)
+  - checks: `scripts/b7-check.ts` (results/b7-check.json, docs/screens/b7-*.png, docs/screens/b7-axe.json), `scripts/offline-scan.ts` (results/b7-offline.json), `scripts/bundle-sizes.ts` (results/b7-sizes-after.json vs b7-sizes-before.json)
+- Next: the user's manual pass on Mac Brave and iPhone in light and dark (docs/TEST-SCRIPT.md section 10); then the demo video and deck.

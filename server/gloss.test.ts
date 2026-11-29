@@ -93,6 +93,27 @@ describe('B7 English glosses (non-blocking display aid)', () => {
     expect((await customer.post('/api/me/gloss/retry').send({ hash: '0'.repeat(32) })).status).toBe(404);
   });
 
+  it('a gloss never affects consent: with the gloss shown, the ledger, the selection snapshot and the Decision Receipt contain no gloss text', async () => {
+    const tr = slowEnglish({ [TA]: 'हॉर्न काम नहीं कर रहा, बाद में देख लेंगे।' });
+    kit = await makeKit({ GL_GLOSS: 'on' }, { translate: tr });
+    const { id, customer } = await sentCase(kit);
+    await wait(100);
+    let c = cv((await customer.get('/api/me')).body);
+    const gloss = c.items[0]!.reason!.gloss!;
+    expect(gloss.status).toBe('ok');
+    const glossText = gloss.text!;
+    c = cv((await customer.post('/api/me/selection').send({ command_id: cmd(), item_ids: [c.items[0]!.item_id], deferred_item_ids: [] })).body);
+    expect(JSON.stringify(c.selection)).not.toContain(glossText);
+    c = cv((await customer.post('/api/me/confirm').send({ command_id: cmd(), selection_id: c.selection!.selection_id, expected_total_paise: c.selection!.total_paise })).body);
+    expect(c.summary.total_paise).toBe(25000);
+    const ledger = JSON.stringify(kit.services.store.get(id)!.lines);
+    expect(ledger).not.toContain(glossText);
+    expect(ledger).not.toContain(gloss.hash);
+    const receipt = await customer.get('/api/me/receipt');
+    expect(receipt.status).toBe(200);
+    expect(JSON.stringify(receipt.body)).not.toContain(glossText);
+  });
+
   it('the mechanic view carries the same glosses (Tamil reason, Hindi question, Tamil answer)', async () => {
     const tr = slowEnglish({ [TA]: 'हॉर्न काम नहीं कर रहा, बाद में देख लेंगे।' });
     kit = await makeKit({ GL_GLOSS: 'on' }, { translate: tr });

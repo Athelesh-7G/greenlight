@@ -256,3 +256,30 @@ DEC-128 | 2026-11-29 | permanent | ACTIVE | Fonts: @fontsource/{inter, noto-sans
   - Only four variable woff2 files are referenced (client/src/design/fonts.css via a Vite alias): Inter latin + latin-ext (₹), Noto Sans Devanagari devanagari, Noto Sans Tamil tamil.
   - Woff2 in the build fell from 493 KB to about 304 KB, and the 647 KB of woff fallbacks are gone.
   - No icon package: icons stay hand-written inline SVG. | B7 Task 1; "no large new dependency without a written reason". | -
+DEC-129 | 2026-11-29 | permanent | ACTIVE | Identity: concept A "Heard, then agreed" (two ink speech bars and a third stroke that becomes the green tick), chosen from four concepts (docs/brand/CONCEPTS.md).
+  - One geometry (client/src/ui/mark-geometry.ts) drives the React mark, every SVG and every PNG (`node scripts/brand-assets.ts`, headless Chrome; no new dependency).
+  - favicon.svg follows the colour scheme by itself. favicon-32.png cannot, so it sits on a light rounded plate and stays legible on dark tab strips.
+  - The concept sketches and icon files have fixed colours, so the brand sheet shows them on paper in both themes. | B7 Task 3 and Task 6 (favicon at 16 px). | PLAN 8
+DEC-130 | 2026-11-29 | permanent | ACTIVE | Home page.
+  - Headline "Say it in Tamil. They hear it in Hindi. They approve it with one tap.", then the product line and a quiet Hindi line.
+  - "Try it now (no key needed)" is primary when Sample mode is on; "Open the garage workspace" is primary in Live mode.
+  - A five-beat CSS/SVG vignette (no video, no network).
+  - Sections: the problem, how it works, what you can try now, and a record anyone can verify (an example receipt marked "Example · sample values", with the receipt disclaimer).
+  - No statistics, testimonials or market figures.
+  - The vignette's beats reveal by clipping and movement, never by opacity: whenever text is visible it is at full contrast (axe would flag a text fade). Under reduced motion it rests on the complete final frame. | B7 Task 4; Task 6 axe in both themes. | PLAN 8, 17
+DEC-131 | 2026-11-29 | permanent | ACTIVE | Sample shell.
+  - The picker shows scenario cards (one line, the parts involved, Start).
+  - The guided strip is a ProgressRail. On screens up to 720 px only the numbered dots show; the bold line below names the step, and the labels stay as accessible names.
+  - Laptop frame for Selvam's workspace and phone frame for Deepak's.
+  - Below 520 px, "What's real here" and "Leave sample" become icon buttons with their words as accessible names.
+  - Scenario JSON gains optional `oneline` and `parts` (display only). | B7 Task 5. | PLAN 8, B6 sample
+DEC-132 | 2026-11-29 | permanent | ACTIVE | No page may be wider than the phone.
+  - A wider page makes a phone browser zoom the whole page out, and taps then land in the wrong place. The B2 browser check found this after a price change: the customer's app bar (wordmark + "रसीद · Receipt" + display toggle) was 470 px wide on a 390 px phone.
+  - Fix: app bar actions wrap to a second row instead of overflowing, and below 520 px the receipt button keeps its Hindi label (English stays as an accessible name).
+  - scripts/b7-check.ts now opens each side on its own at 390 and 320 px in the receipt state. Every width check asserts that the layout width equals the device width (no zoom-out). | B7 Task 6. | PLAN 8 (customer mobile web)
+DEC-133 | 2026-11-29 | task | ACTIVE | B7 verification tools.
+  - scripts/b7-check.ts: axe in light and dark on every route and both panes, widths, zero off-origin requests, no theme flash, reduced-motion hero, favicon, screenshots.
+  - scripts/offline-scan.ts: every URL in the build, the server code and the responses, classified.
+  - scripts/bundle-sizes.ts.
+  - scripts/browser-check.ts (B2) was stale since B5 (renamed disclosures). It now follows the display toggle and the delete disclosure, and runs against an in-process server with the same stub providers as screens.ts (no key, no spend).
+  - Not run in B7: scripts/browser-check-b3.ts (needs real Sarvam calls) and scripts/restart-check.ts (it restarts the default compose project, the Live app on :3000, which this task must not touch). The fresh-clone check exercises the Docker path instead. | B7 Task 6. | PLAN 6
