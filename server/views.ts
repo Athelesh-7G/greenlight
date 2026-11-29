@@ -14,7 +14,6 @@ import type { LedgerLine } from '../src/ledger/chain.ts';
 import { formatRupees } from '../src/render/numbers.ts';
 import { budgetSet, confirmedByCustomer, confirmedNotice, FIXED_TEMPLATES, itemLine, readback } from '../src/render/templates.ts';
 import { extractFindings } from '../src/understand/findings.ts';
-import type { SpendTotals } from './spend.ts';
 import type {
   Banner,
   CustomerItemView,
@@ -331,7 +330,6 @@ export interface MechanicContext extends ViewContext {
   readonly caseId: string;
   readonly lines: readonly LedgerLine[];
   readonly integrityReason: string | null;
-  readonly spend: SpendTotals;
   /** B5: the Tamil check of a sent reason, if one was made (in memory; absent after a restart until re-run). */
   readonly reasonCheck?: (itemId: string, hindi: string) => ReasonCheck | null;
 }
@@ -432,7 +430,6 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
       latest?.status === 'CONFIRMED' && !reauth && sum.total_paise > 0
         ? { total_paise: sum.total_paise, en: confirmedByCustomer('en', name, sum.total_paise), ta: confirmedByCustomer('ta', nameTa, sum.total_paise), customer: confirmedNotice(lang, sum.total_paise).display }
         : null,
-    spend: ctx.spend,
     speech: ctx.speech,
   };
 }

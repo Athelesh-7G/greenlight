@@ -113,10 +113,10 @@ describe('B4 fix: reasons from a typed turn (DEC-91)', () => {
   });
 
   it('spend cap refusal: "live speech is paused", no provider call', async () => {
-    kit = await makeKit({ SPEND_CAP_DAILY_INR: '0.01', SPEND_CAP_TOTAL_INR: '0.01' }, { translate: stubTranslate({ [TYPED]: HORN_HI }) });
+    kit = await makeKit({ GL_SPEND_DAILY_PAISE: '1', GL_SPEND_TOTAL_PAISE: '1' }, { translate: stubTranslate({ [TYPED]: HORN_HI }) });
     const { view } = await typedHornSent(kit);
     expect(kit.translate.calls).toEqual([]);
-    expect(view.items[0]!.reason).toMatchObject({ status: 'failed', category: 'spend_cap', message: 'Not translated: live speech is paused because the spending limit was reached.' });
+    expect(view.items[0]!.reason).toMatchObject({ status: 'failed', category: 'spend_cap', message: 'Not translated: live speech is paused on this server.' });
   });
 
   it('per-finding translations run in parallel with at most 3 in flight', async () => {

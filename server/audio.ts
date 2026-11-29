@@ -65,7 +65,7 @@ export class ReadbackAudio {
     }
     if (!this.limiter.hit(caseId)) return { ok: false, status: 429, code: 'RATE_LIMITED', message: 'Too many audio requests; try again in a minute', providerFault: false };
     const reservation = await this.spend.reserve({ chars: text.length });
-    if (!reservation) return { ok: false, status: 503, code: 'PROVIDER_CAP', message: 'Live speech paused', providerFault: false };
+    if (!reservation) return { ok: false, status: 503, code: 'PROVIDER_CAP', message: 'Live speech is paused on this server', providerFault: false };
     try {
       const audio = await this.provider.synthesize(text, voice);
       await this.spend.commit(reservation, this.provider.label(voice));

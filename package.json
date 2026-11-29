@@ -20,7 +20,8 @@
     "trace": "node scripts/trace-seed.ts",
     "e2e": "node --env-file-if-exists=.env scripts/e2e-local.ts",
     "eval:b3": "node --env-file=.env scripts/eval-b3.ts",
-    "eval:answers": "node --env-file=.env scripts/eval-answers.ts"
+    "eval:answers": "node --env-file=.env scripts/eval-answers.ts",
+    "usage": "node --env-file-if-exists=.env scripts/usage.ts"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",

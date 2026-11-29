@@ -273,7 +273,7 @@ export class SpeechService {
       const r = await this.spend.reserve({ ms: durationMs });
       if (!r) {
         for (const x of reservations) this.spend.release(x);
-        return this.fail(503, 'PROVIDER_CAP', 'Live speech paused');
+        return this.fail(503, 'PROVIDER_CAP', 'Live speech is paused on this server');
       }
       reservations.push(r);
     }

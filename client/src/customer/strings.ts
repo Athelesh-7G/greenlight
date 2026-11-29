@@ -23,7 +23,7 @@ const S = {
   reviewTitle: { hi: 'आपका चुनाव', en: 'Your selection' },
   play: { hi: '▶ सुनिए', en: '▶ Listen' },
   audioUnavailable: { hi: 'आवाज़ अभी उपलब्ध नहीं है। आप पढ़कर पक्का कर सकते हैं।', en: 'Audio unavailable, you can still read and confirm.' },
-  speechPaused: { hi: 'लाइव आवाज़ अभी रुकी हुई है। आप पढ़कर पक्का कर सकते हैं।', en: 'Live speech paused. You can still read and confirm.' },
+  speechPaused: { hi: 'इस सर्वर पर लाइव आवाज़ अभी रुकी हुई है। आप पढ़कर पक्का कर सकते हैं।', en: 'Live speech is paused on this server. You can still read and confirm.' },
   change: { hi: 'बदलिए', en: 'Change' },
   confirmWord: { hi: 'पक्का करें', en: 'Confirm' },
   doneTitle: { hi: 'आपने ये काम पक्के किए', en: 'You confirmed this work' },

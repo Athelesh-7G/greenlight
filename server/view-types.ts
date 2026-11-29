@@ -206,14 +206,6 @@ export interface FeedEntry {
   readonly detail: string | null;
 }
 
-export interface SpendView {
-  readonly today_paise: number;
-  readonly total_paise: number;
-  readonly daily_cap_paise: number;
-  readonly total_cap_paise: number;
-  readonly paused: boolean;
-}
-
 export interface MechanicView {
   readonly role: 'mechanic';
   readonly revision: number;
@@ -239,7 +231,6 @@ export interface MechanicView {
   readonly confirmed: { readonly total_paise: number; readonly en: string; readonly ta: string; readonly customer: string } | null;
   /** B4: a receipt exists (at least one confirmation, ledger intact). */
   readonly has_receipt: boolean;
-  readonly spend: SpendView;
   readonly speech: SpeechStatus;
 }
 

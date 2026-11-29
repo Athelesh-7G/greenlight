@@ -175,7 +175,7 @@ describe('read-back audio (DEC-37) and spend guard (A3)', () => {
   });
 
   it('over the cap the call is refused with PROVIDER_CAP and the view shows speech paused', async () => {
-    kit = await makeKit({ SPEND_CAP_DAILY_INR: '0.01' });
+    kit = await makeKit({ GL_SPEND_DAILY_PAISE: '1' });
     const r = await reviewing(kit);
     const a = await r.customer.get(`/api/me/selection/${r.selectionId}/audio`);
     expect(a.status).toBe(503);
@@ -184,11 +184,14 @@ describe('read-back audio (DEC-37) and spend guard (A3)', () => {
     const me = (await r.customer.get('/api/me')).body.view as CustomerView;
     expect(me.speech).toBe('paused');
     const mech = (await kit.garage.get(`/api/cases/${r.caseId}`)).body.view;
-    expect(mech.spend).toMatchObject({ paused: true, daily_cap_paise: 1, total_cap_paise: 7000 });
+    expect(mech.speech).toBe('paused');
+    expect(mech).not.toHaveProperty('spend');
+    expect(a.body.message).toBe('Live speech is paused on this server');
+    expect(kit.services.config.spendCapTotalPaise).toBe(100_000);
   });
 
   it('20 parallel reservations never exceed the cap (atomic reserve)', async () => {
-    kit = await makeKit({ SPEND_CAP_DAILY_INR: '1' }, { tts: stubTts({ delayMs: 20 }) });
+    kit = await makeKit({ GL_SPEND_DAILY_PAISE: '100' }, { tts: stubTts({ delayMs: 20 }) });
     const guard = kit.services.spend;
     const results = await Promise.all(
       Array.from({ length: 20 }, async () => {

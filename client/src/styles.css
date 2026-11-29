@@ -1411,9 +1411,6 @@ textarea:focus {
   font-size: var(--fs-sm);
   overflow-wrap: anywhere;
 }
-.spend {
-  font-size: var(--fs-sm);
-}
 .link-once {
   display: flex;
   flex-direction: column;

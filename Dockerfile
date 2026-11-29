@@ -21,6 +21,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY server ./server
 COPY src ./src
 COPY config ./config
+COPY scripts/usage.ts ./scripts/usage.ts
 COPY --from=build /app/client/dist ./client/dist
 RUN mkdir -p /app/data && chown -R node:node /app/data
 USER node

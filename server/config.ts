@@ -9,7 +9,7 @@ export interface Config {
   readonly garagePasscode: string;
   readonly dataDir: string;
   readonly clientDist: string;
-  /** Speech spend caps in paise (estimates; DEC-43). */
+  /** Speech spend caps in paise (estimates; DEC-43). B6: GL_SPEND_DAILY_PAISE / GL_SPEND_TOTAL_PAISE; never shown in any UI. */
   readonly spendCapDailyPaise: number;
   readonly spendCapTotalPaise: number;
   readonly retentionDays: number;
@@ -49,8 +49,6 @@ function parsePositive(env: Env, name: string, fallback: number, { integer = fal
   return n;
 }
 
-const rupeesToPaise = (inr: number): number => Math.round(inr * 100);
-
 export function loadConfig(env: Env): Config {
   return Object.freeze({
     port: parsePort(read(env, 'PORT')),
@@ -59,8 +57,8 @@ export function loadConfig(env: Env): Config {
     garagePasscode: read(env, 'GARAGE_PASSCODE'),
     dataDir: read(env, 'DATA_DIR') || 'data',
     clientDist: read(env, 'CLIENT_DIST') || 'client/dist',
-    spendCapDailyPaise: rupeesToPaise(parsePositive(env, 'SPEND_CAP_DAILY_INR', 25)),
-    spendCapTotalPaise: rupeesToPaise(parsePositive(env, 'SPEND_CAP_TOTAL_INR', 70)),
+    spendCapDailyPaise: parsePositive(env, 'GL_SPEND_DAILY_PAISE', 20_000, { integer: true }),
+    spendCapTotalPaise: parsePositive(env, 'GL_SPEND_TOTAL_PAISE', 100_000, { integer: true }),
     retentionDays: parsePositive(env, 'GL_RETENTION_DAYS', 7),
     trustProxy: read(env, 'GL_TRUST_PROXY') || DEFAULT_TRUST_PROXY,
     linkTtlHours: parsePositive(env, 'GL_LINK_TTL_HOURS', 8),

@@ -117,7 +117,7 @@ export async function createServices(config: Config, overrides: ServiceOverrides
     mechanicViewFor(caseId) {
       const v = view(caseId);
       if (!v || v.state.case_id === null) return null;
-      return mechanicView(v.state, { caseId, lines: v.lines, rateCard, speech: audio.status(v.state.customer_language), integrity: v.integrity, integrityReason: v.reason, spend: spend.totals(), reasonCheck: (itemId, hindi) => speech.reasonCheck(caseId, itemId, hindi) });
+      return mechanicView(v.state, { caseId, lines: v.lines, rateCard, speech: audio.status(v.state.customer_language), integrity: v.integrity, integrityReason: v.reason, reasonCheck: (itemId, hindi) => speech.reasonCheck(caseId, itemId, hindi) });
     },
 
     async deleteCase(caseId) {

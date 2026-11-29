@@ -388,7 +388,7 @@ describe('providers down (GL-8): the tap flow keeps working', () => {
 
 describe('spend guard with three providers (A3)', () => {
   it('mixed STT (ms) and text (chars) reservations under parallel load never exceed the cap; refusal keeps the tap flow', async () => {
-    kit = await makeKit({ SPEND_CAP_DAILY_INR: '1' });
+    kit = await makeKit({ GL_SPEND_DAILY_PAISE: '100' });
     const guard = kit.services.spend;
     const results = await Promise.all(
       Array.from({ length: 20 }, async (_, i) => {

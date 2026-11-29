@@ -64,7 +64,7 @@ export function translationMessage(category: TranslationCategory, info: string |
     case 'rate_limited':
       return 'Not translated: too many translations at once. Wait a few seconds, then tap Translate again.';
     case 'spend_cap':
-      return 'Not translated: live speech is paused because the spending limit was reached.';
+      return 'Not translated: live speech is paused on this server.';
     case 'service_account':
       return 'Not translated: the translation service account needs attention (balance or key).';
     case 'service_refused':

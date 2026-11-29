@@ -123,7 +123,7 @@ cv = cview(await call(customer, 'POST', '/api/me/confirm', { command_id: cmd(), 
 ok(cv.summary.total_paise === 60000, 're-confirm brake ₹480 -> authorised total ₹600 (budget ₹700)');
 mv = mview(await call(garage, 'GET', `/api/cases/${caseId}`));
 ok(mv.confirmed?.ta === 'தீபக் ₹600 மதிப்புள்ள வேலைகளை உறுதி செய்தார்', `mechanic sees (third person): ${mv.confirmed?.en} / ${mv.confirmed?.ta}`);
-console.log(`     spend (estimates): today ${mv.spend.today_paise} paise, total ${mv.spend.total_paise} paise`);
+console.log(`     speech status: ${mv.speech} (usage report: npm run usage)`);
 ok((await call(garage, 'DELETE', `/api/cases/${caseId}/link`, { command_id: cmd() })).res.status === 200, 'mechanic revokes the link');
 ok((await call(customer, 'GET', '/api/me')).res.status === 401, 'customer session ends with the link');
 ok((await call(garage, 'DELETE', `/api/cases/${caseId}`, { command_id: cmd() })).res.status === 200, 'mechanic deletes the e2e case');

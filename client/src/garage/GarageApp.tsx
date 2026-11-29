@@ -55,7 +55,7 @@ const MIC_ERRORS: Record<RecorderError, string> = {
 const SERVER_ERRORS: Record<string, string> = {
   UNSUPPORTED_LANGUAGE: 'I could not understand this language. Please speak Tamil.',
   NOTHING_HEARD: 'I could not hear anything. Please try again.',
-  PROVIDER_CAP: 'Live speech is paused (spending limit reached). Please type instead.',
+  PROVIDER_CAP: 'Live speech is paused on this server. Please type instead.',
   KEY_NOT_SET: 'Speech provider key not set. Please type instead.',
   RATE_LIMITED: 'Too many requests. Wait a moment and try again.',
 };
@@ -1250,10 +1250,12 @@ function CaseScreen({ caseId }: { caseId: string }) {
               </ol>
             </details>
 
-            <p className="spend muted">
-              Speech spend (estimates): today ₹{(view.spend.today_paise / 100).toFixed(2)} of ₹{(view.spend.daily_cap_paise / 100).toFixed(0)} · total ₹{(view.spend.total_paise / 100).toFixed(2)} of ₹{(view.spend.total_cap_paise / 100).toFixed(0)}
-              {view.spend.paused ? ' · Live speech paused' : ''}
-            </p>
+            {view.speech === 'paused' && (
+              <p className="status status-pending" data-speech="paused">
+                <Icon name="alert" size={18} className="status-icon" />
+                <span>Live speech is paused on this server.</span>
+              </p>
+            )}
 
             <details className="card">
               <summary>
