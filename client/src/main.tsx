@@ -5,6 +5,7 @@ import './design/components.css';
 import './design/home.css';
 import './design/sample.css';
 import './design/b8.css';
+import './design/hero.css';
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

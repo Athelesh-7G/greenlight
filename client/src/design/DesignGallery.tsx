@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { Icon } from '../ui/Icon.tsx';
 import { AppBar, Banner, Button, Chip, StatusPill } from '../ui/components.tsx';
 import { BilingualGallery } from '../ui/bilingual.tsx';
+import { HeroDemo } from '../ui/HeroDemo.tsx';
 import { BrandSheet } from '../ui/Brand.tsx';
 import { AudioPlaying, Card, ConfirmFeedback, Disclosure, Field, Input, Panel, ProgressRail, RecordSealed, Segmented, StateIndicator, ThemeToggle, UrgencyBadge, Waveform, type ItemStateKey } from '../ui/ds.tsx';
 
@@ -146,6 +147,17 @@ export function DesignGallery() {
         <p className="muted">Tokens and components in both themes (B7). Dev-only: served when GL_DESIGN=1.</p>
         <BrandSheet />
         <BilingualGallery />
+        <section className="gallery-hero-options" aria-label="Hero compositions explored in B8">
+          <h2>Hero compositions (B8)</h2>
+          <div data-hero-option="flow">
+            <h3>Option A: workspace and phone joined by the language bridge (chosen)</h3>
+            <HeroDemo variant="flow" />
+          </div>
+          <div data-hero-option="overlap">
+            <h3>Option B: phone in front of the laptop</h3>
+            <HeroDemo variant="overlap" />
+          </div>
+        </section>
         <div className="gallery-themes">
           <Sheet theme="light">
             <Contents theme="light" />

@@ -39,7 +39,7 @@ describe('config (AT-3 keyless start)', () => {
 
   it('publicConfig exposes only liveAvailable, never the key or passcode', () => {
     const pub = publicConfig(loadConfig({ SARVAM_API_KEY: 'fake-test-key-0001', GARAGE_PASSCODE: 'fake-pass-0001' }));
-    expect(Object.keys(pub)).toEqual(['liveAvailable', 'mode', 'sampleEnabled']);
+    expect(Object.keys(pub)).toEqual(['liveAvailable', 'mode', 'sampleEnabled', 'liveDemoUrl']);
     const json = JSON.stringify(pub);
     expect(json).not.toContain('fake-test-key-0001');
     expect(json).not.toContain('fake-pass-0001');
@@ -57,10 +57,18 @@ describe('config (AT-3 keyless start)', () => {
     expect(loadConfig({ GL_SAMPLE_AUDIO: 'off' }).sampleAudio).toBe('off');
     expect(() => loadConfig({ GL_MODE: 'demo' })).toThrow(/GL_MODE/);
     expect(() => loadConfig({ GL_SAMPLE_ENABLED: 'yes' })).toThrow(/GL_SAMPLE_ENABLED/);
-    expect(publicConfig(loadConfig({}))).toEqual({ liveAvailable: false, mode: 'sample', sampleEnabled: true });
+    expect(publicConfig(loadConfig({}))).toEqual({ liveAvailable: false, mode: 'sample', sampleEnabled: true, liveDemoUrl: null });
   });
 
   it('returns a frozen object (env is read once)', () => {
     expect(Object.isFrozen(loadConfig({}))).toBe(true);
+  });
+  it('B8: GL_LIVE_DEMO_URL is exposed only as an https URL without credentials (otherwise null)', () => {
+    expect(publicConfig(loadConfig({})).liveDemoUrl).toBeNull();
+    expect(publicConfig(loadConfig({ GL_LIVE_DEMO_URL: 'https://demo.example.org/' })).liveDemoUrl).toBe('https://demo.example.org/');
+    expect(publicConfig(loadConfig({ GL_LIVE_DEMO_URL: 'http://demo.example.org/' })).liveDemoUrl).toBeNull();
+    expect(publicConfig(loadConfig({ GL_LIVE_DEMO_URL: 'https://user:pw@demo.example.org/' })).liveDemoUrl).toBeNull();
+    expect(publicConfig(loadConfig({ GL_LIVE_DEMO_URL: 'javascript:alert(1)' })).liveDemoUrl).toBeNull();
+    expect(publicConfig(loadConfig({ GL_LIVE_DEMO_URL: 'not a url' })).liveDemoUrl).toBeNull();
   });
 });

@@ -624,7 +624,20 @@ await part('home', async () => {
       }
       ok(P, m.sw <= m.iw, `${w}px ${theme}: no horizontal scroll`, m);
       await shot(p, `home-${theme}-${w}`);
+      if (w === 1440) writeFileSync(path.join(OUT, `b8-hero-after-desktop-${theme}.png`), await p.screenshot());
+      if (w === 390) writeFileSync(path.join(OUT, `b8-hero-after-phone-${theme}.png`), await p.screenshot());
       if (w === 1440 || w === 320) await axe(p, `home-${w}`, 'page', theme);
+    }
+  }
+  // The two hero compositions explored (rendered from /design, GL_DESIGN=1).
+  for (const theme of ['light', 'dark'] as const) {
+    const p = await newPage(`hero-options-${theme}`, 1280, 900, theme);
+    await p.goto(`${BASE}/design`);
+    await sleep(1200);
+    for (const v of ['flow', 'overlap'] as const) {
+      const box = await p.eval<{ x: number; y: number; width: number; height: number } | null>(`(() => { const e = document.querySelector('[data-hero-option="${v}"]'); if (!e) return null; e.scrollIntoView(); const r = e.getBoundingClientRect(); return { x: r.left, y: r.top + scrollY, width: r.width, height: r.height }; })()`);
+      ok(P, !!box, `hero option ${v} rendered in /design (${theme})`);
+      if (box) writeFileSync(path.join(OUT, `b8-hero-options-${v}-${theme}.png`), await p.screenshot(box));
     }
   }
 });

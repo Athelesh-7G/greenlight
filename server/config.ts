@@ -27,12 +27,29 @@ export interface Config {
   readonly designGallery: boolean;
   /** B7: English glosses under Hindi/Tamil free text (GL_GLOSS=on|off, default on). */
   readonly glossEnabled: boolean;
+  /** B8: GL_LIVE_DEMO_URL, a hosted Live deployment shown as "Open live workspace" on the home page. https only
+   * (anything else is ignored); read at runtime, never baked into the build. null when unset. */
+  readonly liveDemoUrl: string | null;
 }
 
 export interface PublicConfig {
   readonly liveAvailable: boolean;
   readonly mode: 'live' | 'sample';
   readonly sampleEnabled: boolean;
+  readonly liveDemoUrl: string | null;
+}
+
+/** B8: an https URL without credentials, or null. */
+export function parseLiveDemoUrl(raw: string | undefined): string | null {
+  const v = (raw ?? '').trim();
+  if (!v) return null;
+  try {
+    const u = new URL(v);
+    if (u.protocol !== 'https:' || u.username || u.password) return null;
+    return u.toString();
+  } catch {
+    return null;
+  }
 }
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -93,6 +110,7 @@ export function loadConfig(env: Env): Config {
     samplesDir: read(env, 'GL_SAMPLES_DIR') || 'samples',
     designGallery: read(env, 'GL_DESIGN') === '1',
     glossEnabled: parseEnum(env, 'GL_GLOSS', ['on', 'off'] as const, 'on') === 'on',
+    liveDemoUrl: parseLiveDemoUrl(read(env, 'GL_LIVE_DEMO_URL')),
   });
 }
 
@@ -116,5 +134,5 @@ export function garageAccess(config: Config): GarageAccess {
 
 /** The only configuration a browser may see. Never add secrets here. */
 export function publicConfig(config: Config): PublicConfig {
-  return { liveAvailable: isLiveAvailable(config), mode: config.mode, sampleEnabled: config.sampleEnabled };
+  return { liveAvailable: isLiveAvailable(config), mode: config.mode, sampleEnabled: config.sampleEnabled, liveDemoUrl: config.liveDemoUrl };
 }

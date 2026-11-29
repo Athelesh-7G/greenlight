@@ -5,29 +5,32 @@ import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { DISCLAIMER } from '../../src/render/receipt.ts';
 import { Icon } from './ui/Icon.tsx';
-import { AppBar, StatusPill } from './ui/components.tsx';
+import { AppBar } from './ui/components.tsx';
 import { HeroDemo } from './ui/HeroDemo.tsx';
 import { RunItLive, WhatsReal } from './ui/Provenance.tsx';
 import { Mark } from './ui/Wordmark.tsx';
 
-export const PRODUCT_LINE = 'Greenlight helps mechanics explain repair findings in their own language, lets customers understand and question the work in theirs, and records exactly what they approve.';
+export const PRODUCT_LINE = 'Greenlight bridges the language gap between mechanics and customers. It turns spoken repair conversations into clear findings, translated explanations and a tamper-evident record of exactly what the customer chooses to approve.';
+export const EYEBROW = 'A voice-first repair dialogue and consent protocol for multilingual garages.';
+export const HEADLINE = 'Every repair should be understood. Every approval should be explicit.';
 
 /** The repository README, copied into the client build (client/vite.config.ts), so it works offline and keyless. */
 const README_URL = '/README.md';
 const REPO_URL = 'https://github.com/Athelesh-7G/greenlight';
 
-const PublicConfig = z.object({ liveAvailable: z.boolean(), mode: z.enum(['live', 'sample']).optional(), sampleEnabled: z.boolean().optional() });
-type LiveState = { kind: 'checking' } | { kind: 'known'; liveAvailable: boolean; mode: 'live' | 'sample'; sampleEnabled: boolean } | { kind: 'unreachable' };
+const PublicConfig = z.object({ liveAvailable: z.boolean(), mode: z.enum(['live', 'sample']).optional(), sampleEnabled: z.boolean().optional(), liveDemoUrl: z.string().nullable().optional() });
+type LiveState = { kind: 'checking' } | { kind: 'known'; liveAvailable: boolean; mode: 'live' | 'sample'; sampleEnabled: boolean; liveDemoUrl: string | null } | { kind: 'unreachable' };
 
 function useLiveState(initialLive: boolean | null): LiveState {
-  const [state, setState] = useState<LiveState>(initialLive === null ? { kind: 'checking' } : { kind: 'known', liveAvailable: initialLive, mode: initialLive ? 'live' : 'sample', sampleEnabled: !initialLive });
+  const [state, setState] = useState<LiveState>(initialLive === null ? { kind: 'checking' } : { kind: 'known', liveAvailable: initialLive, mode: initialLive ? 'live' : 'sample', sampleEnabled: !initialLive, liveDemoUrl: null });
   useEffect(() => {
     let cancelled = false;
     fetch('/api/config', { cache: 'no-store' })
       .then(async (res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const parsed = PublicConfig.parse(await res.json());
-        if (!cancelled) setState({ kind: 'known', liveAvailable: parsed.liveAvailable, mode: parsed.mode ?? (parsed.liveAvailable ? 'live' : 'sample'), sampleEnabled: parsed.sampleEnabled ?? !parsed.liveAvailable });
+        const url = parsed.liveDemoUrl && /^https:\/\//.test(parsed.liveDemoUrl) ? parsed.liveDemoUrl : null;
+        if (!cancelled) setState({ kind: 'known', liveAvailable: parsed.liveAvailable, mode: parsed.mode ?? (parsed.liveAvailable ? 'live' : 'sample'), sampleEnabled: parsed.sampleEnabled ?? !parsed.liveAvailable, liveDemoUrl: url });
       })
       .catch(() => {
         if (!cancelled) setState({ kind: 'unreachable' });
@@ -39,41 +42,17 @@ function useLiveState(initialLive: boolean | null): LiveState {
   return state;
 }
 
-function LiveStatus({ state }: { state: LiveState }) {
-  // Neutral, never green: "connected" is a configuration fact, not a confirmation.
-  if (state.kind === 'checking') return <StatusPill tone="muted" icon="clock">Checking speech provider…</StatusPill>;
-  if (state.kind === 'unreachable')
-    return (
-      <p className="status status-stale" role="status">
-        <Icon name="alert" size={18} className="status-icon" />
-        <span>Could not reach the Greenlight server. Check that it is running, then reload.</span>
-      </p>
-    );
-  return (
-    <span role="status" data-live={String(state.liveAvailable)}>
-      {state.liveAvailable ? (
-        <StatusPill tone="neutral" icon="shield">
-          Speech provider connected
-        </StatusPill>
-      ) : (
-        <StatusPill tone="pending" icon="alert">
-          Speech provider key not set
-        </StatusPill>
-      )}
-    </span>
-  );
-}
-
 const PROBLEMS = [
   { icon: 'chat' as const, text: 'Repair findings are explained in a language the customer may not share.' },
   { icon: 'info' as const, text: 'The customer is unsure what exactly was agreed: which repairs, at what price.' },
   { icon: 'receipt' as const, text: 'Afterwards, there is no clear record of what was approved.' },
 ];
 const STEPS = [
-  { title: 'Selvam speaks Tamil', text: 'The mechanic records what he found, checks the Tamil transcript and decides each item from the price list.' },
-  { title: 'Deepak hears it in Hindi', text: 'The reasons arrive in Hindi, labelled machine-translated, with an English line beneath. He can ask questions by voice.' },
-  { title: 'Deepak chooses within a budget', text: 'Prices and totals come from the rate card, never from a translation. He picks what to do now and what can wait.' },
-  { title: 'One tap approves; the record is sealed', text: 'Only a deliberate tap on Confirm authorises the exact items, prices and versions. Every step is in a tamper-evident record.' },
+  { title: "The mechanic's view", text: 'Selvam speaks Tamil or Tanglish. He checks the transcript, and each finding arrives with his own words, his urgency and the rate-card price for him to accept or dismiss.' },
+  { title: 'The language bridge', text: "Selvam's reasons reach Deepak in Hindi, labelled machine-translated, with English beneath. Deepak's spoken questions reach Selvam in Tamil, and every answer is checked by a Tamil read-back before it is sent." },
+  { title: "The customer's view", text: 'Deepak sees each repair, why it is needed and what it costs. He sets a budget if he wants one, and Greenlight computes what fits from the rate card, never from a translation.' },
+  { title: 'Explicit selection', text: 'Deepak picks what to do now and what can wait, then reviews the exact items, prices and versions. Only his deliberate tap on Confirm authorises work; speech never does.' },
+  { title: 'The recorded consent', text: 'Every step is appended to a hash-chained record. The Decision Receipt shows what was approved, and anyone can check the record at /verify. Change a price afterwards and the approval must be given again.' },
 ];
 
 export function Home({ initialLive }: { initialLive: boolean | null }) {
@@ -92,37 +71,47 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
       <main className="home">
         <section className="hero" aria-labelledby="hero-title">
           <div className="hero-copy">
-            <h1 id="hero-title">Say it in Tamil. They hear it in Hindi. They approve it with one tap.</h1>
+            <p className="hero-eyebrow">{EYEBROW}</p>
+            <h1 id="hero-title">{HEADLINE}</h1>
             <p className="hero-lede">{PRODUCT_LINE}</p>
-            <p className="hero-hi" lang="hi">
-              तमिल में बोलिए। ग्राहक हिंदी में सुनें। एक टैप में मंज़ूरी।
-            </p>
             <div className="hero-ctas">
-              {sampleOn && (
-                <a className={`button ${isLive ? 'secondary' : 'primary'} large`} href="/sample" data-action="open-sample">
+              {sampleOn ? (
+                <a className="button primary large" href="/sample" data-action="open-sample">
                   <Icon name="play" />
-                  <span>Try it now (no key needed)</span>
+                  <span>Explore the guided demo</span>
                 </a>
-              )}
-              {isLive && (
-                <a className="button primary large" href="/garage">
-                  <Icon name="wrench" />
-                  <span>Open the garage workspace</span>
-                </a>
+              ) : (
+                isLive && (
+                  <a className="button primary large" href="/garage">
+                    <Icon name="wrench" />
+                    <span>Open the garage workspace</span>
+                  </a>
+                )
               )}
               <a className="button quiet large" href="#how">
                 <span>See how it works</span>
                 <Icon name="arrow-right" />
               </a>
+              {live.kind === 'known' && live.liveDemoUrl && (
+                <a className="button secondary large" href={live.liveDemoUrl} rel="noreferrer" data-action="open-live">
+                  <Icon name="bolt" />
+                  <span>Open live workspace</span>
+                </a>
+              )}
             </div>
-            <div className="hero-status">
-              <LiveStatus state={live} />
-              <span className="hero-pair">
-                <span lang="ta">தமிழ்</span> mechanic · <span lang="hi">हिन्दी</span> customer
-              </span>
-            </div>
+            {live.kind === 'unreachable' && (
+              <p className="status status-stale" role="status">
+                <Icon name="alert" size={18} className="status-icon" />
+                <span>Could not reach the Greenlight server. Check that it is running, then reload.</span>
+              </p>
+            )}
           </div>
-          <HeroDemo />
+          <div className="hero-visual">
+            <p className="hero-concrete">
+              <strong>Selvam speaks Tamil. Deepak hears Hindi. Only Deepak's tap approves.</strong>
+            </p>
+            <HeroDemo />
+          </div>
         </section>
 
         <section className="home-section" aria-labelledby="problem-title">
@@ -141,6 +130,9 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
 
         <section className="home-section" id="how" aria-labelledby="how-title">
           <h2 id="how-title">How it works</h2>
+          <p className="how-principle">
+            <strong>Rules decide. AI proposes. Customer confirms.</strong> Speech recognition and translation propose; Greenlight's rules price, total and record; only the customer's tap approves.
+          </p>
           <ol className="how-steps">
             {STEPS.map((s, i) => (
               <li key={s.title}>
@@ -154,22 +146,22 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
 
         <section className="home-section try" aria-labelledby="try-title">
           <div>
-            <h2 id="try-title">What you can try right now</h2>
+            <h2 id="try-title">Explore the guided demo</h2>
             <p>
-              Sample mode runs five recorded Tamil-Hindi conversations in this app. Greenlight's own logic runs live here: extraction, prices, budget options, the confirm tap, the record and its verification. The Sarvam speech and translation results are real outputs recorded once, and every one is labelled with where it came from.
+              Five recorded Tamil-Hindi conversations run in this app, and a coach walks you through each one on the real screens: Selvam's workspace and Deepak's phone, side by side on one case. <strong>Recorded AI responses. Greenlight's consent and decision logic runs live.</strong> Every speech and translation result says where it came from.
             </p>
             <div className="hero-ctas">
               {sampleOn ? (
                 <a className="button primary" href="/sample">
                   <Icon name="play" />
-                  <span>Try it now (no key needed)</span>
+                  <span>Explore the guided demo</span>
                 </a>
               ) : (
-                <p className="hint">Sample mode is off on this server (it runs Live).</p>
+                <p className="hint">The guided demo is off on this server (it runs Live).</p>
               )}
               <button type="button" className="quiet" onClick={() => setWhatsReal((x) => !x)} aria-expanded={whatsReal} data-action="whats-real">
                 <Icon name="info" size={18} />
-                <span>What's real here</span>
+                <span>How the demo works</span>
               </button>
             </div>
             {whatsReal && <WhatsReal onClose={() => setWhatsReal(false)} />}
