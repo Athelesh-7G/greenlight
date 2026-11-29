@@ -71,7 +71,12 @@ bash scripts/tunnel.sh --verify  # ~30 s self-test: tunnel up, curl /api/health 
 bash scripts/check-env.sh        # prints only "SARVAM_API_KEY set: yes|no" and "GARAGE_PASSCODE set: yes|no"
 bash scripts/secret-scan.sh      # fails on key patterns or local .env values; prints file names only
 bash scripts/keyless-check.sh    # fresh clone of HEAD, docker compose up with no .env; checks health, config, main page, /diag/mic, /verify and the sample record
-docker compose up --build        # run the product on http://localhost:3000
+npm run usage                    # = node --env-file-if-exists=.env scripts/usage.ts: speech usage estimates vs GL_SPEND_* caps (CLI only; the app never shows spend)
+npm run record:samples           # = node --env-file=.env scripts/record-samples.ts [--stt-only] [--fresh] [--scenario S2]: REAL Sarvam calls through the in-process app over samples/scenarios; text -> samples/recorded/manifest.json (committed), Bulbul audio -> samples/recorded-audio/ (gitignored); reuses recorded entries; never in Docker or tests
+npm run sample:check [base]      # = node scripts/sample-check.ts: headless Chrome Sample-mode run against a RUNNING sample-mode app (S1 end to end via the step strip, S2-S4, GATE, cookies, chips, axe on page and panes, 0 outbound requests); screenshots docs/screens/sample-*.png, docs/screens/sample-axe.json
+bash scripts/fresh-clone-check.sh [repo-url] [commit]  # clone the PUSHED repo (default GitHub), assert the commit, no .env, no recorded audio; docker compose up (project greenlight-fresh, GL_PORT); run the clone's sample check; tear down
+GL_PORT=3001 docker compose up --build   # host port other than 3000 (container port stays 3000)
+docker compose up --build        # run the product on http://localhost:3000 (no .env: Sample mode)
 ```
 
 ## 6. Non-negotiables (summary; full text in PLAN sections 6 and 9.6)

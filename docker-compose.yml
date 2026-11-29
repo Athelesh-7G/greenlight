@@ -1,10 +1,11 @@
-# Starts with no .env and no keys: Live mode then shows "Speech provider key not set".
+# Starts with no .env and no keys: the app runs in Sample mode (recorded Sarvam results) and Live mode shows
+# "Speech provider key not set". Port: GL_PORT (default 3000) on the host maps to 3000 in the container.
 # Exactly one instance (the per-case write queue is in-process). Do not scale this service.
 services:
   greenlight:
     build: .
     ports:
-      - "3000:3000"
+      - "${GL_PORT:-3000}:3000"
     environment:
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
       GARAGE_PASSCODE: ${GARAGE_PASSCODE:-}
@@ -14,6 +15,9 @@ services:
       GL_RETENTION_DAYS: ${GL_RETENTION_DAYS:-}
       GL_TRUST_PROXY: ${GL_TRUST_PROXY:-}
       GL_LINK_TTL_HOURS: ${GL_LINK_TTL_HOURS:-}
+      GL_MODE: ${GL_MODE:-}
+      GL_SAMPLE_ENABLED: ${GL_SAMPLE_ENABLED:-}
+      GL_SAMPLE_AUDIO: ${GL_SAMPLE_AUDIO:-}
     volumes:
       - gl-data:/app/data
     restart: unless-stopped

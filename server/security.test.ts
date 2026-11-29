@@ -193,3 +193,15 @@ describe('customer links and isolation (GL-16)', () => {
     expect(csp).not.toMatch(/https?:\/\//);
   });
 });
+
+describe('B6 framing: only the two sample panes may be framed, and only by this origin', async () => {
+  const { makeKit: mk } = await import('./test-kit.ts');
+  it('frame-ancestors is self for /sample/garage/:id and /sample/customer, none everywhere else', async () => {
+    const kit = await mk({ SARVAM_API_KEY: '', GARAGE_PASSCODE: '' });
+    const csp = async (url: string) => (await kit.garage.get(url)).headers['content-security-policy'] as string;
+    expect(await csp('/sample/garage/s-s1-0123456789ab')).toContain("frame-ancestors 'self'");
+    expect(await csp('/sample/customer')).toContain("frame-ancestors 'self'");
+    for (const url of ['/', '/sample', '/sample/run/s-s1-0123456789ab', '/garage', '/garage/case/x', '/c', '/verify', '/api/health']) expect(await csp(url)).toContain("frame-ancestors 'none'");
+    await kit.close();
+  });
+});

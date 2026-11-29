@@ -60,3 +60,36 @@ Report anything ugly, unclear, hard to read (Hindi or Tamil marks cut off), or h
 Mac: **Revoke link** (the iPhone shows "यह लिंक अब मान्य नहीं है…"), then **Delete case**.
 
 Please report anything that felt wrong: wording, speed, the Hindi, the Tamil, a misheard part, anything on the receipt or /verify that was unclear to a first-time reader, or anything that suggested the app, rather than Deepak's tap, approved something.
+
+## 9. Sample mode (B6, keyless; about 10 minutes)
+
+No key is used. Run a keyless copy: `GL_PORT=3001 GL_MODE=sample docker compose -p gl-sample up --build -d` (or a fresh clone with no `.env`). Open http://localhost:3001.
+
+**Mac, Brave (split screen):**
+1. Home: "Start sample (no key needed)" is the main button. The Live card says "Speech provider key not set", and "Run it live" opens three steps.
+2. /sample: five cards (S1, S2, S3, S4, GATE). Start S1.
+3. Check the layout: the banner "Sample mode: AI results are recorded real outputs; Greenlight's logic runs live here", the step strip, the garage on the left and the phone on the right. "What's real here" opens two columns.
+4. Press "Do this step" through all eight steps; also try your own clicks in either pane. At each stage look for the chips:
+   - transcript: "Recorded from Sarvam · Saaras v4"
+   - reasons: "Recorded from Sarvam · Mayura v1"
+   - question: "Synthetic customer voice"
+   - totals and receipt: "Computed by Greenlight"
+   - expandable chip details: model, capture date, scenario/step, "Recorded result, not a live request"
+5. Answer step: the meaning check warns on S1's recorded translation. Read the reasons; the strip ticks "I checked it, send anyway" (recorded in the ledger).
+6. Confirm ₹570 by tap. The strip then changes the brake to ₹480; confirm again, for ₹600.
+7. Receipt, then Verify: the record is VALID; "Try tampering" makes it INVALID.
+8. Try what needs a key:
+   - type a new Tamil sentence in "Type instead" and send → the reason says "Translating new text needs a Sarvam key…";
+   - record with the microphone → "Transcribing a new recording needs a Sarvam key…".
+
+   Type the exact S1 transcript in a new S1 sample: the reasons say "Matches a recorded result".
+9. GATE: the answer's Hindi says "पहले ही" (already); the check blocks Send; the honest copy is shown. Then use "Change my words" → Discard → "Simpler wording (Tanglish)": that passes.
+10. S4: the oil leak sits under "Needs attention"; nothing can be sent until you map or dismiss it.
+11. Narrow the window below 1100 px: one pane at a time with a toggle.
+12. Leave sample, then open /garage: it works again.
+
+**iPhone (customer view only):** on the same Wi-Fi, open `http://<Mac LAN IP>:3001/sample`, start S1, and switch the toggle to "Deepak (phone)". Check that the Hindi is legible (no cut-off marks), the buttons are easy to tap, and the audio line behaves:
+- with no recorded audio in this copy: "Hindi voice from Sarvam plays in Live mode and in the demo video", and the "Hear it (browser voice, on-device, not Sarvam)" button only if iOS has a Hindi voice installed;
+- with recorded audio present (your local build): "Recorded from Sarvam · Bulbul v4 Flash".
+
+Report anything ugly, unclear, hard to read or hard to tap. Clean up: `docker compose -p gl-sample down -v`.
