@@ -28,10 +28,10 @@ const TTS_WAV = Buffer.from('RIFF recorded answer audio');
 const MT = { model: 'mayura:v1', mode: 'code-mixed' } as const;
 
 function tr(source: string, target: string, input: string, output: string, step: string) {
-  return { key: translateKey({ ...MT, source, target, text: input }), ...MT, source, target, speaker_gender: 'Male', input, output, purpose: step, ...META, step_id: step };
+  return { hash: translateKey({ ...MT, source, target, text: input }), ...MT, source, target, speaker_gender: 'Male', input, output, purpose: step, ...META, step_id: step };
 }
 function stt(sha: string, mode: string, lang: string | null, keyterms: boolean, transcript: string, voice: 'maintainer' | 'synthetic_customer', step: string) {
-  return { key: sttKey(sha, { model: 'saaras:v4', mode, language_code: lang, keyterms }), audio_sha256: sha, model: 'saaras:v4', mode, language_code: lang, keyterms, keyterms_count: keyterms ? 10 : 0, transcript, detected_language: lang ?? 'hi-IN', language_probability: 0.9, voice, ...META, step_id: step };
+  return { hash: sttKey(sha, { model: 'saaras:v4', mode, language_code: lang, keyterms }), audio_sha256: sha, model: 'saaras:v4', mode, language_code: lang, keyterms, keyterms_count: keyterms ? 10 : 0, transcript, detected_language: lang ?? 'hi-IN', language_probability: 0.9, voice, ...META, step_id: step };
 }
 
 function fixture(): Manifest {
@@ -49,7 +49,7 @@ function fixture(): Manifest {
   m.translate.push(tr('hi-IN', 'ta-IN', QUESTION, 'பிரேக்கை இப்போதே மாற்ற வேண்டுமா?', 'question'));
   m.translate.push(tr('ta-IN', 'hi-IN', ANSWER, ANSWER_HI, 'answer'));
   m.translate.push(tr('hi-IN', 'ta-IN', ANSWER_HI, 'பிரேக்கை உடனே மாற்ற வேண்டும். ஹாரனை பிறகு பார்க்கலாம்.', 'answer-back'));
-  m.tts.push({ key: ttsKey({ model: 'bulbul:v4-flash', language_code: 'hi-IN', speaker: 'aparna_hi_customer', text: ANSWER_HI }), model: 'bulbul:v4-flash', language_code: 'hi-IN', speaker: 'aparna_hi_customer', pace: 1, text: ANSWER_HI, audio_file: 'answer.wav', audio_sha256: audioSha(TTS_WAV), bytes: TTS_WAV.length, chunks: 1, ...META, step_id: 'answer-audio' });
+  m.tts.push({ hash: ttsKey({ model: 'bulbul:v4-flash', language_code: 'hi-IN', speaker: 'aparna_hi_customer', text: ANSWER_HI }), model: 'bulbul:v4-flash', language_code: 'hi-IN', speaker: 'aparna_hi_customer', pace: 1, text: ANSWER_HI, audio_file: 'answer.wav', audio_sha256: audioSha(TTS_WAV), bytes: TTS_WAV.length, chunks: 1, ...META, step_id: 'answer-audio' });
   return m;
 }
 

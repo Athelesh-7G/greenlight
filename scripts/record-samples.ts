@@ -1,0 +1,405 @@
+// B6 Task 3: record the Sample-mode library ONCE with the real Sarvam APIs (npm run record:samples).
+// It runs the real app in-process (createServices + createApp, live mode) over samples/scenarios/*.json and drives
+// every scenario through the same HTTP routes the browser uses. The speech providers are "tees": each call the app
+// makes goes to Sarvam exactly as the app makes it, and its input/output is captured with the scenario and step.
+//   text fixtures  -> samples/recorded/manifest.json   (committed)
+//   Bulbul audio   -> samples/recorded-audio/          (GITIGNORED; stored exactly as returned; docs/ASSETS.md)
+// A repeated run reuses recorded entries (no new call) unless --fresh; entries no longer used are dropped.
+// Never runs in Docker or tests. The key is read from the environment inside this process and never printed.
+//   node --env-file=.env scripts/record-samples.ts [--stt-only] [--fresh] [--scenario S2]
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import request from 'supertest';
+import { loadConfig } from '../server/config.ts';
+import { createApp } from '../server/app.ts';
+import { loadScenarios, type Scenario } from '../server/sample.ts';
+import { createServices } from '../server/services.ts';
+import type { CustomerView, MechanicView } from '../server/view-types.ts';
+import { checkEnglishGloss, checkTranslation } from '../src/understand/answer-meaning.ts';
+import { extractFindings } from '../src/understand/findings.ts';
+import { loadRateCardFile } from '../src/ledger/rate-card-file.ts';
+import { audioSha, ManifestSchema, emptyManifest, sttKey, translateKey, ttsKey, type ClipEntry, type Manifest } from '../src/speech/recorded.ts';
+import { sarvamStt, type SttProvider } from '../src/speech/stt.ts';
+import { sarvamTranslate, type TranslateProvider } from '../src/speech/translate.ts';
+import { sarvamTts, type TtsProvider } from '../src/speech/tts.ts';
+import { parseVoices } from '../src/speech/voices.ts';
+
+const args = process.argv.slice(2);
+const STT_ONLY = args.includes('--stt-only');
+const FRESH = args.includes('--fresh');
+const ONLY = args.includes('--scenario') ? args[args.indexOf('--scenario') + 1] : null;
+const KEY = (process.env['SARVAM_API_KEY'] ?? '').trim();
+if (!KEY) throw new Error('record:samples needs SARVAM_API_KEY (run with node --env-file=.env); it never runs keyless');
+if (existsSync('/.dockerenv')) throw new Error('record:samples does not run inside Docker');
+
+const ROOT = path.resolve('samples');
+const MANIFEST = path.join(ROOT, 'recorded', 'manifest.json');
+const AUDIO = path.join(ROOT, 'recorded-audio');
+mkdirSync(path.dirname(MANIFEST), { recursive: true });
+mkdirSync(AUDIO, { recursive: true });
+const card = loadRateCardFile(path.resolve('config/rate-card.json'));
+const voices = parseVoices(JSON.parse(readFileSync('config/voices.json', 'utf8')));
+const prev: Manifest = existsSync(MANIFEST) ? ManifestSchema.parse(JSON.parse(readFileSync(MANIFEST, 'utf8'))) : emptyManifest();
+// Entries captured by a failed run (manifest.json.partial) are real outputs too: reuse them instead of calling again.
+if (existsSync(`${MANIFEST}.partial`)) {
+  const p = ManifestSchema.parse(JSON.parse(readFileSync(`${MANIFEST}.partial`, 'utf8')));
+  for (const e of p.stt) if (!prev.stt.some((x) => x.hash === e.hash)) prev.stt.push(e);
+  for (const e of p.translate) if (!prev.translate.some((x) => x.hash === e.hash)) prev.translate.push(e);
+  for (const e of p.tts) if (!prev.tts.some((x) => x.hash === e.hash)) prev.tts.push(e);
+  for (const c of p.clips) if (!prev.clips.some((x) => x.clip_id === c.clip_id)) prev.clips.push(c);
+}
+const m: Manifest = { ...emptyManifest(), checks: [], runs: prev.runs };
+const old = { stt: new Map(prev.stt.map((e) => [e.hash, e])), tr: new Map(prev.translate.map((e) => [e.hash, e])), tts: new Map(prev.tts.map((e) => [e.hash, e])), clips: new Map(prev.clips.map((c) => [c.clip_id, c])) };
+const put = <T extends { hash: string }>(list: T[], e: T) => {
+  const i = list.findIndex((x) => x.hash === e.hash);
+  if (i >= 0) list[i] = e;
+  else list.push(e);
+};
+
+const ctx = { scenario: 'setup', step: 'setup' };
+const calls = { stt: 0, translate: 0, tts: 0 };
+const now = () => new Date().toISOString();
+const voiceBySha = new Map<string, ClipEntry['voice']>();
+const forceFresh = new Set<string>();
+
+// ---------------- tee providers ----------------
+const real = { stt: sarvamStt(KEY), tr: sarvamTranslate(KEY), tts: sarvamTts(KEY) };
+const teeStt: SttProvider = {
+  label: real.stt.label,
+  async transcribe(audio, mime, opts) {
+    const sha = audioSha(audio);
+    const keyterms = (opts.keyterms?.length ?? 0) > 0;
+    const key = sttKey(sha, { model: opts.model, mode: opts.mode, language_code: opts.language_code, keyterms });
+    const hit = m.stt.find((e) => e.hash === key) ?? (!FRESH ? old.stt.get(key) : undefined);
+    if (hit) {
+      put(m.stt, hit);
+      return { transcript: hit.transcript, language_code: hit.detected_language, language_probability: hit.language_probability };
+    }
+    calls.stt += 1;
+    const r = await real.stt.transcribe(audio, mime, opts);
+    put(m.stt, { hash: key, audio_sha256: sha, model: opts.model, mode: opts.mode, language_code: opts.language_code, keyterms, keyterms_count: opts.keyterms?.length ?? 0, transcript: r.transcript, detected_language: r.language_code, language_probability: r.language_probability, voice: voiceBySha.get(sha) ?? 'maintainer', captured_at: now(), scenario_id: ctx.scenario, step_id: ctx.step });
+    return r;
+  },
+};
+const teeTr: TranslateProvider = {
+  label: real.tr.label,
+  async translate(text, source, target, opts) {
+    const key = translateKey({ model: opts.model, mode: opts.mode, source, target, text });
+    const fresh = FRESH || forceFresh.has(key);
+    const hit = m.translate.find((e) => e.hash === key && !forceFresh.has(key)) ?? (!fresh ? old.tr.get(key) : undefined);
+    if (hit) {
+      put(m.translate, hit);
+      return hit.output;
+    }
+    calls.translate += 1;
+    const out = await real.tr.translate(text, source, target, opts);
+    forceFresh.delete(key);
+    put(m.translate, { hash: key, model: opts.model, mode: opts.mode, source, target, speaker_gender: opts.speaker_gender, input: text, output: out, purpose: ctx.step.slice(0, 40), captured_at: now(), scenario_id: ctx.scenario, step_id: ctx.step });
+    return out;
+  },
+};
+const fileFor = (key: string) => `tts-${key.slice(0, 24)}.wav`;
+const teeTts: TtsProvider = {
+  label: real.tts.label,
+  async synthesize(text, voice) {
+    const key = ttsKey({ model: voice.model, language_code: voice.language_code, speaker: voice.speaker, text });
+    const hit = m.tts.find((e) => e.hash === key) ?? (!FRESH ? old.tts.get(key) : undefined);
+    const file = path.join(AUDIO, fileFor(key));
+    if (hit && existsSync(file) && audioSha(readFileSync(file)) === hit.audio_sha256) {
+      put(m.tts, hit);
+      return new Uint8Array(readFileSync(file));
+    }
+    calls.tts += 1;
+    const bytes = await real.tts.synthesize(text, voice);
+    writeFileSync(file, bytes); // exactly as returned (base64-decoded); never transcoded or trimmed
+    put(m.tts, { hash: key, model: voice.model, language_code: voice.language_code, speaker: voice.speaker, pace: voice.pace, text, audio_file: fileFor(key), audio_sha256: audioSha(bytes), bytes: bytes.length, chunks: 1, captured_at: now(), scenario_id: ctx.scenario, step_id: ctx.step });
+    return bytes;
+  },
+};
+
+// ---------------- clips ----------------
+const wavMs = (b: Buffer) => Math.max(1, Math.round(((b.length - 44) / b.readUInt32LE(28)) * 1000));
+function m4aMs(file: string): number {
+  const out = execFileSync('afinfo', [file], { encoding: 'utf8' });
+  const sec = /estimated duration: ([\d.]+) sec/.exec(out)?.[1];
+  if (!sec) throw new Error(`no duration for ${file}`);
+  return Math.round(Number(sec) * 1000);
+}
+async function clip(c: { clip_id: string; file: string; voice: ClipEntry['voice']; text: string | null; lang: 'hi' | 'ta' }): Promise<{ entry: ClipEntry; bytes: Buffer }> {
+  const committed = c.voice === 'maintainer';
+  const abs = committed ? path.join(ROOT, c.file.replace(/^samples\//, '')) : path.join(AUDIO, c.file.replace(/^recorded-audio\//, ''));
+  const known = m.clips.find((x) => x.clip_id === c.clip_id) ?? old.clips.get(c.clip_id);
+  if (committed) {
+    const bytes = readFileSync(abs);
+    const entry: ClipEntry = { clip_id: c.clip_id, audio_sha256: audioSha(bytes), mime: 'audio/mp4', duration_ms: m4aMs(abs), voice: 'maintainer', file: c.file, committed: true, text: null, captured_at: known?.captured_at ?? now(), scenario_id: known?.scenario_id ?? ctx.scenario, step_id: known?.step_id ?? ctx.step };
+    voiceBySha.set(entry.audio_sha256, 'maintainer');
+    m.clips = [...m.clips.filter((x) => x.clip_id !== c.clip_id), entry];
+    return { entry, bytes };
+  }
+  // A synthetic (Bulbul) voice clip, labelled as such; gitignored. Reused if the stored file still matches.
+  if (!FRESH && known && existsSync(abs) && audioSha(readFileSync(abs)) === known.audio_sha256) {
+    voiceBySha.set(known.audio_sha256, known.voice);
+    m.clips = [...m.clips.filter((x) => x.clip_id !== c.clip_id), known];
+    return { entry: known, bytes: readFileSync(abs) };
+  }
+  calls.tts += 1;
+  const voice = voices[c.lang]!;
+  const bytes = Buffer.from(await real.tts.synthesize(c.text!, voice));
+  writeFileSync(abs, bytes);
+  const entry: ClipEntry = { clip_id: c.clip_id, audio_sha256: audioSha(bytes), mime: 'audio/wav', duration_ms: wavMs(bytes), voice: c.voice, file: c.file, committed: false, text: c.text, captured_at: now(), scenario_id: ctx.scenario, step_id: ctx.step };
+  voiceBySha.set(entry.audio_sha256, c.voice);
+  m.clips = [...m.clips.filter((x) => x.clip_id !== c.clip_id), entry];
+  return { entry, bytes };
+}
+
+// ---------------- the app, in-process, live mode ----------------
+const tmp = mkdtempSync(path.join(os.tmpdir(), 'gl-record-'));
+const PASS = 'record-samples-passcode';
+const config = loadConfig({ SARVAM_API_KEY: KEY, GARAGE_PASSCODE: PASS, GL_MODE: 'live', DATA_DIR: path.join(tmp, 'data'), CLIENT_DIST: path.join(tmp, 'dist'), GL_SPEND_DAILY_PAISE: '200000', GL_SPEND_TOTAL_PAISE: '400000' });
+const logs: string[] = [];
+const services = await createServices(config, { sttProvider: teeStt, translateProvider: teeTr, ttsProvider: teeTts, log: (l) => logs.push(l) });
+const app = createApp(services);
+const g = request.agent(app);
+if ((await g.post('/api/garage/login').send({ passcode: PASS })).status !== 200) throw new Error('login failed');
+let n = 0;
+const cid = () => `rec-${Date.now().toString(36)}-${(n += 1)}`;
+const mv = (r: { body: unknown }) => (r.body as { view: MechanicView }).view;
+const cv = (r: { body: unknown }) => (r.body as { view: CustomerView }).view;
+type Res = { status: number; body: Record<string, unknown> };
+const must = (r: Res, what: string): Res => {
+  if (r.status >= 300) throw new Error(`${what}: ${r.status} ${JSON.stringify(r.body).slice(0, 300)}`);
+  return r;
+};
+/** The app limits audio to 10 provider calls per minute per case: wait out the window instead of changing the app. */
+async function audioGet(agent: ReturnType<typeof request.agent>, url: string, what: string): Promise<Res> {
+  for (let i = 0; ; i += 1) {
+    const r = (await agent.get(url)) as Res;
+    if (r.status !== 429 || i >= 3) return must(r, what);
+    console.log(`  (rate limit on ${what}; waiting 62 s, as a browser would)`);
+    await new Promise((ok) => setTimeout(ok, 62_000));
+  }
+}
+const upload = (agent: ReturnType<typeof request.agent>, url: string, c: { entry: ClipEntry; bytes: Buffer }, id: string) =>
+  agent.post(url).set('content-type', c.entry.mime).set('x-command-id', id).set('x-duration-ms', String(c.entry.duration_ms)).send(c.bytes);
+const subsets = <T>(xs: T[]): T[][] => (xs.length > 4 ? [] : Array.from({ length: (1 << xs.length) - 1 }, (_, i) => xs.filter((_x, j) => (i + 1) & (1 << j))));
+
+const gate = JSON.parse(readFileSync('results/answers-eval.json', 'utf8')) as { run_at: string; config: { translate: { model: string; mode: string; speaker_gender: string } }; rows: Array<{ id: string; tamil: string; sent_text: string; hindi: string; back_tamil: string | null }> };
+
+async function scenario(sc: Scenario) {
+  ctx.scenario = sc.id;
+  const report: Record<string, unknown> = { scenario: sc.id };
+  // 1. Selvam records his findings (the real upload route: codemix + transcribe-with-keyterms).
+  ctx.step = 'findings';
+  const fc = await clip({ clip_id: sc.findings_clip.clip_id, file: sc.findings_clip.file, voice: sc.findings_clip.voice, text: null, lang: 'ta' });
+  const created = must(await g.post('/api/cases').send({ command_id: cid(), vehicle_label: sc.vehicle_label, customer_language: 'hi', customer_name: sc.customer_name, customer_name_ta: sc.customer_name_ta }), 'create');
+  const caseId = created.body['case_id'] as string;
+  const draftId = cid();
+  const up = must(await upload(g, `/api/cases/${caseId}/turns/audio`, fc, draftId), 'findings stt');
+  const transcript = up.body['transcript'] as string;
+  const ex = extractFindings(transcript, card);
+  report['findings_transcript'] = transcript;
+  report['extraction'] = { findings: ex.findings.map((f) => ({ key: f.key, urgency: f.urgency, phrase: f.source_phrase, urgency_phrase: f.urgency_phrase })), unmatched: ex.unmatched.map((u) => u.text) };
+  if (STT_ONLY) {
+    const alt = services.speech.draft(caseId, draftId)?.translation_source_text ?? null;
+    report['translation_source_text'] = alt;
+    report['extraction_transcribe_mode'] = alt ? extractFindings(alt, card).findings.map((f) => ({ key: f.key, urgency: f.urgency, phrase: f.source_phrase })) : null;
+    if (sc.answer && 'clip' in sc.answer) {
+      ctx.step = 'answer';
+      const ac = await clip({ clip_id: sc.answer.clip.clip_id, file: sc.answer.clip.file, voice: sc.answer.clip.voice, text: sc.answer.clip.text_ta ?? null, lang: 'ta' });
+      report['answer_transcript'] = must(await upload(g, `/api/cases/${caseId}/turns/audio`, ac, cid()), 'answer stt').body['transcript'];
+    }
+    return report;
+  }
+  let view = mv(must(await g.post(`/api/cases/${caseId}/turns`).send({ command_id: cid(), text: transcript, draft_id: draftId }), 'turn'));
+  for (const f of view.findings.filter((x) => x.status === 'pending')) {
+    view = mv(must(await g.post(`/api/cases/${caseId}/findings/${f.kind === 'match' ? 'accept' : 'dismiss'}`).send({ command_id: cid(), finding_id: f.finding_id }), 'finding'));
+  }
+  const link = must(await g.post(`/api/cases/${caseId}/link`).send({ command_id: cid() }), 'link').body['link_url'] as string;
+  const customer = request.agent(app);
+  const ex302 = await customer.get(`/c/${link.split('/c/')[1]}`).redirects(0).ok(() => true);
+  if (ex302.status !== 302) throw new Error(`exchange: ${ex302.status}`);
+  // 2. Send: Mayura translates each reason (the app's own source choice, DEC-57); then the Tamil check of each.
+  ctx.step = 'reasons';
+  view = mv(must(await g.post(`/api/cases/${caseId}/send`).send({ command_id: cid() }), 'send'));
+  for (const it of view.items) {
+    ctx.step = `reason-check:${it.key}`;
+    const chk = (await g.post(`/api/cases/${caseId}/items/${it.item_id}/reason/check`).send({})) as { body: { check?: { back?: string | null; check?: unknown } } };
+    const ev = services.store.get(caseId)!.lines.filter((l) => l.event.type === 'REASON_TRANSLATED' && (l.event.payload as { item_id: string }).item_id === it.item_id).at(-1)?.event.payload as { sent_text: string; translated_text: string | null } | undefined;
+    m.checks.push({ scenario: sc.id, step: `reason:${it.key}`, kind: 'reason', source: ev?.sent_text ?? null, hindi: ev?.translated_text ?? null, back: chk.body.check?.back ?? null, check: chk.body.check?.check ?? chk.body.check ?? null });
+    if (ev?.sent_text) {
+      ctx.step = `gloss:reason:${it.key}`;
+      const en = await services.speech.translate(caseId, ev.sent_text, 'ta', 'en');
+      m.checks.push({ scenario: sc.id, step: `gloss:reason:${it.key}`, kind: 'gloss', source: ev.sent_text, english: en.text, status: en.status, check: en.text ? checkEnglishGloss({ source: ev.sent_text, english: en.text, card }) : null });
+    }
+  }
+  // 3. Deepak hears each item (Bulbul, the exact text the app speaks).
+  let c = cv(must(await customer.get('/api/me'), 'me'));
+  for (const it of c.items) {
+    ctx.step = `item-audio:${it.key}`;
+    await audioGet(customer, `/api/me/audio/item/${it.item_id}`, 'audio');
+  }
+  // 4. Deepak asks (a synthetic customer voice clip -> Saaras -> Mayura hi->ta), English gloss of the question.
+  const lines = Object.fromEntries(sc.customer_lines.map((l) => [l.line_id, l]));
+  let questionId: string | null = null;
+  if (lines['question']) {
+    ctx.step = 'question';
+    const qc = await clip({ clip_id: lines['question'].clip_id, file: `recorded-audio/clip-${lines['question'].clip_id}.wav`, voice: 'synthetic_customer', text: lines['question'].text_hi, lang: 'hi' });
+    const qd = cid();
+    const heard = must(await upload(customer, '/api/me/turns/audio', qc, qd), 'question stt').body as { transcript: string; intent: { kind: string } };
+    report['question_transcript'] = heard.transcript;
+    c = cv(must(await customer.post('/api/me/questions').send({ command_id: cid(), text: heard.transcript, draft_id: qd }), 'question'));
+    questionId = c.questions.at(-1)!.question_id;
+    ctx.step = 'gloss:question';
+    const en = await services.speech.translate(caseId, heard.transcript, 'hi', 'en');
+    m.checks.push({ scenario: sc.id, step: 'gloss:question', kind: 'gloss', source: heard.transcript, english: en.text, status: en.status });
+  }
+  // 5. Selvam answers: a clip (maintainer or synthetic mechanic voice) or a typed scenario text; preview; send.
+  if (sc.answer && questionId) {
+    ctx.step = 'answer';
+    let text: string;
+    let draft: string | undefined;
+    if ('clip' in sc.answer) {
+      const ac = await clip({ clip_id: sc.answer.clip.clip_id, file: sc.answer.clip.file, voice: sc.answer.clip.voice, text: sc.answer.clip.text_ta ?? null, lang: 'ta' });
+      draft = cid();
+      text = must(await upload(g, `/api/cases/${caseId}/turns/audio?purpose=answer`, ac, draft), 'answer stt').body['transcript'] as string;
+      report['answer_transcript'] = text;
+    } else {
+      const textId = sc.answer.text_id;
+      text = sc.texts.find((t) => t.text_id === textId)!.text_ta;
+      // GATE: the genuine inversion captured by the B4 eval (results/answers-eval.json), imported verbatim.
+      const row = gate.rows.find((r) => r.sent_text === text);
+      if (row && row.back_tamil) {
+        const o = gate.config.translate;
+        put(m.translate, { hash: translateKey({ model: o.model, mode: o.mode, source: 'ta-IN', target: 'hi-IN', text: row.sent_text }), model: o.model, mode: o.mode, source: 'ta-IN', target: 'hi-IN', speaker_gender: o.speaker_gender, input: row.sent_text, output: row.hindi, purpose: 'gate-answer (B4 eval, verbatim)', captured_at: gate.run_at, scenario_id: sc.id, step_id: 'answer (imported from results/answers-eval.json)' });
+        put(m.translate, { hash: translateKey({ model: o.model, mode: o.mode, source: 'hi-IN', target: 'ta-IN', text: row.hindi }), model: o.model, mode: o.mode, source: 'hi-IN', target: 'ta-IN', speaker_gender: o.speaker_gender, input: row.hindi, output: row.back_tamil, purpose: 'gate-back (B4 eval, verbatim)', captured_at: gate.run_at, scenario_id: sc.id, step_id: 'answer-back (imported from results/answers-eval.json)' });
+        report['gate_source'] = `results/answers-eval.json row ${row.id} (run ${gate.run_at})`;
+      }
+    }
+    const pv = must(await g.post(`/api/cases/${caseId}/answers/preview`).send({ text, question_id: questionId }), 'preview').body as { preview_id: string; translated: string; back_translation: string | null; check: { ok: boolean; issues: Array<{ kind: string }> } };
+    m.checks.push({ scenario: sc.id, step: 'answer', kind: 'answer', source: text, hindi: pv.translated, back: pv.back_translation, check: pv.check });
+    report['answer_check'] = pv.check;
+    ctx.step = 'gloss:answer';
+    const en = await services.speech.translate(caseId, text, 'ta', 'en');
+    m.checks.push({ scenario: sc.id, step: 'gloss:answer', kind: 'gloss', source: text, english: en.text, status: en.status, check: en.text ? checkEnglishGloss({ source: text, english: en.text, card }) : null });
+    ctx.step = 'answer';
+    c = cv((await customer.get('/api/me')) as { body: unknown });
+    must(await g.post(`/api/cases/${caseId}/answers`).send({ command_id: cid(), text, question_id: questionId, ...(draft ? { draft_id: draft } : {}), preview_id: pv.preview_id, ...(pv.check.ok ? {} : { override: true }) }), 'answer send');
+    c = cv(must(await customer.get('/api/me'), 'me'));
+    ctx.step = 'answer-audio';
+    const ans = c.questions.at(-1)!.answers.at(-1)!;
+    await audioGet(customer, `/api/me/audio/answer/${ans.answer_id}`, 'audio');
+    // GATE: also the simpler wording, so a judge can try it (preview + its Hindi voice); not sent here.
+    for (const t of sc.texts.filter((x) => !(sc.answer && 'text_id' in sc.answer && x.text_id === sc.answer.text_id))) {
+      ctx.step = `alt:${t.text_id}`;
+      const alt = (await g.post(`/api/cases/${caseId}/answers/preview`).send({ text: t.text_ta, question_id: questionId })) as { body: { translated?: string; back_translation?: string | null; check?: unknown } };
+      m.checks.push({ scenario: sc.id, step: `alt:${t.text_id}`, kind: 'answer', source: t.text_ta, hindi: alt.body.translated ?? null, back: alt.body.back_translation ?? null, check: alt.body.check ?? null });
+      if (alt.body.translated) await services.audio.get(caseId, 'hi', alt.body.translated);
+      ctx.step = `gloss:alt:${t.text_id}`;
+      await services.speech.translate(caseId, t.text_ta, 'ta', 'en');
+    }
+  }
+  // 6. Budget by voice (synthetic customer voice), then every read-back the flow can speak.
+  if (lines['budget']) {
+    ctx.step = 'budget';
+    const bc = await clip({ clip_id: lines['budget'].clip_id, file: `recorded-audio/clip-${lines['budget'].clip_id}.wav`, voice: 'synthetic_customer', text: lines['budget'].text_hi, lang: 'hi' });
+    const heard = must(await upload(customer, '/api/me/turns/audio', bc, cid()), 'budget stt').body as { transcript: string; intent: { kind: string; amount_paise?: number } };
+    report['budget_transcript'] = heard.transcript;
+    report['budget_intent'] = heard.intent;
+    if (heard.intent.kind === 'budget') must(await customer.post('/api/me/budget').send({ command_id: cid(), amount_paise: heard.intent.amount_paise }), 'budget');
+  }
+  const readbacks = async (label: string) => {
+    c = cv(must(await customer.get('/api/me'), 'me'));
+    const selectable = c.items.filter((i) => i.selectable);
+    for (const sub of subsets(selectable)) {
+      ctx.step = `readback:${label}:${sub.map((i) => i.key).join('+')}`;
+      const s = cv(must(await customer.post('/api/me/selection').send({ command_id: cid(), item_ids: sub.map((i) => i.item_id), deferred_item_ids: [] }), 'selection'));
+      await audioGet(customer, `/api/me/selection/${s.selection!.selection_id}/audio`, 'audio');
+    }
+  };
+  await readbacks('initial');
+  // 7. Selection by voice, then the confirm TAP; S1 then edits the brake price and re-confirms.
+  if (lines['selection']) {
+    ctx.step = 'selection';
+    const sc2 = await clip({ clip_id: lines['selection'].clip_id, file: `recorded-audio/clip-${lines['selection'].clip_id}.wav`, voice: 'synthetic_customer', text: lines['selection'].text_hi, lang: 'hi' });
+    const heard = must(await upload(customer, '/api/me/turns/audio', sc2, cid()), 'selection stt').body as { transcript: string; intent: { kind: string; item_ids?: string[]; deferred_item_ids?: string[] } };
+    report['selection_transcript'] = heard.transcript;
+    report['selection_intent'] = heard.intent.kind;
+    if (heard.intent.kind === 'selection') {
+      const s = cv(must(await customer.post('/api/me/selection').send({ command_id: cid(), item_ids: heard.intent.item_ids, deferred_item_ids: heard.intent.deferred_item_ids, basis: 'speech' }), 'selection'));
+      await audioGet(customer, `/api/me/selection/${s.selection!.selection_id}/audio`, 'audio');
+      const conf = cv(must(await customer.post('/api/me/confirm').send({ command_id: cid(), selection_id: s.selection!.selection_id, expected_total_paise: s.selection!.total_paise }), 'confirm'));
+      report['confirmed_total_paise'] = conf.summary.total_paise;
+    }
+  }
+  if (sc.price_edit) {
+    const it = mv(must(await g.get(`/api/cases/${caseId}`), 'view')).items.find((i) => i.key === sc.price_edit!.key)!;
+    must(await g.patch(`/api/cases/${caseId}/items/${it.item_id}`).send({ command_id: cid(), unit_price_paise: sc.price_edit.to_paise }), 'price edit');
+    await readbacks('after-price-edit');
+    c = cv(must(await customer.get('/api/me'), 'me'));
+    const re = c.items.filter((i) => i.state === 'REAUTH_REQUIRED');
+    const s = cv(must(await customer.post('/api/me/selection').send({ command_id: cid(), item_ids: re.map((i) => i.item_id), deferred_item_ids: [] }), 'reauth selection'));
+    await audioGet(customer, `/api/me/selection/${s.selection!.selection_id}/audio`, 'audio');
+    const conf = cv(must(await customer.post('/api/me/confirm').send({ command_id: cid(), selection_id: s.selection!.selection_id, expected_total_paise: s.selection!.total_paise }), 'reconfirm'));
+    report['final_total_paise'] = conf.summary.total_paise;
+  }
+  return report;
+}
+
+const scenarios = loadScenarios(path.join(ROOT, 'scenarios')).filter((s) => !ONLY || s.id === ONLY);
+const reports: Record<string, unknown>[] = [];
+let completed = false;
+try {
+  for (const sc of scenarios) {
+    console.log(`\n=== ${sc.id}: ${sc.title}`);
+    const r = await scenario(sc);
+    reports.push(r);
+    console.log(JSON.stringify(r, null, 2));
+  }
+  completed = true;
+} finally {
+  const usage = existsSync(path.join(tmp, 'data', 'usage.jsonl')) ? readFileSync(path.join(tmp, 'data', 'usage.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l) as { est_paise: number }) : [];
+  const est = usage.reduce((a, u) => a + u.est_paise, 0);
+  console.log(`\nprovider calls this run: stt ${calls.stt}, translate ${calls.translate}, tts ${calls.tts} (synthetic clips included); estimated ${est} paise (app spend guard; clip synthesis not metered there)`);
+  if (!completed) {
+    // Never overwrite the library with a partial run: keep what was recorded so far next to it for inspection.
+    writeFileSync(`${MANIFEST}.partial`, `${JSON.stringify(m, null, 1)}\n`);
+    console.log(`run failed: the manifest was NOT changed (partial capture in ${MANIFEST}.partial; its entries are reused next time)`);
+  } else if (!STT_ONLY) {
+    // A partial (--scenario) run keeps the other scenarios' entries.
+    if (ONLY) {
+      for (const e of prev.stt) if (!m.stt.some((x) => x.hash === e.hash) && e.scenario_id !== ONLY) m.stt.push(e);
+      for (const e of prev.translate) if (!m.translate.some((x) => x.hash === e.hash) && e.scenario_id !== ONLY) m.translate.push(e);
+      for (const e of prev.tts) if (!m.tts.some((x) => x.hash === e.hash) && e.scenario_id !== ONLY) m.tts.push(e);
+      for (const c of prev.clips) if (!m.clips.some((x) => x.clip_id === c.clip_id)) m.clips.push(c);
+      for (const c of prev.checks) if (c['scenario'] !== ONLY) m.checks.push(c);
+    }
+    m.note = 'Real Sarvam outputs recorded once by npm run record:samples through the app\'s own adapters (B6). Text fixtures only: Bulbul audio files are not in the repository (samples/recorded-audio/ is gitignored; docs/ASSETS.md). Replayed by exact content hash in Sample mode; anything else needs a key.';
+    m.generated_at = now();
+    m.runs = [...m.runs, { at: m.generated_at, scenarios: scenarios.map((s) => s.id), calls: { ...calls }, est_paise_app: est, fresh: FRESH }];
+    m.stt.sort((a, b) => a.hash.localeCompare(b.hash));
+    m.translate.sort((a, b) => a.hash.localeCompare(b.hash));
+    m.tts.sort((a, b) => a.hash.localeCompare(b.hash));
+    m.clips.sort((a, b) => a.clip_id.localeCompare(b.clip_id));
+    writeFileSync(MANIFEST, `${JSON.stringify(ManifestSchema.parse(m), null, 1)}\n`);
+    writeFileSync(path.resolve('results/record-samples.json'), `${JSON.stringify({ script: 'scripts/record-samples.ts', at: m.generated_at, calls, est_paise_app: est, reports }, null, 2)}\n`);
+    rmSync(`${MANIFEST}.partial`, { force: true });
+    console.log(`wrote ${MANIFEST}: ${m.stt.length} transcripts, ${m.translate.length} translations, ${m.tts.length} voice clips listed, ${m.clips.length} input clips`);
+  } else {
+    // Keep the transcripts (Saaras is not deterministic: the full run must reuse exactly these) and the rest as it was.
+    for (const e of prev.stt) if (!m.stt.some((x) => x.hash === e.hash)) m.stt.push(e);
+    m.translate = prev.translate;
+    m.tts = prev.tts;
+    m.checks = prev.checks;
+    for (const c of prev.clips) if (!m.clips.some((x) => x.clip_id === c.clip_id)) m.clips.push(c);
+    m.note = prev.note || 'STT-only pass (record:samples --stt-only); translations not recorded yet.';
+    m.generated_at = prev.generated_at || now();
+    writeFileSync(MANIFEST, `${JSON.stringify(ManifestSchema.parse(m), null, 1)}\n`);
+    writeFileSync(path.resolve('results/record-samples-stt.json'), `${JSON.stringify({ at: now(), calls, reports }, null, 2)}\n`);
+  }
+  services.stop();
+  rmSync(tmp, { recursive: true, force: true });
+  const faults = logs.filter((l) => /translate failed|error/i.test(l));
+  if (faults.length > 0) console.log(`log lines with failures:\n${faults.join('\n')}`);
+}

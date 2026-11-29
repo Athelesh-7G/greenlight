@@ -1,0 +1,48 @@
+{
+  "id": "S3",
+  "order": 3,
+  "title": "Front tyre now, clutch cable in a month, spark plug not needed",
+  "summary": "Three findings with three different urgencies. Deepak asks whether he can ride a month with the clutch cable.",
+  "vehicle_label": "Sample S3 · Demo scooter (synthetic)",
+  "customer_name": "Deepak",
+  "customer_name_ta": "தீபக்",
+  "customer_language": "hi",
+  "findings_clip": {
+    "clip_id": "s3-findings",
+    "file": "samples/s3_mechanic_ta.m4a",
+    "voice": "maintainer"
+  },
+  "answer": {
+    "clip": {
+      "clip_id": "s3-answer",
+      "file": "samples/s3_answer_ta.m4a",
+      "voice": "maintainer"
+    }
+  },
+  "customer_lines": [
+    {
+      "line_id": "question",
+      "text_hi": "क्लच केबल के साथ एक महीना और चला सकता हूँ क्या?",
+      "clip_id": "s3-question"
+    },
+    {
+      "line_id": "budget",
+      "text_hi": "मेरे पास दो हज़ार रुपये हैं।",
+      "clip_id": "s3-budget"
+    },
+    {
+      "line_id": "selection",
+      "text_hi": "टायर बदल दो, क्लच केबल बाद में।",
+      "clip_id": "s3-selection"
+    }
+  ],
+  "texts": [
+    {
+      "text_id": "s3-corrected",
+      "text_ta": "ஒரு மாதம் ஓட்டலாம், பிரச்சனை இல்லை, ஆனால் tyre-ஐ மட்டும் இன்றைக்கே மாற்றிருங்க, அதை தள்ளிப்போட வேண்டாம்.",
+      "label": "Selvam's correction: \"ஓட்டலாம்\" (can ride), which Saaras heard as \"hotel\""
+    }
+  ],
+  "price_edit": null,
+  "note": null
+}

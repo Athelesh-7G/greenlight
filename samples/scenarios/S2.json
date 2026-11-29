@@ -1,0 +1,48 @@
+{
+  "id": "S2",
+  "order": 2,
+  "title": "Battery now, headlight next week",
+  "summary": "A weak battery and a dim headlight. Selvam's answer contains a negation (\"don't postpone the battery\"), a classic risk for translation; the meaning check runs on the recorded translation.",
+  "vehicle_label": "Sample S2 · Demo motorcycle (synthetic)",
+  "customer_name": "Deepak",
+  "customer_name_ta": "தீபக்",
+  "customer_language": "hi",
+  "findings_clip": {
+    "clip_id": "s2-findings",
+    "file": "samples/s2_mechanic_ta.m4a",
+    "voice": "maintainer"
+  },
+  "answer": {
+    "clip": {
+      "clip_id": "s2-answer",
+      "file": "samples/s2_answer_ta.m4a",
+      "voice": "maintainer"
+    }
+  },
+  "customer_lines": [
+    {
+      "line_id": "question",
+      "text_hi": "क्या मैं अभी सिर्फ़ हेडलाइट बदलवा सकता हूँ? बैटरी बाद में करवा लूँ?",
+      "clip_id": "s2-question"
+    },
+    {
+      "line_id": "budget",
+      "text_hi": "मेरे पास सत्रह सौ रुपये हैं।",
+      "clip_id": "s2-budget"
+    },
+    {
+      "line_id": "selection",
+      "text_hi": "बैटरी कर दो, हेडलाइट बाद में।",
+      "clip_id": "s2-selection"
+    }
+  ],
+  "texts": [
+    {
+      "text_id": "s2-corrected",
+      "text_ta": "Battery-அ தள்ளிப் போடாதீங்க. வண்டி நடுவுல நின்னுடும். Headlight bulb-அ அடுத்த வாரம் மாத்திக்கலாம்.",
+      "label": "Selvam's correction: adds \"Battery\", which Saaras did not hear"
+    }
+  ],
+  "price_edit": null,
+  "note": null
+}

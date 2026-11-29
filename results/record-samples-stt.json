@@ -1,0 +1,207 @@
+{
+  "at": "2026-11-29T06:29:18.013Z",
+  "calls": {
+    "stt": 12,
+    "translate": 0,
+    "tts": 1
+  },
+  "reports": [
+    {
+      "scenario": "S1",
+      "findings_transcript": "அண்ணா front brake pad ரொம்ப தேஞ்சிருக்கு, இதை urgent மாற்றணும், chain loose-ஆக இருக்கு, chain set மாற்றினா ரொம்ப நல்லது, horn work ஆகல, அதை அப்புறம் பார்த்துக்கலாம்.",
+      "extraction": {
+        "findings": [
+          {
+            "key": "brake_pad_set",
+            "urgency": "urgent",
+            "phrase": "அண்ணா front brake pad ரொம்ப தேஞ்சிருக்கு, இதை urgent மாற்றணும்",
+            "urgency_phrase": "இதை urgent மாற்றணும்"
+          },
+          {
+            "key": "chain_set",
+            "urgency": "unspecified",
+            "phrase": "chain loose-ஆக இருக்கு, chain set மாற்றினா ரொம்ப நல்லது",
+            "urgency_phrase": null
+          },
+          {
+            "key": "horn",
+            "urgency": "can_wait",
+            "phrase": "horn work ஆகல, அதை அப்புறம் பார்த்துக்கலாம்",
+            "urgency_phrase": "அதை அப்புறம் பார்த்துக்கலாம்"
+          }
+        ],
+        "unmatched": []
+      },
+      "translation_source_text": "அண்ணா, ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும். செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது. ஹார்ன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்.",
+      "extraction_transcribe_mode": [
+        {
+          "key": "brake_pad_set",
+          "urgency": "urgent",
+          "phrase": "ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும்"
+        },
+        {
+          "key": "chain_set",
+          "urgency": "unspecified",
+          "phrase": "செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது"
+        },
+        {
+          "key": "horn",
+          "urgency": "can_wait",
+          "phrase": "ஹார்ன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்"
+        }
+      ],
+      "answer_transcript": "break-ஐ உடனே மாத்தணும். horn பிறகு பார்க்கலாம்."
+    },
+    {
+      "scenario": "S2",
+      "findings_transcript": "Sir, battery ரொம்ப weak-ஆக இருக்குது. காலையில் self start ஆகலை. இது இன்னைக்கே மாற்றிடலாம். Headlight bulb-உம் மங்கலாக எரியுது. ராத்திரியும் ஓட்டுனா கஷ்டம். அதையும் மாற்றினா நல்லது.",
+      "extraction": {
+        "findings": [
+          {
+            "key": "battery",
+            "urgency": "urgent",
+            "phrase": "battery ரொம்ப weak-ஆக இருக்குது. காலையில் self start ஆகலை. இது இன்னைக்கே மாற்றிடலாம்",
+            "urgency_phrase": "இது இன்னைக்கே மாற்றிடலாம்"
+          },
+          {
+            "key": "headlight_bulb",
+            "urgency": "unspecified",
+            "phrase": "Headlight bulb-உம் மங்கலாக எரியுது. ராத்திரியும் ஓட்டுனா கஷ்டம். அதையும் மாற்றினா நல்லது",
+            "urgency_phrase": null
+          }
+        ],
+        "unmatched": []
+      },
+      "translation_source_text": "சார் பேட்டரி ரொம்ப வீக்காக இருக்குது, காலையில் செல்ஃப் ஸ்டார்ட் ஆகலை, இது இன்னைக்கே மாற்றிடலாம். ஹெட்லைட் பல்பும் மங்கலாக எரியுது, ராத்திரியும் ஓட்டுனா கஷ்டம், அதையும் மாற்றினா நல்லது.",
+      "extraction_transcribe_mode": [
+        {
+          "key": "battery",
+          "urgency": "urgent",
+          "phrase": "சார் பேட்டரி ரொம்ப வீக்காக இருக்குது, காலையில் செல்ஃப் ஸ்டார்ட் ஆகலை, இது இன்னைக்கே மாற்றிடலாம்"
+        },
+        {
+          "key": "headlight_bulb",
+          "urgency": "unspecified",
+          "phrase": "ஹெட்லைட் பல்பும் மங்கலாக எரியுது, ராத்திரியும் ஓட்டுனா கஷ்டம், அதையும் மாற்றினா நல்லது"
+        }
+      ],
+      "answer_transcript": "தள்ளிப் போடாதீங்க. வண்டி நடுவுல நின்னுடும். Headlight bulb-அ அடுத்த வாரம் மாத்திக்கலாம்."
+    },
+    {
+      "scenario": "S3",
+      "findings_transcript": "அண்ணா முன்னாடி tyre ரொம்ப தேஞ்சிருக்கு. மழையில வழுக்கும். உடனே மாத்தணும். clutch cable கொஞ்சம் இறுக்கமா இருக்கு. 1 மாசம் கழிச்சு மாத்துனா போதும். spark plug-உம் பழசு. ஆனா இப்போ தேவையில்லை.",
+      "extraction": {
+        "findings": [
+          {
+            "key": "front_tyre",
+            "urgency": "urgent",
+            "phrase": "அண்ணா முன்னாடி tyre ரொம்ப தேஞ்சிருக்கு. மழையில வழுக்கும். உடனே மாத்தணும்",
+            "urgency_phrase": "உடனே மாத்தணும்"
+          },
+          {
+            "key": "clutch_cable",
+            "urgency": "can_wait",
+            "phrase": "clutch cable கொஞ்சம் இறுக்கமா இருக்கு. 1 மாசம் கழிச்சு மாத்துனா போதும்",
+            "urgency_phrase": "1 மாசம் கழிச்சு மாத்துனா போதும்"
+          },
+          {
+            "key": "spark_plug",
+            "urgency": "unspecified",
+            "phrase": "spark plug-உம் பழசு. ஆனா இப்போ தேவையில்லை",
+            "urgency_phrase": null
+          }
+        ],
+        "unmatched": []
+      },
+      "translation_source_text": "அண்ணா முன்னாடி டயர் ரொம்ப தேஞ்சிருக்கு. மழையில வழுக்கும். உடனே மாத்தணும். கிளட்ச் கேபிள் கொஞ்சம் இறுக்கமா இருக்கு. ஒரு மாசம் கழிச்சு மாத்துனா போதும். ஸ்பார்க் பிளக்கும் பழசு. ஆனா இப்போ தேவையில்லை.",
+      "extraction_transcribe_mode": [
+        {
+          "key": "front_tyre",
+          "urgency": "urgent",
+          "phrase": "அண்ணா முன்னாடி டயர் ரொம்ப தேஞ்சிருக்கு. மழையில வழுக்கும். உடனே மாத்தணும்"
+        },
+        {
+          "key": "clutch_cable",
+          "urgency": "can_wait",
+          "phrase": "கிளட்ச் கேபிள் கொஞ்சம் இறுக்கமா இருக்கு. ஒரு மாசம் கழிச்சு மாத்துனா போதும்"
+        },
+        {
+          "key": "spark_plug",
+          "urgency": "unspecified",
+          "phrase": "ஸ்பார்க் பிளக்கும் பழசு. ஆனா இப்போ தேவையில்லை"
+        }
+      ],
+      "answer_transcript": "ஒரு மாதம் hotel-இல் பிரச்சனை இல்லை, ஆனால் tyre-ஐ மட்டும் இன்றைக்கே மாற்றிருங்க, அதை தள்ளிப்போட வேண்டாம்."
+    },
+    {
+      "scenario": "S4",
+      "findings_transcript": "Sir, brake pad தேஞ்சிருக்கு. இல்லை இல்லை, front brake pad தான். அது urgent. அப்புறம் கொஞ்சம் oil leak இருக்கு. அது என்னன்னு பார்க்கணும்.",
+      "extraction": {
+        "findings": [
+          {
+            "key": "brake_pad_set",
+            "urgency": "urgent",
+            "phrase": "brake pad தேஞ்சிருக்கு. இல்லை இல்லை, front brake pad தான். அது urgent",
+            "urgency_phrase": "அது urgent"
+          }
+        ],
+        "unmatched": [
+          "அப்புறம் கொஞ்சம் oil leak இருக்கு. அது என்னன்னு பார்க்கணும்"
+        ]
+      },
+      "translation_source_text": "சார், பிரேக் பேட் தேஞ்சிருக்கு. இல்லை இல்லை, ஃபிரண்ட் பிரேக் பேட் தான். அது அர்ஜெண்ட். அப்புறம் கொஞ்சம் ஆயில் லீக் இருக்கு. அது என்னன்னு பார்க்கணும்.",
+      "extraction_transcribe_mode": [
+        {
+          "key": "brake_pad_set",
+          "urgency": "urgent",
+          "phrase": "பிரேக் பேட் தேஞ்சிருக்கு. இல்லை இல்லை, ஃபிரண்ட் பிரேக் பேட் தான். அது அர்ஜெண்ட்"
+        }
+      ]
+    },
+    {
+      "scenario": "GATE",
+      "findings_transcript": "அண்ணா front brake pad ரொம்ப தேஞ்சிருக்கு, இதை urgent மாற்றணும், chain loose-ஆக இருக்கு, chain set மாற்றினா ரொம்ப நல்லது, horn work ஆகல, அதை அப்புறம் பார்த்துக்கலாம்.",
+      "extraction": {
+        "findings": [
+          {
+            "key": "brake_pad_set",
+            "urgency": "urgent",
+            "phrase": "அண்ணா front brake pad ரொம்ப தேஞ்சிருக்கு, இதை urgent மாற்றணும்",
+            "urgency_phrase": "இதை urgent மாற்றணும்"
+          },
+          {
+            "key": "chain_set",
+            "urgency": "unspecified",
+            "phrase": "chain loose-ஆக இருக்கு, chain set மாற்றினா ரொம்ப நல்லது",
+            "urgency_phrase": null
+          },
+          {
+            "key": "horn",
+            "urgency": "can_wait",
+            "phrase": "horn work ஆகல, அதை அப்புறம் பார்த்துக்கலாம்",
+            "urgency_phrase": "அதை அப்புறம் பார்த்துக்கலாம்"
+          }
+        ],
+        "unmatched": []
+      },
+      "translation_source_text": "அண்ணா, ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும். செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது. ஹார்ன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்.",
+      "extraction_transcribe_mode": [
+        {
+          "key": "brake_pad_set",
+          "urgency": "urgent",
+          "phrase": "ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும்"
+        },
+        {
+          "key": "chain_set",
+          "urgency": "unspecified",
+          "phrase": "செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது"
+        },
+        {
+          "key": "horn",
+          "urgency": "can_wait",
+          "phrase": "ஹார்ன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்"
+        }
+      ]
+    }
+  ]
+}

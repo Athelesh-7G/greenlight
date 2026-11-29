@@ -22,6 +22,10 @@ COPY server ./server
 COPY src ./src
 COPY config ./config
 COPY scripts/usage.ts ./scripts/usage.ts
+# Sample mode: scenarios, recorded TEXT fixtures and the maintainer's own clips. samples/recorded-audio/ (Bulbul
+# output, gitignored, docs/ASSETS.md) is in the image only if it exists in the build context (a local or hosted
+# build); a fresh clone has none and the app then shows the Hindi text instead of playing it.
+COPY samples ./samples
 COPY --from=build /app/client/dist ./client/dist
 RUN mkdir -p /app/data && chown -R node:node /app/data
 USER node

@@ -16,10 +16,10 @@ const TAMIL = 'horn work ஆகல. அதை அப்புறம் பார
 
 function manifest(): Manifest {
   const m = emptyManifest();
-  m.translate.push({ key: translateKey({ model: OPTS.model, mode: OPTS.mode, source: 'ta-IN', target: 'hi-IN', text: TAMIL }), model: OPTS.model, mode: OPTS.mode, source: 'ta-IN', target: 'hi-IN', speaker_gender: 'Male', input: TAMIL, output: 'हॉर्न काम नहीं कर रहा। बाद में देख लेंगे।', purpose: 'reason', ...META });
-  m.stt.push({ key: sttKey(audioSha(CLIP), { model: 'saaras:v4', mode: 'codemix', language_code: 'ta-IN', keyterms: false }), audio_sha256: audioSha(CLIP), model: 'saaras:v4', mode: 'codemix', language_code: 'ta-IN', keyterms: false, keyterms_count: 0, transcript: TAMIL, detected_language: 'ta-IN', language_probability: 0.9, voice: 'maintainer', ...META });
-  m.tts.push({ key: ttsKey({ model: VOICE.model, language_code: VOICE.language_code, speaker: VOICE.speaker, text: 'नमस्ते' }), model: VOICE.model, language_code: VOICE.language_code, speaker: VOICE.speaker, pace: 1, text: 'नमस्ते', audio_file: 'tts-1.wav', audio_sha256: createHash('sha256').update(WAV).digest('hex'), bytes: WAV.length, chunks: 1, ...META });
-  m.tts.push({ key: ttsKey({ model: VOICE.model, language_code: VOICE.language_code, speaker: VOICE.speaker, text: 'फ़ाइल नहीं' }), model: VOICE.model, language_code: VOICE.language_code, speaker: VOICE.speaker, pace: 1, text: 'फ़ाइल नहीं', audio_file: 'missing.wav', audio_sha256: '0'.repeat(64), bytes: 1, chunks: 1, ...META });
+  m.translate.push({ hash: translateKey({ model: OPTS.model, mode: OPTS.mode, source: 'ta-IN', target: 'hi-IN', text: TAMIL }), model: OPTS.model, mode: OPTS.mode, source: 'ta-IN', target: 'hi-IN', speaker_gender: 'Male', input: TAMIL, output: 'हॉर्न काम नहीं कर रहा। बाद में देख लेंगे।', purpose: 'reason', ...META });
+  m.stt.push({ hash: sttKey(audioSha(CLIP), { model: 'saaras:v4', mode: 'codemix', language_code: 'ta-IN', keyterms: false }), audio_sha256: audioSha(CLIP), model: 'saaras:v4', mode: 'codemix', language_code: 'ta-IN', keyterms: false, keyterms_count: 0, transcript: TAMIL, detected_language: 'ta-IN', language_probability: 0.9, voice: 'maintainer', ...META });
+  m.tts.push({ hash: ttsKey({ model: VOICE.model, language_code: VOICE.language_code, speaker: VOICE.speaker, text: 'नमस्ते' }), model: VOICE.model, language_code: VOICE.language_code, speaker: VOICE.speaker, pace: 1, text: 'नमस्ते', audio_file: 'tts-1.wav', audio_sha256: createHash('sha256').update(WAV).digest('hex'), bytes: WAV.length, chunks: 1, ...META });
+  m.tts.push({ hash: ttsKey({ model: VOICE.model, language_code: VOICE.language_code, speaker: VOICE.speaker, text: 'फ़ाइल नहीं' }), model: VOICE.model, language_code: VOICE.language_code, speaker: VOICE.speaker, pace: 1, text: 'फ़ाइल नहीं', audio_file: 'missing.wav', audio_sha256: '0'.repeat(64), bytes: 1, chunks: 1, ...META });
   return m;
 }
 

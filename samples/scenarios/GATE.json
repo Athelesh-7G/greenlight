@@ -1,0 +1,23 @@
+{
+  "id": "GATE",
+  "order": 5,
+  "title": "Meaning check demo",
+  "summary": "A recorded example of one known translation failure and how Greenlight's check responds. It is not proof that the check catches every error.",
+  "vehicle_label": "Sample GATE · Demo scooter (synthetic)",
+  "customer_name": "Deepak",
+  "customer_name_ta": "தீபக்",
+  "customer_language": "hi",
+  "findings_clip": { "clip_id": "a1-findings", "file": "samples/a1_mechanic_ta.m4a", "voice": "maintainer" },
+  "answer": { "text_id": "gate-answer" },
+  "customer_lines": [
+    { "line_id": "question", "text_hi": "ब्रेक अभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं?", "clip_id": "s1-question" },
+    { "line_id": "budget", "text_hi": "मेरे पास सात सौ रुपये हैं।", "clip_id": "s1-budget" },
+    { "line_id": "selection", "text_hi": "ब्रेक और चेन कर दो, हॉर्न बाद में।", "clip_id": "s1-selection" }
+  ],
+  "texts": [
+    { "text_id": "gate-answer", "text_ta": "பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பார்த்துக்கலாம்.", "label": "Selvam's typed answer (the recorded translation inverted it)" },
+    { "text_id": "gate-rephrase", "text_ta": "Brake-ஐ இப்பவே change பண்ணிடுங்க. Horn-ஐ அப்புறம் பார்த்துக்கலாம்.", "label": "Simpler wording (Tanglish)" }
+  ],
+  "price_edit": null,
+  "note": "A recorded example of one known translation failure and how Greenlight's check responds. It is not proof that the check catches every error."
+}

@@ -28,9 +28,17 @@ export interface Extraction {
   readonly unmatched: readonly Unmatched[];
 }
 
-const URGENT = ['urgent', 'urgently', 'immediately', 'right now', 'அர்ஜெண்ட்', 'அர்ஜென்ட்', 'அவசரம்', 'அவசரமா', 'இப்பவே', 'இப்போதே', 'உடனே', 'romba mukkiyam', 'ரொம்ப முக்கியம்', 'udane', 'ippove', 'ippave'];
-const CAN_WAIT = ['அப்புறம் பார்த்துக்கலாம்', 'அப்புறம்', 'அப்பறம்', 'பிறகு', 'later', 'appuram', 'apram', 'can wait', 'next time', 'அடுத்த தடவை'];
-const NEGATION = ['இல்லை', 'இல்ல', 'வேண்டாம்', 'not', 'no need', 'illa', 'vendam'];
+// B6 additions (real Saaras transcripts of the S2-S4 clips; DEC-117, needs native-speaker review): "today itself",
+// "don't postpone", "next week", "after a month", negative verb forms and "not needed".
+const POSTPONE_NOT = ['தள்ளிப் போடாதீங்க', 'தள்ளிப்போடாதீங்க', 'தள்ளிப் போட வேண்டாம்', 'தள்ளிப்போட வேண்டாம்', "don't postpone", 'dont postpone'];
+const URGENT = ['urgent', 'urgently', 'immediately', 'right now', 'அர்ஜெண்ட்', 'அர்ஜென்ட்', 'அவசரம்', 'அவசரமா', 'இப்பவே', 'இப்போதே', 'உடனே', 'romba mukkiyam', 'ரொம்ப முக்கியம்', 'udane', 'ippove', 'ippave', 'இன்னைக்கே', 'இன்றைக்கே', 'இன்னிக்கே', 'இன்றே', 'today itself', ...POSTPONE_NOT];
+const CAN_WAIT = ['அப்புறம் பார்த்துக்கலாம்', 'அப்புறம்', 'அப்பறம்', 'பிறகு', 'later', 'appuram', 'apram', 'can wait', 'next time', 'அடுத்த தடவை', 'அடுத்த வாரம்', 'அடுத்த வாரத்துல', 'next week', 'மாசம் கழிச்சு', 'மாதம் கழித்து', 'மாசத்துக்கு அப்புறம்', 'அடுத்த மாசம்', 'அடுத்த மாதம்', 'next month'];
+const NEGATION = ['இல்லை', 'இல்ல', 'வேண்டாம்', 'not', 'no need', 'illa', 'vendam', 'ஆகலை', 'ஆகல', 'ஆகவில்லை', 'தேவையில்லை', 'தேவையில்ல', 'தேவை இல்லை'];
+/** A clause-initial அப்புறம் ("and then") is a sequence word, not "later", unless the clause ends in a -லாம் ("can") verb. */
+const SEQUENCE_START = ['அப்புறம்', 'அப்பறம்', 'appuram', 'apram'];
+/** A part-like word that names no rate-card item and needs diagnosis: always Needs attention (DEC-58), never "oil". */
+const TOPIC = ['leak', 'லீக்', 'லீக்கேஜ்', 'leakage'];
+const SUPPRESSED_BY_TOPIC = new Set(['engine_oil']);
 const VOCATIVES = ['அண்ணா', 'அண்ணே', 'அண்ணன்', 'anna', 'annan', 'anne', 'bro', 'sir', 'சார்'];
 const REFERENCES = ['இதை', 'அதை', 'இது', 'அது', 'இத', 'அத', 'idhu', 'adhu', 'idha', 'adha', 'this', 'it', 'that'];
 
@@ -104,19 +112,53 @@ export function keysIn(norm: string, aliases: ReadonlyArray<{ key: string; alias
 
 const isVocativeOnly = (norm: string) => VOCATIVES.some((v) => norm === normalizeForMatch(v));
 
+/** Removes listed phrases (word-start matches) so another list does not see their words ("தள்ளிப்போட வேண்டாம்"). */
+function without(norm: string, list: readonly string[]): string {
+  let out = norm;
+  for (const w of list) {
+    const n = normalizeForMatch(w);
+    for (let at = findPhrase(out, n); at >= 0; at = findPhrase(out, n)) out = `${out.slice(0, at)} ${out.slice(at + n.length)}`;
+  }
+  return out;
+}
+
+function urgencyOf(norm: string): { negated: boolean; urgency: Finding['urgency'] } {
+  const negated = has(without(norm, POSTPONE_NOT), NEGATION);
+  const first = SEQUENCE_START.map(normalizeForMatch).find((w) => norm.startsWith(`${w} `));
+  const rest = first ? norm.slice(first.length + 1) : norm;
+  const forWait = first && !/லாம்(?![\u0B80-\u0BFF])/u.test(rest) ? rest : norm;
+  const urgency: Finding['urgency'] = has(norm, POSTPONE_NOT) ? 'urgent' : negated ? 'unspecified' : has(norm, URGENT) ? 'urgent' : has(forWait, CAN_WAIT) ? 'can_wait' : 'unspecified';
+  return { negated, urgency };
+}
+
 export function extractFindings(transcript: string, card: RateCard): Extraction {
   const aliases = mechanicAliases(card);
   const findings: Array<{ key: string; start: number; end: number; urgency: Finding['urgency']; urgency_phrase: string | null; lastClause: number }> = [];
   const unmatched: Unmatched[] = [];
   const cs = clauses(transcript);
   let last: (typeof findings)[number] | null = null;
+  // B6: an unknown topic ("oil leak") that later clauses may refer to; and the one part-less clause that may sit
+  // between a finding and a clause continuing it ("tyre worn. slips in the rain. change it now.").
+  let topic: { u: Unmatched; lastClause: number } | null = null;
+  let soft: { u: Unmatched; ci: number } | null = null;
+  const drop = (u: Unmatched) => unmatched.splice(unmatched.indexOf(u), 1);
 
   cs.forEach((c, ci) => {
     if (isVocativeOnly(c.norm)) return;
-    const negated = has(c.norm, NEGATION);
-    const urgency: Finding['urgency'] = negated ? 'unspecified' : has(c.norm, URGENT) ? 'urgent' : has(c.norm, CAN_WAIT) ? 'can_wait' : 'unspecified';
-    const keys = keysIn(c.norm, aliases);
+    const { negated, urgency } = urgencyOf(c.norm);
+    const isTopic = has(c.norm, TOPIC);
+    const keys = keysIn(c.norm, aliases).filter((k) => !(isTopic && SUPPRESSED_BY_TOPIC.has(k)));
+    if (keys.length === 0 && isTopic) {
+      const u = { index: unmatched.length, text: c.text, start: c.start, end: c.end };
+      unmatched.push(u);
+      topic = { u, lastClause: ci };
+      last = null;
+      soft = null;
+      return;
+    }
     if (keys.length > 0) {
+      topic = null;
+      soft = null;
       for (const key of keys) {
         const existing = findings.find((f) => f.key === key);
         if (existing) {
@@ -138,26 +180,39 @@ export function extractFindings(transcript: string, card: RateCard): Extraction 
       }
       return;
     }
-    const followsLast = last !== null && last.lastClause === ci - 1;
-    if (followsLast && urgency !== 'unspecified') {
-      last!.end = c.end;
-      last!.lastClause = ci;
-      if (last!.urgency === 'unspecified') {
-        last!.urgency = urgency;
-        last!.urgency_phrase = c.text;
+    const reference = REFERENCES.some((r) => c.norm.startsWith(normalizeForMatch(r)));
+    const continues = urgency !== 'unspecified' || reference || negated;
+    // A clause about the unknown topic ("it needs checking") stays with it in Needs attention.
+    const t = topic as { u: Unmatched; lastClause: number } | null;
+    if (t && continues && t.lastClause === ci - 1) {
+      const u = t.u;
+      unmatched[unmatched.indexOf(u)] = { ...u, text: transcript.slice(u.start, c.end), end: c.end };
+      t.u = unmatched.find((x) => x.start === u.start)!;
+      t.lastClause = ci;
+      return;
+    }
+    const f = last as (typeof findings)[number] | null;
+    const bridged = soft as { u: Unmatched; ci: number } | null;
+    const followsLast = f !== null && (f.lastClause === ci - 1 || (bridged !== null && f.lastClause === ci - 2 && bridged.ci === ci - 1));
+    if (f && followsLast && continues) {
+      if (bridged && bridged.ci === ci - 1) drop(bridged.u);
+      soft = null;
+      f.end = c.end;
+      f.lastClause = ci;
+      if (urgency !== 'unspecified' && f.urgency === 'unspecified') {
+        f.urgency = urgency;
+        f.urgency_phrase = c.text;
       }
       return;
     }
-    if (followsLast && (REFERENCES.some((r) => c.norm.startsWith(normalizeForMatch(r))) || negated)) {
-      last!.end = c.end;
-      last!.lastClause = ci;
-      return;
-    }
-    unmatched.push({ index: unmatched.length, text: c.text, start: c.start, end: c.end });
+    const u = { index: unmatched.length, text: c.text, start: c.start, end: c.end };
+    unmatched.push(u);
+    soft = { u, ci };
+    topic = null;
   });
 
   return {
     findings: findings.map((f, index) => ({ index, key: f.key, source_phrase: transcript.slice(f.start, f.end), start: f.start, end: f.end, urgency: f.urgency, urgency_phrase: f.urgency_phrase })),
-    unmatched,
+    unmatched: unmatched.map((u, index) => ({ ...u, index })),
   };
 }

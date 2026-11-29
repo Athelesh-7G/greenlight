@@ -50,7 +50,7 @@ export const audioSha = (bytes: Uint8Array): string => sha256(bytes);
 const Meta = { captured_at: z.string(), scenario_id: z.string().max(20), step_id: z.string().max(80) };
 const Voice = z.enum(['maintainer', 'synthetic_mechanic', 'synthetic_customer']);
 export const SttEntry = z.strictObject({
-  key: z.string(),
+  hash: z.string(),
   audio_sha256: z.string().regex(/^[0-9a-f]{64}$/),
   model: z.string(),
   mode: z.string(),
@@ -64,7 +64,7 @@ export const SttEntry = z.strictObject({
   ...Meta,
 });
 export const TranslateEntry = z.strictObject({
-  key: z.string(),
+  hash: z.string(),
   model: z.string(),
   mode: z.string(),
   source: z.string(),
@@ -76,7 +76,7 @@ export const TranslateEntry = z.strictObject({
   ...Meta,
 });
 export const TtsEntry = z.strictObject({
-  key: z.string(),
+  hash: z.string(),
   model: z.string(),
   language_code: z.string(),
   speaker: z.string(),
@@ -136,9 +136,9 @@ export interface RecordedLibrary {
 }
 
 export function libraryFrom(manifest: Manifest, opts: { audioDir: string; samplesDir: string; audioMode?: 'auto' | 'off' }): RecordedLibrary {
-  const stt = new Map(manifest.stt.map((e) => [e.key, e]));
-  const tr = new Map(manifest.translate.map((e) => [e.key, e]));
-  const tts = new Map(manifest.tts.map((e) => [e.key, e]));
+  const stt = new Map(manifest.stt.map((e) => [e.hash, e]));
+  const tr = new Map(manifest.translate.map((e) => [e.hash, e]));
+  const tts = new Map(manifest.tts.map((e) => [e.hash, e]));
   const clips = new Map(manifest.clips.map((c) => [c.clip_id, c]));
   const audioMode = opts.audioMode ?? 'auto';
   // Files are read once and checked against the recorded hash (a missing or different file counts as absent).
@@ -160,11 +160,11 @@ export function libraryFrom(manifest: Manifest, opts: { audioDir: string; sample
     },
     ttsAudio(e) {
       if (audioMode === 'off') return null;
-      if (audioCache.has(e.key)) return audioCache.get(e.key) ?? null;
+      if (audioCache.has(e.hash)) return audioCache.get(e.hash) ?? null;
       const p = path.join(opts.audioDir, e.audio_file);
       const bytes = existsSync(p) ? new Uint8Array(readFileSync(p)) : null;
       const ok = bytes && audioSha(bytes) === e.audio_sha256 ? bytes : null;
-      audioCache.set(e.key, ok);
+      audioCache.set(e.hash, ok);
       return ok;
     },
   };

@@ -16,7 +16,7 @@ const SOFTENED_HI = /(सकते हैं|सकती हैं|सकते
 const CHANGE_HI = /(change|replace|बदल|बदलवा)/i;
 const BRAKE = /(brake|ब्रेक)/i;
 const HORN = /(horn|हॉर्न|हार्न|हौर्न)/i;
-const LATER_HI = /(बाद में|बाद मे|later|next time|फिर कभी|रुक सकता|रुक सकते|इंतज़ार|इंतजार)/i;
+const LATER_HI = /(बाद में|बाद मे|later|next time|next week|फिर कभी|रुक सकता|रुक सकते|इंतज़ार|इंतजार|अगले हफ़्ते|अगले हफ्ते|अगले सप्ताह|अगले महीने|महीने बाद|एक महीना|एक महीने|month बाद|week बाद|next month|after a month)/i;
 const NOW_TA = /(இப்ப|இப்போ|இப்பொழுது|இப்போது|உடனே|உடனடியாக|அவசர|இன்னைக்கே|இன்றே|now|urgent|immediately)/i;
 const INVERSION_TA = /(ஏற்கனவே|ஏற்கெனவே|முன்பே|beforehand|already)/i;
 
@@ -88,11 +88,16 @@ export function rankAnswers<T extends { readonly meaning: AnswerMeaning }>(rows:
 // are drafts pending a native speaker; a pass is a screening result, not a quality claim (PLAN 17).
 
 
-const URGENT_TA = /(இப்பவே|இப்போவே|இப்போதே|இப்பொழுதே|இப்போது|இப்பொழுது|இப்போ(?![஀-௿])|உடனே|உடனடியாக|அவசர|இன்னைக்கே|இன்றே|urgent|immediately|right now)/i;
-const LATER_TA = /(அப்புறம்|அப்பறம்|பிறகு|அடுத்த தடவை|காத்திருக்கலாம்|later|wait)/i;
+// B6 (DEC-117, needs native-speaker review): "today itself" variants, "don't postpone" and "next week / after a month".
+const POSTPONE_NOT_TA = /(தள்ளிப் ?போடாதீங்க|தள்ளிப் ?போடாதே|தள்ளிப் ?போட வேண்டாம்|don'?t postpone)/i;
+const URGENT_TA = /(இப்பவே|இப்போவே|இப்போதே|இப்பொழுதே|இப்போது|இப்பொழுது|இப்போ(?![஀-௿])|உடனே|உடனடியாக|அவசர|இன்னைக்கே|இன்றைக்கே|இன்னிக்கே|இன்றே|தள்ளிப் ?போடாதீங்க|தள்ளிப் ?போட வேண்டாம்|urgent|immediately|right now)/i;
+const LATER_TA = /(அப்புறம்|அப்பறம்|பிறகு|அடுத்த தடவை|காத்திருக்கலாம்|அடுத்த வாரம்|மாசம் கழிச்சு|மாதம் கழித்து|அடுத்த மாசம்|அடுத்த மாதம்|later|wait|next week)/i;
+// "Postpone" in the Hindi; and a negation next to it in the same sentence (मत टालिए / टालें नहीं).
+const POSTPONE_HI = /(टाल|स्थगित|postpone|आगे बढ़ा)/i;
+const NEG_HI = /(मत|नहीं|न करें|ना करें|don'?t|not)/i;
 // B5 (live tunnel run): Mayura's Tamil read-back of the inversion said "beforehand"; B3 saw "முன்னாடியே".
 const ALREADY_TA = /(ஏற்கனவே|ஏற்கெனவே|முன்பே|முன்னாடியே|already|beforehand)/i;
-const NOW_HI_ANY = new RegExp(`(${START}(अभी|अब|तुरंत|तुरन्त|फ़ौरन|फौरन|आज ही|इसी वक़्त|इसी वक्त|इसी समय)${END}|right now|\\bnow\\b|immediately|urgent)`, 'i');
+const NOW_HI_ANY = new RegExp(`(${START}(अभी|अब|तुरंत|तुरन्त|फ़ौरन|फौरन|आज ही|इसी वक़्त|इसी वक्त|इसी समय)${END}|right now|\\bnow\\b|immediately|urgent|today|(मत|न) टाल|टाल(िए|ें|ना|ो)? (मत|नहीं)|देर (मत|न) कर)`, 'i');
 const INVERSION_HI_GATE = new RegExp(`(पहले ही|पहले से|already|earlier|beforehand|(बदल|change कर|change) (दिया|दी|दिए|चुके|चुका|चुकी)${END}|बदला जा चुका)`, 'i');
 
 export type MeaningIssueKind = 'inversion' | 'urgency_lost' | 'later_lost' | 'item_lost' | 'item_renamed' | 'back_inversion' | 'back_urgency_lost';
@@ -117,7 +122,8 @@ function hindiAliases(card: RateCard): Array<{ key: string; alias: string }> {
 
 /** Tamil aliases plus their stems without the final virama, so inflected forms match (ஹாரன் -> ஹாரனை, பிரேக் -> பிரேக்கை). */
 function tamilAliases(card: RateCard): Array<{ key: string; alias: string }> {
-  const base = mechanicAliases(card);
+  // B6: Saaras writes "break" for brake in Tanglish answers (S1 synthetic answer clip); gate-only, not a rate-card alias.
+  const base = [...mechanicAliases(card), { key: 'brake_pad_set', alias: normalizeForMatch('break') }];
   const stems = base.filter((a) => a.alias.endsWith('\u0BCD') && a.alias.length > 3).map((a) => ({ key: a.key, alias: a.alias.slice(0, -1) }));
   return [...base, ...stems].sort((a, b) => b.alias.length - a.alias.length);
 }
@@ -130,6 +136,11 @@ export function checkTranslation(input: { source: string; hindi: string; back: s
   const sourceAlready = ALREADY_TA.test(source);
   const inv = INVERSION_HI_GATE.exec(hindi);
   if (inv && !sourceAlready) issues.push({ kind: 'inversion', detail: `The Hindi says "${inv[0]}" ("already" or "done"), which you did not say.` });
+  // B6: "don't postpone" must not come out as "postpone" (the S2 negation risk).
+  if (POSTPONE_NOT_TA.test(source)) {
+    const s = hindi.split(/[।.!?]/).find((x) => POSTPONE_HI.test(x));
+    if (s && !NEG_HI.test(s)) issues.push({ kind: 'inversion', detail: 'The Hindi says to postpone; you said not to postpone.' });
+  }
   const urgent = URGENT_TA.test(source);
   if (urgent && !NOW_HI_ANY.test(hindi)) issues.push({ kind: 'urgency_lost', detail: 'You said it is needed now; the Hindi does not say "now" or "urgent".' });
   if (LATER_TA.test(source) && !LATER_HI.test(hindi)) issues.push({ kind: 'later_lost', detail: 'You said something can wait; the Hindi does not say "later".' });
@@ -141,5 +152,30 @@ export function checkTranslation(input: { source: string; hindi: string; back: s
     if (ALREADY_TA.test(back) && !sourceAlready) issues.push({ kind: 'back_inversion', detail: 'Read back into Tamil, it says "already".' });
     if (urgent && !URGENT_TA.test(back)) issues.push({ kind: 'back_urgency_lost', detail: 'Read back into Tamil, the "now" is gone.' });
   }
+  return { ok: issues.length === 0, issues };
+}
+
+// ---------------- B6: the same screening for recorded English glosses (Mayura ta->en / hi->en) ----------------
+// Mirrors checkTranslation's now / already / later / item checks with English patterns. Drafts, like the Hindi ones;
+// used to record honestly whether a gloss inverted the meaning (manifest "checks"), never to approve anything.
+const NOW_EN = /\b(now|right now|immediately|right away|today|at once|urgent(ly)?|without delay|don'?t (delay|postpone|put (it )?off))\b/i;
+const LATER_EN = /\b(later|next week|next time|in a month|after a month|a month later|can wait|wait)\b/i;
+const ALREADY_EN = /\b(already|earlier|beforehand|has been (changed|replaced)|have (changed|replaced))\b/i;
+
+export function checkEnglishGloss(input: { source: string; english: string; card: RateCard }): TranslationCheck {
+  const { source, english, card } = input;
+  const issues: MeaningIssue[] = [];
+  if (POSTPONE_NOT_TA.test(source)) {
+    const s = english.split(/[.!?]/).find((x) => /postpone|put (it )?off|delay/i.test(x));
+    if (s && !/(don'?t|do not|not|never)/i.test(s)) issues.push({ kind: 'inversion', detail: 'The English says to postpone; the Tamil says not to.' });
+  }
+  const inv = ALREADY_EN.exec(english);
+  if (inv && !ALREADY_TA.test(source)) issues.push({ kind: 'inversion', detail: `The English says "${inv[0]}", which the Tamil does not say.` });
+  if (URGENT_TA.test(source) && !NOW_EN.test(english)) issues.push({ kind: 'urgency_lost', detail: 'The Tamil says it is needed now; the English does not.' });
+  if (LATER_TA.test(source) && !LATER_EN.test(english)) issues.push({ kind: 'later_lost', detail: 'The Tamil says something can wait; the English does not say "later".' });
+  const srcKeys = new Set(keysIn(normalizeForMatch(source), tamilAliases(card)));
+  const enKeys = new Set(keysIn(normalizeForMatch(english), hindiAliases(card)));
+  for (const k of srcKeys) if (!enKeys.has(k)) issues.push({ kind: 'item_lost', detail: `${enName(card, k)} is missing from the English.` });
+  for (const k of enKeys) if (!srcKeys.has(k)) issues.push({ kind: 'item_renamed', detail: `The English mentions ${enName(card, k)}, which the Tamil does not.` });
   return { ok: issues.length === 0, issues };
 }
