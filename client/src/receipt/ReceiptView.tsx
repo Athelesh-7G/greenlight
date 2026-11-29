@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { Icon } from '../ui/Icon.tsx';
 import { ComputedChip } from '../ui/Provenance.tsx';
+import { Wordmark } from '../ui/Wordmark.tsx';
 import type { Lang } from '../../../src/engine/rate-card.ts';
 import { formatRupees } from '../../../src/render/numbers.ts';
 import { DISCLAIMER, historyText, istTime, PRIVACY_NOTICE, RECEIPT_TEXT, shareMessage, whatsappUrl, type Receipt, type ReceiptLine } from '../../../src/render/receipt.ts';
@@ -119,6 +120,7 @@ export function ReceiptView({ receipt: r, primary, twin = null, extraName = null
   return (
     <article className="receipt" aria-label={w.title}>
       <header className="receipt-head">
+        <Wordmark size={18} />
         <h2>
           <Icon name="receipt" size={26} />
           <span>

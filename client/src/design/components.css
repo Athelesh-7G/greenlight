@@ -700,3 +700,52 @@ div.bi {
   font-size: inherit;
   margin-top: 0;
 }
+
+/* ---------- brand sheet ---------- */
+.brand-sheet {
+  margin: var(--s5) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+.brand-grid {
+  display: grid;
+  gap: var(--s4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+.brand-tile {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: var(--s5);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s4);
+}
+.brand-sizes {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+}
+.brand-icons img {
+  border-radius: var(--r-sm);
+}
+.brand-concepts {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--s3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+.brand-concepts li {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  padding: var(--s3);
+}

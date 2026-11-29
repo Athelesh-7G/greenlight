@@ -209,9 +209,9 @@ code {
 .wordmark {
   display: inline-flex;
   align-items: center;
-  gap: 0.4em;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  gap: 0.35em;
+  font-weight: 680;
+  letter-spacing: -0.025em;
   color: var(--ink);
   line-height: 1;
 }
@@ -220,8 +220,13 @@ code {
   color: var(--muted);
   font-size: 0.8em;
 }
-.lightmark {
+.lightmark,
+.gl-mark {
   flex: none;
+}
+.wordmark-stacked {
+  flex-direction: column;
+  gap: 0.45em;
 }
 
 /* ---------------- cards ---------------- */
@@ -2178,6 +2183,13 @@ li.voided {
 }
 
 @media print {
+  /* B7: the receipt prints light whatever the screen theme. */
+  .gl-mark path:first-child {
+    stroke: #000 !important;
+  }
+  .gl-mark path + path {
+    stroke: #0f7b4f !important;
+  }
   @page {
     size: A4;
     margin: 16mm;

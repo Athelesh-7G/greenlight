@@ -87,10 +87,12 @@ describe('B5 ui components', () => {
     expect(container.textContent).toContain('सेकंड पहले अपडेट');
   });
 
-  it('Wordmark: the word and the light mark (SVG, no remote asset)', () => {
+  it('Wordmark: the word and the B7 mark (inline SVG: two ink bars and a green tick, no remote asset, no traffic light)', () => {
     const { container } = render(<Wordmark />);
     expect(container.textContent).toContain('Greenlight');
-    expect(container.querySelector('svg.lightmark')).toBeTruthy();
+    expect(container.querySelector('svg.gl-mark')).toBeTruthy();
+    expect(container.querySelectorAll('svg.gl-mark path')).toHaveLength(2);
+    expect(container.querySelector('circle')).toBeNull();
     expect(container.querySelector('img')).toBeNull();
   });
 });
