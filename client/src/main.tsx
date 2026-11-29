@@ -10,6 +10,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
 
+// B8: the two guided-demo panes are framed apps; their own app bar scrolls with the pane (the demo has its own bar).
+if (/^\/sample\/(garage|customer)/.test(window.location.pathname)) document.documentElement.dataset['embedded'] = 'yes';
+
 const rootEl = document.getElementById('root');
 if (!rootEl) throw new Error('#root missing');
 

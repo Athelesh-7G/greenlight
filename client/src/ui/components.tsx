@@ -1,15 +1,24 @@
 // B5 component library: one look per component, used on every screen. Styles live in client/src/styles.css under
 // the matching class names. Colour rules: green = confirmation / valid record only; amber = pending or urgent;
 // red = stale or error; blue = machine-translated. Every state also has an icon and words (never colour alone).
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon.tsx';
 import { Wordmark } from './Wordmark.tsx';
 import { ThemeMenu, ThemeToggle } from './ds.tsx';
 
 // ---------------- AppBar ----------------
 export function AppBar({ role, children, home = '/' }: { role?: ReactNode; children?: ReactNode; home?: string }) {
+  // B8: publish the bar's real height so sticky context below it (the garage case header) sits right under it.
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => document.documentElement.style.setProperty('--appbar-h', `${el.offsetHeight}px`));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   return (
-    <header className="appbar">
+    <header className="appbar" ref={ref}>
       <div className="appbar-inner">
         <a className="appbar-brand" href={home} aria-label="Greenlight home">
           <Wordmark size={20} />

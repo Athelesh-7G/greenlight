@@ -248,6 +248,12 @@ export interface MechanicView {
   readonly vehicle_label: string | null;
   readonly customer_language: CustomerLanguage;
   readonly customer_name: string;
+  /** B8: the customer's name in Tamil script for Selvam's Tamil lines, when the case has one. */
+  readonly customer_name_ta: string | null;
+  /** B8: cases older than this are deleted automatically (GL_RETENTION_DAYS); null when unknown. */
+  readonly retention_days: number | null;
+  /** B8: customer link lifetime (GL_LINK_TTL_HOURS); null when unknown. */
+  readonly link_ttl_hours: number | null;
   readonly opened_at: string | null;
   readonly turns: readonly TurnView[];
   readonly findings: readonly FindingView[];

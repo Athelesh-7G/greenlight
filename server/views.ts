@@ -382,6 +382,9 @@ export interface MechanicContext extends ViewContext {
   readonly reasonCheck?: (itemId: string, hindi: string) => ReasonCheck | null;
   /** B6: a recorded English gloss of exactly this text (Sample mode; debug view only). */
   readonly gloss?: ((text: string, source: 'ta' | 'hi') => string | null) | undefined;
+  /** B8: shown in the workspace's Customer & session module (configuration facts, not secrets). */
+  readonly retentionDays?: number;
+  readonly linkTtlHours?: number;
 }
 
 function reasonCheckView(c: ReasonCheck | null | undefined): ReasonCheckView | null {
@@ -427,6 +430,9 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
     vehicle_label: state.vehicle_label,
     customer_language: lang,
     customer_name: name,
+    customer_name_ta: state.customer_name_ta ?? null,
+    retention_days: ctx.retentionDays ?? null,
+    link_ttl_hours: ctx.linkTtlHours ?? null,
     opened_at: state.opened_at,
     integrity: ctx.integrity,
     integrity_reason: ctx.integrityReason,

@@ -183,6 +183,8 @@ export async function createServices(config: Config, overrides: ServiceOverrides
         hasAudio: (text) => a.has(v.state.customer_language, text),
         glossFor: glossViewFor(caseId),
         gloss: library && isSampleCase(caseId) ? (text, source) => glossFor(library, speechConfig, text, source) : undefined,
+        retentionDays: config.retentionDays,
+        linkTtlHours: config.linkTtlHours,
       });
     },
 

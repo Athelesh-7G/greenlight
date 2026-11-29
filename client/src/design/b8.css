@@ -16,14 +16,15 @@
   font-weight: 500;
   color: var(--ink-2);
 }
-.tx-inline {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 0.4em;
+.tx-both.tx-inline {
+  display: inline;
+}
+.tx-inline .tx-n,
+.tx-inline .tx-en {
+  display: inline;
 }
 .tx-inline .tx-en::before {
-  content: '· ';
+  content: ' · ';
 }
 /* Inside filled or coloured controls the English follows the control's own colour (contrast). */
 button .tx-both .tx-en,
@@ -246,4 +247,309 @@ body {
   .level-meter span {
     transition: none;
   }
+}
+
+/* ---------- guided-demo panes: the pane's own app bar scrolls away (the demo keeps its own bar) ---------- */
+html[data-embedded] .appbar {
+  position: static;
+}
+html[data-embedded] {
+  --appbar-h: 0px;
+}
+
+/* ---------- garage workspace (Task 3) ---------- */
+.ws {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding-top: var(--s3);
+}
+.ws-head {
+  position: sticky;
+  top: var(--appbar-h, 60px);
+  z-index: 12;
+  background: var(--bg);
+  border-bottom: 1px solid var(--divider);
+  margin: 0 calc(-1 * var(--s4));
+  padding: var(--s2) var(--s4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+}
+.ws-head-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s3);
+  min-width: 0;
+}
+.ws-head .crumb {
+  margin: 0;
+  font-size: var(--fs-xs);
+}
+.ws-head h1 {
+  font-size: var(--fs-lg);
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+.ws-head .case-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ws-summary {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s4);
+}
+.ws-summary > div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.ws-summary dt {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  font-weight: 600;
+}
+.ws-summary dd {
+  margin: 0;
+  font-weight: 650;
+}
+.ws-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.ws-tabs button[role='tab'] {
+  min-height: 44px;
+  padding: 0 var(--s3);
+  border: none;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ws-tabs button[role='tab']:hover {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+.ws-tabs button[role='tab'][aria-selected='true'] {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+.ws-badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--pending-tint);
+  color: var(--pending-ink);
+  border: 1px solid var(--pending-border);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  display: inline-grid;
+  place-items: center;
+}
+.ws-body {
+  display: grid;
+  gap: var(--s4);
+  align-items: start;
+}
+.ws[data-wide='yes'] .ws-body {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+/* Narrow: the tabs are the last row of the sticky case header. Wide: they head the right-hand column. */
+.ws-head > .ws-tabs {
+  flex-basis: 100%;
+  border-bottom: none;
+}
+.ws-col,
+.ws-side-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  min-width: 0;
+}
+.ws-module h2 {
+  font-size: var(--fs-md);
+}
+.composer-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  align-items: stretch;
+}
+.composer-voice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3) var(--s5);
+}
+.ws .mic {
+  flex-direction: row;
+  text-align: left;
+}
+.ws .mic-text {
+  text-align: left;
+}
+.ws .mic .tx-both {
+  align-items: flex-start;
+  text-align: left;
+}
+.composer-inputs > .sample-sources {
+  min-width: 0;
+  background: var(--surface-2);
+}
+.sample-clip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  min-width: 0;
+}
+.sample-clip-title {
+  flex-basis: 100%;
+}
+.ws .mic-disc {
+  width: 76px;
+  height: 76px;
+}
+.ws .micwrap {
+  padding: 0;
+}
+.ws .mic {
+  gap: var(--s2);
+}
+.sample-clip-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
+  font-weight: 650;
+}
+.clip-play {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.ws-finding-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.ws-finding {
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: var(--s3);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.ws-finding-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--s2);
+}
+.ws-finding-name {
+  font-size: var(--fs-md);
+}
+.ws-finding-meta,
+.ws-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ws-own-words {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ws-own-label {
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  color: var(--muted);
+}
+.ws-own-words .transcript {
+  margin: 0;
+}
+.ws-edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+.ws-urgency-urgent {
+  background: var(--urgent-tint);
+  color: var(--urgent-ink);
+  border: 1px solid var(--urgent-border);
+}
+.ws-urgency-can_wait {
+  background: var(--later-tint);
+  color: var(--later-ink);
+  border: 1px solid var(--later-border);
+}
+.ws-urgency-unspecified {
+  background: var(--surface-2);
+  color: var(--ink-2);
+  border: 1px solid var(--border);
+}
+.ws-facts {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  border-top: 1px solid var(--divider);
+  padding-top: var(--s3);
+}
+.ws-facts > div {
+  display: flex;
+  gap: var(--s2);
+  align-items: flex-start;
+}
+.ws-facts dt {
+  color: var(--muted);
+  padding-top: 2px;
+}
+.ws-facts dd {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+.item-name {
+  font-weight: 650;
+}
+.pick .item-name {
+  font-weight: 600;
+}
+/* In the guided demo the pane is the workspace: a compact sticky header (no breadcrumb). */
+html[data-embedded] .ws-head .crumb {
+  display: none;
+}
+html[data-embedded] .ws-head {
+  padding-top: 6px;
+  padding-bottom: 0;
+  row-gap: 4px;
+}
+html[data-embedded] .ws-head h1 {
+  font-size: var(--fs-md);
+}
+html[data-embedded] .ws {
+  padding-top: 0;
 }
