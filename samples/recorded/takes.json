@@ -1094,7 +1094,7 @@
     }
    ],
    "selected": 2,
-   "selection": "speech generation 2 of 2: its transcript matches the scripted line (words and numbers); generation 1 (B6) was heard as \"कभी\" in 6 of 6 Saaras attempts"
+   "selection": "speech generation 2 of 2: its transcript matches the scripted line (words and numbers); generation 1 was heard as \"कभी\" in 6 of 6 Saaras attempts"
   }
  }
 }

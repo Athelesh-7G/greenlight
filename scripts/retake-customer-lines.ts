@@ -22,7 +22,7 @@ const args = process.argv.slice(2);
 const MAX = args.includes('--max') ? Number(args[args.indexOf('--max') + 1]) : 6;
 const DRY = args.includes('--dry');
 const KEY = (process.env['SARVAM_API_KEY'] ?? '').trim();
-if (!KEY && !DRY) throw new Error('needs SARVAM_API_KEY (node --env-file=.env ...); use --dry to only compare');
+if (!KEY && !DRY && !args.includes('--rebuild')) throw new Error('needs SARVAM_API_KEY (node --env-file=.env ...); use --dry to only compare');
 
 const MANIFEST = path.resolve('samples/recorded/manifest.json');
 const TAKES = path.resolve('samples/recorded/takes.json');
@@ -72,8 +72,39 @@ interface Attempt {
   readonly numbers_match: boolean;
   readonly source: 'recorded library (B6)' | 'B8 retake';
 }
+/** The selection text for a speech-generation set (also used by --rebuild, so stored provenance is reproducible). */
+export function generationSelection(scripted: string, gens: ReadonlyArray<{ n: number; faithful: boolean; word_distance: number; transcript: string }>, selected: number, attemptsOnFirst: number): string {
+  const g = gens.find((x) => x.n === selected)!;
+  const first = gens[0]!;
+  const heardAs = first.transcript.split(' ').find((w, i) => w !== scripted.split(' ')[i]) ?? '?';
+  return g.faithful
+    ? `speech generation ${g.n} of ${gens.length}: its transcript matches the scripted line (words and numbers); generation 1 was heard as "${heardAs}" in ${attemptsOnFirst} of ${attemptsOnFirst} Saaras attempts`
+    : `speech generation ${g.n} of ${gens.length}: closest (word distance ${g.word_distance}); still imperfect after ${gens.length} generations, disclosed`;
+}
+
 const takesFile = existsSync(TAKES) ? (JSON.parse(readFileSync(TAKES, 'utf8')) as Record<string, unknown>) : {};
 const lineTakes = (takesFile['customer_lines'] as Record<string, unknown> | undefined) ?? {};
+
+// B9 0.1: --rebuild re-derives every stored selection field from takes.json (no provider calls), so the committed
+// provenance is exactly what this script produces.
+if (args.includes('--rebuild')) {
+  for (const [clipId, raw] of Object.entries(lineTakes)) {
+    const t = raw as { kind: string; scripted: string; generations?: Array<{ n: number; faithful: boolean; word_distance: number; transcript: string; audio_sha256: string; duration_ms: number; captured_at: string }>; stt_attempts_on_previous_audio?: { attempts: unknown[] }; selected: number; selection: string };
+    if (t.kind !== 'tts_generation' || !t.generations) continue;
+    const pick = t.generations.reduce((b, a) => (a.faithful && !b.faithful ? a : a.faithful === b.faithful && a.word_distance < b.word_distance ? a : b), t.generations[0]!);
+    const selection = generationSelection(t.scripted, t.generations, pick.n, t.stt_attempts_on_previous_audio?.attempts.length ?? 1);
+    t.selected = pick.n;
+    t.selection = selection;
+    const ci = m.clips.findIndex((c) => c.clip_id === clipId);
+    m.clips[ci] = { ...m.clips[ci]!, audio_sha256: pick.audio_sha256, take_kind: 'tts_generation', take_count: t.generations.length, selected_of: pick.n, selection };
+    const si = m.stt.findIndex((e) => e.audio_sha256 === pick.audio_sha256);
+    m.stt[si] = { ...m.stt[si]!, take_kind: 'tts_generation', take_count: t.generations.length, selected_of: pick.n, selection };
+  }
+  writeFileSync(MANIFEST, `${JSON.stringify(ManifestSchema.parse(m), null, 1)}\n`);
+  writeFileSync(TAKES, `${JSON.stringify({ ...takesFile, customer_lines: lineTakes }, null, 1)}\n`);
+  console.log('rebuilt customer-line selection fields from takes.json (no provider calls)');
+  process.exit(0);
+}
 
 const stt = KEY ? sarvamStt(KEY) : null;
 let calls = 0;
@@ -135,7 +166,7 @@ for (const clip of m.clips.filter((c) => c.voice === 'synthetic_customer')) {
       console.log(`  ${clip.clip_id} speech generation ${gens.length}: ${j.faithful ? 'faithful' : `distance ${j.word_distance}`} | ${r.transcript.trim()}`);
     }
     const g = pick(gens);
-    const genSelection = g.faithful ? `speech generation ${g.n} of ${gens.length}: its transcript matches the scripted line (words and numbers); generation 1 was heard as "${best.transcript.split(' ').find((w, i) => w !== clip.text!.split(' ')[i]) ?? '?'}" in ${attempts.length} of ${attempts.length} Saaras attempts` : `speech generation ${g.n} of ${gens.length}: closest (word distance ${g.word_distance}); still imperfect after ${gens.length} generations, disclosed`;
+    const genSelection = generationSelection(clip.text, gens, g.n, attempts.length);
     lineTakes[clip.clip_id] = { kind: 'tts_generation', scripted: clip.text, voice: 'synthetic_customer (Sarvam Bulbul)', tts: { model: voice.model, speaker: voice.speaker, language_code: voice.language_code }, request: { model: opts.model, mode: opts.mode, language_code: opts.language_code, keyterms: opts.keyterms?.length ?? 0 }, rule: RULE.replace('stt_attempt selection', 'tts_generation selection (each generation transcribed once)'), stt_attempts_on_previous_audio: { audio_sha256: clip.audio_sha256, attempts, note: 'Saaras returned the same reading on every attempt for this audio, so new speech generations were made (A3 a).' }, generations: gens, selected: g.n, selection: genSelection };
     // The selected generation becomes the clip (its file name stays the library's), the others stay local only.
     const fileName = clip.file.replace(/^recorded-audio\//, '');

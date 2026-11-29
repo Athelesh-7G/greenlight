@@ -274,7 +274,7 @@
    "take_kind": "tts_generation",
    "take_count": 2,
    "selected_of": 2,
-   "selection": "speech generation 2 of 2: its transcript matches the scripted line (words and numbers); generation 1 (B6) was heard as \"कभी\" in 6 of 6 Saaras attempts",
+   "selection": "speech generation 2 of 2: its transcript matches the scripted line (words and numbers); generation 1 was heard as \"कभी\" in 6 of 6 Saaras attempts",
    "captured_at": "2026-11-29T19:24:13.066Z",
    "scenario_id": "S1",
    "step_id": "question"
@@ -1801,7 +1801,7 @@
    "take_kind": "tts_generation",
    "take_count": 2,
    "selected_of": 2,
-   "selection": "speech generation 2 of 2: its transcript matches the scripted line (words and numbers); generation 1 (B6) was heard as \"कभी\" in 6 of 6 Saaras attempts",
+   "selection": "speech generation 2 of 2: its transcript matches the scripted line (words and numbers); generation 1 was heard as \"कभी\" in 6 of 6 Saaras attempts",
    "captured_at": "2026-11-29T19:24:13.066Z",
    "scenario_id": "S1",
    "step_id": "question"
