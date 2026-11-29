@@ -957,3 +957,20 @@ html[data-route='guided'] body {
     white-space: normal;
   }
 }
+/* The stepper's visually hidden labels (narrow screens) are anchored right, so even their clipped boxes never extend
+   past the screen edge. */
+@media (max-width: 430px) {
+  .progress li:not(.current) .progress-label {
+    left: auto;
+    right: 0;
+    text-align: right;
+    white-space: nowrap;
+    direction: rtl; /* overflow of the clipped text goes left, inside the screen */
+  }
+  .progress li:not(.current) .progress-label .tx-both {
+    display: inline;
+  }
+  .progress li:not(.current) .progress-label .tx-both > span {
+    display: inline;
+  }
+}

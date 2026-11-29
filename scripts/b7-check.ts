@@ -13,6 +13,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { Chrome, sleep, type Page } from './lib/cdp.ts';
+import { act, coach } from './lib/walk.ts';
 
 const BASE = process.argv[2] ?? 'http://localhost:3000';
 const ORIGIN = new URL(BASE).origin;
@@ -97,21 +98,16 @@ async function elementShot(p: Page, selector: string, file: string) {
   await p.eval(`document.querySelectorAll('.appbar').forEach((a) => a.style.removeProperty('position'))`);
 }
 
-async function runUntil(p: Page, stepId: string, maxPresses = 40): Promise<void> {
-  for (let i = 0; i < maxPresses; i += 1) {
-    const done = await p.eval<string>(`document.querySelector('.sample-strip li[data-step="${stepId}"]')?.dataset.done ?? ''`);
-    if (done === 'yes') return;
-    if (await p.eval<boolean>(`!!document.querySelector('[data-action="strip-override"]')`)) {
-      await p.click('[data-action="strip-override"]');
-      await sleep(1800);
-      continue;
+/** B8: run the guided walkthrough (the judge's own clicks; whitelisted shortcuts only) until a step is done. */
+async function runUntil(p: Page, stepId: string, maxActs = 60): Promise<void> {
+  for (let i = 0; i < maxActs; i += 1) {
+    await sleep(700);
+    if ((await coach(p)).done[stepId] === 'yes') return;
+    try {
+      await act(p, { onWarn: 'override', pick: [1, 2], priceEdit: { key: 'brake_pad_set', rupees: 480 } });
+    } catch {
+      await sleep(1200);
     }
-    if (await p.eval<boolean>(`!document.querySelector('[data-action="do-step"]') || document.querySelector('[data-action="do-step"]').disabled`)) {
-      await sleep(700);
-      continue;
-    }
-    await p.click('[data-action="do-step"]');
-    await sleep(1400);
   }
   throw new Error(`step ${stepId} did not finish`);
 }
@@ -210,8 +206,8 @@ try {
   await sleep(1500);
   await station(d, '/sample/run (S1 Decision Receipt)', ['page', 'garage', 'customer'], 'sample-receipt-desktop');
   const s1Case = await d.eval<string>(`location.pathname.split('/').pop()`);
-  await d.eval(`window.open = (u) => { window.__opened = u; return null; }`);
-  await runUntil(d, 'verify');
+  // /verify on its own (the guided demo opens it in its right-hand pane): the same record, handed over in this browser.
+  await d.eval(`fetch('/api/cases/${s1Case}/receipt.json', { credentials: 'same-origin', cache: 'no-store' }).then((r) => r.text()).then((t) => (localStorage.setItem('gl-sample-record', t), true))`);
   await d.goto(`${BASE}/verify?from=sample`);
   await d.waitFor(`document.querySelector('[data-verdict="VALID"]')`);
   await station(d, '/verify (S1 record VALID)', ['page'], 'verify-valid-desktop');

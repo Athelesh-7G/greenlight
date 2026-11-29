@@ -141,7 +141,8 @@ try {
 
   await garage.goto(`${BASE}/`);
   await garage.waitText('Greenlight');
-  ok((await garage.text()).includes('Speech provider'), 'landing page renders with the Live status card');
+  // B8: the home page leads with the positioning; in Live mode its primary action opens the garage workspace.
+  ok((await garage.text()).includes('Every repair should be understood') && (await garage.text()).includes('Open the garage workspace'), 'landing page renders (headline, "Open the garage workspace" in Live mode)');
   await garage.goto(`${BASE}/garage`);
   await garage.waitFor(`document.body.innerText.includes('Garage passcode') || document.body.innerText.includes('New case')`);
   if (await garage.eval<boolean>('document.body.innerText.includes("Garage passcode")')) {
@@ -155,7 +156,7 @@ try {
   await garage.waitText('Tell me what you found');
   ok(true, 'garage: new case opened');
   await garage.click('details summary', 'Add an item by tap');
-  for (const [label, urgency] of [['Brake pad set', 'Urgent'], ['Chain set', 'Not stated'], ['Horn', 'Can wait']] as const) {
+  for (const [label, urgency] of [['Brake pad set', 'Fix now'], ['Chain set', 'Not stated'], ['Horn', 'Can wait']] as const) {
     await garage.click('.pick', label);
     await garage.click('.segmented button', urgency);
     await garage.click('button.primary', `Add ${label}`);
@@ -163,7 +164,9 @@ try {
   }
   ok((await garage.text()).includes('பிரேக் பேட் செட்'), 'garage: 3 findings added; Tamil names beside English');
   await garage.click('button.primary', 'Send 3 to');
-  await garage.waitFor(`![...document.querySelectorAll('.badge')].some((b) => b.textContent.includes('Draft'))`);
+  await garage.waitFor(`![...document.querySelectorAll('.pill')].some((b) => b.textContent.includes('Draft'))`);
+  // B8: the link is in the workspace's "Customer & session" module.
+  await garage.click('[data-guide-target="tab-session"]');
   await garage.click('button.primary', 'Create customer link');
   await garage.waitFor(`document.querySelector('.link-once input')`);
   const link = await garage.eval<string>(`document.querySelector('.link-once input').value`);

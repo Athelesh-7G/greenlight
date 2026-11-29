@@ -257,7 +257,7 @@ try {
 
   // Typed findings (the seed transcript), then decide.
   await garage.size(1440, 900);
-  await garage.click('.composer button.link-inline', 'Type instead');
+  await garage.click('.composer [data-action="type-instead"]', 'Type instead');
   await garage.type('.review-transcript textarea', 'அண்ணா, front brake pad ரொம்ப தேஞ்சிருக்கு. இதை urgent மாற்றணும். chain loose-ஆக இருக்கு. chain set மாற்றினா ரொம்ப நல்லது. horn work ஆகல. அதை அப்புறம் பார்த்துக்கலாம்.');
   await capture(garage, 'garage-transcript', 390, 844);
   await garage.size(1440, 900);
@@ -278,6 +278,7 @@ try {
   await sleep(600);
   await garage.goto(`${BASE}${await garage.eval<string>('location.pathname')}`);
   await garage.waitFor(`document.body.innerText.includes('Tamil check')`);
+  await garage.click('[data-guide-target="tab-session"]');
   await garage.click('button.primary', 'Create customer link');
   await garage.waitFor(`document.querySelector('.link-once input')`);
   const link = await garage.eval<string>(`document.querySelector('.link-once input').value`);
@@ -304,8 +305,9 @@ try {
 
   // Garage answers: the first preview trips the meaning gate (stub inversion), Translate again passes.
   await garage.size(1440, 900);
+  await garage.click('[data-guide-target="tab-conversation"]');
   await garage.waitText('Machine-translated from Hindi', 20000);
-  await garage.click('.qa button.link-inline', 'Type instead');
+  await garage.click('.qa [data-action="type-instead"]', 'Type instead');
   await garage.type('.qa textarea', 'பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பார்த்துக்கலாம்.');
   await garage.click('.qa button.primary', 'Check translation');
   await garage.waitFor(`document.querySelector('[data-gate="warn"]')`);
@@ -327,7 +329,7 @@ try {
   await phone.waitText('आपका बजट 700 रुपये है।');
   await capture(phone, 'customer-budget', 390, 844);
   await phone.size(390, 844);
-  await phone.click('.action-bar button.secondary', 'काम चुनिए');
+  await phone.click('.action-bar button', 'काम चुनिए');
   await phone.waitText('कौन से काम करवाने हैं?');
   await phone.eval(`[...document.querySelectorAll('.check input')].slice(0, 2).forEach((c) => c.click())`);
   await phone.eval(`(() => { const b = [...document.querySelectorAll('.later-toggle')][0]; b && b.click(); })()`);

@@ -1,156 +1,112 @@
-{
-  "at": "2026-11-29T15:12:28.800Z",
-  "base": "http://localhost:3100",
-  "screens": [
-    {
-      "screen": "sample-home-1440.png",
-      "frame": "page",
-      "violations": []
-    },
-    {
-      "screen": "sample-picker-1440.png",
-      "frame": "page",
-      "violations": []
-    },
-    {
-      "screen": "sample-s1-start-1440.png",
-      "frame": "page",
-      "violations": []
-    },
-    {
-      "screen": "sample-s1-start-1440.png",
-      "frame": "garage",
-      "violations": []
-    },
-    {
-      "screen": "sample-s1-start-1440.png",
-      "frame": "customer",
-      "violations": []
-    },
-    {
-      "screen": "sample-s1-sent-1440.png",
-      "frame": "page",
-      "violations": []
-    },
-    {
-      "screen": "sample-s1-sent-1440.png",
-      "frame": "garage",
-      "violations": []
-    },
-    {
-      "screen": "sample-s1-sent-1440.png",
-      "frame": "customer",
-      "violations": []
-    },
-    {
-      "screen": "sample-s1-answer-preview-1440.png",
-      "frame": "page",
-      "violations": []
-    },
-    {
-      "screen": "sample-s1-answer-preview-1440.png",
-      "frame": "garage",
-      "violations": []
-    },
-    {
-      "screen": "sample-s1-review-1440.png",
-      "frame": "page",
-      "violations": []
-    },
-    {
-      "screen": "sample-s1-review-1440.png",
-      "frame": "customer",
-      "violations": []
-    },
-    {
-      "screen": "sample-s1-confirmed-1440.png",
-      "frame": "page",
-      "violations": []
-    },
-    {
-      "screen": "sample-s1-confirmed-1440.png",
-      "frame": "garage",
-      "violations": []
-    },
-    {
-      "screen": "sample-s1-confirmed-1440.png",
-      "frame": "customer",
-      "violations": []
-    },
-    {
-      "screen": "sample-s1-receipt-1440.png",
-      "frame": "page",
-      "violations": []
-    },
-    {
-      "screen": "sample-s1-receipt-1440.png",
-      "frame": "customer",
-      "violations": []
-    },
-    {
-      "screen": "sample-verify-valid-1440.png",
-      "frame": "page",
-      "violations": []
-    },
-    {
-      "screen": "sample-verify-tampered-1440.png",
-      "frame": "page",
-      "violations": []
-    },
-    {
-      "screen": "sample-run-390.png",
-      "frame": "page",
-      "violations": []
-    },
-    {
-      "screen": "sample-run-390-phone.png",
-      "frame": "page",
-      "violations": []
-    },
-    {
-      "screen": "sample-run-390-phone.png",
-      "frame": "customer",
-      "violations": []
-    },
-    {
-      "screen": "sample-s2-answer-gate-1440.png",
-      "frame": "page",
-      "violations": []
-    },
-    {
-      "screen": "sample-s2-answer-gate-1440.png",
-      "frame": "garage",
-      "violations": []
-    },
-    {
-      "screen": "sample-s4-needs-attention-1440.png",
-      "frame": "page",
-      "violations": []
-    },
-    {
-      "screen": "sample-s4-needs-attention-1440.png",
-      "frame": "garage",
-      "violations": []
-    },
-    {
-      "screen": "sample-gate-warn-1440.png",
-      "frame": "page",
-      "violations": []
-    },
-    {
-      "screen": "sample-gate-warn-1440.png",
-      "frame": "garage",
-      "violations": []
-    },
-    {
-      "screen": "sample-gate-pass-1440.png",
-      "frame": "page",
-      "violations": []
-    },
-    {
-      "screen": "sample-gate-pass-1440.png",
-      "frame": "garage",
-      "violations": []
-    }
-  ]
-}
+[
+  {
+    "screen": "sample-home-1440.png",
+    "frame": "page",
+    "violations": []
+  },
+  {
+    "screen": "sample-s1-start-1440.png",
+    "frame": "page",
+    "violations": []
+  },
+  {
+    "screen": "sample-s1-start-1440.png",
+    "frame": "garage",
+    "violations": []
+  },
+  {
+    "screen": "sample-s1-start-1440.png",
+    "frame": "customer",
+    "violations": []
+  },
+  {
+    "screen": "sample-s1-sent-1440.png",
+    "frame": "page",
+    "violations": []
+  },
+  {
+    "screen": "sample-s1-sent-1440.png",
+    "frame": "customer",
+    "violations": []
+  },
+  {
+    "screen": "sample-s1-review-1440.png",
+    "frame": "page",
+    "violations": []
+  },
+  {
+    "screen": "sample-s1-review-1440.png",
+    "frame": "customer",
+    "violations": []
+  },
+  {
+    "screen": "sample-s1-confirmed-1440.png",
+    "frame": "page",
+    "violations": []
+  },
+  {
+    "screen": "sample-s1-confirmed-1440.png",
+    "frame": "garage",
+    "violations": []
+  },
+  {
+    "screen": "sample-s1-confirmed-1440.png",
+    "frame": "customer",
+    "violations": []
+  },
+  {
+    "screen": "sample-s1-receipt-1440.png",
+    "frame": "page",
+    "violations": []
+  },
+  {
+    "screen": "sample-s1-receipt-1440.png",
+    "frame": "customer",
+    "violations": []
+  },
+  {
+    "screen": "sample-verify-valid-1440.png",
+    "frame": "page",
+    "violations": []
+  },
+  {
+    "screen": "sample-verify-tampered-1440.png",
+    "frame": "page",
+    "violations": []
+  },
+  {
+    "screen": "sample-run-390.png",
+    "frame": "page",
+    "violations": []
+  },
+  {
+    "screen": "sample-s2-answer-gate-1440.png",
+    "frame": "page",
+    "violations": []
+  },
+  {
+    "screen": "sample-s2-answer-gate-1440.png",
+    "frame": "garage",
+    "violations": []
+  },
+  {
+    "screen": "sample-gate-warn-1440.png",
+    "frame": "page",
+    "violations": []
+  },
+  {
+    "screen": "sample-gate-warn-1440.png",
+    "frame": "garage",
+    "violations": []
+  },
+  {
+    "screen": "sample-gate-pass-1440.png",
+    "frame": "page",
+    "violations": []
+  },
+  {
+    "screen": "sample-gate-pass-1440.png",
+    "frame": "garage",
+    "violations": []
+  }
+]
