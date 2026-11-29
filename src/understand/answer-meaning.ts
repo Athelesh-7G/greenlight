@@ -90,7 +90,8 @@ export function rankAnswers<T extends { readonly meaning: AnswerMeaning }>(rows:
 
 const URGENT_TA = /(இப்பவே|இப்போவே|இப்போதே|இப்பொழுதே|இப்போது|இப்பொழுது|இப்போ(?![஀-௿])|உடனே|உடனடியாக|அவசர|இன்னைக்கே|இன்றே|urgent|immediately|right now)/i;
 const LATER_TA = /(அப்புறம்|அப்பறம்|பிறகு|அடுத்த தடவை|காத்திருக்கலாம்|later|wait)/i;
-const ALREADY_TA = /(ஏற்கனவே|ஏற்கெனவே|முன்பே|already)/i;
+// B5 (live tunnel run): Mayura's Tamil read-back of the inversion said "beforehand"; B3 saw "முன்னாடியே".
+const ALREADY_TA = /(ஏற்கனவே|ஏற்கெனவே|முன்பே|முன்னாடியே|already|beforehand)/i;
 const NOW_HI_ANY = new RegExp(`(${START}(अभी|अब|तुरंत|तुरन्त|फ़ौरन|फौरन|आज ही|इसी वक़्त|इसी वक्त|इसी समय)${END}|right now|\\bnow\\b|immediately|urgent)`, 'i');
 const INVERSION_HI_GATE = new RegExp(`(पहले ही|पहले से|already|earlier|beforehand|(बदल|change कर|change) (दिया|दी|दिए|चुके|चुका|चुकी)${END}|बदला जा चुका)`, 'i');
 

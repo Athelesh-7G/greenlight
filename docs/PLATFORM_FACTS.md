@@ -207,3 +207,30 @@ The receipt, download and /verify steps were checked for correctness, not timed.
 ### 9.3 Browser facts used by B4
 - Headless Chrome saves a blob download to the directory set by CDP `Browser.setDownloadBehavior`. The check reads the file and verifies it in /verify.
 - Observed: in Chrome a closed `<details>` keeps its content out of `innerText` (browser-check step 28). The technical details are also rendered in a print-only block, on the assumption that a closed `<details>` stays collapsed when printed. Print output was not checked [VERIFY].
+
+## 10. B5 (2026-11-29)
+
+### 10.1 The B4 typed-run failure (DEC-91)
+- Case ledger (typed turn, 2026-11-28 17:30:05-15 UTC): three parallel mayura:v1 calls failed with fetch errors that were not timeouts, after 5047 ms, 5011 ms and 10014 ms (the configured timeout was 30 s). The sent texts were the mechanic's corrected Tamil phrases. `data/usage.jsonl` shows mayura:v1 and bulbul:v4-flash calls succeeding at 17:32-17:36.
+- The underlying error code was not logged then, so it **cannot be determined**. The client now logs `cause=<code>` (for example ENOTFOUND, EAI_AGAIN, UND_ERR_CONNECT_TIMEOUT) and retries a connection error once.
+
+### 10.2 Live meaning gate (browser check run 2, over the Cloudflare tunnel)
+- Answer "பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பார்த்துக்கலாம்." → mayura:v1 code-mixed again gave "आप brake पहले ही change कर सकते हैं। हम horn बाद में देख सकते हैं।"; Tamil read-back: "நீங்க brake-அ beforehand மாத்திக்கலாம். நம்ம horn-அ அப்பறமா observe பண்ணலாம்." The gate showed inversion, urgency lost and read-back urgency lost, and kept Send disabled (out/b3/4-garage-preview.png, git-ignored). "beforehand" was then added to the Tamil "already" list (DEC-98).
+- In live run 1 (localhost) the same sentence translated correctly ("अभी brake change कर दीजिए…"), and the gate passed. This matches DEC-87: the output varies between calls.
+- Reason Tamil check seen live: "Chain loose है, chain set change कर दीजिए तो better रहेगा" → "Slight chain slack, chain set-ல work பண்ணணும்". The meaning is preserved and the gate passed.
+
+### 10.3 Latency (browser check run 1, localhost, headless Chrome)
+| Action | ms |
+|---|---:|
+| budget | 11 |
+| selection | 12 / 13 |
+| confirm | 8 / 9 |
+| read-back audio ready | 2415 |
+| mechanic send (with reason translation) | 1442 |
+| mechanic answer send (after preview) | 17 |
+
+Source: results/b3-latency-local.json (run 1 wrote it before the receipt steps). Run 2 over the tunnel stopped before writing timings, so results/b3-latency-tunnel.json is still the B4 run.
+
+### 10.4 Accessibility and layout (scripts/screens.ts, stub providers)
+- axe-core 4.14.1 on 38 screens (390x844 and 1440x900): 0 violations of any impact in the final round (round 1: 3 moderate "page-has-heading-one", fixed). Results: docs/screens/axe.json.
+- No horizontal overflow at 320 px on the landing page, /verify, garage findings, or customer findings, review and receipt.

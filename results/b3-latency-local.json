@@ -2,51 +2,51 @@
   "script": "scripts/browser-check-b3.ts",
   "label": "local",
   "base_kind": "localhost",
-  "run_at": "2026-11-28T17:21:21.312Z",
+  "run_at": "2026-11-29T04:30:49.633Z",
   "measured_in": "headless Chrome (desktop engine), tap-to-view as recorded by the ?debug=1 overlay",
   "customer": [
     {
       "action": "budget",
-      "ms": 12,
-      "at": 1795886476381
+      "ms": 11,
+      "at": 1795926644992
     },
     {
       "action": "selection",
-      "ms": 10,
-      "at": 1795886477165
+      "ms": 12,
+      "at": 1795926645781
     },
     {
       "action": "audio ready (read-back, from review)",
-      "ms": 2707,
-      "at": 1795886479872
+      "ms": 2415,
+      "at": 1795926648197
+    },
+    {
+      "action": "confirm",
+      "ms": 8,
+      "at": 1795926648558
+    },
+    {
+      "action": "selection",
+      "ms": 13,
+      "at": 1795926649107
     },
     {
       "action": "confirm",
       "ms": 9,
-      "at": 1795886480082
-    },
-    {
-      "action": "selection",
-      "ms": 14,
-      "at": 1795886480615
-    },
-    {
-      "action": "confirm",
-      "ms": 10,
-      "at": 1795886480771
+      "at": 1795926649262
     }
   ],
   "mechanic": [
     {
       "action": "send",
-      "ms": 1500,
-      "at": 1795886463453
+      "ms": 1442,
+      "at": 1795926631829
     },
     {
       "action": "answer",
-      "ms": 10,
-      "at": 1795886474634
+      "ms": 17,
+      "at": 1795926643152
     }
   ],
-  "total_ms": 35750
+  "total_ms": 35398
 }

@@ -100,6 +100,12 @@ describe('B5 translation meaning gate: checkTranslation (answers and reasons)', 
     expect(checkTranslation({ source: 'front brake pad ரொம்ப தேஞ்சிருக்கு', hindi: 'front brake pad बहुत घिस चुका है', back: null, card }).ok).toBe(true);
   });
 
+  it('B5 live finding: a read-back saying "beforehand" (or முன்னாடியே) is flagged as an inversion', () => {
+    const live = checkTranslation({ source: A3, hindi: 'आप brake पहले ही change कर सकते हैं। हम horn बाद में देख सकते हैं।', back: 'நீங்க brake-அ beforehand மாத்திக்கலாம். நம்ம horn-அ அப்பறமா observe பண்ணலாம்.', card });
+    expect(kinds(live)).toEqual(['inversion', 'urgency_lost', 'back_inversion', 'back_urgency_lost']);
+    expect(kinds(checkTranslation({ source: A3, hindi: 'अभी brake change कर दीजिए। horn बाद में।', back: 'நீங்க brake-அ முன்னாடியே மாத்திக்கலாம். horn அப்புறம்.', card }))).toContain('back_inversion');
+  });
+
   it('"இப்படி" (like this) is not an urgency word', () => {
     expect(checkTranslation({ source: 'horn இப்படி சத்தம் வருது', hindi: 'horn ऐसी आवाज़ कर रहा है', back: null, card }).ok).toBe(true);
   });

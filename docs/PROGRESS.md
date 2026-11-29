@@ -1,6 +1,6 @@
 # Progress (Claude Code updates this after every task; keep it short)
 
-Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DECISIONS.md (DEC-01..DEC-90).
+Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DECISIONS.md (DEC-01..DEC-108).
 
 | Step | Status | Notes |
 |---|---|---|
@@ -9,7 +9,7 @@ Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DE
 | B2 First vertical slice (two devices) | done | the user's iPhone run produced the 9 B2 fixes, applied in B3 (DEC-70) |
 | B3 Language bridge | done | 277 tests; `npm run eval:b3` with the real APIs (251 paise est.); `scripts/browser-check-b3.ts` passes locally and over the HTTPS tunnel with real STT/translation/TTS and injected fake microphones. AT-1 verified once on real devices (Mac + iPhone over the tunnel); one speaker, one session; no accuracy claim |
 | B4 Decision Receipt, /verify, sharing | done | 336 tests in 31 files; receipt recomputed from the ledger on both sides; public client-side /verify with sample record and tamper demo; `npm run eval:answers` (282 paise est., `results/answers-eval.json`); browser check passes locally and over the tunnel |
-| B5 Harden and controls | not started | |
+| B5 Polish, mandatory preview, hardening | done (live tunnel check partial, see DEC-105) | 381 tests in 35 files; design system and every screen restyled (docs/screens, 2 review rounds, axe 0 violations); mandatory answer preview with meaning gate and recorded override; reason Translate again and Tamil check; B4 typed-run fix (root cause DEC-91); restart and session-expiry tests; Docker restart check passes |
 | B6 Keyless path and hosted link | not started | |
 | B7 Optional photo | not started | only after B0-B6 |
 | B8 Production | not started | |
@@ -65,12 +65,22 @@ Mayura code-mixed is not deterministic (DEC-87): the same text can come back rig
 2. `பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பார்த்துக்கலாம்.` (the A3 line; a leading அண்ணா is stripped): passed 1 of 3 runs of the identical text, and twice gave "पहले ही" ("already"). Not safe without the preview.
 3. `பிரேக் இப்பவே மாற்றுங்கள். ஹாரன் பிறகு பார்க்கலாம்.` (formal): 0 of 2; "अब brake लगाओ" ("apply the brake now") has no change verb.
 
-## Open for B5
-- UI polish pass on every screen.
-- Reason back-translation preview for the mechanic (reasons are machine-translated without a preview; answers have one).
-- Hosting must support SSE or rely on polling (the Cloudflare quick tunnel buffers SSE; DEC-68).
-- Keyterms finding (DEC-60): rate-card keyterms made codemix mishear "horn"; they are used only on the transcribe source.
-- Consider making the answer preview mandatory before Send (DEC-87).
+- B5, interface and hardening:
+  - `client/src/ui/`: icons, wordmark (also the favicon), AppBar, Button, Chip, StatusPill, Banner, Stepper, MicButton, TranscriptBox, EmptyState, Skeleton, Toast, UpdatedAgo; `client/src/styles.css` design system
+  - garage two-column workspace with steps, gated answer preview, reason "Translate again" and Tamil check; customer stepper and Hindi-first Confirm; landing; receipt document look; /verify verdicts
+  - server: mandatory answer preview (hash + 5 min), meaning gate (`checkTranslation`), `ANSWER_SENT.meaning_check` (additive), reason preview/apply/check routes, failure categories (`src/render/translation-status.ts`), retry on connection errors, Mayura 8 s, concurrency 3
+  - scripts: `scripts/screens.ts` (stub screenshots + axe), `scripts/restart-check.ts` (Docker restart mid-case)
+
+## Open (B5 carry-over)
+- Live browser check over the tunnel did not complete in B5 (script bug after the gate tripped, now fixed; DEC-105). Re-run it once: `node --env-file=.env scripts/browser-check-b3.ts https://….trycloudflare.com tunnel`.
+- Native-speaker check of new Hindi strings (stepper labels, "बोलने से कुछ पक्का नहीं होता…", expired-link line) and of the meaning-gate word lists.
+- The meaning gate is a screening aid on a few patterns; it will miss other meaning errors. Selvam still reads the Tamil check.
+
+## Open for B6/B8
+- Sample mode (B6): the recorded Tamil-Hindi dialogue; enable the landing card (it says "Available in the next build" until then).
+- Hosting with HTTPS that passes SSE, or rely on the 2 s polling fallback (DEC-68); spend caps and keys in the host environment.
+- README and CLAIMS pass (PLAN 17), demo video (<= 3 min, with the Wispr Flow clip, DEC-01), pitch deck PDF.
+- **Sarvam balance reminder:** the container's estimated usage is 1854 paise in total (estimates, not the account balance). Check the real balance on the Sarvam dashboard before the demo and the finale; 402 or 429 seat_budget_exhausted means top-up, and the app now says so plainly.
 
 ## Open (after B3)
 - AT-1 verified once on real devices (Mac + iPhone over the tunnel); one speaker, one session; no accuracy claim. The user saw no mishearing, wrong translation or delay (B4 prompt, 2026-11-28).
@@ -82,4 +92,4 @@ Mayura code-mixed is not deterministic (DEC-87): the same text can come back rig
 - Mechanic UI in Tamil (PLAN 8.1) is deferred (DEC-54).
 
 ## Next
-B5 (harden and complete controls) when the user says so. Pending from the user: the receipt and verify steps of `docs/TEST-SCRIPT.md` on the iPhone, and native checks of the Hindi/Tamil receipt text, the disclaimer drafts and the demo answer candidates.
+B6 (Sample mode, hosting) when the user says so. Pending from the user: look at the screens on a real phone and laptop (TEST-SCRIPT section 0-7), one tunnel run of the browser check if wanted, and native checks.

@@ -4,6 +4,8 @@
 //   Deepak (390x844) speaks the synthetic Hindi A2 question (out/b3/a2_hi_synthetic.wav, Bulbul)
 // Budget and selection go through the typed "What I heard" path (same intent parser). Uses the real providers of
 // the running app. Writes results/b3-latency-<label>.json from the ?debug=1 overlay and screenshots to out/b3/.
+// B5: the answer needs a preview (no Send before it); a passing preview enables Send; if the live meaning gate trips,
+// Send stays disabled until Translate again passes or the override is ticked; the downloaded record shows which.
 // B4: after the final confirm, both sides open the Decision Receipt, the customer downloads the record file (real
 // download), /verify checks it (VALID, printed summary matches), the tampering demo fails, and the sample loads.
 // Run: node --env-file=.env scripts/browser-check-b3.ts [base-url] [label]
@@ -223,9 +225,9 @@ try {
   await garage.waitFor(`!document.querySelector('.finding')`);
   await garage.click('button.primary', 'Send');
   // Wait for the translated reason chips themselves (not the "What Deepak sees" heading).
-  await garage.waitFor(`[...document.querySelectorAll('.reason-pair')].length > 0 && [...document.querySelectorAll('.reason-pair')].every((e) => e.querySelector('.chip-machine') || e.innerText.includes('Reason not translated'))`, 30_000);
+  await garage.waitFor(`[...document.querySelectorAll('.reason-pair')].length > 0 && [...document.querySelectorAll('.reason-pair')].every((e) => e.querySelector('.seen') || e.querySelector('.failed'))`, 30_000);
   const reasons = await garage.eval<string>(`[...document.querySelectorAll('.reason-pair')].map((e) => e.innerText.replace(/\\n/g, ' / ')).join('\\n')`);
-  ok(!reasons.includes('when you send'), `garage: reasons translated for Deepak (or marked not translated):\n${reasons}`);
+  ok(!reasons.includes('when you send') && !/provider network/i.test(reasons), `garage: reasons translated for Deepak (or a plain "not shown" message):\n${reasons}`);
   await garage.click('button.primary', 'Create customer link');
   await garage.waitFor(`document.querySelector('.link-once input')`);
   const link = await garage.eval<string>(`document.querySelector('.link-once input').value`);
@@ -255,11 +257,27 @@ try {
   await garage.waitText('Machine-translated from Hindi', 20_000);
   await garage.click('.qa button.link-inline', 'Type instead');
   await garage.typeInto('.qa textarea', A3);
+  ok(!(await garage.eval<boolean>(`[...document.querySelectorAll('.qa button')].some((b) => b.textContent.includes('Send answer'))`)), 'garage: no Send button before the translation check (mandatory preview)');
   await garage.click('.qa button.primary', 'Check translation');
   await garage.waitText('Back into Tamil, so you can check the meaning', 30_000);
   const preview = await garage.eval<string>(`document.querySelector('.preview').innerText`);
   ok(true, `garage: back-translation preview shown:\n${preview}`);
   await garage.shot('4-garage-preview.png');
+  const sendDisabled = () => garage.eval<boolean>(`[...document.querySelectorAll('.preview button.primary')].find((b) => b.textContent.includes('Send answer')).disabled`);
+  let gateOutcome: 'passed' | 'passed_after_retry' | 'override' = 'passed';
+  if (await garage.eval<boolean>(`Boolean(document.querySelector('[data-gate="warn"]'))`)) {
+    ok(await sendDisabled(), `garage: meaning gate warns, Send disabled: ${await garage.eval<string>(`document.querySelector('[data-gate="warn"]').innerText.replace(/\\n/g, ' / ')`)}`);
+    for (let i = 0; i < 2 && (await garage.eval<boolean>(`Boolean(document.querySelector('[data-gate="warn"]'))`)); i += 1) {
+      await garage.click('.gate button', 'Translate again');
+      await garage.waitFor(`!document.querySelector('.gate button[aria-busy="true"]')`, 30_000);
+      await sleep(300);
+    }
+    if (await garage.eval<boolean>(`Boolean(document.querySelector('[data-gate="warn"]'))`)) {
+      await garage.click('input[data-action="override"]');
+      gateOutcome = 'override';
+    } else gateOutcome = 'passed_after_retry';
+  }
+  ok(!(await sendDisabled()), `garage: Send enabled (${gateOutcome})`);
   await garage.click('.preview button.primary', 'Send answer');
   await phone.waitText('सेल्वम का जवाब · मशीन अनुवाद', 20_000);
   ok(true, 'customer: answer arrived with the machine-translated label');
@@ -352,10 +370,13 @@ try {
   const recordText = readFileSync(saved!, 'utf8');
   const record = JSON.parse(recordText) as { format: string; receipt: { total_paise: number; verification: { record_code: string } }; events: unknown[] };
   ok(record.format === 'greenlight-receipt/1' && record.receipt.total_paise === 60000 && !recordText.includes(link.split('/c/')[1]!), `record file: format, total ₹600, ${record.events.length} entries, no link token`);
+  const answerEvent = (record.events as Array<{ event: { type: string; payload: { meaning_check?: { status: string; issues: string[] } } } }>).find((l) => l.event.type === 'ANSWER_SENT');
+  const mc = answerEvent?.event.payload.meaning_check;
+  ok(mc !== undefined && mc.status === (gateOutcome === 'override' ? 'override' : 'passed'), `record file: the answer's meaning check is recorded (${JSON.stringify(mc)}, gate ${gateOutcome})`);
   rmSync(downloads, { recursive: true, force: true });
 
   await garage.click('a[data-action="garage-receipt"]', 'Open the receipt');
-  await garage.waitFor(`document.querySelector('.receipt') && document.querySelector('.receipt').innerText.includes('Confirmed work')`, 20_000);
+  await garage.waitFor(`document.querySelector('.receipt') && document.querySelector('.receipt').innerText.toLowerCase().includes('confirmed work')`, 20_000);
   const garageReceipt = await garage.eval<string>(`document.querySelector('.receipt').innerText`);
   ok(garageReceipt.includes('பிரேக் பேட் செட்') && garageReceipt.includes('₹600') && garageReceipt.includes(record.receipt.verification.record_code) === false, 'garage: receipt in English with Tamil names and ₹600 (record code inside collapsed details)');
   await garage.shot('10-garage-receipt.png');
@@ -378,6 +399,7 @@ try {
   await garage.goto(`${BASE}/garage/case/${caseId}`);
   await garage.waitText('Delete case');
 
+  await garage.click('summary', 'Delete case');
   await garage.click('button.danger', 'Delete case');
   await garage.click('button.danger', 'Tap again to delete for good');
   await garage.waitText('Recent cases');

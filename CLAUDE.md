@@ -62,13 +62,15 @@ npm run smoke                    # = node --env-file=.env --import tsx scripts/s
 npm run e2e                      # = node --env-file-if-exists=.env scripts/e2e-local.ts [base]: two-role HTTP check against a running app (real TTS if a key is set)
 npm run eval:b3                  # = node --env-file=.env scripts/eval-b3.ts: B3 evaluation with the REAL Sarvam APIs (A1 both modes, extraction, guarded translation, A2/A4/A5/A3, GL-12 probe); writes results/b3-eval.json (cap 500 paise); add -- --probes for the keyterm/auto-detect probes only
 npm run eval:answers             # = node --env-file=.env scripts/eval-answers.ts: B4 demo-answer phrasings through Mayura ta->hi (DEC-56 guards) and back hi->ta, code meaning check, ranking; writes results/answers-eval.json (cap 300 paise); -- --rescore re-checks stored outputs (no calls); -- --repeat-top N repeats the top N within the same cap
-node --env-file=.env scripts/browser-check-b3.ts [base] [label]  # B3 spoken loop + B4 receipt in headless Chrome: two Chrome processes, injected fake microphones (real A1 clip, synthetic A2), real providers; then both receipts, a real download, /verify VALID, tamper demo INVALID, sample record; writes results/b3-latency-<label>.json, screenshots in out/b3/
+node --env-file=.env scripts/browser-check-b3.ts [base] [label]  # B3 spoken loop + B4 receipt in headless Chrome: two Chrome processes, injected fake microphones (real A1 clip, synthetic A2), real providers; then both receipts, a real download, /verify VALID, tamper demo INVALID, sample record; B5: mandatory answer preview and meaning gate (pass, Translate again or override; recorded meaning_check in the record file); writes results/b3-latency-<label>.json, screenshots in out/b3/
 node --env-file=.env scripts/browser-check.ts [base]  # B2 tap-only flow in headless Chrome (two contexts); screenshots in out/b2/
+npm run build && node scripts/screens.ts [round]  # B5: real app on STUB providers + synthetic seed; 40 screenshots (390x844, 1440x900, 320 px) into docs/screens/, axe-core on each (docs/screens/axe.json), overflow check at 320 px; no provider calls
+node --env-file-if-exists=.env scripts/restart-check.ts [base]  # B5: docker compose restart mid-case on the running container; same cookies continue, receipt recomputes; tap-added items only (no spend)
 npm run tunnel                   # = bash scripts/tunnel.sh: HTTPS quick tunnel to :3000, prints URL + /diag/mic link
 bash scripts/tunnel.sh --verify  # ~30 s self-test: tunnel up, curl /api/health through it, stop
 bash scripts/check-env.sh        # prints only "SARVAM_API_KEY set: yes|no" and "GARAGE_PASSCODE set: yes|no"
 bash scripts/secret-scan.sh      # fails on key patterns or local .env values; prints file names only
-bash scripts/keyless-check.sh    # fresh clone of HEAD, docker compose up with no .env; checks health, config, main page, /diag/mic
+bash scripts/keyless-check.sh    # fresh clone of HEAD, docker compose up with no .env; checks health, config, main page, /diag/mic, /verify and the sample record
 docker compose up --build        # run the product on http://localhost:3000
 ```
 
