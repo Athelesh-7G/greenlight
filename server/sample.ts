@@ -11,7 +11,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
-import type { RecordedLibrary } from '../src/speech/recorded.ts';
+import type { ClipEntry, RecordedLibrary } from '../src/speech/recorded.ts';
 import { clearSessionCookie, parseCookies, RateLimiter, setSessionCookie } from './security.ts';
 import type { Services } from './services.ts';
 
@@ -54,9 +54,18 @@ export const sampleCaseId = (scenarioId: string, commandId: string): string => `
 export const scenarioIdOf = (caseId: string): string | null => (caseId.startsWith('s-') ? (caseId.split('-')[1]?.toUpperCase() ?? null) : null);
 
 /** What the client may know about a scenario's clips: whether each one's audio can be played/fed in this checkout. */
-export function clipStatus(lib: RecordedLibrary | null, clipId: string): { clip_id: string; recorded: boolean; audio_available: boolean; voice: string | null; duration_ms: number | null; mime: string | null } {
+export function clipStatus(lib: RecordedLibrary | null, clipId: string): { clip_id: string; recorded: boolean; audio_available: boolean; voice: string | null; duration_ms: number | null; mime: string | null; selection_note: string | null } {
   const c = lib?.clip(clipId);
-  return { clip_id: clipId, recorded: c !== undefined, audio_available: c ? lib!.clipPath(c) !== null : false, voice: c?.voice ?? null, duration_ms: c?.duration_ms ?? null, mime: c?.mime ?? null };
+  return { clip_id: clipId, recorded: c !== undefined, audio_available: c ? lib!.clipPath(c) !== null : false, voice: c?.voice ?? null, duration_ms: c?.duration_ms ?? null, mime: c?.mime ?? null, selection_note: c && lib ? selectionNote(lib, c) : null };
+}
+
+/** B8 (A3): how a recorded clip or its transcript was selected, said exactly (never the generic "takes"). */
+export function selectionNote(lib: RecordedLibrary, c: ClipEntry): string | null {
+  const synthetic = c.voice === 'synthetic_customer' ? 'Synthetic customer voice. ' : '';
+  if (c.take_kind === 'tts_generation' && c.take_count && c.take_count > 1) return `${synthetic}Selected from ${c.take_count} recorded speech generations (the earlier one was transcribed differently).`;
+  const stt = lib.manifest.stt.find((e) => e.audio_sha256 === c.audio_sha256 && e.take_kind === 'stt_attempt' && (e.take_count ?? 1) > 1);
+  if (stt) return `${synthetic}Transcript selected from ${stt.take_count} recorded transcription attempts.`;
+  return null;
 }
 
 export function scenarioSummary(sc: Scenario, lib: RecordedLibrary | null) {

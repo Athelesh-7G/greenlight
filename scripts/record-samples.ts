@@ -474,7 +474,9 @@ try {
     m.tts.sort((a, b) => a.hash.localeCompare(b.hash));
     m.clips.sort((a, b) => a.clip_id.localeCompare(b.clip_id));
     writeFileSync(MANIFEST, `${JSON.stringify(ManifestSchema.parse(m), null, 1)}\n`);
-    writeFileSync(TAKES_FILE, `${JSON.stringify({ note: 'B6b best-of-N recorded takes: every take of each S1-S4 Tamil->Hindi reason/answer translation, its Tamil read-back and the meaning-check result; "selected" is the take the library uses (see docs/ASSETS.md).', sets: takeSets }, null, 1)}\n`);
+    // B8: keep the other sections (customer_lines: speech generations and transcription attempts, A3).
+    const keep = existsSync(TAKES_FILE) ? (JSON.parse(readFileSync(TAKES_FILE, 'utf8')) as Record<string, unknown>) : {};
+    writeFileSync(TAKES_FILE, `${JSON.stringify({ ...keep, note: 'B6b best-of-N recorded takes: every take of each S1-S4 Tamil->Hindi reason/answer translation, its Tamil read-back and the meaning-check result; "selected" is the take the library uses (see docs/ASSETS.md). B8: customer_lines lists the recorded Saaras attempts and synthetic speech generations of the customer lines (A3).', sets: takeSets }, null, 1)}\n`);
     writeFileSync(path.resolve('results/record-samples.json'), `${JSON.stringify({ script: 'scripts/record-samples.ts', at: m.generated_at, calls, est_paise_app: est, reports }, null, 2)}\n`);
     rmSync(`${MANIFEST}.partial`, { force: true });
     console.log(`wrote ${MANIFEST}: ${m.stt.length} transcripts, ${m.translate.length} translations, ${m.tts.length} voice clips listed, ${m.clips.length} input clips`);

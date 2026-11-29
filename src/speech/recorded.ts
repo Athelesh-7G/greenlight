@@ -61,6 +61,12 @@ export const SttEntry = z.strictObject({
   detected_language: z.string().nullable(),
   language_probability: z.number().nullable(),
   voice: Voice,
+  /** B8 (A3): this transcript was selected from several recorded Saaras attempts on the same audio (stt_attempt), or
+   * its audio was selected from several recorded synthetic speech generations of the scripted line (tts_generation). */
+  take_kind: z.enum(['stt_attempt', 'tts_generation']).optional(),
+  take_count: z.number().int().min(1).optional(),
+  selected_of: z.number().int().min(1).optional(),
+  selection: z.string().max(400).optional(),
   ...Meta,
 });
 export const TranslateEntry = z.strictObject({
@@ -104,6 +110,11 @@ export const ClipEntry = z.strictObject({
   file: z.string(),
   committed: z.boolean(),
   text: z.string().nullable(),
+  /** B8 (A3): a synthetic clip selected from several recorded speech generations (samples/recorded/takes.json). */
+  take_kind: z.literal('tts_generation').optional(),
+  take_count: z.number().int().min(1).optional(),
+  selected_of: z.number().int().min(1).optional(),
+  selection: z.string().max(400).optional(),
   ...Meta,
 });
 export const ManifestSchema = z.strictObject({
@@ -202,7 +213,9 @@ export function recordedStt(lib: RecordedLibrary): RecordedSttProvider {
   const find = (sha: string, opts: SttOptions): SttResult => {
     const e = lib.stt(sttKey(sha, { model: opts.model, mode: opts.mode, language_code: opts.language_code, keyterms: (opts.keyterms?.length ?? 0) > 0 }));
     if (!e) throw new NeedsKeyError('stt');
-    return { transcript: e.transcript, language_code: e.detected_language, language_probability: e.language_probability, provenance: base(e, 'stt', e.mode, e.voice) };
+    // B8 (A3): a transcript chosen from several Saaras attempts on the same audio says so (provenance `takes`).
+    const takes = e.take_kind === 'stt_attempt' && e.take_count && e.take_count > 1 ? { takes: e.take_count } : {};
+    return { transcript: e.transcript, language_code: e.detected_language, language_probability: e.language_probability, provenance: { ...base(e, 'stt', e.mode, e.voice), ...takes } };
   };
   return {
     recorded: true,

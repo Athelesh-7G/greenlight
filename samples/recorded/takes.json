@@ -1,5 +1,5 @@
 {
- "note": "B6b best-of-N recorded takes: every take of each S1-S4 Tamil->Hindi reason/answer translation, its Tamil read-back and the meaning-check result; \"selected\" is the take the library uses (see docs/ASSETS.md).",
+ "note": "B6b best-of-N recorded takes: every take of each S1-S4 Tamil->Hindi reason/answer translation, its Tamil read-back and the meaning-check result; \"selected\" is the take the library uses (see docs/ASSETS.md). B8: customer_lines lists the recorded Saaras attempts and synthetic speech generations of the customer lines (A3).",
  "sets": {
   "cc20e6ddc958d7934d1e1ad0287dcbfdc5ebafa0544fd32d0d649219f7eb9052": {
    "hash": "cc20e6ddc958d7934d1e1ad0287dcbfdc5ebafa0544fd32d0d649219f7eb9052",
@@ -987,6 +987,114 @@
    ],
    "selected": 1,
    "selection": "automatic: fewest meaning-check issues (0) without an unsaid number; first such take"
+  }
+ },
+ "customer_lines": {
+  "s1-question": {
+   "kind": "tts_generation",
+   "scripted": "ब्रेक अभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं?",
+   "voice": "synthetic_customer (Sarvam Bulbul)",
+   "tts": {
+    "model": "bulbul:v4-flash",
+    "speaker": "aparna_hi_customer",
+    "language_code": "hi-IN"
+   },
+   "request": {
+    "model": "saaras:v4",
+    "mode": "transcribe",
+    "language_code": null,
+    "keyterms": 41
+   },
+   "rule": "tts_generation selection (each generation transcribed once): normalise (NFC, punctuation and ₹ removed); words compared with number words set aside, numbers compared by value; keep the first attempt whose words and numbers both match the scripted line; if none, the smallest word edit distance (earliest on a tie)",
+   "stt_attempts_on_previous_audio": {
+    "audio_sha256": "a50ed587150af9971ef32fe20cb188b280a0f33cb2f1b47541e2979a7d2fd273",
+    "attempts": [
+     {
+      "n": 1,
+      "transcript": "ब्रेक कभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं।",
+      "captured_at": "2026-11-29T06:29:36.727Z",
+      "faithful": false,
+      "word_distance": 1,
+      "numbers_match": true,
+      "source": "recorded library (B6)"
+     },
+     {
+      "n": 2,
+      "transcript": "ब्रेक कभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं।",
+      "captured_at": "2026-11-29T19:23:22.597Z",
+      "faithful": false,
+      "word_distance": 1,
+      "numbers_match": true,
+      "source": "B8 retake"
+     },
+     {
+      "n": 3,
+      "transcript": "ब्रेक कभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं।",
+      "captured_at": "2026-11-29T19:23:23.031Z",
+      "faithful": false,
+      "word_distance": 1,
+      "numbers_match": true,
+      "source": "B8 retake"
+     },
+     {
+      "n": 4,
+      "transcript": "ब्रेक कभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं।",
+      "captured_at": "2026-11-29T19:23:23.255Z",
+      "faithful": false,
+      "word_distance": 1,
+      "numbers_match": true,
+      "source": "B8 retake"
+     },
+     {
+      "n": 5,
+      "transcript": "ब्रेक कभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं।",
+      "captured_at": "2026-11-29T19:23:23.528Z",
+      "faithful": false,
+      "word_distance": 1,
+      "numbers_match": true,
+      "source": "B8 retake"
+     },
+     {
+      "n": 6,
+      "transcript": "ब्रेक कभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं।",
+      "captured_at": "2026-11-29T19:23:23.756Z",
+      "faithful": false,
+      "word_distance": 1,
+      "numbers_match": true,
+      "source": "B8 retake"
+     }
+    ],
+    "note": "Saaras returned the same reading on every attempt for this audio, so new speech generations were made (A3 a)."
+   },
+   "generations": [
+    {
+     "n": 1,
+     "audio_sha256": "a50ed587150af9971ef32fe20cb188b280a0f33cb2f1b47541e2979a7d2fd273",
+     "file": "recorded-audio/clip-s1-question.wav (B6, replaced locally)",
+     "duration_ms": 4320,
+     "transcript": "ब्रेक कभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं।",
+     "captured_at": "2026-11-29T06:29:36.119Z",
+     "faithful": false,
+     "word_distance": 1,
+     "numbers_match": true,
+     "stt_attempts": 6,
+     "note": "transcribed the same way in every Saaras attempt (see stt_attempts_on_previous_audio)"
+    },
+    {
+     "n": 2,
+     "audio_sha256": "284b3fe197a719b3555630d4acee138facfad53cf5d1cab0edc9b7268fc1b41c",
+     "file": "recorded-audio/clip-s1-question-gen1.wav",
+     "bytes": 155276,
+     "duration_ms": 3520,
+     "transcript": "ब्रेक अभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं।",
+     "captured_at": "2026-11-29T19:24:13.066Z",
+     "faithful": true,
+     "word_distance": 0,
+     "numbers_match": true
+    }
+   ],
+   "selected": 2,
+   "selection": "speech generation 2 of 2: its transcript matches the scripted line (words and numbers); generation 1 (B6) was heard as \"कभी\" in 6 of 6 Saaras attempts"
   }
  }
 }

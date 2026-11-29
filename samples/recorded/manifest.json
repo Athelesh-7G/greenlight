@@ -1,7 +1,7 @@
 {
  "format": "greenlight-recorded/1",
  "note": "Real Sarvam outputs recorded once by npm run record:samples through the app's own adapters (B6). Text fixtures only: Bulbul audio files are not in the repository (samples/recorded-audio/ is gitignored; docs/ASSETS.md). Replayed by exact content hash in Sample mode; anything else needs a key.",
- "generated_at": "2026-11-29T10:45:27.948Z",
+ "generated_at": "2026-11-29T19:28:06.283Z",
  "stt": [
   {
    "hash": "02d42fb998febcec3f1a2b60162c07a64e20d972a6a9aee303cc5155362de221",
@@ -260,6 +260,26 @@
    "step_id": "findings"
   },
   {
+   "hash": "8560d7f7f09835e5b29c1282c638bfdf6a5778f6c2d9e9caf4f983ba6d18ba5b",
+   "audio_sha256": "284b3fe197a719b3555630d4acee138facfad53cf5d1cab0edc9b7268fc1b41c",
+   "model": "saaras:v4",
+   "mode": "transcribe",
+   "language_code": null,
+   "keyterms": true,
+   "keyterms_count": 41,
+   "transcript": "ब्रेक अभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं।",
+   "detected_language": "hi-IN",
+   "language_probability": 1,
+   "voice": "synthetic_customer",
+   "take_kind": "tts_generation",
+   "take_count": 2,
+   "selected_of": 2,
+   "selection": "speech generation 2 of 2: its transcript matches the scripted line (words and numbers); generation 1 (B6) was heard as \"कभी\" in 6 of 6 Saaras attempts",
+   "captured_at": "2026-11-29T19:24:13.066Z",
+   "scenario_id": "S1",
+   "step_id": "question"
+  },
+  {
    "hash": "9c5438a84550d9e73bf47587895d5bd1680bf16966c1dc64cd50b3e357f38a21",
    "audio_sha256": "dde7144b5a116f63af6513bf39eb3ef7a2bcea92365730922922f7e0c98aeec5",
    "model": "saaras:v4",
@@ -306,22 +326,6 @@
    "captured_at": "2026-11-29T06:29:15.985Z",
    "scenario_id": "S2",
    "step_id": "answer"
-  },
-  {
-   "hash": "afe7debc19fb1ece114fca206aca2cee0cb6543a9f372aef69724c5761afc2e8",
-   "audio_sha256": "a50ed587150af9971ef32fe20cb188b280a0f33cb2f1b47541e2979a7d2fd273",
-   "model": "saaras:v4",
-   "mode": "transcribe",
-   "language_code": null,
-   "keyterms": true,
-   "keyterms_count": 41,
-   "transcript": "ब्रेक कभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं।",
-   "detected_language": "hi-IN",
-   "language_probability": 1,
-   "voice": "synthetic_customer",
-   "captured_at": "2026-11-29T06:29:36.727Z",
-   "scenario_id": "S1",
-   "step_id": "question"
   },
   {
    "hash": "b3f51484fc9f02af705fdb9f9f9d8d0bc7b680ee02dc9bc8b120fbdf139a97c1",
@@ -451,34 +455,6 @@
    "captured_at": "2026-11-29T06:31:29.080Z",
    "scenario_id": "S2",
    "step_id": "gloss:reason:headlight_bulb"
-  },
-  {
-   "hash": "08e7eeb01dc104923c63ffc2902ab387ae2c07b11c90400eb72e5dedd4672d05",
-   "model": "mayura:v1",
-   "mode": "code-mixed",
-   "source": "hi-IN",
-   "target": "ta-IN",
-   "speaker_gender": "Male",
-   "input": "ब्रेक कभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं।",
-   "output": "Brake-அ எப்போனா மாத்தணுமா? அப்புறம் horns-அ மாத்திக்கலாம்.",
-   "purpose": "question",
-   "captured_at": "2026-11-29T06:29:38.137Z",
-   "scenario_id": "S1",
-   "step_id": "question"
-  },
-  {
-   "hash": "1ce9b598019969b39789512517bbbb6535834f6cb6dc94fb64fdef73873c4391",
-   "model": "mayura:v1",
-   "mode": "code-mixed",
-   "source": "hi-IN",
-   "target": "en-IN",
-   "speaker_gender": "Male",
-   "input": "ब्रेक कभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं।",
-   "output": "Is it necessary to change the brake sometime? And the horns can be changed later.",
-   "purpose": "gloss:question",
-   "captured_at": "2026-11-29T06:29:38.978Z",
-   "scenario_id": "S1",
-   "step_id": "gloss:question"
   },
   {
    "hash": "2535443d84d0cb72e21ba7cfdb4a44817f4521add6baf59b492bb01ba7b56e85",
@@ -815,6 +791,20 @@
    "step_id": "answer (back)"
   },
   {
+   "hash": "6b9ff306688b8d2827e559847ac713cfbbb86746568d461f9e97f3c03f383c77",
+   "model": "mayura:v1",
+   "mode": "code-mixed",
+   "source": "hi-IN",
+   "target": "ta-IN",
+   "speaker_gender": "Male",
+   "input": "ब्रेक अभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं।",
+   "output": "நீங்க இப்பவே brake மாத்தணுமா? அப்புறம் horns-அ மாத்திக்கலாம்.",
+   "purpose": "question",
+   "captured_at": "2026-11-29T19:24:19.846Z",
+   "scenario_id": "S1",
+   "step_id": "question"
+  },
+  {
    "hash": "6e86eb9c2171d4dcde5b1a73e75d9e18953092c64fc8ec34da7883958c359533",
    "model": "mayura:v1",
    "mode": "code-mixed",
@@ -1034,6 +1024,20 @@
    "purpose": "gloss:question",
    "captured_at": "2026-11-29T06:32:21.897Z",
    "scenario_id": "S3",
+   "step_id": "gloss:question"
+  },
+  {
+   "hash": "abdab96bd1f2577a5e03b5d63356b97a860913cc23884efbe5e4f643cb507656",
+   "model": "mayura:v1",
+   "mode": "code-mixed",
+   "source": "hi-IN",
+   "target": "en-IN",
+   "speaker_gender": "Male",
+   "input": "ब्रेक अभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं।",
+   "output": "Do you need to change the brake now? And the horns can be changed later.",
+   "purpose": "gloss:question",
+   "captured_at": "2026-11-29T19:24:20.714Z",
+   "scenario_id": "S1",
    "step_id": "gloss:question"
   },
   {
@@ -1787,14 +1791,18 @@
   },
   {
    "clip_id": "s1-question",
-   "audio_sha256": "a50ed587150af9971ef32fe20cb188b280a0f33cb2f1b47541e2979a7d2fd273",
+   "audio_sha256": "284b3fe197a719b3555630d4acee138facfad53cf5d1cab0edc9b7268fc1b41c",
    "mime": "audio/wav",
-   "duration_ms": 4320,
+   "duration_ms": 3520,
    "voice": "synthetic_customer",
    "file": "recorded-audio/clip-s1-question.wav",
    "committed": false,
    "text": "ब्रेक अभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं?",
-   "captured_at": "2026-11-29T06:29:36.119Z",
+   "take_kind": "tts_generation",
+   "take_count": 2,
+   "selected_of": 2,
+   "selection": "speech generation 2 of 2: its transcript matches the scripted line (words and numbers); generation 1 (B6) was heard as \"कभी\" in 6 of 6 Saaras attempts",
+   "captured_at": "2026-11-29T19:24:13.066Z",
    "scenario_id": "S1",
    "step_id": "question"
   },
@@ -1996,6 +2004,139 @@
  ],
  "checks": [
   {
+   "scenario": "GATE",
+   "step": "reason:brake_pad_set",
+   "kind": "reason",
+   "source": "ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும்",
+   "hindi": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
+   "back": "Front brake pad wear ஆகிடுச்சு, உடனே replace பண்ணனும். -",
+   "check": {
+    "ok": true,
+    "issues": []
+   }
+  },
+  {
+   "scenario": "GATE",
+   "step": "gloss:reason:brake_pad_set",
+   "kind": "gloss",
+   "source": "ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும்",
+   "english": "The front brake pad is worn and needs to be replaced immediately",
+   "status": "ok",
+   "check": {
+    "ok": true,
+    "issues": []
+   }
+  },
+  {
+   "scenario": "GATE",
+   "step": "reason:chain_set",
+   "kind": "reason",
+   "source": "செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது",
+   "hindi": "Chain loose है, एक chain set better रहेगा",
+   "back": "Slipping chain, ஒரு chain set இருந்தா better-ஆ இருக்கும்",
+   "check": {
+    "ok": true,
+    "issues": []
+   }
+  },
+  {
+   "scenario": "GATE",
+   "step": "gloss:reason:chain_set",
+   "kind": "gloss",
+   "source": "செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது",
+   "english": "The chain is loose, a chain set would be better",
+   "status": "ok",
+   "check": {
+    "ok": true,
+    "issues": []
+   }
+  },
+  {
+   "scenario": "GATE",
+   "step": "reason:horn",
+   "kind": "reason",
+   "source": "ஹார்ன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்",
+   "hindi": "Horn काम नहीं कर रहा है, हम इसे बाद में देखेंगे",
+   "back": "Horn work ஆகல, அப்பறமா பாக்கறோம்",
+   "check": {
+    "ok": true,
+    "issues": []
+   }
+  },
+  {
+   "scenario": "GATE",
+   "step": "gloss:reason:horn",
+   "kind": "gloss",
+   "source": "ஹார்ன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்",
+   "english": "The horn is not working, we will look into it later",
+   "status": "ok",
+   "check": {
+    "ok": true,
+    "issues": []
+   }
+  },
+  {
+   "scenario": "GATE",
+   "step": "gloss:question",
+   "kind": "gloss",
+   "source": "ब्रेक अभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं।",
+   "english": "Do you need to change the brake now? And the horn can be changed later.",
+   "status": "ok"
+  },
+  {
+   "scenario": "GATE",
+   "step": "answer",
+   "kind": "answer",
+   "source": "பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பார்த்துக்கலாம்.",
+   "hindi": "आप brake पहले ही change कर सकते हैं। हम horn बाद में देख सकते हैं।",
+   "back": "நீங்க brake-அ beforehand மாத்திக்கலாம். நம்ம horn-அ அப்பறமா observe பண்ணலாம்.",
+   "check": {
+    "ok": false,
+    "issues": [
+     {
+      "kind": "inversion",
+      "detail": "The Hindi says \"पहले ही\" (\"already\" or \"done\"), which you did not say."
+     },
+     {
+      "kind": "urgency_lost",
+      "detail": "You said it is needed now; the Hindi does not say \"now\" or \"urgent\"."
+     },
+     {
+      "kind": "back_inversion",
+      "detail": "Read back into Tamil, it says \"already\"."
+     },
+     {
+      "kind": "back_urgency_lost",
+      "detail": "Read back into Tamil, the \"now\" is gone."
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "GATE",
+   "step": "gloss:answer",
+   "kind": "gloss",
+   "source": "பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பார்த்துக்கலாம்.",
+   "english": "Change the brake now. We can look for the horn later.",
+   "status": "ok",
+   "check": {
+    "ok": true,
+    "issues": []
+   }
+  },
+  {
+   "scenario": "GATE",
+   "step": "alt:gate-rephrase",
+   "kind": "answer",
+   "source": "Brake-ஐ இப்பவே change பண்ணிடுங்க. Horn-ஐ அப்புறம் பார்த்துக்கலாம்.",
+   "hindi": "Brake - इसे अभी change करो। हम horn को बाद में देखेंगे।",
+   "back": "Brake - இப்பவே change பண்ணுங்க. Horn-அ அப்பறமா பாப்போம்.",
+   "check": {
+    "ok": true,
+    "issues": []
+   }
+  },
+  {
    "scenario": "S1",
    "step": "reason:brake_pad_set",
    "kind": "reason",
@@ -2071,8 +2212,8 @@
    "scenario": "S1",
    "step": "gloss:question",
    "kind": "gloss",
-   "source": "ब्रेक कभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं।",
-   "english": "Is it necessary to change the brake sometime? And the horn can be changed later.",
+   "source": "ब्रेक अभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं।",
+   "english": "Do you need to change the brake now? And the horn can be changed later.",
    "status": "ok"
   },
   {
@@ -2083,17 +2224,8 @@
    "hindi": "Brake को बिना delay repair करवाना है। हम बाद में horn observe कर सकते हैं।",
    "back": "Brake-அ சீக்கிரம் repair பண்ணனும். நம்ம horn-அ அப்பறமா observe பண்ணலாம்.",
    "check": {
-    "ok": false,
-    "issues": [
-     {
-      "kind": "urgency_lost",
-      "detail": "You said it is needed now; the Hindi does not say \"now\" or \"urgent\"."
-     },
-     {
-      "kind": "back_urgency_lost",
-      "detail": "Read back into Tamil, the \"now\" is gone."
-     }
-    ]
+    "ok": true,
+    "issues": []
    }
   },
   {
@@ -2377,139 +2509,6 @@
    "source": "ब्रेक पैड आज ही बदलना पड़ेगा।",
    "english": "The brake pad will need to be changed today.",
    "status": "ok"
-  },
-  {
-   "scenario": "GATE",
-   "step": "reason:brake_pad_set",
-   "kind": "reason",
-   "source": "ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும்",
-   "hindi": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
-   "back": "Front brake pad wear ஆகிடுச்சு, உடனே replace பண்ணனும். -",
-   "check": {
-    "ok": true,
-    "issues": []
-   }
-  },
-  {
-   "scenario": "GATE",
-   "step": "gloss:reason:brake_pad_set",
-   "kind": "gloss",
-   "source": "ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும்",
-   "english": "The front brake pad is worn and needs to be replaced immediately",
-   "status": "ok",
-   "check": {
-    "ok": true,
-    "issues": []
-   }
-  },
-  {
-   "scenario": "GATE",
-   "step": "reason:chain_set",
-   "kind": "reason",
-   "source": "செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது",
-   "hindi": "Chain loose है, एक chain set better रहेगा",
-   "back": "Slipping chain, ஒரு chain set இருந்தா better-ஆ இருக்கும்",
-   "check": {
-    "ok": true,
-    "issues": []
-   }
-  },
-  {
-   "scenario": "GATE",
-   "step": "gloss:reason:chain_set",
-   "kind": "gloss",
-   "source": "செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது",
-   "english": "The chain is loose, a chain set would be better",
-   "status": "ok",
-   "check": {
-    "ok": true,
-    "issues": []
-   }
-  },
-  {
-   "scenario": "GATE",
-   "step": "reason:horn",
-   "kind": "reason",
-   "source": "ஹார்ன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்",
-   "hindi": "Horn काम नहीं कर रहा है, हम इसे बाद में देखेंगे",
-   "back": "Horn work ஆகல, அப்பறமா பாக்கறோம்",
-   "check": {
-    "ok": true,
-    "issues": []
-   }
-  },
-  {
-   "scenario": "GATE",
-   "step": "gloss:reason:horn",
-   "kind": "gloss",
-   "source": "ஹார்ன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்",
-   "english": "The horn is not working, we will look into it later",
-   "status": "ok",
-   "check": {
-    "ok": true,
-    "issues": []
-   }
-  },
-  {
-   "scenario": "GATE",
-   "step": "gloss:question",
-   "kind": "gloss",
-   "source": "ब्रेक कभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं।",
-   "english": "Is it necessary to change the brake sometime? And the horn can be changed later.",
-   "status": "ok"
-  },
-  {
-   "scenario": "GATE",
-   "step": "answer",
-   "kind": "answer",
-   "source": "பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பார்த்துக்கலாம்.",
-   "hindi": "आप brake पहले ही change कर सकते हैं। हम horn बाद में देख सकते हैं।",
-   "back": "நீங்க brake-அ beforehand மாத்திக்கலாம். நம்ம horn-அ அப்பறமா observe பண்ணலாம்.",
-   "check": {
-    "ok": false,
-    "issues": [
-     {
-      "kind": "inversion",
-      "detail": "The Hindi says \"पहले ही\" (\"already\" or \"done\"), which you did not say."
-     },
-     {
-      "kind": "urgency_lost",
-      "detail": "You said it is needed now; the Hindi does not say \"now\" or \"urgent\"."
-     },
-     {
-      "kind": "back_inversion",
-      "detail": "Read back into Tamil, it says \"already\"."
-     },
-     {
-      "kind": "back_urgency_lost",
-      "detail": "Read back into Tamil, the \"now\" is gone."
-     }
-    ]
-   }
-  },
-  {
-   "scenario": "GATE",
-   "step": "gloss:answer",
-   "kind": "gloss",
-   "source": "பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பார்த்துக்கலாம்.",
-   "english": "Change the brake now. We can look for the horn later.",
-   "status": "ok",
-   "check": {
-    "ok": true,
-    "issues": []
-   }
-  },
-  {
-   "scenario": "GATE",
-   "step": "alt:gate-rephrase",
-   "kind": "answer",
-   "source": "Brake-ஐ இப்பவே change பண்ணிடுங்க. Horn-ஐ அப்புறம் பார்த்துக்கலாம்.",
-   "hindi": "Brake - इसे अभी change करो। हम horn को बाद में देखेंगे।",
-   "back": "Brake - இப்பவே change பண்ணுங்க. Horn-அ அப்பறமா பாப்போம்.",
-   "check": {
-    "ok": true,
-    "issues": []
-   }
   }
  ],
  "runs": [
@@ -2579,6 +2578,32 @@
     "tts": 1
    },
    "est_paise_app": 1891,
+   "fresh": false
+  },
+  {
+   "at": "2026-11-29T19:25:23.000Z",
+   "scenarios": [
+    "S1"
+   ],
+   "calls": {
+    "stt": 0,
+    "translate": 3,
+    "tts": 0
+   },
+   "est_paise_app": 533,
+   "fresh": false
+  },
+  {
+   "at": "2026-11-29T19:28:06.283Z",
+   "scenarios": [
+    "GATE"
+   ],
+   "calls": {
+    "stt": 0,
+    "translate": 0,
+    "tts": 0
+   },
+   "est_paise_app": 555,
    "fresh": false
   }
  ]

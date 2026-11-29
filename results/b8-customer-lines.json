@@ -1,0 +1,128 @@
+{
+  "at": "2026-11-29T19:24:13.079Z",
+  "dry": false,
+  "rule": "stt_attempt selection: normalise (NFC, punctuation and ₹ removed); words compared with number words set aside, numbers compared by value; keep the first attempt whose words and numbers both match the scripted line; if none, the smallest word edit distance (earliest on a tie)",
+  "request": {
+    "model": "saaras:v4",
+    "mode": "transcribe",
+    "language_code": null,
+    "keyterms": 41
+  },
+  "real_stt_calls": 1,
+  "tts_chars": 62,
+  "est_paise": 17,
+  "lines": [
+    {
+      "clip": "s1-budget",
+      "scripted": "मेरे पास सात सौ रुपये हैं।",
+      "recorded": "मेरे पास ₹700 हैं।",
+      "faithful": true,
+      "word_distance": 0,
+      "numbers_match": true,
+      "status": "faithful (no retake needed)"
+    },
+    {
+      "clip": "s1-question",
+      "scripted": "ब्रेक अभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं?",
+      "recorded": "ब्रेक कभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं।",
+      "faithful": false,
+      "word_distance": 1,
+      "numbers_match": true,
+      "status": "new speech generation selected: faithful",
+      "stt_attempts": 6,
+      "generations": 1,
+      "selected": 1,
+      "transcript": "ब्रेक अभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं।"
+    },
+    {
+      "clip": "s1-selection",
+      "scripted": "ब्रेक और चेन कर दो, हॉर्न बाद में।",
+      "recorded": "ब्रेक और चेन कर दो, हॉर्न बाद में।",
+      "faithful": true,
+      "word_distance": 0,
+      "numbers_match": true,
+      "status": "faithful (no retake needed)"
+    },
+    {
+      "clip": "s2-budget",
+      "scripted": "मेरे पास सत्रह सौ रुपये हैं।",
+      "recorded": "मेरे पास 1700 रुपये हैं।",
+      "faithful": true,
+      "word_distance": 0,
+      "numbers_match": true,
+      "status": "faithful (no retake needed)"
+    },
+    {
+      "clip": "s2-question",
+      "scripted": "क्या मैं अभी सिर्फ़ हेडलाइट बदलवा सकता हूँ? बैटरी बाद में करवा लूँ?",
+      "recorded": "क्या मैं अभी सिर्फ़ हेडलाइट बदलवा सकता हूँ? बैटरी बाद में करवा लूँ।",
+      "faithful": true,
+      "word_distance": 0,
+      "numbers_match": true,
+      "status": "faithful (no retake needed)"
+    },
+    {
+      "clip": "s2-selection",
+      "scripted": "बैटरी कर दो, हेडलाइट बाद में।",
+      "recorded": "बैटरी कर दो, हेडलाइट बाद में।",
+      "faithful": true,
+      "word_distance": 0,
+      "numbers_match": true,
+      "status": "faithful (no retake needed)"
+    },
+    {
+      "clip": "s3-budget",
+      "scripted": "मेरे पास दो हज़ार रुपये हैं।",
+      "recorded": "मेरे पास ₹2000 हैं।",
+      "faithful": true,
+      "word_distance": 0,
+      "numbers_match": true,
+      "status": "faithful (no retake needed)"
+    },
+    {
+      "clip": "s3-question",
+      "scripted": "क्लच केबल के साथ एक महीना और चला सकता हूँ क्या?",
+      "recorded": "क्लच केबल के साथ 1 महीना और चला सकता हूँ क्या?",
+      "faithful": true,
+      "word_distance": 0,
+      "numbers_match": true,
+      "status": "faithful (no retake needed)"
+    },
+    {
+      "clip": "s3-selection",
+      "scripted": "टायर बदल दो, क्लच केबल बाद में।",
+      "recorded": "टायर बदल दो, क्लच केबल बाद में।",
+      "faithful": true,
+      "word_distance": 0,
+      "numbers_match": true,
+      "status": "faithful (no retake needed)"
+    },
+    {
+      "clip": "s4-budget",
+      "scripted": "मेरे पास पाँच सौ रुपये हैं।",
+      "recorded": "मेरे पास ₹500 हैं।",
+      "faithful": true,
+      "word_distance": 0,
+      "numbers_match": true,
+      "status": "faithful (no retake needed)"
+    },
+    {
+      "clip": "s4-question",
+      "scripted": "ब्रेक पैड आज ही बदलना पड़ेगा?",
+      "recorded": "ब्रेक पैड आज ही बदलना पड़ेगा।",
+      "faithful": true,
+      "word_distance": 0,
+      "numbers_match": true,
+      "status": "faithful (no retake needed)"
+    },
+    {
+      "clip": "s4-selection",
+      "scripted": "ब्रेक पैड कर दो।",
+      "recorded": "ब्रेक पैड कर दो।",
+      "faithful": true,
+      "word_distance": 0,
+      "numbers_match": true,
+      "status": "faithful (no retake needed)"
+    }
+  ]
+}
