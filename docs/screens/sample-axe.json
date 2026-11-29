@@ -1,6 +1,6 @@
 {
-  "at": "2026-11-29T11:12:16.683Z",
-  "base": "http://localhost:3000",
+  "at": "2026-11-29T14:30:29.593Z",
+  "base": "http://localhost:3100",
   "screens": [
     {
       "screen": "sample-home-1440.png",
@@ -43,12 +43,12 @@
       "violations": []
     },
     {
-      "screen": "sample-s1-answer-pause-1440.png",
+      "screen": "sample-s1-answer-preview-1440.png",
       "frame": "page",
       "violations": []
     },
     {
-      "screen": "sample-s1-answer-pause-1440.png",
+      "screen": "sample-s1-answer-preview-1440.png",
       "frame": "garage",
       "violations": []
     },

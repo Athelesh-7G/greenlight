@@ -9,7 +9,7 @@ import { api, command, newCommandId } from '../lib/api.ts';
 import { DebugOverlay, startTiming } from '../lib/debug.tsx';
 import { useLiveView, type Connection } from '../lib/live.ts';
 import type { UiLocale } from '../lib/locale.ts';
-import { DisplayProvider, DisplayToggle, GlossBlock, useDisplayPref, type DisplayPref } from '../ui/bilingual.tsx';
+import { DisplayProvider, DisplayToggle, GlossBlock, useDisplayPref, useShowEn } from '../ui/bilingual.tsx';
 import { fmtSeconds, MAX_RECORD_MS, useRecorder, type Recording, type RecorderError } from '../lib/recorder.ts';
 import { ReceiptLoader } from '../receipt/ReceiptLoader.tsx';
 import { RECEIPT_TEXT } from '../../../src/render/receipt.ts';
@@ -26,12 +26,14 @@ import { both, t, type StringKey } from './strings.ts';
 type Step = 'items' | 'budget' | 'choose' | 'review' | 'done' | 'receipt';
 
 function Bi({ hi, en, locale, className }: { hi: string; en: string; locale: UiLocale; className?: string }) {
+  // B7: the English twin follows the display preference (both or English); in English-only CSS hides the Hindi.
+  const showEn = useShowEn() || locale === 'en';
   return (
     <span className={className}>
       <span lang="hi" className="bi-native-twin">
         {hi}
       </span>
-      {locale === 'en' && (
+      {showEn && (
         <span className="twin" lang="en">
           {en}
         </span>
@@ -87,6 +89,7 @@ function StateBadge({ item, locale }: { item: CustomerItemView; locale: UiLocale
 }
 
 function ItemRow({ item, locale, children, showReason = false, sample = false }: { item: CustomerItemView; locale: UiLocale; children?: React.ReactNode; showReason?: boolean; sample?: boolean }) {
+  const showEn = useShowEn();
   return (
     <li className="item-row" data-item={item.item_id}>
       {children}
@@ -116,7 +119,11 @@ function ItemRow({ item, locale, children, showReason = false, sample = false }:
             <GlossBlock text={item.reason.text} lang="hi" gloss={item.reason.gloss} retryUrl="/api/me/gloss/retry" />
           </div>
         )}
-        {showReason && locale === 'en' && <span className="twin">{item.line_en}</span>}
+        {showReason && showEn && (
+          <span className="twin" lang="en">
+            {item.line_en}
+          </span>
+        )}
         {showReason && item.has_audio && (
           <span className="audio-with-chip">
             <AudioButton src={`/api/me/audio/item/${encodeURIComponent(item.item_id)}`} labels={audioLabels(locale, 'listenHindi')} failText={t('audioFailed', locale)} className="secondary small" />
@@ -381,10 +388,11 @@ function Questions({ view, locale }: { view: CustomerView; locale: UiLocale }) {
 }
 
 function ItemsScreen({ view, locale, go, speak }: { view: CustomerView; locale: UiLocale; go: (s: Step) => void; speak: React.ReactNode }) {
+  const showEn = useShowEn();
   if (view.items.length === 0)
     return (
       <EmptyState icon="wrench" title={<span lang="hi">{t('waiting', 'hi')}</span>}>
-        {locale === 'en' && <span>{t('waiting', 'en')}</span>}
+        {showEn && <span lang="en">{t('waiting', 'en')}</span>}
       </EmptyState>
     );
   return (
@@ -550,6 +558,7 @@ function ChooseScreen({ view, locale, preset, go, review }: { view: CustomerView
 }
 
 export function ReviewScreen({ view, locale, connection, onConfirm, busy, onChange, pending = false }: { view: CustomerView; locale: UiLocale; connection: Connection; onConfirm: (id: string, total: number) => void; busy: boolean; onChange: () => void; pending?: boolean }) {
+  const showEn = useShowEn() || locale === 'en';
   const sel = pending ? null : view.selection;
   const active = sel?.status === 'ACTIVE' ? sel : null;
   const readyTimer = useRef<(() => void) | null>(null);
@@ -611,7 +620,11 @@ export function ReviewScreen({ view, locale, connection, onConfirm, busy, onChan
       <div className="confirm-bar">
         <p className="neutral-line">
           <span lang="hi">{sel ? sel.review_line.text : view.texts.review_selection.text}</span>
-          {locale === 'en' && <span className="twin">{sel ? sel.review_line.en : view.texts.review_selection.en}</span>}
+          {showEn && (
+            <span className="twin" lang="en">
+              {sel ? sel.review_line.en : view.texts.review_selection.en}
+            </span>
+          )}
         </p>
         <ConfirmButton selection={sel} connection={connection} busy={busy} pending={pending} onConfirm={onConfirm} />
       </div>
@@ -694,7 +707,9 @@ export function CustomerApp() {
   // B7: the display preference (हिंदी + English | हिंदी | English) is per device. It never changes customer_language
   // (what is spoken), never reaches the server and never calls a provider.
   const [pref, setPref] = useDisplayPref('customer');
-  const locale: UiLocale = pref === 'native' ? 'hi' : 'en';
+  // Hindi stays the interface language in both Hindi choices; English-only switches it.
+  const locale: UiLocale = pref === 'en' ? 'en' : 'hi';
+  const showEn = pref !== 'native';
   const { view, connection, refetch, accept, transport, updatedAt } = useLiveView<CustomerView>('/api/me', '/api/me/stream');
   const [step, setStep] = useState<Step>('items');
   const [preset, setPreset] = useState<{ ids: readonly string[]; deferred: readonly string[]; from: 'speech' | 'option' } | null>(null);
@@ -802,7 +817,7 @@ export function CustomerApp() {
             <button type="button" className="secondary topbar-receipt" data-action="topbar-receipt" onClick={() => setStep('receipt')}>
               <Icon name="receipt" size={18} />
               <span lang="hi">{RECEIPT_TEXT.hi.receipt}</span>
-              {locale === 'en' && <span> · {RECEIPT_TEXT.en.receipt}</span>}
+              {showEn && <span lang="en"> · {RECEIPT_TEXT.en.receipt}</span>}
             </button>
           )}
           <DisplayToggle side="customer" pref={pref} onChange={setPref} />
@@ -812,10 +827,10 @@ export function CustomerApp() {
     <main className="page customer">
       <header className="masthead">
         <h1 lang="hi">{t('title', 'hi')}</h1>
-        {(locale === 'en' || view.vehicle_label) && (
+        {(showEn || view.vehicle_label) && (
           <p className="muted">
-            {locale === 'en' ? t('title', 'en') : ''}
-            {locale === 'en' && view.vehicle_label ? ' · ' : ''}
+            {showEn ? <span lang="en">{t('title', 'en')}</span> : ''}
+            {showEn && view.vehicle_label ? ' · ' : ''}
             {view.vehicle_label}
           </p>
         )}
@@ -852,7 +867,7 @@ export function CustomerApp() {
             url="/api/me/receipt"
             downloadUrl="/api/me/receipt.json"
             primary={view.language}
-            twin={locale === 'en' && view.language !== 'en' ? 'en' : null}
+            twin={showEn && view.language !== 'en' ? 'en' : null}
             revision={view.revision}
             onBack={() => setStep(autoStep(view) ?? 'items')}
           />

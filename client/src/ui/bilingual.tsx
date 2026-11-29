@@ -48,6 +48,8 @@ interface DisplayCtx {
 }
 const Ctx = createContext<DisplayCtx>({ side: 'customer', pref: 'both', native: 'hi' });
 export const useDisplay = () => useContext(Ctx);
+/** English shown beside the native text (both) or alone (en); hidden for the native-only choice. */
+export const useShowEn = () => useContext(Ctx).pref !== 'native';
 
 /** Wraps a screen: data-display drives the CSS (English-only hides the native-script half of bilingual elements). */
 export function DisplayProvider({ side, pref, children }: { side: Side; pref: DisplayPref; children: ReactNode }) {
@@ -69,9 +71,9 @@ export function DisplayToggle({ side, pref, onChange }: { side: Side; pref: Disp
       value={pref}
       onChange={onChange}
       options={[
-        { value: 'both', label: <span><span lang={native.lang}>{native.label}</span> + English</span> },
+        { value: 'both', label: <span><span lang={native.lang}>{native.label}</span> + <span className="seg-long">English</span><span className="seg-short" aria-hidden="true">EN</span></span> },
         { value: 'native', label: native.label, lang: native.lang },
-        { value: 'en', label: 'English', lang: 'en' },
+        { value: 'en', label: <span><span className="seg-long">English</span><span className="seg-short" aria-hidden="true">EN</span></span>, lang: 'en' },
       ]}
     />
   );

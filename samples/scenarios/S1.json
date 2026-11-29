@@ -42,5 +42,11 @@
     "key": "brake_pad_set",
     "to_paise": 48000
   },
-  "note": null
+  "note": null,
+  "oneline": "Brake now, chain, horn later; then a price change asks Deepak to confirm again.",
+  "parts": [
+    "Brake pad set",
+    "Chain set",
+    "Horn"
+  ]
 }

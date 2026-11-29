@@ -44,5 +44,11 @@
     }
   ],
   "price_edit": null,
-  "note": null
+  "note": null,
+  "oneline": "Tyre now, clutch cable in a month, spark plug not needed.",
+  "parts": [
+    "Front tyre",
+    "Clutch cable",
+    "Spark plug"
+  ]
 }

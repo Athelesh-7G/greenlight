@@ -44,5 +44,10 @@
     }
   ],
   "price_edit": null,
-  "note": null
+  "note": null,
+  "oneline": "Battery today, headlight next week; Selvam's answer contains a negation.",
+  "parts": [
+    "Battery",
+    "Headlight bulb"
+  ]
 }

@@ -21,6 +21,8 @@ export interface ScenarioSummary {
   readonly id: string;
   readonly title: string;
   readonly summary: string;
+  readonly oneline: string;
+  readonly parts: readonly string[];
   readonly note: string | null;
   readonly findings: ClipStatus & { readonly text_ta: string | null };
   readonly answer: (ClipStatus & { readonly kind: 'clip'; readonly text_ta: string | null }) | { readonly kind: 'typed'; readonly text_id: string } | null;

@@ -800,3 +800,37 @@ details > summary {
     min-height: 34px;
   }
 }
+/* English twins inside filled buttons use the button's own text colour (contrast). */
+button .twin,
+a.button .twin,
+button .bi-en,
+button .bi-inline-en {
+  color: inherit;
+  opacity: 1;
+}
+/* Display toggle: short "EN" labels on phone widths; the theme toggle steps aside when a display toggle is present. */
+.seg-short {
+  display: none;
+}
+@media (max-width: 520px) {
+  .seg-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+  .seg-short {
+    display: inline;
+  }
+  .appbar-actions:has(.ds-segmented[aria-label='Screen language']) .ds-theme,
+  .appbar-actions:has(.ds-segmented[aria-label='Display language']) .ds-theme {
+    display: none;
+  }
+  .appbar-actions .ds-segmented {
+    flex-wrap: nowrap;
+  }
+  .appbar-actions .ds-segmented-sm button {
+    padding: 0 8px;
+  }
+}

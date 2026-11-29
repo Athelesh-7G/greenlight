@@ -3,6 +3,7 @@ import './design/tokens.css';
 import './styles.css';
 import './design/components.css';
 import './design/home.css';
+import './design/sample.css';
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

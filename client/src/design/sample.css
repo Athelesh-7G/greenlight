@@ -1,0 +1,182 @@
+/* B7 sample shell: picker cards, laptop and phone frames, the progress rail, calmer provenance chips, compact banner. */
+.sample-page {
+  max-width: 1180px;
+}
+.sample-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.sample-head h1 {
+  font-size: var(--fs-3xl);
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+}
+.scenario-list {
+  list-style: none;
+  padding: 0;
+  margin: var(--s4) 0;
+  display: grid;
+  gap: var(--s4);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+}
+.scenario-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-1), var(--highlight-edge);
+  padding: var(--s5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  transition: box-shadow var(--dur-2) var(--ease), transform var(--dur-2) var(--ease), border-color var(--dur-2) var(--ease);
+}
+.scenario-card:hover {
+  box-shadow: var(--shadow-2), var(--highlight-edge);
+  border-color: var(--border-strong);
+}
+.scenario-card h2 {
+  font-size: var(--fs-lg);
+  letter-spacing: -0.01em;
+}
+.scenario-card p {
+  color: var(--ink-2);
+}
+.scenario-card > button {
+  margin-top: auto;
+}
+.scenario-id {
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.scenario-parts {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.scenario-parts li {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--ink-2);
+  background: var(--surface-2);
+  border: 1px solid var(--divider);
+  border-radius: var(--r-chip);
+  padding: 2px 10px;
+}
+/* Compact sample banner. */
+.sample-banner {
+  font-size: var(--fs-xs);
+  padding: 6px var(--s3);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  border: 1px dashed var(--border-strong);
+}
+/* Calmer provenance chips. */
+.chip-prov,
+.chip-computed,
+.chip-prov-match,
+.chip-prov-voice {
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  padding: 1px 8px;
+  gap: 4px;
+}
+.chip-prov {
+  border-color: var(--border);
+  color: var(--ink-2);
+}
+.chip-computed {
+  background: transparent;
+  border-color: var(--divider);
+  color: var(--muted);
+}
+/* The split screen. */
+.sample-run {
+  max-width: 1640px;
+}
+.sample-strip {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-1), var(--highlight-edge);
+  padding: var(--s4) var(--s5);
+  margin-bottom: var(--s4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+.strip-now {
+  border-top: 1px solid var(--divider);
+  padding-top: var(--s3);
+}
+.laptop-frame {
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-2), var(--highlight-edge);
+  overflow: hidden;
+}
+.laptop-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--divider);
+}
+.laptop-bar span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+.laptop-bar em {
+  font-style: normal;
+  margin-left: var(--s2);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  font-weight: 600;
+}
+.laptop-frame iframe {
+  display: block;
+  border: none;
+  border-radius: 0;
+}
+.phone-frame {
+  position: relative;
+  max-width: 410px;
+  margin: 0 auto;
+  padding: 14px 10px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 38px;
+  background: var(--surface-2);
+  box-shadow: var(--shadow-3), var(--highlight-edge);
+}
+.phone-notch {
+  width: 90px;
+  height: 6px;
+  margin: 0 auto 8px;
+  border-radius: 6px;
+  background: var(--border-strong);
+}
+.phone-frame iframe {
+  display: block;
+  border-radius: 26px;
+  border: 1px solid var(--divider);
+}
+.phone-caption {
+  text-align: center;
+  margin-top: var(--s2);
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  font-weight: 600;
+}
+.pane iframe {
+  background: var(--bg);
+}

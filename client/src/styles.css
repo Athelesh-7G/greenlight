@@ -2049,42 +2049,6 @@ li.voided {
   padding: var(--s3);
   margin-bottom: var(--s3);
 }
-.sample-strip ol {
-  list-style: none;
-  margin: 0 0 var(--s3);
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2);
-}
-.sample-strip li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--muted);
-  padding: 4px 12px 4px 4px;
-  border-radius: var(--r-chip);
-  border: 1px solid var(--border);
-}
-.sample-strip li .n {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--surface-2);
-  color: var(--ink-2);
-  font-size: 0.85rem;
-}
-.sample-strip li.current {
-  color: var(--ink);
-  border-color: var(--ink-2);
-}
-.sample-strip li.done {
-  color: var(--ink-2);
-}
 .strip-now {
   display: flex;
   flex-wrap: wrap;
@@ -2126,7 +2090,7 @@ li.voided {
 }
 .pane iframe {
   width: 100%;
-  height: calc(100vh - 230px);
+  height: calc(100vh - 300px);
   min-height: 560px;
   border: 1px solid var(--border);
   border-radius: var(--r-card);

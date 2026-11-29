@@ -24,6 +24,9 @@ export const ScenarioSchema = z.strictObject({
   order: z.number().int(),
   title: z.string(),
   summary: z.string(),
+  /** B7: one line for the picker card, and the parts involved. */
+  oneline: z.string().optional(),
+  parts: z.array(z.string()).optional(),
   vehicle_label: z.string().max(80),
   customer_name: z.string(),
   customer_name_ta: z.string(),
@@ -61,6 +64,8 @@ export function scenarioSummary(sc: Scenario, lib: RecordedLibrary | null) {
     id: sc.id,
     title: sc.title,
     summary: sc.summary,
+    oneline: sc.oneline ?? sc.summary,
+    parts: sc.parts ?? [],
     note: sc.note,
     findings: { ...clipStatus(lib, sc.findings_clip.clip_id), text_ta: sc.findings_clip.text_ta ?? null },
     answer: sc.answer === null ? null : 'clip' in sc.answer ? { kind: 'clip' as const, ...clipStatus(lib, sc.answer.clip.clip_id), text_ta: sc.answer.clip.text_ta ?? null } : { kind: 'typed' as const, text_id: sc.answer.text_id },

@@ -7,14 +7,35 @@
   "customer_name": "Deepak",
   "customer_name_ta": "தீபக்",
   "customer_language": "hi",
-  "findings_clip": { "clip_id": "s4-findings", "file": "samples/s4_mechanic_ta.m4a", "voice": "maintainer" },
+  "findings_clip": {
+    "clip_id": "s4-findings",
+    "file": "samples/s4_mechanic_ta.m4a",
+    "voice": "maintainer"
+  },
   "answer": null,
   "customer_lines": [
-    { "line_id": "question", "text_hi": "ब्रेक पैड आज ही बदलना पड़ेगा?", "clip_id": "s4-question" },
-    { "line_id": "budget", "text_hi": "मेरे पास पाँच सौ रुपये हैं।", "clip_id": "s4-budget" },
-    { "line_id": "selection", "text_hi": "ब्रेक पैड कर दो।", "clip_id": "s4-selection" }
+    {
+      "line_id": "question",
+      "text_hi": "ब्रेक पैड आज ही बदलना पड़ेगा?",
+      "clip_id": "s4-question"
+    },
+    {
+      "line_id": "budget",
+      "text_hi": "मेरे पास पाँच सौ रुपये हैं।",
+      "clip_id": "s4-budget"
+    },
+    {
+      "line_id": "selection",
+      "text_hi": "ब्रेक पैड कर दो।",
+      "clip_id": "s4-selection"
+    }
   ],
   "texts": [],
   "price_edit": null,
-  "note": "No answer was recorded for this scenario. Typing one shows the plain \"needs a Sarvam key\" message; the rest of the flow still works."
+  "note": "No answer was recorded for this scenario. Typing one shows the plain \"needs a Sarvam key\" message; the rest of the flow still works.",
+  "oneline": "An oil leak that is not on the rate card waits under Needs attention.",
+  "parts": [
+    "Brake pad set",
+    "Oil leak (not on the rate card)"
+  ]
 }

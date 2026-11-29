@@ -8,6 +8,8 @@ import { api, navigate, newCommandId } from '../lib/api.ts';
 import { leaveSample, useConfig, useScenario, type ScenarioSummary } from '../lib/sample.ts';
 import { loadScenarios } from '../lib/sample.ts';
 import { Icon } from '../ui/Icon.tsx';
+import { ProgressRail } from '../ui/ds.tsx';
+import { Wordmark } from '../ui/Wordmark.tsx';
 import { AppBar, Banner, Button, ErrorLine, Skeleton } from '../ui/components.tsx';
 import { RunItLive, SampleBanner, WhatsReal } from '../ui/Provenance.tsx';
 
@@ -42,9 +44,10 @@ export function SamplePicker() {
     <>
       <AppBar role="Sample" />
       <main className="page sample-page">
-        <header className="masthead">
+        <header className="masthead sample-head">
+          <Wordmark size={18} />
           <h1>Try Greenlight with a recorded conversation</h1>
-          <p className="muted">No key needed. Pick a scenario: you play Selvam (the mechanic, left) and Deepak (the customer, right) on the same case.</p>
+          <p className="muted">No key needed. Pick a scenario: you play Selvam, the mechanic (left), and Deepak, the customer (right), on the same case. S1 is the full story in about two minutes.</p>
         </header>
         <SampleBanner onWhatsReal={() => setWhatsReal((x) => !x)} />
         {whatsReal && <WhatsReal onClose={() => setWhatsReal(false)} />}
@@ -58,15 +61,20 @@ export function SamplePicker() {
         ) : (
           <ul className="scenario-list plain-list">
             {scenarios.map((s) => (
-              <li key={s.id} className="card scenario-card" data-scenario={s.id}>
-                <div className="step-head">
-                  <span className="step-num">{s.id}</span>
-                  <h2>{s.title}</h2>
-                </div>
-                <p>{s.summary}</p>
-                {s.note && s.id !== 'GATE' && <p className="hint">{s.note}</p>}
-                <Button variant="primary" icon="play" loading={busy === s.id} loadingText="Starting…" onClick={() => void start(s.id)} data-action="start-sample">
-                  Start sample {s.id}
+              <li key={s.id} className="scenario-card" data-scenario={s.id}>
+                <span className="scenario-id">{s.id === 'GATE' ? 'Meaning check' : `Scenario ${s.id}`}</span>
+                <h2>{s.title}</h2>
+                <p>{s.oneline}</p>
+                {s.parts.length > 0 && (
+                  <ul className="scenario-parts" aria-label="Parts involved">
+                    {s.parts.map((p) => (
+                      <li key={p}>{p}</li>
+                    ))}
+                  </ul>
+                )}
+                {s.id === 'GATE' && <p className="hint">{s.summary}</p>}
+                <Button variant={s.id === 'S1' ? 'primary' : 'secondary'} icon="play" loading={busy === s.id} loadingText="Starting…" onClick={() => void start(s.id)} data-action="start-sample">
+                  Start {s.id === 'GATE' ? 'the meaning-check demo' : `sample ${s.id}`}
                 </Button>
               </li>
             ))}
@@ -325,15 +333,8 @@ export function SampleRun({ caseId }: { caseId: string }) {
         <SampleBanner />
         {whatsReal && <WhatsReal onClose={() => setWhatsReal(false)} />}
         {scenario?.id === 'GATE' && <p className="hint gate-note">{scenario.summary}</p>}
-        <nav className="sample-strip" aria-label="Sample steps">
-          <ol>
-            {STEPS.map((s, i) => (
-              <li key={s.id} className={status(i) ? 'done' : i === current ? 'current' : ''} aria-current={i === current ? 'step' : undefined} data-step={s.id} data-done={status(i) ? 'yes' : 'no'}>
-                <span className="n">{status(i) ? <Icon name="check" size={14} /> : i + 1}</span>
-                {s.title}
-              </li>
-            ))}
-          </ol>
+        <div className="sample-strip">
+          <ProgressRail label="Sample steps" current={current} steps={STEPS.map((s, i) => ({ key: s.id, label: s.title, done: status(i) }))} />
           <div className="strip-now">
             {current >= 0 ? (
               <>
@@ -386,7 +387,7 @@ export function SampleRun({ caseId }: { caseId: string }) {
             )}
             {note && <p className="hint">{note}</p>}
           </div>
-        </nav>
+        </div>
         <div className="pane-tabs" role="tablist" aria-label="Which screen">
           <button type="button" role="tab" aria-selected={tab === 'garage'} onClick={() => setTab('garage')}>
             <Icon name="laptop" size={16} /> Selvam (garage)
@@ -397,12 +398,22 @@ export function SampleRun({ caseId }: { caseId: string }) {
         </div>
         <div className="panes" data-tab={tab}>
           <section className="pane pane-garage" aria-label="Selvam's garage workspace">
-            <iframe ref={garage} src={`/sample/garage/${caseId}`} title="Selvam's garage workspace (the real garage app)" />
+            <div className="laptop-frame">
+              <div className="laptop-bar" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+                <em>Selvam · garage workspace</em>
+              </div>
+              <iframe ref={garage} src={`/sample/garage/${caseId}`} title="Selvam's garage workspace (the real garage app)" />
+            </div>
           </section>
           <section className="pane pane-customer" aria-label="Deepak's phone">
             <div className="phone-frame">
+              <div className="phone-notch" aria-hidden="true" />
               <iframe ref={customer} src="/sample/customer" title="Deepak's phone (the real customer app)" />
             </div>
+            <p className="phone-caption">Deepak · customer phone</p>
           </section>
         </div>
       </main>

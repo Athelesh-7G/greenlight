@@ -101,8 +101,8 @@ try {
 
   // Home and picker.
   await p.goto(`${BASE}/`);
-  await p.waitFor(`document.body.innerText.includes('Start sample (no key needed)')`);
-  ok(true, 'home shows "Start sample (no key needed)"');
+  await p.waitFor(`document.body.innerText.includes('Try it now (no key needed)')`);
+  ok(true, 'home shows "Try it now (no key needed)"');
   await shot(p, 'home-1440');
   await p.goto(`${BASE}/sample`);
   await p.waitFor(`document.querySelectorAll('[data-scenario]').length === 5`);
@@ -216,10 +216,24 @@ try {
     await press(p);
   }
   const s2gate = await p.eval<string>(inPane(G, `d.querySelector('[data-gate]').dataset.gate + ': ' + d.querySelector('.preview').innerText.slice(0, 400)`));
-  ok(s2gate.length > 0, `S2 answer preview: ${s2gate.split('\n').slice(0, 1)}`);
+  ok(s2gate.startsWith('warn'), `S2 answer preview: ${s2gate.split('\n').slice(0, 1)} (the recorded "don't push" translation)`);
+  // B6b Task 4 (pause): the strip stops at the warning and sends nothing until the judge presses the override button.
+  await sleep(1500);
+  const pause = await p.eval<{ caption: string; doStep: boolean; button: string; highlighted: boolean }>(`(() => ({
+    caption: document.querySelector('[data-strip="override-pause"]')?.textContent ?? '',
+    doStep: !!document.querySelector('[data-action="do-step"]'),
+    button: document.querySelector('[data-action="strip-override"]')?.textContent ?? '',
+    highlighted: !!${G}.contentDocument.querySelector('[data-gate="warn"].sample-highlight'),
+  }))()`);
+  ok(pause.caption.includes("Greenlight's check warns that the Hindi may not match the Tamil") && pause.button.includes('Selvam checks it and sends anyway (recorded as an override)') && !pause.doStep && pause.highlighted, 'S2: the strip PAUSES at the warning (highlighted, caption, explicit override button, no auto step)');
+  await sleep(2500);
+  const caseS2 = await p.eval<string>('location.pathname.split("/").pop()');
+  ok((await p.eval<number>(`fetch('/api/cases/${caseS2}', { credentials: 'same-origin' }).then((r) => r.json()).then((j) => j.view.questions[0].answers.length)`)) === 0, 'S2: nothing was sent while paused (no automatic override)');
   await shot(p, 's2-answer-gate-1440', ['page', 'garage']);
   await runUntil(p, null);
   ok(true, 'S2: all eight steps done');
+  const mcS2 = await p.eval<string>(`fetch('/api/cases/${caseS2}/receipt.json', { credentials: 'same-origin' }).then((r) => r.json()).then((j) => { const found = []; const walk = (o) => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (k === 'meaning_check' && v && v.status) found.push(v.status); else walk(v); } }; walk(j); return found.join(',') || 'none'; })`);
+  ok(mcS2.split(',').includes('override'), `S2: the judge's decision is in the record (ANSWER_SENT meaning_check: ${mcS2})`);
 
   // S3.
   await start(p, 'S3');
