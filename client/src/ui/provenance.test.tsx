@@ -2,6 +2,7 @@
 // B6: optional audio in Sample mode (text + note, browser voice only when the device has a Hindi voice) and chips.
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Provenance } from '../../../src/engine/provenance.ts';
 import { provenanceView } from '../../../src/render/provenance-label.ts';
 import { ComputedChip, ProvChip, SampleAudioNote } from './Provenance.tsx';
 
@@ -42,12 +43,13 @@ describe('B6 optional audio and provenance chips', () => {
   });
 
   it('chips: recorded vs live labels, exact-text-match, synthetic voice, and Computed by Greenlight', () => {
-    const rec = provenanceView({ stage: 'translation', source: 'recorded', provider: 'sarvam', model: 'mayura:v1', mode: 'code-mixed', captured_at: '2026-11-29T06:00:00.000Z', scenario_id: 'S1', step_id: 'reasons', match: 'exact-text-match', voice: null });
+    const raw: Provenance = { stage: 'translation', source: 'recorded', provider: 'sarvam', model: 'mayura:v1', mode: 'code-mixed', captured_at: '2026-11-29T06:00:00.000Z', scenario_id: 'S1', step_id: 'reasons', match: 'exact-text-match', voice: null };
+    const rec = provenanceView(raw);
     const { container } = render(
       <>
         <ProvChip p={rec} />
-        <ProvChip p={provenanceView({ ...rec, source: 'live', captured_at: null, match: null })} />
-        <ProvChip p={provenanceView({ ...rec, stage: 'stt', model: 'saaras:v4', match: 'scenario-step', voice: 'synthetic_customer' })} />
+        <ProvChip p={provenanceView({ ...raw, source: 'live', captured_at: null, match: null })} />
+        <ProvChip p={provenanceView({ ...raw, stage: 'stt', model: 'saaras:v4', match: 'scenario-step', voice: 'synthetic_customer' })} />
         <ComputedChip />
       </>,
     );

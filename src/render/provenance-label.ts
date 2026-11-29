@@ -12,6 +12,7 @@ export interface ProvenanceView {
   readonly match_label: string | null;
   /** "Synthetic customer voice" / "Synthetic mechanic voice" when the STT input was a Bulbul voice; null otherwise. */
   readonly voice_label: string | null;
+  readonly voice: Provenance['voice'];
   readonly model: string;
   readonly mode: string | null;
   readonly captured_at: string | null;
@@ -30,6 +31,7 @@ export function provenanceView(p: Provenance): ProvenanceView {
     source: p.source,
     label: p.source === 'recorded' ? `Recorded from Sarvam · ${name}` : `Live · ${name}`,
     match_label: p.source === 'recorded' && p.match === 'exact-text-match' ? 'Matches a recorded result' : null,
+    voice: p.voice,
     voice_label: p.voice === 'synthetic_customer' ? 'Synthetic customer voice' : p.voice === 'synthetic_mechanic' ? 'Synthetic mechanic voice' : null,
     model: p.model,
     mode: p.mode,

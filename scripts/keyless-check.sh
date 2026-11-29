@@ -59,7 +59,7 @@ echo "$healthy" | grep -q '"status":"ok"' || fail "/api/health did not report st
 
 cfg="$(curl -fsS --max-time 5 "${BASE}/api/config")" || fail "/api/config failed"
 echo "    /api/config -> ${cfg}"
-[ "$cfg" = '{"liveAvailable":false}' ] || fail "/api/config should be exactly {\"liveAvailable\":false} with no key"
+[ "$cfg" = '{"liveAvailable":false,"mode":"sample","sampleEnabled":true}' ] || fail "/api/config should be exactly {\"liveAvailable\":false,\"mode\":\"sample\",\"sampleEnabled\":true} with no key"
 
 page="$(curl -fsS --max-time 5 "${BASE}/")" || fail "GET / failed"
 echo "$page" | grep -q 'Greenlight' || fail "main page does not contain 'Greenlight'"
@@ -70,6 +70,13 @@ echo "    GET / contains 'Speech provider key not set': yes"
 mic="$(curl -fsS --max-time 5 -o /dev/null -w '%{http_code}' "${BASE}/diag/mic")" || fail "GET /diag/mic failed"
 [ "$mic" = "200" ] || fail "/diag/mic returned ${mic}"
 echo "    GET /diag/mic -> ${mic}"
+# B6: Sample mode works keyless: the picker page and five recorded scenarios, and no outbound request so far.
+smp="$(curl -fsS --max-time 5 -o /dev/null -w '%{http_code}' "${BASE}/sample")" || fail "GET /sample failed"
+[ "$smp" = "200" ] || fail "/sample returned ${smp}"
+nsc="$(curl -fsS --max-time 5 "${BASE}/api/sample/scenarios" | grep -o '"id":"[A-Z0-9]*"' | tr '\n' ' ')" || fail "GET /api/sample/scenarios failed"
+case "$nsc" in *S1*S2*S3*S4*GATE*) ;; *) fail "expected scenarios S1 S2 S3 S4 GATE, got: ${nsc}" ;; esac
+curl -fsS --max-time 5 "${BASE}/api/health" | grep -q '"outbound_requests_blocked":0' || fail "sample mode should report 0 outbound requests"
+echo "    GET /sample -> ${smp}; scenarios: ${nsc}; outbound requests blocked so far: 0"
 # B4: the public /verify page and its synthetic sample record work without keys (judges' path).
 ver="$(curl -fsS --max-time 5 -o /dev/null -w '%{http_code}' "${BASE}/verify")" || fail "GET /verify failed"
 [ "$ver" = "200" ] || fail "/verify returned ${ver}"
