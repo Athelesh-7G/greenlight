@@ -283,3 +283,92 @@ DEC-133 | 2026-11-29 | task | ACTIVE | B7 verification tools.
   - scripts/bundle-sizes.ts.
   - scripts/browser-check.ts (B2) was stale since B5 (renamed disclosures). It now follows the display toggle and the delete disclosure, and runs against an in-process server with the same stub providers as screens.ts (no key, no spend).
   - Not run in B7: scripts/browser-check-b3.ts (needs real Sarvam calls) and scripts/restart-check.ts (it restarts the default compose project, the Live app on :3000, which this task must not touch). The fresh-clone check exercises the Docker path instead. | B7 Task 6. | PLAN 6
+DEC-134 | 2026-11-30 | permanent | ACTIVE | Bilingual completeness on the customer side (B8 0.1).
+  - Every fixed label is an exact, hand-written Hindi/English pair (`client/src/customer/strings.ts`), rendered through one helper (`client/src/ui/tx.tsx`): हिंदी + English shows both (English beneath, or inline in compact controls), हिंदी shows Hindi only, English shows English only. It covers the stepper, mic, lock note, back, budget, selection, statuses, errors, loading, the Confirm button, the recorded-line instructions and the sample voice note.
+  - Server templates with both languages (urgency chip, reason chip, answer label, read-back, review line) follow the same rule.
+  - Dynamic conversational content (reasons, questions, answers) keeps the English gloss (DEC-127).
+  - Deliberate exceptions, which stay English in every mode: provenance chips (model names such as "Recorded from Sarvam · Mayura v1"), the meaning check's issue details, and server error messages.
+  - New Hindi strings that need native-speaker review: cancel, stopTimer, setBudgetAmount, reviewTheseList, laterList, sampleLinesAsk/Budget/Choose, syntheticVoice, syntheticVoiceLocal, sampleVoiceNote, browserVoice, askHint, budgetSpeakHint, chooseSpeakHint, budgetSaved, selectedCount, nextStepChoose, and "Greenlight ने गणना की". | B8 0.1, Task 4. | PLAN 8
+DEC-135 | 2026-11-30 | permanent | ACTIVE | Selvam's workspace is Tamil-primary (B8 0.2).
+  - Every label is an exact Tamil/English pair in `client/src/garage/strings.ts`, with the same three display choices (தமிழ் + English | தமிழ் | English).
+  - ALL Tamil strings in that file were written in B8 and NEED NATIVE-SPEAKER REVIEW by the maintainer (about 190 entries, including the urgency labels இப்போதே சரி செய்ய / காத்திருக்கலாம் / சொல்லவில்லை and the provenance line "அசல் மெக்கானிக் பதிவு (பராமரிப்பாளரின் சொந்தக் குரல்)").
+  - The login and case-list screens stay English: they are not part of the guided demo. | B8 0.2. | PLAN 8.1 (supersedes DEC-54's deferral)
+DEC-136 | 2026-11-30 | permanent | ACTIVE | Controls and bars (B8 0.3, 0.6).
+  - The app bar and the sticky action bars are opaque, with no backdrop blur.
+  - Segmented controls: the selected segment is ink on light (light theme) or light on ink (dark theme). Unselected, hover, active and keyboard focus states are distinct, and all are AA.
+  - On phones, System / Light / Dark is in a menu in the app bar next to the language toggle.
+  - Tap targets are at least 48 px for the customer and at least 40 px for the mechanic. | B8 0.3, 0.6, Task 4. | PLAN 8
+DEC-137 | 2026-11-30 | permanent | ACTIVE | Garage workspace (B8 Task 3).
+  - Layout:
+    - A case header (customer, language, stage) scrolls with the page.
+    - A slim pinned bar holds the decision summary (sent, selection and its total, authorised, receipt).
+    - Findings sits beside tabs for Conversation and Customer & session at 1100 px and wider; below that, all three are tabs.
+    - Decisions waiting come first.
+    - The link, its lifetime, retention and the audio-in-memory note are always visible in Customer & session.
+  - Finding cards show:
+    - the item name (Tamil with English);
+    - Selvam's own words, as the transcript clause;
+    - urgency as an icon plus words;
+    - the rate-card price and the state;
+    - Accept, Edit (urgency, quantity) and Dismiss.
+  - The recording waveform is the real microphone level (Web Audio analyser), with Cancel. When no level is available it shows a flat line.
+  - In the guided demo the pane has no second app bar; its language toggle sits in the case header. | B8 Task 3. | PLAN 8.1
+DEC-138 | 2026-11-30 | permanent | ACTIVE | The guided walkthrough (B8 Task 2, amendment A1).
+  - Nine steps whose completion is derived only from the two server views and what the panes' pages show (`client/src/sample/walkthrough.ts`).
+  - The coach spotlights and focuses the real control via `data-guide-target`. It has Show me, Guided/Explore and Restart (which starts a new case of the same scenario).
+  - "Do this step for me" is a closed whitelist of six actions, one action per press:
+    - use the recorded mechanic clip;
+    - submit the recorded question line (to "What I heard", for review);
+    - use the recorded answer clip;
+    - open the receipt;
+    - open /verify;
+    - tamper with an in-memory copy.
+  - It is never offered for findings, send, budget, selection, overrides, the link or confirm. The confirm step is real-tap-only.
+  - /verify opens inside the demo at `/sample/verify`, which only this origin may frame; `/verify` itself stays unframeable.
+  - Tests: `walkthrough.test.ts`, `coach.test.tsx`, `server/do-for-me.test.ts`, and `scripts/b8-check.ts` ("walk").
+  - The page fits the viewport and each pane scrolls inside itself; it is stacked with tabs below 1024 px. | B8 Task 2, A1. | PLAN 8, B6 sample
+DEC-139 | 2026-11-30 | permanent | ACTIVE | Recorded customer lines and takes (B8 0.8 as replaced by A3).
+  - Objective rule (`scripts/retake-customer-lines.ts`): normalise, compare words with number words set aside, compare numbers by value. Faithful means both match. Otherwise the smallest word distance wins, and the earliest on a tie.
+  - Only S1's question differed: "कभी" for "अभी".
+    - Six Saaras attempts on the same audio (stt_attempt) all heard "कभी".
+    - A new Bulbul generation of the scripted line (tts_generation) was transcribed faithfully and selected: generation 2 of 2.
+  - Recorded in `takes.json` (customer_lines) and in the manifest (take_kind, take_count, selected_of, selection). The S1 question's Tamil translation and English gloss were re-recorded through the app.
+  - The UI says exactly "Synthetic customer voice. Selected from 2 recorded speech generations…". Provenance chips name transcription attempts or translation candidates, never "takes".
+  - One metadata correction was made by hand after the run: the first run counted only the new generation, and generation 1 (the B6 audio) was added to the count. No provider output was edited. The script now counts it. | A3. | B6 sample
+DEC-140 | 2026-11-30 | permanent | ACTIVE | Home positioning (B8 Task 1).
+  - Copy:
+    - eyebrow: "A voice-first repair dialogue and consent protocol for multilingual garages.";
+    - headline: "Every repair should be understood. Every approval should be explicit.";
+    - the bridge sentence;
+    - beside the visual: "Selvam speaks Tamil. Deepak hears Hindi. Only Deepak's tap approves.";
+    - "Rules decide. AI proposes. Customer confirms." leads How it works.
+  - The quiet Hindi line ("…एक टैप में मंज़ूरी") was removed: it described a one-tap app.
+  - The hero has no key-not-set chip. The server's no-JavaScript shell still carries "Speech provider key not set" for keyless-check, and React replaces it.
+  - Hero composition: option "flow", a workspace beside the phone joined by the language bridge, was chosen over "overlap", which hid the workspace content behind the phone (b8-hero-options-*).
+  - CTAs:
+    - "Explore the guided demo" is primary;
+    - "See how it works";
+    - "Open live workspace" appears only when GL_LIVE_DEMO_URL is an https URL without credentials, read at runtime through /api/config. No such deployment is configured. | B8 Task 1. | PLAN 8, 17
+DEC-141 | 2026-11-30 | permanent | ACTIVE | An edited item's finding stays accepted (found by the B8 browser check).
+  - The engine's edit fold builds the new item version without `finding_id`, so after a price edit the view showed the finding as pending again. That blocked Send for new items and allowed a second accept, which would create a duplicate item.
+  - Fix, outside the engine: `findingsFor()` also treats every finding named in a recorded ITEM_PROPOSED entry as accepted. The engine is unchanged (diff against 2e3fe0b is empty).
+  - Regression test: `server/finding-edit.test.ts`. It fails without the fix. | B8 Task 2. | PLAN 9.5
+DEC-142 | 2026-11-30 | permanent | ACTIVE | Browser voice: local only (amendment A2).
+  - "Hear it in this device's voice (not Sarvam)" is offered only for a Hindi voice with `localService === true`. It never falls back to a non-local voice. With no such voice there is no button. | A2. | B6 sample
+DEC-143 | 2026-11-30 | permanent | ACTIVE | Verification tools and ports (B8 Task 6, amendment A4).
+  - New: `scripts/b8-check.ts` and `scripts/lib/walk.ts`.
+  - Rewritten: `scripts/sample-check.ts`, for the walkthrough.
+  - `scripts/restart-check.ts` now requires GL_COMPOSE_PROJECT and never guesses a project.
+  - browser-check-b3, browser-check, b7-check and screens.ts follow the workspace tabs and the B8 labels.
+  - Ports on the maintainer's machine:
+    - Live app 3000: never touched.
+    - Manual-test copy 3001 (gl-sample).
+    - restart-check 3003 (gl-restart, torn down after).
+    - Local checks 3100 (keyless), 3104 (Live, in-process, real key) and 3200 (stub providers).
+    - Fresh-clone check: a non-default GL_PORT.
+  - The judge's default mapping `${GL_PORT:-3000}:3000` is unchanged. | B8 Task 6, A4. | PLAN 6
+DEC-144 | 2026-11-30 | task | ACTIVE | Additive fields only (B8).
+  - The mechanic view gains customer_name_ta, retention_days and link_ttl_hours.
+  - The recorded-library schema gains optional take_kind, take_count, selected_of and selection on STT and clip entries.
+  - Public config gains liveDemoUrl.
+  - No engine or ledger change. | B8. | PLAN 9.5

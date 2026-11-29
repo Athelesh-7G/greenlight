@@ -23,7 +23,7 @@ All data is synthetic: no real customer, vehicle or garage. Everything below was
 | 34 read-back, reason and answer voice files | Sarvam Bulbul text-to-speech, recorded once through the app | `bulbul:v4-flash`, speaker `aparna_hi_customer` | `samples/recorded-audio/tts-*.wav` (gitignored) |
 | 12 "Synthetic customer voice" clips (the Hindi questions, budgets and selections) | Bulbul, labelled "Synthetic customer voice" in the app | `bulbul:v4-flash`, `aparna_hi_customer` | `samples/recorded-audio/clip-s*-question/budget/selection.wav` (gitignored) |
 
-Bulbul audio is stored exactly as the API returned it (base64-decoded, never transcoded, trimmed or otherwise altered). It is in a Docker image only when the build context has it (a local or hosted build); a fresh clone has none. In that case Sample mode shows the Hindi text with "Hindi voice from Sarvam plays in Live mode and in the demo video" and, if the device has a Hindi voice, an optional "Hear it (browser voice, on-device, not Sarvam)" button. `GL_SAMPLE_AUDIO=off` hides recorded audio everywhere. A clip whose audio file is absent is still usable: its recorded Saaras transcript is looked up by the clip's audio hash.
+Bulbul audio is stored exactly as the API returned it (base64-decoded, never transcoded, trimmed or otherwise altered). It is in a Docker image only when the build context has it (a local or hosted build); a fresh clone has none. In that case Sample mode shows the Hindi text with "Hindi voice from Sarvam plays in Live mode and in the demo video". If the device reports a LOCAL Hindi voice (`localService === true`; B8, A2), it also shows an optional "Hear it in this device's voice (not Sarvam)" button. A non-local voice is never offered, and with none there is no button. `GL_SAMPLE_AUDIO=off` hides recorded audio everywhere. A clip whose audio file is absent is still usable: its recorded Saaras transcript is looked up by the clip's audio hash.
 
 S1's answer was a synthetic Bulbul Tamil voice in B6. Since B6b it is the maintainer's own recording, and no synthetic mechanic voice is used. The only synthetic voice left is the labelled customer voice.
 
@@ -50,3 +50,16 @@ GATE was not re-taken: it keeps the verbatim inversion from the B4 evaluation.
 Neither page mentions demos, open-source repositories or Bulbul v4 Flash specifically, so the maintainer chose the conservative path: no Bulbul audio in the public repository, every synthetic voice labelled, and audio optional at runtime. Committing generated audio will be considered only after Sarvam confirms in writing. Any Sarvam-generated audio is **not** covered by the repository licence (see the NOTICE in `LICENSE`).
 
 Text outputs (Saaras transcripts, Mayura translations) and the maintainer's own voice recordings are committed.
+
+## Customer lines (B8, amendment A3)
+
+The customer Hindi lines are synthetic speech (Bulbul), never a real customer recording.
+- `scripts/retake-customer-lines.ts` compares each line's recorded Saaras transcript with the scripted line by a recorded, objective rule.
+- Only S1's question differed: "कभी" for "अभी".
+  - Six Saaras attempts on the same audio all heard "कभी" (stt_attempt).
+  - A new Bulbul generation of the scripted line was transcribed faithfully and selected: generation 2 of 2 (tts_generation).
+- Every attempt and generation, the rule and the timestamps are in `samples/recorded/takes.json` (`customer_lines`) and in the manifest (`take_kind`, `take_count`, `selected_of`, `selection`).
+- The app says "Synthetic customer voice. Selected from 2 recorded speech generations (the earlier one was transcribed differently)."
+- Translation chips say "Selected from N recorded translation candidates".
+- The full audio inventory is `docs/AUDIO-INVENTORY.md`.
+

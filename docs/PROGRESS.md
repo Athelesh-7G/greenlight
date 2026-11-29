@@ -1,6 +1,6 @@
 # Progress (Claude Code updates this after every task; keep it short)
 
-Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DECISIONS.md (DEC-01..DEC-133).
+Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DECISIONS.md (DEC-01..DEC-144).
 
 | Step | Status | Notes |
 |---|---|---|
@@ -13,8 +13,10 @@ Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DE
 | B6 Keyless Sample mode (Interactive Replay), spend UI removal, GitHub push, fresh-clone test | done (the push and the GitHub fresh-clone check were completed in B6b) | 416 tests in 43 files; recorded library (S1-S4, GATE) from real Sarvam calls; /sample split screen; provenance chips; keyless check and a fresh-clone rehearsal (local clone, no audio) pass with 32/32 browser checks, 0 axe violations, 0 outbound requests; live regression passes; `git push origin main` failed: GitHub rejected the stored credentials |
 | B6b Push, own-voice S1, best-of-6 takes, honest override step, build hardening | done (pushed 5a4161c; GitHub fresh-clone check passed 41/41) | 417 tests in 43 files; sample check 41/41, 0 axe violations, 0 outbound requests; 16 no-cache builds pass (failure not reproduced) |
 | B7 Design foundation (tokens, dark mode, bilingual glosses, identity, home, sample shell) | done (push and fresh-clone check: see the B7 report) | 436 tests in 48 files; contrast 68 pairs AA (0 failures); `scripts/b7-check.ts` 30/30 with 74 axe audits (37 light, 37 dark) and 0 violations, no zoom-out or horizontal scroll at 320/390/1280/1920 px, 0 off-origin requests (534 recorded, 4 same-origin font files), no theme flash; `scripts/offline-scan.ts` passes; sample check 41/41; screens.ts 40 captures axe 0; browser-check (stub providers) 20/20; e2e-local 26/26 |
-| B8 Optional photo | not started | only after B0-B7 |
-| B9 Production | not started | |
+| B8 Guided demo walkthrough, garage workspace, home positioning, bilingual completeness, audio | done (push and fresh-clone check: see the B8 report) | 458 tests in 54 files; `scripts/b8-check.ts` 186/186 (walkthrough per step, A1 whitelist, bilingual audit 33 stage/display combinations, layouts 1280x720/1440x800/1920x1080/900x800, 320 px reflow, controls in both themes, local-only voice, targets, keyboard confirm, phone states, home); sample check 42/42; b7-check 30/30; browser-check 20/20 (stub); e2e-local passes; live browser-check-b3 passes (in-process :3104); restart-check passes (isolated gl-restart :3003); screens.ts 40 captures axe 0 |
+| B9 Receipt, /verify, /diag and the full audit | not started | next |
+| B10 Optional photo | not started | |
+| B11 Production | not started | |
 
 ## What exists
 - B0: Express server (`/api/health`, `/api/config`), React main screen and `/diag/mic`, Docker keyless start, Sarvam smoke test (`results/smoke-b0.json`), shared provider HTTP client (`src/speech/http.ts`).
@@ -121,3 +123,14 @@ Earlier: B6 (Sample mode, hosting) when the user says so. Pending from the user:
   - identity (concept A; `scripts/brand-assets.ts`, `client/public/brand/`, `docs/brand/`; DEC-129); home (`client/src/Home.tsx`, `HeroDemo.tsx`; DEC-130); sample shell (DEC-131); no page wider than the phone (DEC-132)
   - checks: `scripts/b7-check.ts` (results/b7-check.json, docs/screens/b7-*.png, docs/screens/b7-axe.json), `scripts/offline-scan.ts` (results/b7-offline.json), `scripts/bundle-sizes.ts` (results/b7-sizes-after.json vs b7-sizes-before.json)
 - Next: the user's manual pass on Mac Brave and iPhone in light and dark (docs/TEST-SCRIPT.md section 10); then the demo video and deck.
+
+- B8 (prompt: docs/prompts/B8.md, plan: docs/B8-PLAN.md):
+  - one bilingual helper for fixed UI (`client/src/ui/tx.tsx`); customer strings complete (DEC-134); garage Tamil-primary (`client/src/garage/strings.ts`, 193 Tamil strings for native review; DEC-135)
+  - opaque bars, legible segmented controls, phone theme menu, 48/40 px targets (DEC-136); no page wider than the phone in any state
+  - garage workspace: case header, pinned decision summary, Findings | Conversation | Customer & session, finding cards, real mic level, clip playback (DEC-137)
+  - guided walkthrough: `client/src/sample/walkthrough.ts`, coach bar, spotlight, Guided/Explore, Restart, A1 whitelist, /verify inside the demo (DEC-138)
+  - home positioning and hero (DEC-140); GL_LIVE_DEMO_URL (https only; none configured)
+  - customer lines: S1 question regenerated and disclosed (DEC-139, `scripts/retake-customer-lines.ts`)
+  - view fix: edited item's finding stays accepted (DEC-141)
+  - docs: `docs/AUDIO-INVENTORY.md`, `docs/AUDIT-CARDS.md`
+- Next: the user's native review of the Tamil and Hindi strings (DEC-134, DEC-135), the manual pass (TEST-SCRIPT section 11), then B9.

@@ -1,0 +1,36 @@
+{
+  "at": "2026-11-29T20:16:26.480Z",
+  "commit": "1cff745",
+  "js": 612511,
+  "css": 89121,
+  "jsgz": 178058,
+  "cssgz": 17011,
+  "woff2": 304984,
+  "woff": 0,
+  "files": {
+    "index-D4J0XrMN.css": {
+      "bytes": 89121,
+      "gz": 17011
+    },
+    "index-DGtPiAkT.js": {
+      "bytes": 612511,
+      "gz": 178058
+    },
+    "inter-latin-ext-wght-normal-DO1Apj_S.woff2": {
+      "bytes": 85068,
+      "gz": 85116
+    },
+    "inter-latin-wght-normal-Dx4kXJAl.woff2": {
+      "bytes": 48256,
+      "gz": 48254
+    },
+    "noto-sans-devanagari-devanagari-wght-normal-DWI_L5Cu.woff2": {
+      "bytes": 121192,
+      "gz": 120956
+    },
+    "noto-sans-tamil-tamil-wght-normal-iihgzMBi.woff2": {
+      "bytes": 50468,
+      "gz": 50506
+    }
+  }
+}

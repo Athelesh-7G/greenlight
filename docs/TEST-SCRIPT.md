@@ -63,6 +63,8 @@ Please report anything that felt wrong: wording, speed, the Hindi, the Tamil, a 
 
 ## 9. Sample mode (B6, keyless; about 10 minutes)
 
+> B8: the step strip and "Do this step" are replaced by the coach (section 11). Sample mode is now called the guided demo, and "What's real here" is "How the demo works". The checks below still hold where they do not mention the strip.
+
 No key is used. Run a keyless copy: `GL_PORT=3001 GL_MODE=sample docker compose -p gl-sample up --build -d` (or a fresh clone with no `.env`). Open http://localhost:3001.
 
 **Mac, Brave (split screen):**
@@ -99,6 +101,8 @@ Report anything ugly, unclear, hard to read or hard to tap. Clean up: `docker co
 
 ## 10. Design pass (B7; light and dark; about 10 minutes)
 
+> B8 changed the home page and the guided demo; use section 11 for those.
+
 Use the keyless copy: http://localhost:3001 on the Mac, and `http://<Mac LAN IP>:3001` on the iPhone (same Wi-Fi). Switch themes with the System / Light / Dark control in any app bar. On the iPhone, the system setting also works: Settings > Display & Brightness.
 
 **Mac, Brave (light first, then dark):**
@@ -125,3 +129,67 @@ Use the keyless copy: http://localhost:3001 on the Mac, and `http://<Mac LAN IP>
 4. Add to Home Screen: the icon is the dark tile with the mark.
 
 Report anything ugly, hard to read or hard to tap.
+
+## 11. B8 manual pass (guided demo, workspace, bilingual, home; light and dark; about 20 minutes)
+
+Use the keyless copy: http://localhost:3001 on the Mac and `http://<Mac LAN IP>:3001` on the iPhone (same Wi-Fi). Do light first, then dark (System / Light / Dark in the app bar; on phones it is the round theme button).
+
+**Mac, Brave:**
+1. **Home.**
+   - The eyebrow and headline: "Every repair should be understood. Every approval should be explicit."
+   - The line "Selvam speaks Tamil. Deepak hears Hindi. Only Deepak's tap approves." above the picture.
+   - The picture: a laptop workspace (recording, Tamil transcript, three finding cards) beside a phone (Hindi with English, choices, Confirm ₹570, Record sealed), joined by "தமிழ் → हिंदी".
+   - There is no "key not set" chip.
+   - Zoom the browser to 400 % (Cmd +): no sideways scrolling, and the headline wraps.
+2. **Start S1.** Press "Explore the guided demo", then "Start scenario S1". Check:
+   - the page does not scroll;
+   - the coach bar is pinned;
+   - Selvam's laptop and Deepak's phone fill the window.
+   At 1280×720 (or a small window) all three must stay visible.
+3. **Step 1.** The coach says "Selvam's workspace" and outlines "Play the Tamil recording".
+   - Play it: it is your own voice, labelled "Original mechanic recording (maintainer's own voice)".
+   - Press "Use Selvam's recorded clip", or "Do this step for me", which presses the same thing.
+   - The transcript appears for review; press "Use this transcript".
+4. **Step 2.** Each finding card shows the Tamil name with English beneath, your own words, an urgency icon with words, the price and "Proposed".
+   - The coach offers no shortcut here.
+   - Accept each card. Also try Edit (urgency, quantity).
+5. **Step 3.** Send. The coach moves to "Deepak's phone →".
+6. **Step 4.** The phone offers only the question line, labelled "Synthetic customer voice. Selected from 2 recorded speech generations…". It now reads "अभी".
+   - Use it. "What I heard" appears for review.
+   - Send the question.
+7. **Step 5.** The coach returns to Selvam's Conversation tab.
+   - Use the recorded answer.
+   - Check the translation: the Tamil check shows, and the preview and the meaning check behave as before.
+   - Send.
+8. **Step 6.** On the phone, only the budget line shows on the budget screen and only the selection line on the choose screen. The coach outlines the budget input, then the choices. The total updates; press Review.
+9. **Step 7.** The coach says "Only Deepak's own tap confirms" and offers no shortcut. Press Show me, then try Guided/Explore: nothing confirms. Tap the green Confirm yourself.
+10. **Price change.** The coach then points to Selvam's Edit for the brake: Edit → 480 → Apply change. Deepak chooses and reviews again, and you confirm again: ₹600.
+11. **Steps 8 and 9.**
+    - Open the receipt (or Do this step for me).
+    - Open /verify: it shows in the right-hand pane as VALID.
+    - Tamper: INVALID. The map shows all nine steps done.
+12. **Explore and Restart.** Switch to Explore: the coach collapses and nothing is outlined. Restart starts a fresh S1.
+13. **Display toggles.** Switch both, at any step:
+    - தமிழ் + English shows Tamil with English beneath;
+    - தமிழ் shows Tamil only;
+    - English shows English only.
+    The same goes for हिंदी + English, हिंदी and English. Check the buttons, the stepper, the lock note and the back link. The choice is kept after a reload.
+14. **Controls.** The language and theme controls are crisp, with no blur behind them. Hover, the selected state and keyboard focus (Tab) are all clearly visible in light and dark.
+15. **S2, GATE, S4.**
+    - S2: the coach waits at the meaning-check warning and offers no shortcut; tick "send anyway" yourself.
+    - GATE: reword instead.
+    - S4: the oil leak is under "Needs attention".
+
+**iPhone, Safari:**
+1. **Home.** No sideways scrolling. The picture stacks: workspace, then the bridge line, then the phone.
+2. **Guided demo.** Open /sample → S1. The coach is pinned; the tabs switch between Selvam (garage) and Deepak (phone), and a dot marks where the next action is.
+3. **Phone screens.** Go through Findings → Budget → Choose → Review → Confirm → Receipt in Deepak's pane. Check:
+   - the page never shrinks (no zoom-out), including after Selvam changes the price;
+   - taps land where you touch;
+   - the total and the primary button stay at the bottom;
+   - every button is easy to tap.
+4. **Display and theme.** Use the round theme button in the app bar (System / Light / Dark). Use हिंदी + EN | हिंदी | EN on every screen: the stepper shows one label at a time, never split mid-word.
+5. **Hindi and Tamil.** Nothing is clipped (matras and Tamil vowel signs intact).
+
+Clean up when done: `docker compose -p gl-sample down -v` (only if you want to remove the copy).
+

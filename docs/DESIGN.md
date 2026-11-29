@@ -89,6 +89,44 @@ They come from the `@fontsource-variable/*` packages (OFL-1.1, no install script
 - `node scripts/offline-scan.ts [base]`: every URL in the build, the server code and the server responses is classified. Only navigational links, library strings, instruction text and the server-side Sarvam host are allowed, and no resource loads from another origin.
 - `node scripts/bundle-sizes.ts`: JS/CSS/font bytes against `results/b7-sizes-before.json`.
 
+## B8 additions
+
+- **Bilingual text** (`client/src/ui/tx.tsx`):
+  - Every fixed label is a `Pair` of exact texts: `{ hi | ta, en }`.
+  - `<Tx p>` renders it per the display choice: both (native with English beneath, or inline with " · " in compact controls), native only, or English only.
+  - `txs()` gives a plain string for aria-labels and placeholders.
+  - Dynamic conversational text uses `GlossBlock`.
+  - Primary native text 17–18 px; English 0.875em (15–16 px), never a footnote.
+- **Bars.**
+  - The app bar and sticky action bars are opaque (`--surface`, `--bg`), with no backdrop blur.
+  - Inside framed panes (`html[data-embedded]`) the app bar is static. The garage pane drops its own bar, and the language toggle moves into the case header.
+- **Segmented controls.**
+  - Selected: `--accent` with `--on-accent` (ink on light, light on ink).
+  - Hover: `--surface-3`.
+  - Active: `--border`.
+  - Focus: `var(--focus)` ring.
+  - All AA in both themes. On customer screens they are at least 48 px tall.
+- **Theme on phones.** The `ThemeMenu` (round button) holds System / Light / Dark next to the language toggle.
+- **Garage workspace.** A case header, then a pinned `.ws-bar` (decision summary plus tabs on narrow widths), then Findings beside Conversation / Customer & session at 1100 px and wider. Finding cards: name, own words, urgency icon and words, rate-card price, state, Accept / Edit / Dismiss.
+- **Voice activity.** `LevelMeter` draws the real microphone level (a rolling history from an AnalyserNode). Without Web Audio it is a flat line; it is never a generated wave.
+- **Guided demo.**
+  - Full-viewport layout (`.gd`), with a coach bar holding:
+    - a nine-stop map;
+    - the "where" pill (blue = an instruction, never green);
+    - the instruction;
+    - Show me;
+    - "Do this step for me", only on whitelisted steps;
+    - "Only Deepak's own tap confirms" at the confirm step;
+    - Guided / Explore and Restart.
+  - The spotlight `.guide-spot` is an outline plus a soft ring in `--focus-ring`, pulsing twice, static under reduced motion.
+  - The pane holding the next action gets a ring, and the narrow tabs get a dot.
+- **Hero.** The 'flow' composition: a laptop workspace and a phone joined by the language bridge. Five beats reuse the B7 clip-path keyframes and rest on the final frame under reduced motion.
+- **Reflow.** No page is wider than the screen at 320 CSS px (= 400 % zoom of 1280), in any state:
+  - chips and badges wrap;
+  - step heads wrap;
+  - the choose rows move "Later" below the details;
+  - the hidden stepper labels overflow inward.
+
 ## Do / don't
 - **Do:** use tokens, never hex values, in component CSS. Pair every state colour with a shape or icon and words. Keep Hindi and Tamil at full size with English beneath. Label every machine output (machine-translated, recorded or live).
 - **Don't:** use green for anything but confirm, success or valid. Hide decisions or prices behind a click. Animate without purpose. Add remote assets. Show spend or credit numbers anywhere.

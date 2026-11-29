@@ -1,0 +1,60 @@
+{
+  "at": "2026-11-29T20:16:26.401Z",
+  "base": "http://localhost:3100",
+  "client_files": 21,
+  "server_files": 58,
+  "routes": [
+    "/",
+    "/sample",
+    "/verify",
+    "/design",
+    "/diag/mic",
+    "/api/config",
+    "/api/health",
+    "/api/sample/scenarios",
+    "/manifest.webmanifest",
+    "/theme-init.js",
+    "/favicon.svg"
+  ],
+  "csp": [
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+  ],
+  "by_kind": {
+    "navigational": [
+      "https://www.docker.com/products/docker-desktop/",
+      "https://github.com/Athelesh-7G/greenlight.git",
+      "https://wa.me/?text=",
+      "https://wa.me/?text=${encodeURIComponent(",
+      "https://github.com/Athelesh-7G/greenlight"
+    ],
+    "text": [
+      "http://localhost:3000**",
+      "http://localhost:3000/garage",
+      "http://localhost:3001"
+    ],
+    "library": [
+      "https://react.dev/errors/",
+      "http://www.w3.org/2000/svg",
+      "http://www.w3.org/1998/Math/MathML",
+      "http://www.w3.org/1999/xlink",
+      "http://www.w3.org/XML/1998/namespace",
+      "http://[${e}]",
+      "https://json-schema.org/draft/2020-12/schema",
+      "http://json-schema.org/draft-07/schema#",
+      "http://json-schema.org/draft-04/schema#"
+    ],
+    "self": [
+      "http://${config.host}:${config.port}"
+    ],
+    "citation": [
+      "https://beelinguapp.com/blog/how-to-count-from-1-to-100-in-hindi"
+    ],
+    "sarvam": [
+      "https://api.sarvam.ai"
+    ]
+  },
+  "sarvam_in": [
+    "src/speech/http.ts"
+  ],
+  "failures": []
+}
