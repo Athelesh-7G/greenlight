@@ -60,7 +60,7 @@ echo "$healthy" | grep -q '"status":"ok"' || fail "/api/health did not report st
 
 cfg="$(curl -fsS --max-time 5 "${BASE}/api/config")" || fail "/api/config failed"
 echo "    /api/config -> ${cfg}"
-[ "$cfg" = '{"liveAvailable":false,"mode":"sample","sampleEnabled":true}' ] || fail "/api/config should be exactly {\"liveAvailable\":false,\"mode\":\"sample\",\"sampleEnabled\":true} with no key"
+[ "$cfg" = '{"liveAvailable":false,"mode":"sample","sampleEnabled":true,"liveDemoUrl":null}' ] || fail "/api/config should be exactly {\"liveAvailable\":false,\"mode\":\"sample\",\"sampleEnabled\":true,\"liveDemoUrl\":null} with no key"
 
 page="$(curl -fsS --max-time 5 "${BASE}/")" || fail "GET / failed"
 echo "$page" | grep -q 'Greenlight' || fail "main page does not contain 'Greenlight'"
