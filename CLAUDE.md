@@ -70,7 +70,7 @@ npm run tunnel                   # = bash scripts/tunnel.sh: HTTPS quick tunnel 
 bash scripts/tunnel.sh --verify  # ~30 s self-test: tunnel up, curl /api/health through it, stop
 bash scripts/check-env.sh        # prints only "SARVAM_API_KEY set: yes|no" and "GARAGE_PASSCODE set: yes|no"
 bash scripts/secret-scan.sh      # fails on key patterns or local .env values; prints file names only
-bash scripts/keyless-check.sh    # fresh clone of HEAD, docker compose up with no .env; checks health, config, main page, /diag/mic, /verify and the sample record
+bash scripts/keyless-check.sh    # fresh clone of HEAD, docker compose up with no .env; checks health, config, main page, /diag/mic, /verify and the sample record (GL_PORT=3002 ... when :3000 is taken)
 npm run usage                    # = node --env-file-if-exists=.env scripts/usage.ts: speech usage estimates vs GL_SPEND_* caps (CLI only; the app never shows spend)
 npm run record:samples           # = node --env-file=.env scripts/record-samples.ts [--stt-only] [--fresh] [--scenario S2]: REAL Sarvam calls through the in-process app over samples/scenarios; text -> samples/recorded/manifest.json (committed), Bulbul audio -> samples/recorded-audio/ (gitignored); reuses recorded entries; never in Docker or tests
 npm run sample:check [base]      # = node scripts/sample-check.ts: headless Chrome Sample-mode run against a RUNNING sample-mode app (S1 end to end via the step strip, S2-S4, GATE, cookies, chips, axe on page and panes, 0 outbound requests); screenshots docs/screens/sample-*.png, docs/screens/sample-axe.json

@@ -5,7 +5,8 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 REPO="$(pwd)"
 PROJECT="greenlight-keyless"
-PORT=3000
+PORT="${GL_PORT:-3000}"   # host port; GL_PORT=3002 when 3000 is taken (the compose file maps it to 3000 inside)
+export GL_PORT="$PORT"
 BASE="http://localhost:${PORT}"
 WORK="$(mktemp -d)"
 CLONE="${WORK}/greenlight"
