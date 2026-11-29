@@ -12,10 +12,13 @@ export function AppBar({ role, children, home = '/' }: { role?: ReactNode; child
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = ref.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
+    if (!el || typeof ResizeObserver === 'undefined' || document.documentElement.dataset['embedded']) return;
     const ro = new ResizeObserver(() => document.documentElement.style.setProperty('--appbar-h', `${el.offsetHeight}px`));
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      ro.disconnect();
+      document.documentElement.style.removeProperty('--appbar-h');
+    };
   }, []);
   return (
     <header className="appbar" ref={ref}>

@@ -355,8 +355,15 @@ function customerSees(state: CaseState, card: RateCard, integrity: 'OK' | 'BROKE
 }
 
 /** Findings from every mechanic turn (recomputed from the corrected transcript; deterministic). */
-export function findingsFor(state: CaseState, card: RateCard): FindingView[] {
+export function findingsFor(state: CaseState, card: RateCard, lines: readonly LedgerLine[] = []): FindingView[] {
+  // B8: a finding stays accepted once an item was proposed from it. An edited item's new version does not carry
+  // finding_id (the engine's edit fold keeps the item, not the link), so the ledger's ITEM_PROPOSED entries are the
+  // record of which findings were accepted; without them an edited item's finding showed as pending again.
   const accepted = new Set(items(state).map((i) => i.finding_id).filter((x): x is string => typeof x === 'string'));
+  for (const l of lines) {
+    const e = l.event as { type?: string; payload?: { item?: { finding_id?: unknown } } };
+    if (e.type === 'ITEM_PROPOSED' && typeof e.payload?.item?.finding_id === 'string') accepted.add(e.payload.item.finding_id);
+  }
   const out: FindingView[] = [];
   for (const turnId of state.turn_order) {
     const turn = state.turns[turnId]!;
@@ -400,7 +407,7 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
   const latest = latestSelection(state);
   const reauth = items(state).some((i) => i.state === 'REAUTH_REQUIRED');
   const sum = summaryView(state, card);
-  const findings = findingsFor(state, card);
+  const findings = findingsFor(state, card, ctx.lines);
   const prov = provenanceIndex(ctx.lines);
   const gloss = (text: string | null | undefined, source: 'ta' | 'hi') => (text && ctx.gloss ? ctx.gloss(text, source) : null);
   const gv = (text: string | null | undefined, source: 'ta' | 'hi') => (ctx.glossFor ? ctx.glossFor(text, source) : null);

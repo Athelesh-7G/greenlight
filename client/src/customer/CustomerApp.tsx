@@ -565,6 +565,7 @@ function BudgetScreen({ view, locale, go, onPreset, setBudget, speak }: { view: 
 }
 
 function ChooseScreen({ view, locale, preset, go, review }: { view: CustomerView; locale: UiLocale; preset: { ids: readonly string[]; deferred: readonly string[]; from: 'speech' | 'option' } | null; go: (s: Step) => void; review: (ids: string[], deferred: string[], basis: 'taps' | 'speech') => void }) {
+  const s = useTxs();
   const selectable = view.items.filter((i) => i.selectable);
   const others = view.items.filter((i) => !i.selectable);
   const [picked, setPicked] = useState<Set<string>>(() => new Set(preset?.ids ?? selectable.map((i) => i.item_id).filter((id) => view.selection?.items.some((s) => s.item_id === id))));
@@ -590,7 +591,7 @@ function ChooseScreen({ view, locale, preset, go, review }: { view: CustomerView
           <ItemRow key={i.item_id} item={i} locale={locale}>
             <label className="check">
               <input type="checkbox" checked={picked.has(i.item_id)} onChange={() => setPicked((p) => toggle(p, i.item_id))} />
-              <span className="sr-only">{i.label_en}</span>
+              <span className="sr-only">{s({ hi: i.label, en: i.label_en })}</span>
             </label>
             {!picked.has(i.item_id) && (
               <button type="button" className={`later-toggle${later.has(i.item_id) ? ' on' : ''}`} aria-pressed={later.has(i.item_id)} onClick={() => setLater((p) => toggle(p, i.item_id))}>

@@ -23,7 +23,7 @@ export const CSP = [
 ].join('; ');
 
 /** B6: only the two sample panes may be framed, and only by this same origin (the /sample split screen). */
-export const SAMPLE_PANE = /^\/sample\/(garage\/[A-Za-z0-9_-]+|customer)\/?$/;
+export const SAMPLE_PANE = /^\/sample\/(garage\/[A-Za-z0-9_-]+|customer|verify)\/?$/;
 export const CSP_SAMPLE_PANE = CSP.replace("frame-ancestors 'none'", "frame-ancestors 'self'");
 
 export function securityHeaders(req: Request, res: Response, next: NextFunction): void {

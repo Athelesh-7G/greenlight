@@ -570,7 +570,7 @@ export function apiRoutes(s: Services): Router {
     const state = s.store.get(id)!.state;
     if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
     // DEC-58: nothing is sent while a finding is still pending or needs attention (never dropped silently).
-    const unresolved = findingsFor(state, s.rateCard).filter((f) => f.status === 'pending');
+    const unresolved = findingsFor(state, s.rateCard, s.store.get(id)!.lines).filter((f) => f.status === 'pending');
     if (unresolved.length > 0) return fail(res, 409, 'NEEDS_ATTENTION', `${unresolved.length} finding(s) still need a decision: accept, map or dismiss each one before sending.`);
     const ids = b.item_ids ?? state.item_order.filter((x) => state.items[x]?.state === 'PROPOSED');
     // Translate each item's reason (Selvam's own words) before the items become visible (DEC-56).
@@ -764,7 +764,7 @@ export function apiRoutes(s: Services): Router {
     });
   });
 
-  const findingOf = (state: CaseState, findingId: string) => findingsFor(state, s.rateCard).find((f) => f.finding_id === findingId);
+  const findingOf = (state: CaseState, findingId: string, caseId?: string) => findingsFor(state, s.rateCard, caseId ? (s.store.get(caseId)?.lines ?? []) : []).find((f) => f.finding_id === findingId);
 
   g.post('/cases/:id/findings/accept', async (req, res) => {
     const id = withCase(req, res);
@@ -773,7 +773,7 @@ export function apiRoutes(s: Services): Router {
     if (!b) return;
     const state = s.store.get(id)!.state;
     if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
-    const f = findingOf(state, b.finding_id);
+    const f = findingOf(state, b.finding_id, id);
     if (!f || f.kind !== 'match' || f.status !== 'pending') return fail(res, 409, 'FINDING_NOT_PENDING', 'This finding is not waiting for a decision');
     const turn = state.turns[f.turn_id]!;
     const urgency = b.urgency ?? f.urgency;
@@ -805,7 +805,7 @@ export function apiRoutes(s: Services): Router {
     if (!b) return;
     const state = s.store.get(id)!.state;
     if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
-    const f = findingOf(state, b.finding_id);
+    const f = findingOf(state, b.finding_id, id);
     if (!f || f.status !== 'pending') return fail(res, 409, 'FINDING_NOT_PENDING', 'This finding is not waiting for a decision');
     const turn = state.turns[f.turn_id]!;
     await run(res, id, {
@@ -832,7 +832,7 @@ export function apiRoutes(s: Services): Router {
     if (!b) return;
     const state = s.store.get(id)!.state;
     if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
-    const f = findingOf(state, b.finding_id);
+    const f = findingOf(state, b.finding_id, id);
     if (!f || f.status !== 'pending') return fail(res, 409, 'FINDING_NOT_PENDING', 'This finding is not waiting for a decision');
     await run(res, id, { command_id: b.command_id, case_id: id, type: 'dismiss_finding', actor: 'mechanic', source: 'tap', turn_id: f.turn_id, finding_id: f.finding_id, text: f.text });
   });

@@ -92,10 +92,12 @@ export function SampleBanner({ onWhatsReal }: { onWhatsReal?: () => void }) {
   return (
     <p className="sample-banner" role="note" data-banner="sample">
       <Icon name="history" size={16} />
-      <span>Sample mode: AI results are recorded real outputs; Greenlight's logic runs live here.</span>
+      <span>
+        <strong>Guided demo.</strong> Recorded AI responses. Greenlight's consent and decision logic runs live.
+      </span>
       {onWhatsReal && (
         <button type="button" className="link-inline" onClick={onWhatsReal} data-action="whats-real">
-          What's real here
+          How the demo works
         </button>
       )}
     </p>
@@ -125,7 +127,7 @@ export function WhatsReal({ onClose }: { onClose?: () => void }) {
   return (
     <section className="card whats-real" aria-labelledby="whats-real-title" data-panel="whats-real">
       <div className="step-head">
-        <h2 id="whats-real-title">What's real here</h2>
+        <h2 id="whats-real-title">How the demo works</h2>
         {onClose && (
           <button type="button" className="ghost small" onClick={onClose} aria-label="Close">
             <Icon name="x" size={18} />
@@ -135,19 +137,20 @@ export function WhatsReal({ onClose }: { onClose?: () => void }) {
       <div className="two-col">
         <div>
           <h3>
-            <Icon name="history" size={16} /> Recorded (real Sarvam outputs, captured once)
+            <Icon name="history" size={16} /> Recorded speech (real Sarvam outputs, captured once)
           </h3>
           <ul>
             <li>Speech-to-text of each clip (Saaras v4)</li>
             <li>Translations and Tamil back-translations (Mayura v1)</li>
             <li>Hindi voice (Bulbul v4 Flash), only where its file is present; not in the public repository</li>
-            <li>Customer lines are a labelled synthetic customer voice</li>
+            <li>Selvam's clips are the maintainer's own voice. Deepak's lines are synthetic speech, never a real customer recording; where a line was chosen from several recorded attempts, it says so.</li>
+            <li>"Hear it in this device's voice" appears only when this device reports a local Hindi voice. It is the device's own voice, not Sarvam.</li>
           </ul>
           <p className="hint">Replayed by exact match only. New text or your own recording needs a Sarvam key.</p>
         </div>
         <div>
           <h3>
-            <Icon name="cpu" size={16} /> Computed here, live
+            <Icon name="cpu" size={16} /> What runs live
           </h3>
           <ul>
             <li>Transcript correction and repair extraction (Needs attention for unknown phrases)</li>

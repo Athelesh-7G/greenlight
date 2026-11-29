@@ -29,6 +29,8 @@ export function App({ initialLive }: { initialLive: boolean | null }) {
   const pane = /^\/sample\/garage\/([A-Za-z0-9_-]+)$/.exec(path);
   if (pane) return <GarageApp path={`/garage/case/${pane[1]!}`} />;
   if (path === '/sample/customer') return <CustomerApp />;
+  // B8: /verify inside the guided demo (framed by the demo page only; /verify itself is never framed).
+  if (path === '/sample/verify') return <VerifyPage />;
   if (path === '/garage' || path.startsWith('/garage/')) return <GarageApp path={path} />;
   if (path === '/c' || path.startsWith('/c/')) return <CustomerApp />;
   return <Home initialLive={initialLive} />;

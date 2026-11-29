@@ -1,0 +1,173 @@
+// B8 Task 2: the guided walkthrough, derived ONLY from real state: the mechanic view and the customer view (the
+// same server views both panes render), plus what the panes' own pages currently show (which screen Deepak is on,
+// whether a transcript draft or an answer preview is open, whether /verify shows VALID or INVALID). Nothing here
+// counts clicks, and nothing here can change state: the coach only points at the real controls.
+//
+// "Do this step for me" (amendment A1) is a WHITELIST. One press runs exactly one of these actions through the same
+// code path as the manual control. It never accepts, edits or dismisses a finding, sends findings, enters or
+// changes the budget, selects or changes items, overrides a meaning check, touches the link, or confirms anything.
+
+export type StepId = 'clip' | 'findings' | 'send' | 'ask' | 'answer' | 'choose' | 'confirm' | 'receipt' | 'verify';
+export type PaneId = 'garage' | 'customer' | 'verify';
+
+/** The complete list of "Do this step for me" actions (A1). A test fails if anything else appears. */
+export const DO_FOR_ME = ['use-mechanic-clip', 'submit-question-line', 'use-answer-clip', 'open-receipt', 'open-verify', 'tamper-copy'] as const;
+export type DoForMeId = (typeof DO_FOR_ME)[number];
+
+/** Exactly what each action presses, in which pane (or does, for open-verify). Same code path as a manual press. */
+export const DO_FOR_ME_PRESS: Record<DoForMeId, { readonly pane: PaneId | null; readonly selector: string | null; readonly what: string }> = {
+  'use-mechanic-clip': { pane: 'garage', selector: '[data-composer="findings"] [data-sample="use-clip"]', what: "Feeds Selvam's recorded Tamil clip through the normal upload path. The transcript then waits for review." },
+  'submit-question-line': { pane: 'customer', selector: '[data-sample-line="question"]', what: "Feeds the recorded customer question through the normal question path. Deepak's \"What I heard\" review still comes first." },
+  'use-answer-clip': { pane: 'garage', selector: '[data-composer="answer"] [data-sample="use-clip"]', what: "Feeds Selvam's recorded answer through the normal answer path. The preview, meaning check and any override stay yours." },
+  'open-receipt': { pane: 'customer', selector: '[data-action="open-receipt"], [data-action="topbar-receipt"]', what: "Opens the Decision Receipt on Deepak's phone." },
+  'open-verify': { pane: null, selector: null, what: 'Opens /verify with this case record (in this browser only; nothing is uploaded).' },
+  'tamper-copy': { pane: 'verify', selector: '[data-action="tamper"]', what: 'Changes one price in an in-memory COPY of the record inside /verify. The case itself is never touched.' },
+};
+
+/** Controls a walkthrough button must never press (approval, findings, sending, budget, selection, override, link). */
+export const NEVER_PRESSED = ['confirm', 'accept-finding', 'dismiss-finding', 'map-finding', 'send', 'set-budget', 'save-budget', 'review', 'review-these', 'override', 'send-answer', 'apply-change', 'edit-item', 'create-link', 'revoke-link', 'send-question'] as const;
+
+export interface MechanicFacts {
+  readonly turns: number;
+  readonly pendingFindings: number;
+  readonly drafts: number;
+  readonly sent: number;
+  readonly questions: number;
+  readonly unanswered: number;
+  readonly hasReceipt: boolean;
+  readonly selection: 'ACTIVE' | 'STALE' | 'CONFIRMED' | null;
+  readonly reauth: boolean;
+  /** The scenario's price edit has been applied (or the scenario has none). */
+  readonly priceEditDone: boolean;
+}
+export interface CustomerFacts {
+  readonly items: number;
+  readonly budgetSet: boolean;
+  readonly selection: 'ACTIVE' | 'STALE' | 'CONFIRMED' | null;
+  readonly selectionTotal: string | null;
+}
+/** What the panes' pages show right now (read from their DOM; never a click counter). */
+export interface PaneFacts {
+  readonly customerScreen: 'items' | 'budget' | 'choose' | 'review' | 'done' | 'receipt' | null;
+  readonly customerHeard: 'question' | 'budget' | 'selection' | 'other' | null;
+  readonly customerPicked: number;
+  readonly garageDraft: 'findings' | 'answer' | null;
+  readonly answerPreview: 'pass' | 'warn' | null;
+  readonly verifyOpen: boolean;
+  /** Seen at least once in this walkthrough (sticky observations of the real /verify page). */
+  readonly receiptSeen: boolean;
+  readonly verifyValidSeen: boolean;
+  readonly verifyInvalidSeen: boolean;
+}
+export interface ScenarioFacts {
+  readonly hasAnswer: boolean;
+  readonly answerIsClip: boolean;
+  readonly priceEdit: { readonly key: string; readonly rupees: number } | null;
+}
+export interface Facts {
+  readonly m: MechanicFacts;
+  readonly c: CustomerFacts;
+  readonly p: PaneFacts;
+  readonly s: ScenarioFacts;
+}
+
+export const STEPS: ReadonlyArray<{ readonly id: StepId; readonly title: string; readonly short: string }> = [
+  { id: 'clip', title: "Selvam's recording", short: 'Record' },
+  { id: 'findings', title: 'Check and decide each finding', short: 'Decide' },
+  { id: 'send', title: 'Send to Deepak', short: 'Send' },
+  { id: 'ask', title: 'Deepak hears and asks', short: 'Ask' },
+  { id: 'answer', title: 'Selvam answers', short: 'Answer' },
+  { id: 'choose', title: 'Budget and choices', short: 'Choose' },
+  { id: 'confirm', title: 'Deepak confirms', short: 'Confirm' },
+  { id: 'receipt', title: 'The receipt', short: 'Receipt' },
+  { id: 'verify', title: 'Verify the record', short: 'Verify' },
+];
+
+/** Each step's completion, from real state only. */
+export function completion(f: Facts): Record<StepId, boolean> {
+  const { m, c, p, s } = f;
+  const clip = m.turns > 0;
+  const findings = clip && m.pendingFindings === 0;
+  const send = findings && m.sent > 0 && m.drafts === 0;
+  const ask = send && m.questions > 0;
+  const answer = ask && (!s.hasAnswer || m.unanswered === 0);
+  const choose = answer && (c.selection !== null || m.hasReceipt);
+  const confirm = choose && m.selection === 'CONFIRMED' && !m.reauth && m.priceEditDone;
+  const receipt = confirm && p.receiptSeen;
+  const verify = receipt && p.verifyValidSeen && p.verifyInvalidSeen;
+  return { clip, findings, send, ask, answer, choose, confirm, receipt, verify };
+}
+
+export function currentStep(f: Facts): StepId | null {
+  const done = completion(f);
+  return STEPS.find((st) => !done[st.id])?.id ?? null;
+}
+
+export interface Guide {
+  readonly step: StepId | null;
+  readonly pane: PaneId | null;
+  /** data-guide-target values, most specific first; the coach spotlights the first one that is visible. */
+  readonly targets: readonly string[];
+  /** When no target is visible in a tabbed pane, spotlight this tab first. */
+  readonly tab: 'findings' | 'conversation' | 'session' | null;
+  readonly instruction: string;
+  readonly doForMe: DoForMeId | null;
+  /** The approval step: no walkthrough control may act; only the real tap. */
+  readonly realTapOnly: boolean;
+}
+
+const g = (step: StepId, pane: PaneId | null, targets: readonly string[], instruction: string, extra: Partial<Pick<Guide, 'tab' | 'doForMe' | 'realTapOnly'>> = {}): Guide => ({ step, pane, targets, instruction, tab: extra.tab ?? null, doForMe: extra.doForMe ?? null, realTapOnly: extra.realTapOnly ?? false });
+
+/** The current real next action: where it is, what to press, and whether a whitelisted shortcut exists. */
+export function guide(f: Facts): Guide {
+  const { m, c, p, s } = f;
+  const step = currentStep(f);
+  switch (step) {
+    case 'clip':
+      if (p.garageDraft === 'findings') return g('clip', 'garage', ['transcript-findings', 'use-transcript'], 'Read the Tamil transcript of what Selvam said. Correct it if needed, then press "Use this transcript".', { tab: 'findings' });
+      return g('clip', 'garage', ['play-clip', 'use-clip', 'record-findings'], "Play Selvam's Tamil recording, then press \"Use Selvam's recorded clip\". It runs through the same upload path as a live recording.", { tab: 'findings', doForMe: 'use-mechanic-clip' });
+    case 'findings':
+      return g('findings', 'garage', ['finding'], `Each finding shows the part, Selvam's own words, his urgency and the rate-card price. Accept or Dismiss each one (${m.pendingFindings} left). This is Selvam's decision, so there is no shortcut.`, { tab: 'findings' });
+    case 'send':
+      return g('send', 'garage', ['send'], 'Send the accepted items to Deepak. Greenlight translates each reason and prices it from the rate card.', { tab: 'findings' });
+    case 'ask':
+      if (p.customerHeard) return g('ask', 'customer', ['send-question', 'heard'], 'Deepak checks what was heard. Then press "Send question" (it goes to Selvam in Tamil).');
+      if (p.customerScreen !== 'items' && p.customerScreen !== null) return g('ask', 'customer', ['customer-items'], "Go back to Deepak's list of findings to ask a question.");
+      return g('ask', 'customer', ['sample-line-question', 'ask-mic', 'customer-items'], "Deepak reads Selvam's reasons in Hindi, with English beneath. Ask Selvam a question: use the recorded question line, or type one.", { doForMe: 'submit-question-line' });
+    case 'answer':
+      if (p.answerPreview === 'warn') return g('answer', 'garage', ['answer-preview', 'override'], "Greenlight's meaning check flagged the Hindi. Selvam compares the Tamil check and decides: change his words, translate again, or tick \"send anyway\" (recorded). That choice is his alone.", { tab: 'conversation' });
+      if (p.answerPreview === 'pass') return g('answer', 'garage', ['answer-preview', 'send-answer'], 'Read the Tamil check (the Hindi read back into Tamil). If it means what Selvam said, send the answer.', { tab: 'conversation' });
+      if (p.garageDraft === 'answer') return g('answer', 'garage', ['transcript-answer', 'check-translation'], 'Check the Tamil answer, then press "Check translation" to see the Hindi and its Tamil read-back.', { tab: 'conversation' });
+      return g('answer', 'garage', ['question-open', 'use-answer-clip', 'use-answer-text', 'go-questions'], "Deepak's question arrived in Tamil. Answer it: use Selvam's recorded answer, or record or type one.", { tab: 'conversation', ...(s.answerIsClip ? { doForMe: 'use-answer-clip' as const } : {}) });
+    case 'choose': {
+      if (p.customerHeard === 'budget') return g('choose', 'customer', ['set-budget', 'heard'], 'Check the amount that was heard, then set it as the budget.');
+      if (p.customerHeard === 'selection') return g('choose', 'customer', ['review-these', 'heard'], 'Check what was heard, then review those items.');
+      if (p.customerScreen === 'budget' && !c.budgetSet) return g('choose', 'customer', ['budget-input', 'sample-line-budget', 'save-budget'], 'Enter a budget in rupees (or use the recorded budget line) and save it. Greenlight computes the options that fit.');
+      if (p.customerScreen === 'choose') {
+        if (p.customerPicked === 0) return g('choose', 'customer', ['choose-items', 'sample-line-selection'], 'Tick the work Deepak wants now. Items he leaves can be marked "Later".');
+        return g('choose', 'customer', ['running-total', 'review'], 'The total is computed from the rate card. Press "Review" to see exactly what Deepak would approve.');
+      }
+      if (p.customerScreen === 'review') return g('choose', 'customer', ['selection-snapshot'], 'Preparing the selection…');
+      if (!c.budgetSet) return g('choose', 'customer', ['budget', 'choose'], 'Set a budget (optional), then choose the work.');
+      return g('choose', 'customer', ['choose', 'budget-options'], 'Choose the work within the budget.');
+    }
+    case 'confirm': {
+      if (m.hasReceipt && s.priceEdit && !m.priceEditDone) {
+        return g('confirm', 'garage', ['apply-change', 'price-input', `edit-item-${s.priceEdit.key}`], `Now Selvam changes a price after the approval: Edit the ${s.priceEdit.key.replace(/_/g, ' ')}, enter ₹${s.priceEdit.rupees}, Apply change. Deepak's earlier approval of that item is voided and he must confirm again.`, { tab: 'findings' });
+      }
+      if (c.selection === 'ACTIVE' && p.customerScreen === 'review')
+        return g('confirm', 'customer', ['confirm', 'selection-snapshot'], `This is exactly what Deepak approves${c.selectionTotal ? `: the listed items for ${c.selectionTotal}` : ''}, at these versions. Only Deepak's own tap on the green button confirms. The walkthrough cannot press it.`, { realTapOnly: true });
+      if (m.reauth || c.selection === 'STALE') return g('confirm', 'customer', ['choose', 'review', 'choose-items'], 'The price changed, so Deepak chooses and reviews again before he can confirm.', { realTapOnly: true });
+      return g('confirm', 'customer', ['review', 'choose'], 'Review the selection, then confirm with the real tap.', { realTapOnly: true });
+    }
+    case 'receipt':
+      return g('receipt', 'customer', ['open-receipt', 'receipt'], 'Open the Decision Receipt: the confirmed items, their versions and the total, recomputed from the hash-chained record.', { doForMe: 'open-receipt' });
+    case 'verify':
+      if (!p.verifyOpen) return g('verify', 'verify', [], 'Check the record in /verify. It runs in this browser; nothing is uploaded.', { doForMe: 'open-verify' });
+      if (!p.verifyValidSeen) return g('verify', 'verify', ['verdict'], 'Checking the record…');
+      if (!p.verifyInvalidSeen) return g('verify', 'verify', ['tamper', 'verdict'], 'The record is VALID. Now try tampering: change one price in a copy and check again.', { doForMe: 'tamper-copy' });
+      return g('verify', 'verify', ['verdict'], 'INVALID: one changed price breaks the hash chain.');
+    default:
+      return { step: null, pane: null, targets: [], tab: null, instruction: 'Every step ran in this container: the consent logic ran live and only the speech results were replayed. Try another scenario, or explore freely.', doForMe: null, realTapOnly: false };
+  }
+}

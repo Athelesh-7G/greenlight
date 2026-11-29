@@ -1411,6 +1411,28 @@ function CaseScreen({ caseId }: { caseId: string }) {
 
   const findings = (
     <div className="ws-col ws-findings" role={wide ? undefined : 'tabpanel'} id="ws-panel-findings" aria-labelledby={wide ? undefined : 'ws-tab-findings'} data-panel="findings">
+      {/* Decisions waiting come first; recording another finding stays one scroll below. */}
+      {pending.length > 0 && (
+        <section className="card attention ws-module" aria-labelledby="ws-decide-title" data-guide-target="findings-list">
+          <div className="step-head">
+            <span className="step-num">
+              <Icon name="flag" size={16} />
+            </span>
+            <h2 id="ws-decide-title">
+              <GT k="decideTitle" />
+            </h2>
+            <StatusPill tone="pending">
+              <GT k="toDecide" vars={{ n: pending.length }} inline />
+            </StatusPill>
+          </div>
+          <ul className="plain-list ws-finding-list">
+            {pending.map((f) => (
+              <FindingCard key={f.finding_id} caseId={caseId} f={f} transcript={transcriptOf(f.turn_id)} card={card} onError={setError} />
+            ))}
+          </ul>
+        </section>
+      )}
+
       {!readOnly && (
         <section className="card ws-module" aria-labelledby="ws-record-title">
           <div className="step-head">
@@ -1456,27 +1478,6 @@ function CaseScreen({ caseId }: { caseId: string }) {
               ))}
             </ul>
           )}
-        </section>
-      )}
-
-      {pending.length > 0 && (
-        <section className="card attention ws-module" aria-labelledby="ws-decide-title" data-guide-target="findings-list">
-          <div className="step-head">
-            <span className="step-num">
-              <Icon name="flag" size={16} />
-            </span>
-            <h2 id="ws-decide-title">
-              <GT k="decideTitle" />
-            </h2>
-            <StatusPill tone="pending">
-              <GT k="toDecide" vars={{ n: pending.length }} inline />
-            </StatusPill>
-          </div>
-          <ul className="plain-list ws-finding-list">
-            {pending.map((f) => (
-              <FindingCard key={f.finding_id} caseId={caseId} f={f} transcript={transcriptOf(f.turn_id)} card={card} onError={setError} />
-            ))}
-          </ul>
         </section>
       )}
 
@@ -1661,7 +1662,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
                   data-tab={t.id}
                 >
                   <Icon name={t.icon} size={16} />
-                  <GT k={t.k} inline />
+                  <GT k={t.k} />
                   {(t.badge ?? 0) > 0 && (
                     <span className="ws-badge" aria-label={`${t.badge} open`}>
                       {t.badge}
@@ -1676,10 +1677,13 @@ function CaseScreen({ caseId }: { caseId: string }) {
     <NamesCtx.Provider value={names}>
       <AcceptCtx.Provider value={accept}>
         <DisplayProvider side="mechanic" pref={pref}>
-          <AppBar role={<Tx p={G.garage} inline />}>
-            <UpdatedAgo transport={transport} updatedAt={updatedAt} />
-            <DisplayToggle side="mechanic" pref={pref} onChange={setPref} />
-          </AppBar>
+          {/* In the guided demo the pane is the workspace itself: no second app bar; the display toggle sits in the case header. */}
+          {!EMBEDDED && (
+            <AppBar role={<Tx p={G.garage} inline />}>
+              <UpdatedAgo transport={transport} updatedAt={updatedAt} />
+              <DisplayToggle side="mechanic" pref={pref} onChange={setPref} />
+            </AppBar>
+          )}
           <main className="page wide ws" data-wide={wide ? 'yes' : 'no'}>
             <header className="ws-head" data-guide-target="case-header">
               <div className="ws-head-main">
@@ -1718,9 +1722,17 @@ function CaseScreen({ caseId }: { caseId: string }) {
                   )}
                 </div>
               </div>
+              {EMBEDDED && (
+                <div className="ws-head-display">
+                  <DisplayToggle side="mechanic" pref={pref} onChange={setPref} />
+                </div>
+              )}
+            </header>
+            {/* Persistent context: the decision summary (and on narrow widths the tabs) stay pinned while the work scrolls. */}
+            <div className="ws-bar">
               <DecisionSummary view={view} caseId={caseId} />
               {!wide && tabBar}
-            </header>
+            </div>
 
             {view.mode === 'sample' && !EMBEDDED && <SampleBanner onWhatsReal={() => setWhatsReal((x) => !x)} />}
             {whatsReal && <WhatsReal onClose={() => setWhatsReal(false)} />}

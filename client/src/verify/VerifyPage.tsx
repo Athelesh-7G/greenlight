@@ -124,7 +124,7 @@ export function VerifyPage() {
             </p>
           )}
           {report.kind === 'invalid' && (
-            <div className="verdict verdict-bad" data-verdict="INVALID">
+            <div className="verdict verdict-bad" data-verdict="INVALID" data-guide-target="verdict">
               <p className="verdict-word">
                 <Icon name="x" size={34} />
                 INVALID
@@ -138,7 +138,7 @@ export function VerifyPage() {
           )}
           {report.kind === 'valid' && (
             <>
-              <div className="verdict verdict-ok" data-verdict="VALID">
+              <div className="verdict verdict-ok" data-verdict="VALID" data-guide-target="verdict">
                 <p className="verdict-word">
                   <Icon name="check" size={34} />
                   VALID
@@ -175,7 +175,7 @@ export function VerifyPage() {
               <div className="tamper-zone">
                 <strong>Tampering demo</strong>
                 <p className="hint">Changes one price in a copy of the file inside this tab, then checks again. Your file stays unchanged.</p>
-                <button type="button" className="secondary" data-action="tamper" onClick={() => void tamper()}>
+                <button type="button" className="secondary" data-action="tamper" data-guide-target="tamper" onClick={() => void tamper()}>
                   <Icon name="edit" />
                   <span>Try tampering</span>
                 </button>

@@ -201,6 +201,7 @@ describe('B6 framing: only the two sample panes may be framed, and only by this 
     const csp = async (url: string) => (await kit.garage.get(url)).headers['content-security-policy'] as string;
     expect(await csp('/sample/garage/s-s1-0123456789ab')).toContain("frame-ancestors 'self'");
     expect(await csp('/sample/customer')).toContain("frame-ancestors 'self'");
+    expect(await csp('/sample/verify')).toContain("frame-ancestors 'self'");
     for (const url of ['/', '/sample', '/sample/run/s-s1-0123456789ab', '/garage', '/garage/case/x', '/c', '/verify', '/api/health']) expect(await csp(url)).toContain("frame-ancestors 'none'");
     await kit.close();
   });
