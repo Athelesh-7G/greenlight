@@ -228,6 +228,8 @@ try {
   await garage.waitFor(`[...document.querySelectorAll('.reason-pair')].length > 0 && [...document.querySelectorAll('.reason-pair')].every((e) => e.querySelector('.seen') || e.querySelector('.failed'))`, 30_000);
   const reasons = await garage.eval<string>(`[...document.querySelectorAll('.reason-pair')].map((e) => e.innerText.replace(/\\n/g, ' / ')).join('\\n')`);
   ok(!reasons.includes('when you send') && !/provider network/i.test(reasons), `garage: reasons translated for Deepak (or a plain "not shown" message):\n${reasons}`);
+  // B8: the link lives in the workspace's "Customer & session" module (a tab on narrow screens or the right column).
+  await garage.click('[data-guide-target="tab-session"]');
   await garage.click('button.primary', 'Create customer link');
   await garage.waitFor(`document.querySelector('.link-once input')`);
   const link = await garage.eval<string>(`document.querySelector('.link-once input').value`);
@@ -254,8 +256,9 @@ try {
   ok(true, 'customer: question sent, waiting for Selvam');
 
   // Selvam answers by typing Tamil, checks the back-translation, sends.
+  await garage.click('[data-guide-target="tab-conversation"]');
   await garage.waitText('Machine-translated from Hindi', 20_000);
-  await garage.click('.qa button.link-inline', 'Type instead');
+  await garage.click('.qa [data-action="type-instead"]', 'Type instead');
   await garage.typeInto('.qa textarea', A3);
   ok(!(await garage.eval<boolean>(`[...document.querySelectorAll('.qa button')].some((b) => b.textContent.includes('Send answer'))`)), 'garage: no Send button before the translation check (mandatory preview)');
   await garage.click('.qa button.primary', 'Check translation');
@@ -325,7 +328,13 @@ try {
   await garage.typeInto('.edit input', '480');
   await garage.click('.edit button.primary', 'Apply change');
   await phone.waitText('सेल्वम ने कीमत या विवरण बदला है', 20_000);
+  // The choose screen re-mounts on each new revision while the edit's updates arrive: let it settle, retry once.
+  await sleep(1500);
   await phone.click('.action-bar button.primary', 'देखिए और पक्का कीजिए');
+  await phone.waitFor(`!!document.querySelector('main[data-customer-step="review"]')`, 5_000).catch(async () => {
+    await sleep(1000);
+    await phone.click('.action-bar button.primary', 'देखिए और पक्का कीजिए');
+  });
   await phone.waitFor(`document.querySelector('button.confirm') && !document.querySelector('button.confirm').disabled && document.querySelector('button.confirm').textContent.includes('₹480')`, 20_000);
   ok((await phone.text()).includes('अपना चयन देखिए'), 'customer: tap-made review says "Review your selection"');
   await phone.click('button.confirm');
@@ -397,6 +406,8 @@ try {
   await garage.waitFor(`document.querySelector('[data-verdict="VALID"]') && document.body.innerText.includes('Sample scooter')`, 20_000);
   ok(true, '/verify: "Load the sample record" (static synthetic file) verifies VALID');
   await garage.goto(`${BASE}/garage/case/${caseId}`);
+  await garage.waitFor(`!!document.querySelector('[data-guide-target="tab-session"]')`);
+  await garage.click('[data-guide-target="tab-session"]');
   await garage.waitText('Delete case');
 
   await garage.click('summary', 'Delete case');

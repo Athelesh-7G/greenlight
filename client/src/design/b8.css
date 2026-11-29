@@ -937,3 +937,23 @@ html[data-route='guided'] body {
 .step-head > .pill {
   min-width: 0;
 }
+
+/* No page wider than the phone (DEC-132), in every state: state badges and chips wrap their bilingual words. */
+.badge {
+  white-space: normal;
+  max-width: 100%;
+  min-width: 0;
+}
+.badge .tx-both {
+  white-space: normal;
+}
+.chips {
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 430px) {
+  .progress li.current .progress-label {
+    white-space: normal;
+  }
+}

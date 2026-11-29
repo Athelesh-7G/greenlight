@@ -1,10 +1,17 @@
 // B5 hardening: restart the running container MID-CASE (same data volume) and continue with the same cookies.
 // Tap-added items only (no reason text), so no speech provider is called and nothing is spent. Deletes its case.
-// Run: node --env-file-if-exists=.env scripts/restart-check.ts [base]   (the app must be running: docker compose up -d)
+// Run: GL_COMPOSE_PROJECT=<name> node --env-file-if-exists=.env scripts/restart-check.ts [base]
+// B8: the compose project to restart must be named explicitly (it restarts that project's container), so the check
+// can run in an isolated project without touching any other one:
+//   GL_PORT=3003 docker compose -p gl-restart up --build -d
+//   GL_COMPOSE_PROJECT=gl-restart node --env-file-if-exists=.env scripts/restart-check.ts http://localhost:3003
+//   docker compose -p gl-restart down -v
 import { execFileSync } from 'node:child_process';
 
 const BASE = process.argv[2] ?? 'http://localhost:3000';
 const PASS = (process.env['GARAGE_PASSCODE'] ?? '').trim();
+const PROJECT = (process.env['GL_COMPOSE_PROJECT'] ?? '').trim();
+if (!/^[a-z0-9][a-z0-9_-]*$/.test(PROJECT)) throw new Error('restart-check: set GL_COMPOSE_PROJECT to the compose project it may restart (for example gl-restart); it never guesses');
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let n = 0;
 function ok(cond: unknown, what: string): void {
@@ -41,9 +48,9 @@ const me = (await call('GET', '/api/me', customer)).json['view'] as { items: Arr
 const sel = (await call('POST', '/api/me/selection', customer, { command_id: cid(), item_ids: me.items.map((i) => i.item_id), deferred_item_ids: [] })).json['view'] as { selection: { selection_id: string; total_paise: number } };
 ok(sel.selection.total_paise === 57000, `selection made before the restart (₹570, ${sel.selection.selection_id})`);
 
-console.log('… docker compose restart greenlight');
+console.log(`… docker compose -p ${PROJECT} restart greenlight`);
 const t0 = Date.now();
-execFileSync('docker', ['compose', 'restart', 'greenlight'], { stdio: 'ignore' });
+execFileSync('docker', ['compose', '-p', PROJECT, 'restart', 'greenlight'], { stdio: 'ignore' });
 for (;;) {
   try {
     if ((await fetch(`${BASE}/api/health`)).ok) break;
