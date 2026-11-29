@@ -1,6 +1,6 @@
 # Progress (Claude Code updates this after every task; keep it short)
 
-Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DECISIONS.md (DEC-01..DEC-121).
+Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DECISIONS.md (DEC-01..DEC-125).
 
 | Step | Status | Notes |
 |---|---|---|
@@ -11,6 +11,7 @@ Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DE
 | B4 Decision Receipt, /verify, sharing | done | 336 tests in 31 files; receipt recomputed from the ledger on both sides; public client-side /verify with sample record and tamper demo; `npm run eval:answers` (282 paise est., `results/answers-eval.json`); browser check passes locally and over the tunnel |
 | B5 Polish, mandatory preview, hardening | done (live tunnel check partial, see DEC-105) | 381 tests in 35 files; design system and every screen restyled (docs/screens, 2 review rounds, axe 0 violations); mandatory answer preview with meaning gate and recorded override; reason Translate again and Tamil check; B4 typed-run fix (root cause DEC-91); restart and session-expiry tests; Docker restart check passes |
 | B6 Keyless Sample mode (Interactive Replay), spend UI removal, GitHub push, fresh-clone test | partial (push blocked on GitHub authentication) | 416 tests in 43 files; recorded library (S1-S4, GATE) from real Sarvam calls; /sample split screen; provenance chips; keyless check and a fresh-clone rehearsal (local clone, no audio) pass with 32/32 browser checks, 0 axe violations, 0 outbound requests; live regression passes; `git push origin main` failed: GitHub rejected the stored credentials |
+| B6b Push, own-voice S1, best-of-6 takes, honest override step, build hardening | done locally; push and GitHub fresh-clone check are the last step (see the B6b report) | 417 tests in 43 files; sample check 41/41, 0 axe violations, 0 outbound requests; 16 no-cache builds pass (failure not reproduced) |
 | B7 Optional photo | not started | only after B0-B6 |
 | B8 Production | not started | |
 
@@ -81,7 +82,8 @@ Mayura code-mixed is not deterministic (DEC-87): the same text can come back rig
   - spend never shown in the UI; caps GL_SPEND_DAILY_PAISE / GL_SPEND_TOTAL_PAISE
 
 ## Open (B6)
-- Push: GitHub rejected the stored credentials. After `gh auth login` + `gh auth setup-git`, run `git push origin main`, `git ls-remote origin`, then `bash scripts/fresh-clone-check.sh https://github.com/Athelesh-7G/greenlight.git <hash>`.
+- B6b: S1 answer is the maintainer's own voice; best-of-6 recorded takes for S1-S4 (all kept in samples/recorded/takes.json); errors that appeared in all 6 takes remain and are listed in DEC-123.
+- S1's answer is still flagged in all six takes: the check does not know "बिना delay" or "சீக்கிரம்". This is a list gap, not changed per B6b; needs native review.
 - Native-speaker review of the B6 word-list additions (DEC-117), the Hindi customer lines, and the new Hindi string "सवाल की तरह भेजिए".
 - Real-device look at /sample (TEST-SCRIPT section 9).
 - Translation quality seen in the recordings and live runs (not claims; examples for the deck): "don't postpone" → "don't push"; "tight" → "crack"; "worn" → "brake applied"; the meaning check flags some of these and not others.

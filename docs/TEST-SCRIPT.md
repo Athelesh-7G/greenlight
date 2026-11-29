@@ -75,7 +75,10 @@ No key is used. Run a keyless copy: `GL_PORT=3001 GL_MODE=sample docker compose 
    - question: "Synthetic customer voice"
    - totals and receipt: "Computed by Greenlight"
    - expandable chip details: model, capture date, scenario/step, "Recorded result, not a live request"
-5. Answer step: the meaning check warns on S1's recorded translation. Read the reasons; the strip ticks "I checked it, send anyway" (recorded in the ledger).
+5. Answer step (S1's answer is your own voice now):
+   - The meaning check warns on the recorded translation, and the strip PAUSES: the warning is outlined in Selvam's screen, with the caption "Greenlight's check warns…".
+   - Nothing is sent until you press "Selvam checks it and sends anyway (recorded as an override)".
+   - Open a translation chip: its details say "Selected from 6 recorded takes".
 6. Confirm ₹570 by tap. The strip then changes the brake to ₹480; confirm again, for ₹600.
 7. Receipt, then Verify: the record is VALID; "Try tampering" makes it INVALID.
 8. Try what needs a key:
@@ -83,7 +86,7 @@ No key is used. Run a keyless copy: `GL_PORT=3001 GL_MODE=sample docker compose 
    - record with the microphone → "Transcribing a new recording needs a Sarvam key…".
 
    Type the exact S1 transcript in a new S1 sample: the reasons say "Matches a recorded result".
-9. GATE: the answer's Hindi says "पहले ही" (already); the check blocks Send; the honest copy is shown. Then use "Change my words" → Discard → "Simpler wording (Tanglish)": that passes.
+9. GATE: the answer's Hindi says "पहले ही" (already); the check blocks Send and the strip pauses; the honest copy is shown. Then use "Change my words" → Discard → "Simpler wording (Tanglish)" → Check translation: that passes, and the strip shows no override step.
 10. S4: the oil leak sits under "Needs attention"; nothing can be sent until you map or dismiss it.
 11. Narrow the window below 1100 px: one pane at a time with a toggle.
 12. Leave sample, then open /garage: it works again.
