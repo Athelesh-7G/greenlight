@@ -1,5 +1,5 @@
 {
-  "at": "2026-11-29T15:07:35.261Z",
+  "at": "2026-11-29T20:03:14.127Z",
   "base": "http://localhost:3100",
   "checks": [
     {
@@ -30,7 +30,7 @@
     {
       "n": 6,
       "ok": true,
-      "what": "hero vignette animates (26 running CSS animations)"
+      "what": "hero vignette animates (37 running CSS animations)"
     },
     {
       "n": 7,
@@ -135,7 +135,7 @@
     {
       "n": 27,
       "ok": true,
-      "what": "zero requests left http://localhost:3100 during the whole run (534 requests recorded, 4 font files, all same-origin)"
+      "what": "zero requests left http://localhost:3100 during the whole run (542 requests recorded, 4 font files, all same-origin)"
     },
     {
       "n": 28,
@@ -247,7 +247,7 @@
       "offenders": []
     },
     {
-      "route": "/sample/garage/s-s1-e620c71f06d1",
+      "route": "/sample/garage/s-s1-172e8afc07ea",
       "width": 390,
       "theme": "light",
       "scrollWidth": 390,
@@ -255,7 +255,7 @@
       "offenders": []
     },
     {
-      "route": "/sample/garage/s-s1-e620c71f06d1",
+      "route": "/sample/garage/s-s1-172e8afc07ea",
       "width": 390,
       "theme": "dark",
       "scrollWidth": 390,
@@ -263,7 +263,7 @@
       "offenders": []
     },
     {
-      "route": "/sample/garage/s-s1-e620c71f06d1",
+      "route": "/sample/garage/s-s1-172e8afc07ea",
       "width": 320,
       "theme": "light",
       "scrollWidth": 320,
@@ -271,7 +271,7 @@
       "offenders": []
     },
     {
-      "route": "/sample/garage/s-s1-e620c71f06d1",
+      "route": "/sample/garage/s-s1-172e8afc07ea",
       "width": 320,
       "theme": "dark",
       "scrollWidth": 320,
@@ -353,11 +353,11 @@
       "offenders": []
     }
   ],
-  "requests_total": 534,
+  "requests_total": 542,
   "font_requests": [
     "/assets/inter-latin-wght-normal-Dx4kXJAl.woff2",
-    "/assets/noto-sans-devanagari-devanagari-wght-normal-DWI_L5Cu.woff2",
     "/assets/noto-sans-tamil-tamil-wght-normal-iihgzMBi.woff2",
-    "/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2"
+    "/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2",
+    "/assets/noto-sans-devanagari-devanagari-wght-normal-DWI_L5Cu.woff2"
   ]
 }
