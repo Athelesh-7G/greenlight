@@ -23,6 +23,8 @@ export interface Config {
   /** GL_SAMPLE_AUDIO=auto|off: play recorded Bulbul audio when its (gitignored) file exists, or never. */
   readonly sampleAudio: 'auto' | 'off';
   readonly samplesDir: string;
+  /** B7: the dev-only component gallery at /design (GL_DESIGN=1); 404 otherwise. */
+  readonly designGallery: boolean;
 }
 
 export interface PublicConfig {
@@ -87,6 +89,7 @@ export function loadConfig(env: Env): Config {
     sampleEnabled: mode === 'sample' || sampleFlag === '1',
     sampleAudio: parseEnum(env, 'GL_SAMPLE_AUDIO', ['auto', 'off'] as const, 'auto'),
     samplesDir: read(env, 'GL_SAMPLES_DIR') || 'samples',
+    designGallery: read(env, 'GL_DESIGN') === '1',
   });
 }
 

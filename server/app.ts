@@ -62,6 +62,12 @@ export function createApp(s: Services, guard: NetGuard | null = null): Express {
 
   app.use(express.static(distDir, { index: false, maxAge: '1h' }));
 
+  // B7: the component gallery is a QA tool, not part of the product: 404 unless GL_DESIGN=1.
+  app.get('/design', (_req, res, next) => {
+    if (!config.designGallery) return void res.status(404).type('text/plain').send('Not found');
+    next();
+  });
+
   // Client-route fallback: every non-API GET returns the app shell.
   app.get('/{*splat}', (_req, res) => {
     if (indexTemplate === null) {

@@ -1,0 +1,230 @@
+/* Greenlight design tokens (B7). Semantic names, light and dark. The theme follows prefers-color-scheme unless the
+   person chooses Light or Dark (data-theme on <html>, set before first paint by /theme-init.js).
+   Colour rules: green (--confirm) only for confirmation, success and a valid record (plus the logo); amber for
+   pending and urgent; red for stale and errors; blue for machine-translated content. Never colour alone: every
+   state also has an icon and words. Contrast: docs/design/contrast.md (scripts/contrast-report.ts). */
+
+:root {
+  /* ---- shape, space, type, motion (theme-independent) ---- */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 64px;
+  --font: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Tamil', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-hi: 'Noto Sans Devanagari', 'Inter', system-ui, sans-serif;
+  --font-ta: 'Noto Sans Tamil', 'Inter', system-ui, sans-serif;
+  --fs-xs: 0.875rem; /* 14 px: captions on chips only */
+  --fs-sm: 1rem; /* 16 px */
+  --fs-md: 1.0625rem; /* 17 px body */
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.5rem;
+  --fs-2xl: 2rem;
+  --fs-3xl: 2.75rem;
+  --fs-4xl: clamp(2.25rem, 5vw + 1rem, 4rem);
+  --lh-latin: 1.5;
+  --lh-indic: 1.7; /* Devanagari and Tamil: taller lines so matras and marks never clip */
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-btn: 12px;
+  --r-card: 16px;
+  --r-lg: 22px;
+  --r-chip: 999px;
+  --icon-sm: 16px;
+  --icon-md: 20px;
+  --icon-lg: 24px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-1: 150ms;
+  --dur-2: 200ms;
+  --dur-3: 250ms;
+  --t: var(--dur-2) var(--ease);
+  --tap: 56px;
+
+}
+
+/* ---- light theme (default; also any subtree marked data-theme="light", e.g. the /design gallery) ---- */
+:root,
+[data-theme='light'] {
+  --bg: #f7f6f2; /* surface 0: page */
+  --surface: #ffffff; /* surface 1: cards */
+  --surface-2: #f1efe9; /* surface 2: insets, raised strips */
+  --surface-3: #ffffff; /* surface 3: overlays (with --shadow-3) */
+  --divider: #e9e6df;
+  --border: #dedad2;
+  --border-strong: #bdb8ad;
+  --ink: #191b1f; /* text 1 */
+  --ink-2: #363b43; /* text 2 */
+  --muted: #5a6069; /* text 3 */
+  --accent: #191b1f; /* primary action (ink) */
+  --accent-hover: #2d323a;
+  --on-accent: #ffffff;
+  --brand: #138a5a; /* logo only */
+  --brand-2: #0d6b45;
+  --confirm: #0f7b4f;
+  --confirm-hover: #0b6640;
+  --on-confirm: #ffffff;
+  --confirm-ink: #0b5e3c;
+  --confirm-tint: #e8f5ee;
+  --confirm-border: #b7dfc8;
+  --pending: #b7791f;
+  --pending-ink: #7a500e;
+  --pending-tint: #fdf4e3;
+  --pending-border: #ecd3a2;
+  --stale: #b42318;
+  --on-stale: #ffffff;
+  --stale-ink: #9b1c13;
+  --stale-tint: #fdeeec;
+  --stale-border: #f1c3be;
+  --machine: #1d4ed8;
+  --machine-ink: #1e40af;
+  --machine-tint: #eef3ff;
+  --machine-border: #c7d5fa;
+  /* urgency (each also has an icon and a label) */
+  --urgent-ink: #a23b08;
+  --urgent-tint: #fdeee3;
+  --urgent-border: #f0c7a8;
+  --later-ink: #3f4b5e;
+  --later-tint: #eef1f5;
+  --later-border: #cdd4de;
+  --optional-ink: #4f555d;
+  --optional-tint: #f4f2ee;
+  --optional-border: #cfcac0;
+  --disabled-bg: #8a9099;
+  --highlight: #fff0c2;
+  --skeleton-a: #ebe9e3;
+  --skeleton-b: #f6f5f1;
+  --toast-bg: #1f2227;
+  --toast-fg: #ffffff;
+  --shadow-color: rgba(27, 31, 35, 0.08);
+  --shadow-1: 0 1px 2px rgba(27, 31, 35, 0.06), 0 1px 1px rgba(27, 31, 35, 0.04);
+  --shadow-2: 0 10px 30px rgba(27, 31, 35, 0.09), 0 2px 8px rgba(27, 31, 35, 0.05);
+  --shadow-3: 0 24px 60px rgba(27, 31, 35, 0.14), 0 4px 14px rgba(27, 31, 35, 0.06);
+  --highlight-edge: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --focus-ring: #2f5fd6;
+  --focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--focus-ring);
+  color-scheme: light;
+}
+
+/* Dark theme: explicit choice, or the system preference when the choice is "system" (no data-theme). */
+[data-theme='dark'] {
+  --bg: #111214;
+  --surface: #191a1d;
+  --surface-2: #212226;
+  --surface-3: #27292d;
+  --divider: #26282c;
+  --border: #303237;
+  --border-strong: #4a4d54;
+  --ink: #edebe6;
+  --ink-2: #cbc8c1;
+  --muted: #a3a09a;
+  --accent: #edebe6;
+  --accent-hover: #ffffff;
+  --on-accent: #121316;
+  --brand: #3fbf86;
+  --brand-2: #2ea06d;
+  --confirm: #117d50;
+  --confirm-hover: #0d6c45;
+  --on-confirm: #ffffff;
+  --confirm-ink: #6fd3a3;
+  --confirm-tint: #12271e;
+  --confirm-border: #22553d;
+  --pending: #d79a35;
+  --pending-ink: #f0c470;
+  --pending-tint: #2a2112;
+  --pending-border: #5a4420;
+  --stale: #d0453a;
+  --on-stale: #ffffff;
+  --stale-ink: #f59a92;
+  --stale-tint: #2c1614;
+  --stale-border: #6a2a24;
+  --machine: #7aa2ff;
+  --machine-ink: #9dbbff;
+  --machine-tint: #161f33;
+  --machine-border: #2c3e6b;
+  --urgent-ink: #f6a466;
+  --urgent-tint: #2c1c11;
+  --urgent-border: #613b1f;
+  --later-ink: #b3c0d4;
+  --later-tint: #1d222b;
+  --later-border: #384253;
+  --optional-ink: #bdb9b1;
+  --optional-tint: #222326;
+  --optional-border: #44464b;
+  --disabled-bg: #4d5158;
+  --highlight: #4a3c12;
+  --skeleton-a: #222326;
+  --skeleton-b: #2b2d31;
+  --toast-bg: #edebe6;
+  --toast-fg: #121316;
+  --shadow-color: rgba(0, 0, 0, 0.4);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 12px 32px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-3: 0 28px 70px rgba(0, 0, 0, 0.55), 0 4px 14px rgba(0, 0, 0, 0.35);
+  --highlight-edge: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --focus-ring: #8fb0ff;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #111214;
+    --surface: #191a1d;
+    --surface-2: #212226;
+    --surface-3: #27292d;
+    --divider: #26282c;
+    --border: #303237;
+    --border-strong: #4a4d54;
+    --ink: #edebe6;
+    --ink-2: #cbc8c1;
+    --muted: #a3a09a;
+    --accent: #edebe6;
+    --accent-hover: #ffffff;
+    --on-accent: #121316;
+    --brand: #3fbf86;
+    --brand-2: #2ea06d;
+    --confirm: #117d50;
+    --confirm-hover: #0d6c45;
+    --on-confirm: #ffffff;
+    --confirm-ink: #6fd3a3;
+    --confirm-tint: #12271e;
+    --confirm-border: #22553d;
+    --pending: #d79a35;
+    --pending-ink: #f0c470;
+    --pending-tint: #2a2112;
+    --pending-border: #5a4420;
+    --stale: #d0453a;
+    --on-stale: #ffffff;
+    --stale-ink: #f59a92;
+    --stale-tint: #2c1614;
+    --stale-border: #6a2a24;
+    --machine: #7aa2ff;
+    --machine-ink: #9dbbff;
+    --machine-tint: #161f33;
+    --machine-border: #2c3e6b;
+    --urgent-ink: #f6a466;
+    --urgent-tint: #2c1c11;
+    --urgent-border: #613b1f;
+    --later-ink: #b3c0d4;
+    --later-tint: #1d222b;
+    --later-border: #384253;
+    --optional-ink: #bdb9b1;
+    --optional-tint: #222326;
+    --optional-border: #44464b;
+    --disabled-bg: #4d5158;
+    --highlight: #4a3c12;
+    --skeleton-a: #222326;
+    --skeleton-b: #2b2d31;
+    --toast-bg: #edebe6;
+    --toast-fg: #121316;
+    --shadow-color: rgba(0, 0, 0, 0.4);
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-2: 0 12px 32px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3);
+    --shadow-3: 0 28px 70px rgba(0, 0, 0, 0.55), 0 4px 14px rgba(0, 0, 0, 0.35);
+    --highlight-edge: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    --focus-ring: #8fb0ff;
+    color-scheme: dark;
+}
+}

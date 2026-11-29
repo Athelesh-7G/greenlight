@@ -1,0 +1,76 @@
+# Greenlight design system (B7)
+
+The foundation that B8 applies to every screen. Code lives in `client/src/design/` (tokens, fonts, component CSS) and `client/src/ui/` (components). The gallery is at `/design` and is served only when `GL_DESIGN=1`.
+
+## Principles
+- **Calm, exact, trustworthy.** It is a repair conversation about money. Hierarchy comes from type and space, not decoration.
+  - Warm neutral surfaces; restrained borders; depth from three elevations.
+  - No gradients for their own sake, no glassmorphism, no "AI purple".
+- **Language first.** Hindi and Tamil are never smaller than they were before B7. English sits directly beneath, as a readable companion: the speaker's language is primary, English is support.
+- **Colour has jobs.**
+  - Green: confirm, success and a valid record only (plus the logo).
+  - Amber: pending and urgent. Red: stale and errors. Blue: machine-translated.
+  - Every state also has a shape or icon and words, never colour alone.
+- **Important information is visible by default.** Disclosures (`<details>`) are only for technical metadata, such as provenance details.
+- **Nothing moves without a purpose.** Motion confirms an action or shows state. It is off under `prefers-reduced-motion`.
+
+## Tokens (`client/src/design/tokens.css`)
+**Theme-independent:**
+- spacing `--s1..--s8` (4/8 scale);
+- type `--fs-xs..--fs-4xl`, `--lh-latin` 1.5 and `--lh-indic` 1.7;
+- radii `--r-xs..--r-lg`, `--r-chip`; icon sizes 16/20/24;
+- motion `--dur-1..3` (150/200/250 ms) with `--ease`; touch target `--tap` 56 px.
+
+**Themed** (light by default; dark via `data-theme="dark"` or the system preference):
+
+| Group | Tokens |
+|---|---|
+| Surfaces (elevation 0-3) | `--bg`, `--surface`, `--surface-2`, `--surface-3` |
+| Lines | `--divider`, `--border`, `--border-strong` |
+| Text | `--ink` (primary), `--ink-2` (secondary), `--muted` |
+| Actions | `--accent` / `--on-accent` (primary is ink), `--confirm` / `--on-confirm` (the green tap) |
+| Brand | `--brand`, `--brand-2` (logo only) |
+| States | `--pending-*`, `--stale-*`, `--confirm-*`, `--machine-*` (fill, `-ink` text, `-tint` background, `-border`) |
+| Urgency | `--urgent-*` (flag), `--later-*` (clock), `--optional-*` (dashed, minus) |
+| Focus | `--focus-ring`, `--focus` (2 px gap + 2 px ring) |
+| Depth | `--shadow-1..3`, `--highlight-edge` |
+
+**Contrast:** `node scripts/contrast-report.ts` writes [docs/design/contrast.md](design/contrast.md) from the real token values: 68 pairs, every text pair at AA or better, body text at AAA, focus ring at 3:1.
+
+## Typography
+Self-hosted woff2, variable weight, only the subsets the product shows:
+- Inter (Latin, plus Latin Extended for ₹);
+- Noto Sans Devanagari (Hindi);
+- Noto Sans Tamil (Tamil).
+
+They come from the `@fontsource-variable/*` packages (OFL-1.1, no install scripts; see NOTICE), about 304 KB in total. Elements carry `lang="hi"`, `lang="ta"` or `lang="en"`. `:lang(hi)` and `:lang(ta)` switch to the Noto face and a 1.7 line height, so vowel signs and marks never clip; wrapping uses `overflow-wrap: anywhere` where text may be long.
+
+## Components
+- **Existing** (`ui/components.tsx`): AppBar, Button (`primary`, `secondary`, `quiet`, `confirm`, `danger`), Chip, StatusPill, Banner, Stepper, MicButton, TranscriptBox, EmptyState, Skeleton, Toast, UpdatedAgo, ErrorLine.
+- **New** (`ui/ds.tsx`):
+  - Card (elevations 0-3), Panel, Field and Input, Segmented (tabs), ProgressRail, Disclosure (metadata only), ThemeToggle;
+  - UrgencyBadge (Urgent / Can wait / Optional, with icon and label in en, hi or ta);
+  - StateIndicator (proposed, sent, approved, declined, deferred, needs re-confirmation, stale), where the dot's shape carries the state;
+  - motion: Waveform (voice activity), AudioPlaying, ConfirmFeedback, RecordSealed; CSS `ds-enter` and `ds-state-change`.
+- **Bilingual** (`ui/bilingual.tsx`, Task 2) and **brand** (`ui/Brand.tsx`, Task 3).
+
+## Motion rules
+- 150-250 ms, `cubic-bezier(0.2, 0.7, 0.2, 1)`.
+- Only transform, opacity and colour.
+- No constant bouncing, pulsing or particles; the recording waveform moves only while recording.
+- `prefers-reduced-motion: reduce` sets every animation and transition to 1 ms and freezes the waveform.
+
+## Dark mode
+- System by default. A manual System / Light / Dark choice (ThemeToggle) is saved in `localStorage` (`gl-theme`, inside try/catch).
+- `/theme-init.js` runs from `<head>` before the first paint and sets `data-theme` on `<html>` for a saved choice. "System" needs no script (CSS media query), so the wrong theme never flashes.
+- Tokens also apply to any subtree with `data-theme`, so the gallery shows both themes at once.
+- The receipt keeps a light print stylesheet (`@media print`).
+
+## Network architecture
+- **Sample mode works with no outbound internet at runtime.** Fonts, icons (hand-written inline SVG), illustrations, the logo, styles and scripts are all bundled and served by the app. There are no CDNs, remote fonts, analytics or external asset URLs. The server also refuses and counts outbound requests in Sample mode (`/api/health` reports `outbound_requests_blocked`).
+- **Live mode needs outbound HTTPS to Sarvam only** (`api.sarvam.ai`, server side; keys never reach the browser).
+- The recorded-provider and consent-engine architecture is unchanged.
+
+## Do / don't
+- **Do:** use tokens, never hex values, in component CSS. Pair every state colour with a shape or icon and words. Keep Hindi and Tamil at full size with English beneath. Label every machine output (machine-translated, recorded or live).
+- **Don't:** use green for anything but confirm, success or valid. Hide decisions or prices behind a click. Animate without purpose. Add remote assets. Show spend or credit numbers anywhere.

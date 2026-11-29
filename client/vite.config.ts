@@ -35,6 +35,8 @@ function sampleRecord(): Plugin {
 export default defineConfig({
   root,
   plugins: [react(), sampleRecord()],
+  // B7: self-hosted variable fonts from the @fontsource-variable packages (client/src/design/fonts.css).
+  resolve: { alias: { '@fonts': fileURLToPath(new URL('../node_modules/@fontsource-variable', import.meta.url)) } },
   build: {
     outDir: 'dist',
     emptyOutDir: true,

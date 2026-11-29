@@ -18,6 +18,7 @@ services:
       GL_MODE: ${GL_MODE:-}
       GL_SAMPLE_ENABLED: ${GL_SAMPLE_ENABLED:-}
       GL_SAMPLE_AUDIO: ${GL_SAMPLE_AUDIO:-}
+      GL_DESIGN: ${GL_DESIGN:-}
     volumes:
       - gl-data:/app/data
     restart: unless-stopped

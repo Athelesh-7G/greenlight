@@ -37,7 +37,10 @@ export type IconName =
   | 'cpu'
   | 'volume'
   | 'phone'
-  | 'laptop';
+  | 'laptop'
+  | 'sun'
+  | 'moon'
+  | 'github';
 
 const PATHS: Record<IconName, ReactElement> = {
   mic: (
@@ -115,6 +118,14 @@ const PATHS: Record<IconName, ReactElement> = {
     </>
   ),
   laptop: <path d="M5 5h14v10H5zM2 19h20" />,
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+    </>
+  ),
+  moon: <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />,
+  github: <path d="M9 19c-4 1.3-4-2-6-2.5m12 5v-3.5a3 3 0 0 0-.9-2.4c3-.3 6.1-1.5 6.1-6.6a5.2 5.2 0 0 0-1.4-3.6 4.8 4.8 0 0 0-.1-3.6s-1.1-.3-3.7 1.4a12.7 12.7 0 0 0-6.6 0C6.8 1.6 5.7 2 5.7 2a4.8 4.8 0 0 0-.1 3.6A5.2 5.2 0 0 0 4.2 9.2c0 5.1 3.1 6.3 6.1 6.6a3 3 0 0 0-.9 2.3V22" />,
 };
 
 export function Icon({ name, size = 20, title, className }: { name: IconName; size?: number; title?: string; className?: string }) {

@@ -2,53 +2,7 @@
    Colour rules: green (--confirm) = confirmation and valid-record states only (plus the small brand lamp);
    amber = pending / urgent; red = stale / error; blue = machine-translated. Never colour alone: icon + words too. */
 
-:root {
-  /* palette */
-  --bg: #fafaf7;
-  --surface: #ffffff;
-  --surface-2: #f4f3ef;
-  --ink: #1b1f23;
-  --ink-2: #353b43;
-  --muted: #5b6470;
-  --border: #d9dce1;
-  --border-strong: #b8bec7;
-  --confirm: #0f7b4f;
-  --confirm-ink: #0b5e3c;
-  --confirm-tint: #e9f6ef;
-  --pending: #b7791f;
-  --pending-ink: #7f5410;
-  --pending-tint: #fdf5e6;
-  --stale: #b42318;
-  --stale-tint: #fdeeec;
-  --machine: #1d4ed8;
-  --machine-ink: #1e40af;
-  --machine-tint: #eef3ff;
-  /* spacing (4/8 scale) */
-  --s1: 4px;
-  --s2: 8px;
-  --s3: 12px;
-  --s4: 16px;
-  --s5: 24px;
-  --s6: 32px;
-  --s7: 48px;
-  /* type */
-  --font: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Tamil', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --fs-sm: 1rem; /* 16 px: the smallest text anywhere */
-  --fs-md: 1.0625rem; /* 17 px body */
-  --fs-lg: 1.25rem;
-  --fs-xl: 1.5rem;
-  --fs-2xl: 2rem;
-  /* shape, depth, motion */
-  --r-card: 14px;
-  --r-btn: 12px;
-  --r-chip: 999px;
-  --shadow-1: 0 1px 2px rgba(27, 31, 35, 0.06), 0 1px 1px rgba(27, 31, 35, 0.04);
-  --shadow-2: 0 10px 30px rgba(27, 31, 35, 0.1), 0 2px 8px rgba(27, 31, 35, 0.06);
-  --t: 170ms ease;
-  --tap: 56px;
-  --focus: 0 0 0 2px var(--surface), 0 0 0 5px var(--ink);
-  color-scheme: light;
-}
+/* Tokens live in client/src/design/tokens.css (B7: light and dark). */
 
 *,
 *::before,
@@ -69,12 +23,12 @@ body {
 }
 /* Devanagari and Tamil: own faces and taller lines so matras and marks are never clipped. */
 :lang(hi) {
-  font-family: 'Noto Sans Devanagari', var(--font);
-  line-height: 1.65;
+  font-family: var(--font-hi);
+  line-height: var(--lh-indic);
 }
 :lang(ta) {
-  font-family: 'Noto Sans Tamil', var(--font);
-  line-height: 1.65;
+  font-family: var(--font-ta);
+  line-height: var(--lh-indic);
 }
 h1,
 h2,
@@ -216,7 +170,7 @@ code {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(255, 255, 255, 0.95);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: saturate(1.4) blur(8px);
   border-bottom: 1px solid var(--border);
 }
@@ -291,7 +245,7 @@ code {
 .card-machine,
 .preview {
   background: var(--machine-tint);
-  border: 1px solid #c9d6fb;
+  border: 1px solid var(--machine-border);
   border-radius: var(--r-card);
   padding: var(--s4);
   display: flex;
@@ -300,7 +254,7 @@ code {
 }
 .card-confirmed {
   background: var(--confirm-tint);
-  border-color: #b8e0c9;
+  border-color: var(--confirm-border);
 }
 .card-pending {
   border-color: var(--pending);
@@ -369,14 +323,14 @@ button,
 }
 .primary {
   background: var(--ink);
-  color: #fff;
+  color: var(--on-accent);
   border: 2px solid var(--ink);
 }
 a.button.primary {
-  color: #fff;
+  color: var(--on-accent);
 }
 .primary:hover:not(:disabled) {
-  background: #2c333b;
+  background: var(--accent-hover);
 }
 .secondary,
 .button.secondary,
@@ -398,7 +352,7 @@ a.button.primary {
 }
 .danger {
   background: var(--surface);
-  color: var(--stale);
+  color: var(--stale-ink);
   border: 2px solid var(--stale);
 }
 .ghost {
@@ -456,7 +410,7 @@ button:disabled {
   width: 100%;
   min-height: 72px;
   background: var(--confirm);
-  color: #fff;
+  color: var(--on-confirm);
   border: none;
   border-radius: 16px;
   font-size: 1.3rem;
@@ -464,7 +418,7 @@ button:disabled {
   flex-direction: column;
   gap: 0;
   padding: 10px 18px;
-  box-shadow: 0 8px 22px rgba(15, 123, 79, 0.3);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--confirm) 30%, transparent);
 }
 .confirm .confirm-icon {
   display: none;
@@ -474,10 +428,10 @@ button:disabled {
   font-weight: 600;
 }
 .confirm:hover:not(:disabled) {
-  background: #0c6a44;
+  background: var(--confirm-hover);
 }
 .confirm:disabled {
-  background: #6b7580;
+  background: var(--disabled-bg);
   box-shadow: none;
   opacity: 1;
 }
@@ -509,17 +463,17 @@ button:disabled {
 .chip-machine {
   background: var(--machine-tint);
   color: var(--machine-ink);
-  border-color: #c9d6fb;
+  border-color: var(--machine-border);
 }
 .chip-urgent {
   background: var(--pending-tint);
   color: var(--pending-ink);
-  border-color: #efd4a3;
+  border-color: var(--pending-border);
 }
 .chip-confirmed {
   background: var(--confirm-tint);
   color: var(--confirm-ink);
-  border-color: #b8e0c9;
+  border-color: var(--confirm-border);
 }
 .pill,
 .badge {
@@ -540,26 +494,26 @@ button:disabled {
 .badge-sent {
   background: var(--pending-tint);
   color: var(--pending-ink);
-  border-color: #efd4a3;
+  border-color: var(--pending-border);
 }
 .pill-stale,
 .badge-stale,
 .badge-reauth_required {
   background: var(--stale-tint);
-  color: var(--stale);
-  border-color: #f2c4bf;
+  color: var(--stale-ink);
+  border-color: var(--stale-border);
 }
 .pill-confirmed,
 .badge-ok,
 .badge-approved {
   background: var(--confirm-tint);
   color: var(--confirm-ink);
-  border-color: #b8e0c9;
+  border-color: var(--confirm-border);
 }
 .pill-machine {
   background: var(--machine-tint);
   color: var(--machine-ink);
-  border-color: #c9d6fb;
+  border-color: var(--machine-border);
 }
 .pill-muted,
 .badge-muted,
@@ -606,7 +560,7 @@ svg.status-icon {
   color: var(--pending-ink);
 }
 .status-stale {
-  color: var(--stale);
+  color: var(--stale-ink);
 }
 .status-muted {
   color: var(--muted);
@@ -660,7 +614,7 @@ svg.status-icon {
 .banner-error {
   background: var(--stale-tint);
   border-color: var(--stale);
-  color: var(--stale);
+  color: var(--stale-ink);
 }
 .banner-ok,
 .banner-confirmed {
@@ -718,7 +672,7 @@ select:focus,
 textarea:focus {
   outline: none;
   border-color: var(--ink);
-  box-shadow: 0 0 0 3px rgba(27, 31, 35, 0.12);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 14%, transparent);
 }
 .transcript-box {
   display: flex;
@@ -750,7 +704,7 @@ textarea:focus {
 }
 .segmented button[aria-pressed='true'] {
   background: var(--ink);
-  color: #fff;
+  color: var(--on-accent);
 }
 .qty-stepper {
   display: inline-flex;
@@ -870,7 +824,7 @@ textarea:focus {
 }
 .was {
   font-size: var(--fs-sm);
-  color: var(--stale);
+  color: var(--stale-ink);
   font-weight: 600;
 }
 .reason {
@@ -923,7 +877,7 @@ textarea:focus {
 }
 .reason-pair .warn {
   border-left: 4px solid var(--stale);
-  background: #fff7f5;
+  background: var(--stale-tint);
 }
 .reason-pair .failed {
   background: var(--pending-tint);
@@ -944,7 +898,7 @@ textarea:focus {
   padding-top: var(--s3);
 }
 .line.stale {
-  color: var(--stale);
+  color: var(--stale-ink);
 }
 .row-button {
   width: 100%;
@@ -1038,7 +992,7 @@ textarea:focus {
   z-index: 15;
   margin: 0 calc(-1 * var(--s4));
   padding: var(--s3) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom));
-  background: rgba(250, 250, 247, 0.97);
+  background: color-mix(in srgb, var(--bg) 96%, transparent);
   backdrop-filter: blur(8px);
   border-top: 1px solid var(--border);
   display: flex;
@@ -1051,7 +1005,7 @@ textarea:focus {
   width: 100%;
 }
 .confirm-bar {
-  box-shadow: 0 -8px 24px rgba(27, 31, 35, 0.08);
+  box-shadow: 0 -8px 24px var(--shadow-color);
 }
 .neutral-line {
   font-size: var(--fs-sm);
@@ -1111,12 +1065,12 @@ textarea:focus {
 .progress li.done .progress-dot {
   background: var(--ink);
   border-color: var(--ink);
-  color: #fff;
+  color: var(--on-accent);
 }
 .progress li.current .progress-dot {
   border-color: var(--ink);
   color: var(--ink);
-  box-shadow: 0 0 0 4px rgba(27, 31, 35, 0.08);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ink) 10%, transparent);
 }
 .progress li.current {
   color: var(--ink);
@@ -1165,7 +1119,7 @@ textarea:focus {
 .steps li.current .n,
 .steps li.done .n {
   background: var(--ink);
-  color: #fff;
+  color: var(--on-accent);
 }
 .step-head {
   display: flex;
@@ -1177,7 +1131,7 @@ textarea:focus {
   height: 30px;
   border-radius: 50%;
   background: var(--ink);
-  color: #fff;
+  color: var(--on-accent);
   display: grid;
   place-items: center;
   font-weight: 700;
@@ -1220,8 +1174,8 @@ textarea:focus {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--ink);
-  color: #fff;
+  background: var(--accent);
+  color: var(--on-accent);
   box-shadow: var(--shadow-2);
   transition: transform var(--t), background-color var(--t);
 }
@@ -1230,10 +1184,10 @@ textarea:focus {
 }
 .mic.on .mic-disc {
   background: var(--stale);
-  animation: pulse 1.6s ease-in-out infinite;
+  color: var(--on-stale);
 }
 .mic:disabled .mic-disc {
-  background: #6b7580;
+  background: var(--disabled-bg);
 }
 .mic-ring {
   position: absolute;
@@ -1250,7 +1204,7 @@ textarea:focus {
   stroke: transparent;
 }
 .mic.on .mic-ring-track {
-  stroke: #f2c4bf;
+  stroke: var(--stale-border);
 }
 .mic-ring-left {
   stroke: var(--stale);
@@ -1265,7 +1219,7 @@ textarea:focus {
   display: flex;
   align-items: center;
   gap: var(--s3);
-  color: var(--stale);
+  color: var(--stale-ink);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -1295,10 +1249,10 @@ textarea:focus {
 @keyframes pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(180, 35, 24, 0.35), var(--shadow-2);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--stale) 35%, transparent), var(--shadow-2);
   }
   50% {
-    box-shadow: 0 0 0 14px rgba(180, 35, 24, 0), var(--shadow-2);
+    box-shadow: 0 0 0 14px transparent, var(--shadow-2);
   }
 }
 
@@ -1322,7 +1276,7 @@ textarea:focus {
   overflow-wrap: anywhere;
 }
 .transcript mark {
-  background: #fff1c7;
+  background: var(--highlight);
   color: inherit;
   border-radius: 4px;
   padding: 0 2px;
@@ -1371,7 +1325,7 @@ textarea:focus {
   background: var(--surface);
   border-radius: 10px;
   padding: var(--s3);
-  border: 1px solid #c9d6fb;
+  border: 1px solid var(--machine-border);
 }
 .preview .label {
   font-size: var(--fs-sm);
@@ -1383,10 +1337,10 @@ textarea:focus {
 }
 .gate {
   border: 2px solid var(--stale);
-  background: #fff7f5;
+  background: var(--stale-tint);
   border-radius: 12px;
   padding: var(--s3);
-  color: var(--stale);
+  color: var(--stale-ink);
   display: flex;
   flex-direction: column;
   gap: var(--s2);
@@ -1454,7 +1408,7 @@ textarea:focus {
 }
 .locale-toggle button[aria-pressed='true'] {
   background: var(--ink);
-  color: #fff;
+  color: var(--on-accent);
 }
 .topbar-receipt {
   min-height: 44px;
@@ -1494,7 +1448,7 @@ textarea:focus {
 .skeleton-line {
   height: 16px;
   border-radius: 8px;
-  background: linear-gradient(90deg, #ecebe6 0%, #f6f5f1 50%, #ecebe6 100%);
+  background: linear-gradient(90deg, var(--skeleton-a) 0%, var(--skeleton-b) 50%, var(--skeleton-a) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.4s ease-in-out infinite;
 }
@@ -1540,7 +1494,7 @@ textarea:focus {
   align-items: center;
   gap: var(--s2);
   background: var(--ink);
-  color: #fff;
+  color: var(--toast-fg);
   padding: 10px 16px;
   border-radius: var(--r-chip);
   box-shadow: var(--shadow-2);
@@ -1558,8 +1512,8 @@ textarea:focus {
   top: 68px;
   right: 8px;
   z-index: 30;
-  background: rgba(27, 31, 35, 0.9);
-  color: #fff;
+  background: var(--toast-bg);
+  color: var(--toast-fg);
   font: 12px/1.4 ui-monospace, monospace;
   padding: 6px 10px;
   border-radius: 8px;
@@ -1619,7 +1573,7 @@ textarea:focus {
   display: grid;
   place-items: center;
   background: var(--ink);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 700;
 }
 .how strong {
@@ -1773,7 +1727,7 @@ textarea:focus {
 }
 .history li.voided,
 li.voided {
-  color: var(--stale);
+  color: var(--stale-ink);
 }
 .history li.voided .history-icon {
   background: var(--stale-tint);
@@ -1860,7 +1814,7 @@ li.voided {
   background: var(--stale-tint);
 }
 .verdict-bad .verdict-word {
-  color: var(--stale);
+  color: var(--stale-ink);
 }
 .verify-actions {
   display: flex;

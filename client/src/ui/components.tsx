@@ -4,6 +4,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon.tsx';
 import { Wordmark } from './Wordmark.tsx';
+import { Waveform } from './ds.tsx';
 
 // ---------------- AppBar ----------------
 export function AppBar({ role, children, home = '/' }: { role?: ReactNode; children?: ReactNode; home?: string }) {
@@ -21,7 +22,7 @@ export function AppBar({ role, children, home = '/' }: { role?: ReactNode; child
 }
 
 // ---------------- Button ----------------
-export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'confirm' | 'ghost';
+export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'confirm' | 'ghost' | 'quiet';
 export function Button({
   variant = 'secondary',
   icon,
@@ -158,11 +159,7 @@ export function MicButton({
       </button>
       {recording && (
         <div className="mic-live" aria-hidden="true">
-          <span className="wave">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <i key={i} style={{ animationDelay: `${i * 120}ms` }} />
-            ))}
-          </span>
+          <Waveform bars={18} label="Recording" />
           <span className="mic-count">{secs}s</span>
         </div>
       )}
