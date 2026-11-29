@@ -29,15 +29,16 @@ if [ -n "$EXPECT" ] && [ "$HEAD" != "$EXPECT" ]; then fail "HEAD $HEAD is not th
 echo "    .env present: no; samples/recorded-audio present: no"
 if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then fail "port $PORT is busy (set GL_PORT or stop the other app)"; fi
 
-echo "==> docker compose up -d --build (no .env)"
+echo "==> docker compose build --no-cache, then up -d (no .env)"
 t1=$(date +%s)
-GL_PORT="$PORT" docker compose -p "$PROJECT" up -d --build >/dev/null 2>"$TMP/build.err" || { tail -20 "$TMP/build.err"; fail "docker compose up failed"; }
+GL_PORT="$PORT" docker compose -p "$PROJECT" build --no-cache >"$TMP/build.log" 2>&1 || { tail -20 "$TMP/build.log"; fail "docker compose build failed"; }
+GL_PORT="$PORT" docker compose -p "$PROJECT" up -d >/dev/null 2>"$TMP/build.err" || { tail -20 "$TMP/build.err"; fail "docker compose up failed"; }
 t2=$(date +%s)
 for _ in $(seq 1 90); do curl -fs "http://localhost:$PORT/api/health" >/dev/null 2>&1 && break; sleep 1; done
 HEALTH="$(curl -fs "http://localhost:$PORT/api/health")" || fail "no health answer"
 t3=$(date +%s)
 echo "    /api/health -> $HEALTH"
-echo "    clone $((t1 - t0)) s, build+start $((t2 - t1)) s, healthy after $((t3 - t2)) s"
+echo "    clone $((t1 - t0)) s, no-cache build + start $((t2 - t1)) s, healthy after $((t3 - t2)) s"
 curl -fs "http://localhost:$PORT/" | grep -q "Speech provider key not set" && echo "    GET / says 'Speech provider key not set': yes"
 
 echo "==> headless browser: the clone's scripts/sample-check.ts against the container"

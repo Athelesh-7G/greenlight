@@ -1,6 +1,6 @@
 {
-  "at": "2026-11-29T11:02:22.863Z",
-  "base": "http://localhost:3100",
+  "at": "2026-11-29T11:12:16.683Z",
+  "base": "http://localhost:3000",
   "screens": [
     {
       "screen": "sample-home-1440.png",
