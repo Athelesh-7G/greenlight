@@ -6,7 +6,7 @@ import type { Provenance } from '../../../src/engine/provenance.ts';
 import { provenanceView } from '../../../src/render/provenance-label.ts';
 import { ComputedChip, ProvChip, SampleAudioNote } from './Provenance.tsx';
 
-function fakeSpeech(voices: Array<{ lang: string; name: string }>) {
+function fakeSpeech(voices: Array<{ lang: string; name: string; localService?: boolean }>) {
   const speak = vi.fn();
   vi.stubGlobal('speechSynthesis', { getVoices: () => voices, addEventListener: () => {}, removeEventListener: () => {}, cancel: () => {}, speak });
   vi.stubGlobal('SpeechSynthesisUtterance', class {
@@ -27,10 +27,10 @@ afterEach(() => {
 
 describe('B6 optional audio and provenance chips', () => {
   it('audio absent: Hindi text note, and a clearly labelled on-device voice button only if a Hindi voice exists', () => {
-    const speak = fakeSpeech([{ lang: 'hi-IN', name: 'Lekha' }]);
+    const speak = fakeSpeech([{ lang: 'hi-IN', name: 'Lekha', localService: true }]);
     render(<SampleAudioNote text="ब्रेक पैड सेट, चार सौ पचास रुपये।" />);
     expect(screen.getByText(/Hindi voice from Sarvam plays in Live mode and in the demo video\./)).toBeTruthy();
-    const b = screen.getByText('Hear it (browser voice, on-device, not Sarvam)');
+    const b = screen.getByText("Hear it in this device's voice (not Sarvam)");
     b.click();
     expect(speak).toHaveBeenCalledTimes(1);
   });
@@ -38,8 +38,15 @@ describe('B6 optional audio and provenance chips', () => {
   it('no Hindi voice on the device: the button is hidden (never a Sarvam call, never a fake)', () => {
     fakeSpeech([{ lang: 'en-US', name: 'Samantha' }]);
     render(<SampleAudioNote text="x" />);
-    expect(screen.queryByText(/browser voice/)).toBeNull();
+    expect(screen.queryByText(/device's voice/)).toBeNull();
     expect(screen.getByText(/Hindi voice from Sarvam plays/)).toBeTruthy();
+  });
+
+  it('A2: a Hindi voice the device does not report as local is never offered', () => {
+    fakeSpeech([{ lang: 'hi-IN', name: 'Google हिन्दी', localService: false }]);
+    render(<SampleAudioNote text="x" />);
+    expect(screen.queryByText(/device's voice/)).toBeNull();
+    expect(document.querySelector('[data-action="browser-voice"]')).toBeNull();
   });
 
   it('chips: recorded vs live labels, exact-text-match, synthetic voice, and Computed by Greenlight', () => {

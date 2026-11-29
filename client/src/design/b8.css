@@ -1,0 +1,249 @@
+/* B8: bilingual text, opaque bars, legible segmented controls, the phone theme menu, reflow, the customer stepper. */
+
+/* ---------- bilingual text (ui/tx.tsx) ---------- */
+.tx {
+  min-width: 0;
+}
+.tx-both {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.25;
+  vertical-align: middle;
+}
+.tx-both .tx-en {
+  font-size: 0.875em;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.tx-inline {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.4em;
+}
+.tx-inline .tx-en::before {
+  content: '· ';
+}
+/* Inside filled or coloured controls the English follows the control's own colour (contrast). */
+button .tx-both .tx-en,
+a.button .tx-both .tx-en,
+.chip .tx-both .tx-en,
+.pill .tx-both .tx-en,
+.badge .tx-both .tx-en,
+.status .tx-both .tx-en,
+.banner .tx-both .tx-en {
+  color: inherit;
+}
+button .tx-both,
+a.button .tx-both {
+  align-items: center;
+  text-align: center;
+}
+.link-inline .tx-both,
+.link-back .tx-both,
+.option-card .tx-both,
+.item-label.tx-both,
+.ws .tx-both {
+  align-items: flex-start;
+  text-align: left;
+}
+h1 .tx-both .tx-en,
+h2 .tx-both .tx-en,
+h3 .tx-both .tx-en {
+  font-weight: 550;
+}
+h1 .tx-both .tx-en {
+  font-size: 0.5em;
+}
+
+/* ---------- opaque bars (0.3): nothing shows through the app bar or the sticky action bars ---------- */
+.appbar {
+  background: var(--surface);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.action-bar,
+.confirm-bar,
+.sticky-bar {
+  background: var(--bg);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* ---------- segmented controls: distinct selected / unselected / hover / focus / active, light and dark ---------- */
+.ds-segmented {
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+}
+.ds-segmented button {
+  color: var(--ink-2);
+  transition: background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+}
+.ds-segmented button:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+.ds-segmented button[aria-checked='true'],
+.ds-segmented button[aria-checked='true']:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+}
+.ds-segmented button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+  position: relative;
+  z-index: 1;
+}
+.ds-segmented button:active {
+  background: var(--border);
+  color: var(--ink);
+}
+.ds-segmented button[aria-checked='true']:active {
+  background: var(--accent-hover);
+  color: var(--on-accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-segmented button {
+    transition: none;
+  }
+}
+
+/* ---------- theme menu on phones (0.6) ---------- */
+.theme-menu {
+  display: none;
+  position: relative;
+}
+.theme-menu > summary {
+  list-style: none;
+}
+.theme-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.theme-menu-button {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-btn);
+  background: var(--surface-2);
+  color: var(--ink);
+  cursor: pointer;
+}
+.theme-menu-button:hover {
+  background: var(--surface-3);
+}
+.theme-menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 40;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-3);
+  padding: var(--s3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  min-width: 220px;
+}
+.theme-menu-title {
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  color: var(--muted);
+}
+@media (max-width: 520px) {
+  .appbar-actions > .ds-theme.compact {
+    display: none !important;
+  }
+  .theme-menu {
+    display: inline-block;
+  }
+}
+
+/* ---------- reflow (0.4): nothing wider than the screen at 320 CSS px (400 % zoom of 1280) ---------- */
+html,
+body {
+  max-width: 100%;
+}
+@media (max-width: 400px) {
+  .appbar-inner {
+    padding-left: var(--s3);
+    padding-right: var(--s3);
+    gap: var(--s2);
+  }
+  .appbar-role {
+    max-width: 30vw;
+  }
+}
+
+/* ---------- customer stepper: whole words only; at narrow widths only the current step shows its label ---------- */
+.progress-label {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+  text-align: center;
+}
+.progress-label .tx-both {
+  align-items: center;
+}
+@media (max-width: 430px) {
+  .progress li:not(.current) .progress-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  .progress li.current .progress-label {
+    white-space: nowrap;
+    font-size: 0.85rem;
+  }
+}
+
+/* ---------- small pieces ---------- */
+.lock-note {
+  text-align: center;
+}
+.type-instead {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sample-line {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.line-prov {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.line-prov-note {
+  color: var(--ink-2);
+}
+.mic-live {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.level-meter span {
+  transition: transform 80ms linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .level-meter span {
+    transition: none;
+  }
+}

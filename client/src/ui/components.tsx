@@ -4,7 +4,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon.tsx';
 import { Wordmark } from './Wordmark.tsx';
-import { ThemeToggle, Waveform } from './ds.tsx';
+import { ThemeMenu, ThemeToggle } from './ds.tsx';
 
 // ---------------- AppBar ----------------
 export function AppBar({ role, children, home = '/' }: { role?: ReactNode; children?: ReactNode; home?: string }) {
@@ -18,6 +18,7 @@ export function AppBar({ role, children, home = '/' }: { role?: ReactNode; child
         <div className="appbar-actions">
           {children}
           <ThemeToggle compact />
+          <ThemeMenu />
         </div>
       </div>
     </header>
@@ -133,7 +134,15 @@ export function MicButton({
   stopLabel,
   busyLabel,
   onClick,
+  level = null,
+  onCancel,
+  cancelLabel = 'Cancel',
+  guide,
 }: {
+  level?: number | null;
+  onCancel?: (() => void) | undefined;
+  cancelLabel?: ReactNode;
+  guide?: string;
   recording: boolean;
   elapsedMs: number;
   maxMs: number;
@@ -150,7 +159,7 @@ export function MicButton({
   const secs = Math.ceil((maxMs - elapsedMs) / 1000);
   return (
     <div className={`micwrap${recording ? ' on' : ''}${busy ? ' busy' : ''}`}>
-      <button type="button" className={`mic${recording ? ' on' : ''}`} onClick={onClick} disabled={disabled} aria-pressed={recording}>
+      <button type="button" className={`mic${recording ? ' on' : ''}`} onClick={onClick} disabled={disabled} aria-pressed={recording} data-action="mic" {...(guide ? { 'data-guide-target': guide } : {})}>
         <span className="mic-disc" aria-hidden="true">
           <svg className="mic-ring" viewBox="0 0 100 100" width="100%" height="100%">
             <circle cx="50" cy="50" r={r} className="mic-ring-track" />
@@ -161,12 +170,37 @@ export function MicButton({
         <span className="mic-text">{busy && busyLabel ? busyLabel : recording ? stopLabel : label}</span>
       </button>
       {recording && (
-        <div className="mic-live" aria-hidden="true">
-          <Waveform bars={18} label="Recording" />
-          <span className="mic-count">{secs}s</span>
+        <div className="mic-live">
+          <LevelMeter level={level} />
+          <span className="mic-count" aria-hidden="true">
+            {secs}s
+          </span>
+          {onCancel && (
+            <button type="button" className="ghost small" onClick={onCancel} data-action="cancel-recording">
+              <Icon name="x" size={16} />
+              <span>{cancelLabel}</span>
+            </button>
+          )}
         </div>
       )}
     </div>
+  );
+}
+
+/** B8: voice activity from the REAL microphone level: a rolling history of the last levels (never a generated
+ * playback shape). With no level available (no Web Audio) it shows a flat line instead of an invented wave. */
+export function LevelMeter({ level, bars = 24 }: { level: number | null; bars?: number }) {
+  const [hist, setHist] = useState<number[]>(() => Array.from({ length: bars }, () => 0));
+  useEffect(() => {
+    if (level === null) return;
+    setHist((h) => [...h.slice(1 - bars), level]);
+  }, [level, bars]);
+  return (
+    <span className="ds-wave level-meter" role="img" aria-label="Microphone level" data-level={level === null ? 'none' : 'live'}>
+      {hist.map((v, i) => (
+        <span key={i} style={{ transform: `scaleY(${Math.max(0.08, Math.min(1, v))})` }} />
+      ))}
+    </span>
   );
 }
 

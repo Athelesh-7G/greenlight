@@ -3,6 +3,7 @@
 import { formatRupees } from '../../../src/render/numbers.ts';
 import type { CustomerSelectionView } from '../../../server/view-types.ts';
 import type { Connection } from '../lib/live.ts';
+import { useDisplay } from '../ui/bilingual.tsx';
 
 export interface ConfirmButtonProps {
   readonly selection: CustomerSelectionView | null;
@@ -20,14 +21,25 @@ export function confirmEnabled(p: Pick<ConfirmButtonProps, 'selection' | 'connec
 export function ConfirmButton({ selection, connection, busy, pending = false, onConfirm }: ConfirmButtonProps) {
   const enabled = confirmEnabled({ selection, connection, busy, pending });
   const amount = selection ? formatRupees(selection.total_paise) : '';
+  // B8: the label follows the display preference (Hindi + English, Hindi, or English); the amount is always the
+  // selection's own total from the ledger.
+  const pref = useDisplay().pref;
+  const hi = pref !== 'en';
+  const en = pref !== 'native';
   if (pending || !selection) {
     return (
       <button type="button" className="confirm" disabled aria-disabled aria-busy>
         <span className="spinner" aria-hidden="true" />
-        <span lang="hi" className="confirm-main">
-          तैयार हो रहा है…
-        </span>
-        <span className="confirm-en">Preparing…</span>
+        {hi && (
+          <span lang="hi" className="confirm-main">
+            तैयार हो रहा है…
+          </span>
+        )}
+        {en && (
+          <span lang="en" className={hi ? 'confirm-en' : 'confirm-main'}>
+            Preparing…
+          </span>
+        )}
       </button>
     );
   }
@@ -38,6 +50,7 @@ export function ConfirmButton({ selection, connection, busy, pending = false, on
       disabled={!enabled}
       aria-disabled={!enabled}
       data-selection={selection?.selection_id}
+      data-guide-target="confirm"
       onClick={() => {
         if (enabled && selection) onConfirm(selection.selection_id, selection.total_paise);
       }}
@@ -45,10 +58,16 @@ export function ConfirmButton({ selection, connection, busy, pending = false, on
       <span className="confirm-icon" aria-hidden="true">
         ✓
       </span>
-      <span lang="hi" className="confirm-main">
-        {busy ? 'पक्का हो रहा है…' : `पक्का करें ${amount}`}
-      </span>
-      <span className="confirm-en">{busy ? 'Confirming…' : `Confirm ${amount}`}</span>
+      {hi && (
+        <span lang="hi" className="confirm-main">
+          {busy ? 'पक्का हो रहा है…' : `पक्का करें ${amount}`}
+        </span>
+      )}
+      {en && (
+        <span lang="en" className={hi ? 'confirm-en' : 'confirm-main'}>
+          {busy ? 'Confirming…' : `Confirm ${amount}`}
+        </span>
+      )}
     </button>
   );
 }

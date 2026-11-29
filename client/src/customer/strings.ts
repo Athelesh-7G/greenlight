@@ -95,9 +95,30 @@ const S = {
   retry: { hi: 'फिर से कोशिश करें', en: 'Try again' },
   reasonFrom: { hi: 'सेल्वम की बात, मशीन अनुवाद', en: "Selvam's words, machine-translated" },
   noSpeechApproves: { hi: 'बोलने से कुछ पक्का नहीं होता। सिर्फ़ हरा बटन दबाने से होता है।', en: 'Speaking never confirms anything. Only the green button does.' },
+  // B8 (needs native-speaker review, DEC-134)
+  cancel: { hi: 'रद्द कीजिए', en: 'Cancel' },
+  stopTimer: { hi: 'रोकिए · {time}', en: 'Stop · {time}' },
+  setBudgetAmount: { hi: 'बजट रखिए {amount}', en: 'Set budget {amount}' },
+  reviewTheseList: { hi: 'ये देखिए: {list}', en: 'Review these: {list}' },
+  laterList: { hi: '{list} बाद में', en: '{list} later' },
+  sampleLinesAsk: { hi: 'रिकॉर्ड किया हुआ सवाल इस्तेमाल कीजिए', en: 'Use the recorded question' },
+  sampleLinesBudget: { hi: 'रिकॉर्ड की हुई बजट लाइन इस्तेमाल कीजिए', en: 'Use the recorded budget line' },
+  sampleLinesChoose: { hi: 'रिकॉर्ड की हुई चुनाव लाइन इस्तेमाल कीजिए', en: 'Use the recorded selection line' },
+  syntheticVoice: { hi: 'सिंथेटिक ग्राहक आवाज़ (ऑडियो साथ में नहीं)', en: 'Synthetic customer voice (audio not bundled)' },
+  syntheticVoiceLocal: { hi: 'सिंथेटिक ग्राहक आवाज़ (Sarvam से रिकॉर्ड की हुई, सिर्फ़ इस कॉपी में)', en: 'Synthetic customer voice (recorded from Sarvam, this copy only)' },
+  sampleVoiceNote: { hi: 'Sarvam की हिंदी आवाज़ लाइव मोड और डेमो वीडियो में सुनाई देती है।', en: 'Hindi voice from Sarvam plays in Live mode and in the demo video.' },
+  browserVoice: { hi: 'इस डिवाइस की आवाज़ में सुनिए (Sarvam नहीं)', en: "Hear it in this device's voice (not Sarvam)" },
+  askHint: { hi: 'कोई सवाल हो तो सेल्वम से पूछिए। जवाब हिंदी में आएगा।', en: 'Ask Selvam anything. His answer comes back in Hindi.' },
+  budgetSpeakHint: { hi: 'बजट बोलकर भी बता सकते हैं।', en: 'You can also say your budget.' },
+  chooseSpeakHint: { hi: 'कौन से काम करवाने हैं, बोलकर भी बता सकते हैं।', en: 'You can also say which work to do.' },
+  budgetSaved: { hi: 'बजट', en: 'Budget' },
+  selectedCount: { hi: '{n} काम चुने', en: '{n} selected' },
+  nextStepChoose: { hi: 'आगे: काम चुनिए', en: 'Next: choose the work' },
 } as const;
 
 export type StringKey = keyof typeof S;
+/** B8: the exact Hindi/English pair of a key (for the bilingual Tx component). */
+export const pair = (key: StringKey): { hi: string; en: string } => S[key];
 export const t = (key: StringKey, l: UiLocale): string => S[key][l];
 /** Hindi primary, English under it when the UI locale is English. */
 export const both = (key: StringKey): { hi: string; en: string } => S[key];

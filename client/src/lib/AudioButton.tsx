@@ -1,8 +1,9 @@
 // A play control driven by the single audio state machine (B3 fix 9). The label and icon always show the state;
 // "could not be loaded" appears only after a real failure.
+import type { ReactNode } from 'react';
 import { labelFor, useAudioPlayer, type PlayerLabels } from './audio-player.ts';
 
-export function AudioButton({ src, prefetch = false, labels, failText, className = 'secondary', onPlaying }: { src: string | null; prefetch?: boolean; labels: PlayerLabels; failText: string; className?: string; onPlaying?: () => void }) {
+export function AudioButton({ src, prefetch = false, labels, failText, className = 'secondary', onPlaying }: { src: string | null; prefetch?: boolean; labels: PlayerLabels; failText: ReactNode; className?: string; onPlaying?: () => void }) {
   const { state, onTap, bind } = useAudioPlayer(src, { prefetch, ...(onPlaying ? { onPlaying } : {}) });
   const l = labelFor(state.status, labels);
   return (

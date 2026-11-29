@@ -6,6 +6,7 @@ import type { ProvenanceView } from '../../../server/view-types.ts';
 import { audioLabel, COMPUTED_LABEL, EXACT_MATCH_NOTE, RECORDED_NOTE } from '../../../src/render/provenance-label.ts';
 import { speakWithBrowser, useBrowserHindiVoice } from '../lib/sample.ts';
 import { Icon } from './Icon.tsx';
+import { Tx } from './tx.tsx';
 
 export function ProvChip({ p, extra }: { p: ProvenanceView | null | undefined; extra?: ReactNode }) {
   if (!p) return null;
@@ -54,7 +55,7 @@ export function ComputedChip() {
   return (
     <span className="chip chip-computed" data-prov="computed">
       <Icon name="cpu" size={14} />
-      <span>{COMPUTED_LABEL}</span>
+      <Tx p={{ en: COMPUTED_LABEL, hi: 'Greenlight ने गणना की', ta: 'Greenlight கணக்கிட்டது' }} inline />
     </span>
   );
 }
@@ -75,12 +76,12 @@ export function SampleAudioNote({ text, lang = 'hi' }: { text: string; lang?: st
   return (
     <div className="sample-audio" data-sample-audio="absent">
       <p className="hint">
-        <Icon name="info" size={16} /> Hindi voice from Sarvam plays in Live mode and in the demo video.
+        <Icon name="info" size={16} /> <Tx p={{ en: 'Hindi voice from Sarvam plays in Live mode and in the demo video.', hi: 'Sarvam की हिंदी आवाज़ लाइव मोड और डेमो वीडियो में सुनाई देती है।' }} inline />
       </p>
       {voice && lang === 'hi' && (
         <button type="button" className="ghost small" data-action="browser-voice" onClick={() => speakWithBrowser(text, voice)}>
           <Icon name="volume" size={16} />
-          <span>Hear it (browser voice, on-device, not Sarvam)</span>
+          <Tx p={{ en: "Hear it in this device's voice (not Sarvam)", hi: 'इस डिवाइस की आवाज़ में सुनिए (Sarvam नहीं)' }} inline />
         </button>
       )}
     </div>

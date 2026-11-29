@@ -86,7 +86,7 @@ describe('UI locale / B7 display preference is independent of the customer langu
     render(<Harness onConfirm={onConfirm} />);
     await screen.findByRole('button', { name: /सुनिए/ }); // read-back prefetched once (B3 fix 5)
     const callsAfterMount = fetchSpy.mock.calls.length;
-    const confirm = () => fireEvent.click(screen.getByRole('button', { name: /Confirm ₹570/ }));
+    const confirm = () => fireEvent.click(screen.getByRole('button', { name: /Confirm ₹570|पक्का करें ₹570/ }));
     confirm();
     fireEvent.click(screen.getByRole('radio', { name: /\+ English/ }));
     expect(screen.getByText('Review your selection. Tap Confirm only if the selection and amount are correct.')).toBeTruthy();

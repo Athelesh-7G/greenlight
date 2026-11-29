@@ -2,22 +2,10 @@ import type { CustomerView } from '../../../server/view-types.ts';
 import type { Connection } from '../lib/live.ts';
 import type { UiLocale } from '../lib/locale.ts';
 import { both } from './strings.ts';
-import { useShowEn } from '../ui/bilingual.tsx';
+import { Tx } from '../ui/tx.tsx';
 
-function Bi({ hi, en, locale }: { hi: string; en: string; locale: UiLocale }) {
-  const showEn = useShowEn() || locale === 'en';
-  return (
-    <>
-      <span lang="hi" className="bi-native-twin">
-        {hi}
-      </span>
-      {showEn && (
-        <span className="twin" lang="en">
-          {en}
-        </span>
-      )}
-    </>
-  );
+function Bi({ hi, en }: { hi: string; en: string; locale?: UiLocale }) {
+  return <Tx p={{ hi, en }} />;
 }
 
 export function Banners({ view, connection, locale }: { view: CustomerView; connection: Connection; locale: UiLocale }) {

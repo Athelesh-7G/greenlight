@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 // One state machine for every audio player (B3 fix 9). States: idle -> loading -> ready -> starting -> playing ->
 // paused / ended, plus error. "Could not be loaded" is shown only after a real element 'error' event or a failed
 // fetch, never from a timeout or while something is pending. Extra taps while loading or starting are ignored.
@@ -69,15 +70,15 @@ export function audioReducer(s: AudioState, e: AudioEvent): AudioState {
 }
 
 export interface PlayerLabels {
-  readonly listen: string;
-  readonly loading: string;
-  readonly pause: string;
-  readonly resume: string;
-  readonly again: string;
-  readonly retry: string;
+  readonly listen: ReactNode;
+  readonly loading: ReactNode;
+  readonly pause: ReactNode;
+  readonly resume: ReactNode;
+  readonly again: ReactNode;
+  readonly retry: ReactNode;
 }
 
-export function labelFor(status: AudioStatus, l: PlayerLabels): { icon: string; text: string; busy: boolean } {
+export function labelFor(status: AudioStatus, l: PlayerLabels): { icon: string; text: ReactNode; busy: boolean } {
   switch (status) {
     case 'idle':
     case 'ready':

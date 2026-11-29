@@ -55,6 +55,6 @@ describe('audio player state machine (B3 fix 9)', () => {
   });
   it('labels: loading is busy, every state has a visible label', () => {
     expect(labelFor('loading', L)).toEqual({ icon: '', text: 'Loading…', busy: true });
-    for (const st of ['idle', 'loading', 'ready', 'starting', 'playing', 'paused', 'ended', 'error'] as const) expect(labelFor(st, L).text.length).toBeGreaterThan(0);
+    for (const st of ['idle', 'loading', 'ready', 'starting', 'playing', 'paused', 'ended', 'error'] as const) expect(String(labelFor(st, L).text).length).toBeGreaterThan(0);
   });
 });

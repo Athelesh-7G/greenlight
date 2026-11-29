@@ -21,39 +21,28 @@ import { clipRecording, useScenario, type ScenarioSummary } from '../lib/sample.
 import { AudioChip, ComputedChip, ProvChip, SampleAudioNote, SampleBanner, WhatsReal } from '../ui/Provenance.tsx';
 import { Banners } from './Banners.tsx';
 import { ConfirmButton } from './ConfirmButton.tsx';
-import { both, t, type StringKey } from './strings.ts';
+import { both, pair, t, type StringKey } from './strings.ts';
+import { T } from './T.tsx';
+import { fill, Tx, useTxs } from '../ui/tx.tsx';
 
 type Step = 'items' | 'budget' | 'choose' | 'review' | 'done' | 'receipt';
 
-function Bi({ hi, en, locale, className }: { hi: string; en: string; locale: UiLocale; className?: string }) {
-  // B7: the English twin follows the display preference (both or English); in English-only CSS hides the Hindi.
-  const showEn = useShowEn() || locale === 'en';
-  return (
-    <span className={className}>
-      <span lang="hi" className="bi-native-twin">
-        {hi}
-      </span>
-      {showEn && (
-        <span className="twin" lang="en">
-          {en}
-        </span>
-      )}
-    </span>
-  );
+function Bi({ hi, en, className, inline = false }: { hi: string; en: string; locale?: UiLocale; className?: string; inline?: boolean }) {
+  // B8: one bilingual helper (Hindi with English beneath, Hindi only, or English only; see ui/tx.tsx).
+  return <Tx p={{ hi, en }} inline={inline} {...(className ? { className } : {})} />;
 }
 
-function L({ k, locale }: { k: StringKey; locale: UiLocale }) {
-  // B7: Hindi with its English beneath (both), Hindi only, or English only (CSS hides the Hindi half).
-  return <Bi hi={t(k, 'hi')} en={t(k, 'en')} locale={locale} />;
+function L({ k }: { k: StringKey; locale?: UiLocale }) {
+  return <T k={k} />;
 }
 
-const audioLabels = (locale: UiLocale, listenKey: StringKey = 'listen') => ({
-  listen: t(listenKey, locale),
-  loading: t('loadingAudio', locale),
-  pause: t('pause', locale),
-  resume: t('resume', locale),
-  again: t('again', locale),
-  retry: t('retryAudio', locale),
+const audioLabels = (_locale: UiLocale, listenKey: StringKey = 'listen') => ({
+  listen: <T k={listenKey} inline />,
+  loading: <T k="loadingAudio" inline />,
+  pause: <T k="pause" inline />,
+  resume: <T k="resume" inline />,
+  again: <T k="again" inline />,
+  retry: <T k="retryAudio" inline />,
 });
 
 const STEPS = ['stepFindings', 'stepAsk', 'stepChoose', 'stepReview', 'stepDone'] as const;
@@ -75,7 +64,7 @@ export function autoStep(view: CustomerView): Step | null {
   return null;
 }
 
-function StateBadge({ item, locale }: { item: CustomerItemView; locale: UiLocale }) {
+function StateBadge({ item }: { item: CustomerItemView; locale?: UiLocale }) {
   const map: Partial<Record<CustomerItemView['state'], StringKey>> = { APPROVED: 'approved', DEFERRED: 'deferred', DECLINED: 'declined', REAUTH_REQUIRED: 'needsReconfirm' };
   const k = map[item.state];
   if (!k) return null;
@@ -83,7 +72,7 @@ function StateBadge({ item, locale }: { item: CustomerItemView; locale: UiLocale
   return (
     <span className={`badge badge-${item.state.toLowerCase()}`}>
       <Icon name={icon} size={16} />
-      {t(k, locale)}
+      <T k={k} inline />
     </span>
   );
 }
@@ -100,20 +89,28 @@ function ItemRow({ item, locale, children, showReason = false, sample = false }:
             <strong>{item.price_display}</strong>
             {item.previous_price_display && (
               <span className="was">
-                {t('wasPrice', locale)} <s>{item.previous_price_display}</s>
+                <T k="wasPrice" inline /> <s>{item.previous_price_display}</s>
               </span>
             )}
           </div>
         </div>
         <span className="chips">
-          {item.urgency_chip && <Chip kind="urgent">{locale === 'en' ? item.urgency_chip.en : item.urgency_chip.text}</Chip>}
-          <Chip kind="rate">{t('chipRateCard', locale)}</Chip>
+          {item.urgency_chip && (
+            <Chip kind="urgent">
+              <Bi hi={item.urgency_chip.text} en={item.urgency_chip.en} inline />
+            </Chip>
+          )}
+          <Chip kind="rate">
+            <T k="chipRateCard" inline />
+          </Chip>
           <StateBadge item={item} locale={locale} />
         </span>
         {showReason && item.reason && (
           <div className="reason">
             <span className="chips">
-              <Chip kind="machine">{locale === 'en' ? item.reason.chip.en : item.reason.chip.text}</Chip>
+              <Chip kind="machine">
+                <Bi hi={item.reason.chip.text} en={item.reason.chip.en} inline />
+              </Chip>
               <ProvChip p={item.reason.provenance} />
             </span>
             <GlossBlock text={item.reason.text} lang="hi" gloss={item.reason.gloss} retryUrl="/api/me/gloss/retry" />
@@ -126,7 +123,7 @@ function ItemRow({ item, locale, children, showReason = false, sample = false }:
         )}
         {showReason && item.has_audio && (
           <span className="audio-with-chip">
-            <AudioButton src={`/api/me/audio/item/${encodeURIComponent(item.item_id)}`} labels={audioLabels(locale, 'listenHindi')} failText={t('audioFailed', locale)} className="secondary small" />
+            <AudioButton src={`/api/me/audio/item/${encodeURIComponent(item.item_id)}`} labels={audioLabels(locale, 'listenHindi')} failText={<T k="audioFailed" />} className="secondary small" />
             <AudioChip sample={sample} />
           </span>
         )}
@@ -148,13 +145,21 @@ const recorderMessage: Record<RecorderError, StringKey> = { insecure: 'micInsecu
 const serverMessage = (code: string): StringKey => (code === 'UNSUPPORTED_LANGUAGE' ? 'unsupported' : code === 'NOTHING_HEARD' ? 'nothingHeard' : code === 'PROVIDER_CAP' ? 'speechPaused' : code === 'NEEDS_KEY' ? 'needsKey' : 'speechError');
 const EMBEDDED = typeof window !== 'undefined' && window.location.pathname.startsWith('/sample/');
 
-export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null }: { locale: UiLocale; onSelection: (ids: string[], deferred: string[]) => void; onBudget: (paise: number) => Promise<void>; sampleLines?: ScenarioSummary['customer_lines'] | null }) {
+export type SpeakStage = 'ask' | 'budget' | 'choose';
+/** B8: only the recorded line that fits the current screen (question at Ask, budget at Budget, selection at Choose). */
+export const LINE_FOR_STAGE: Record<SpeakStage, 'question' | 'budget' | 'selection'> = { ask: 'question', budget: 'budget', choose: 'selection' };
+const LINES_HINT: Record<SpeakStage, StringKey> = { ask: 'sampleLinesAsk', budget: 'sampleLinesBudget', choose: 'sampleLinesChoose' };
+const STAGE_HINT: Record<SpeakStage, StringKey> = { ask: 'askHint', budget: 'budgetSpeakHint', choose: 'chooseSpeakHint' };
+
+export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null, stage = 'ask' }: { locale: UiLocale; onSelection: (ids: string[], deferred: string[]) => void; onBudget: (paise: number) => Promise<void>; sampleLines?: ScenarioSummary['customer_lines'] | null; stage?: SpeakStage }) {
   const [heard, setHeard] = useState<{ text: string; draft: string | null; intent: Intent; prov?: ProvenanceView[] } | null>(null);
   const [busy, setBusy] = useState<StringKey | null>(null);
   const [message, setMessage] = useState<StringKey | null>(null);
   const [typing, setTyping] = useState(false);
   const [typed, setTyped] = useState('');
   const lastUpload = useRef<Recording | null>(null);
+  const s = useTxs();
+  const lines = (sampleLines ?? []).filter((l) => l.line_id === LINE_FOR_STAGE[stage]);
 
   const upload = useCallback(async (r: Recording) => {
     lastUpload.current = r;
@@ -210,70 +215,82 @@ export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null }
 
   const recording = rec.state.kind === 'recording';
   const intent = heard?.intent;
+  const elapsed = rec.state.kind === 'recording' ? rec.state.elapsedMs : 0;
   return (
-    <section className="card speak" aria-labelledby="speak-title">
-      <h2 id="speak-title">
+    <section className="card speak" aria-labelledby={`speak-title-${stage}`} data-speak-stage={stage}>
+      <h2 id={`speak-title-${stage}`}>
         <L k="speakTitle" locale={locale} />
       </h2>
-      <p className="hint">{t('speakHelp', locale)}</p>
+      <p className="hint">
+        <T k={STAGE_HINT[stage]} />
+      </p>
       <MicButton
         recording={recording}
-        elapsedMs={rec.state.kind === 'recording' ? rec.state.elapsedMs : 0}
+        elapsedMs={elapsed}
         maxMs={MAX_RECORD_MS}
         busy={busy !== null}
         disabled={rec.state.kind === 'requesting' || busy !== null}
-        label={<span lang={locale}>{t('mic', locale)}</span>}
-        stopLabel={<span lang={locale}>{`${t('stop', locale)} · ${fmtSeconds(rec.state.kind === 'recording' ? rec.state.elapsedMs : 0)} / ${fmtSeconds(MAX_RECORD_MS)}`}</span>}
-        busyLabel={busy ? <span lang={locale}>{t(busy, locale)}</span> : undefined}
+        level={rec.level}
+        label={<T k="mic" />}
+        stopLabel={<T k="stopTimer" vars={{ time: `${fmtSeconds(elapsed)} / ${fmtSeconds(MAX_RECORD_MS)}` }} />}
+        busyLabel={busy ? <T k={busy} /> : undefined}
         onClick={() => (recording ? rec.stop() : void rec.start())}
+        onCancel={recording ? () => rec.cancel() : undefined}
+        cancelLabel={<T k="cancel" inline />}
+        guide={`${stage}-mic`}
       />
-      <p className="hint" style={{ textAlign: 'center' }}>
-        <Icon name="lock" size={16} /> {t('noSpeechApproves', locale)}
+      <p className="hint lock-note">
+        <Icon name="lock" size={16} /> <T k="noSpeechApproves" />
       </p>
-      {sampleLines && sampleLines.length > 0 && !heard && (
-        <div className="sample-sources" data-sample-sources="customer">
-          <p className="hint">Sample: use a recorded line (synthetic customer voice)</p>
-          {sampleLines.map((l) => (
-            <button key={l.line_id} type="button" className="secondary small" disabled={busy !== null} onClick={() => void useLine(l)} data-sample-line={l.line_id}>
-              <Icon name="history" size={16} />
-              <span lang="hi">{l.text_hi}</span>
-            </button>
+      {lines.length > 0 && !heard && (
+        <div className="sample-sources" data-sample-sources="customer" data-sample-stage={stage}>
+          <p className="hint">
+            <T k={LINES_HINT[stage]} />
+          </p>
+          {lines.map((l) => (
+            <div key={l.line_id} className="sample-line">
+              <button type="button" className="secondary small" disabled={busy !== null} onClick={() => void useLine(l)} data-sample-line={l.line_id} data-guide-target={`sample-line-${l.line_id}`}>
+                <Icon name="history" size={16} />
+                <span lang="hi">{l.text_hi}</span>
+              </button>
+              <LineProvenance line={l} />
+            </div>
           ))}
         </div>
       )}
       {rec.state.kind === 'error' && (
         <p className="status status-stale" role="alert">
-          {t(recorderMessage[rec.state.error], locale)}
+          <T k={recorderMessage[rec.state.error]} />
         </p>
       )}
       {message && (
         <p className={`status ${message === 'capped' ? 'status-pending' : 'status-stale'}`} role="alert">
-          {t(message, locale)}
+          <T k={message} />
           {message !== 'capped' && lastUpload.current && (
             <button type="button" className="link-inline" onClick={() => lastUpload.current && void upload(lastUpload.current)}>
-              {t('retryAudio', locale)}
+              <T k="retryAudio" inline />
             </button>
           )}
         </p>
       )}
       {!typing && !heard && (
-        <button type="button" className="link-inline" style={{ alignSelf: 'center' }} onClick={() => setTyping(true)}>
-          {t('typeInstead', locale)}
+        <button type="button" className="link-inline type-instead" onClick={() => setTyping(true)} data-action="type-instead">
+          <Icon name="edit" size={16} /> <T k="typeInstead" inline />
         </button>
       )}
       {typing && !heard && (
         <div className="field">
           <label>
-            <span className="sr-only">{t('yourText', locale)}</span>
-            <textarea lang="hi" value={typed} onChange={(e) => setTyped(e.target.value)} rows={2} placeholder={t('yourText', locale)} />
+            <span className="sr-only">{s(pair('yourText'))}</span>
+            <textarea lang="hi" value={typed} onChange={(e) => setTyped(e.target.value)} rows={2} placeholder={s(pair('yourText'))} />
           </label>
           <button type="button" className="secondary" disabled={!typed.trim()} onClick={() => void reparse(typed.trim(), null)}>
-            {t('next', locale)}
+            <T k="next" inline />
           </button>
         </div>
       )}
       {heard && (
-        <div className="heard" data-intent={intent?.kind}>
+        <div className="heard" data-intent={intent?.kind} data-guide-target="heard">
           <h3>
             <L k="whatIHeard" locale={locale} />
           </h3>
@@ -284,10 +301,10 @@ export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null }
               ))}
             </span>
           )}
-          <textarea lang="hi" value={heard.text} onChange={(e) => setHeard({ ...heard, text: e.target.value })} rows={2} aria-label={t('whatIHeard', locale)} />
+          <textarea lang="hi" value={heard.text} onChange={(e) => setHeard({ ...heard, text: e.target.value })} rows={2} aria-label={s(pair('whatIHeard'))} />
           {intent?.kind === 'question' && (
-            <button type="button" className="primary" disabled={busy !== null || !heard.text.trim()} onClick={() => void send()} data-action="send-question">
-              {busy === 'sending' ? t('sending', locale) : t('sendQuestion', locale)}
+            <button type="button" className="primary" disabled={busy !== null || !heard.text.trim()} onClick={() => void send()} data-action="send-question" data-guide-target="send-question">
+              <T k={busy === 'sending' ? 'sending' : 'sendQuestion'} />
             </button>
           )}
           {intent?.kind === 'budget' && (
@@ -295,12 +312,13 @@ export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null }
               type="button"
               className="primary"
               data-action="set-budget"
+              data-guide-target="set-budget"
               onClick={async () => {
                 await onBudget(intent.amount_paise);
                 setHeard(null);
               }}
             >
-              {t('setBudgetTo', locale)} {intent.amount_display}
+              <T k="setBudgetAmount" vars={{ amount: intent.amount_display }} />
             </button>
           )}
           {intent?.kind === 'selection' && (
@@ -308,21 +326,29 @@ export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null }
               type="button"
               className="primary"
               data-action="review-these"
+              data-guide-target="review-these"
               onClick={() => {
                 onSelection(intent.item_ids, intent.deferred_item_ids);
                 setHeard(null);
               }}
             >
-              {t('reviewThese', locale)}: {(locale === 'en' ? intent.labels_en : intent.labels).join(' + ')}
-              {intent.deferred_labels.length > 0 && `, ${(locale === 'en' ? intent.deferred_labels_en : intent.deferred_labels).join(' + ')} ${t('later', locale)}`}
+              <Tx p={selectionPair(intent)} />
             </button>
           )}
-          {intent?.kind === 'confirm_like' && <p className="status status-pending">{t('tapToConfirm', locale)}</p>}
-          {intent?.kind === 'unclear' && <p className="status status-pending">{t('unclear', locale)}</p>}
+          {intent?.kind === 'confirm_like' && (
+            <p className="status status-pending">
+              <T k="tapToConfirm" />
+            </p>
+          )}
+          {intent?.kind === 'unclear' && (
+            <p className="status status-pending">
+              <T k="unclear" />
+            </p>
+          )}
           {/* B6: whatever the rules read it as, Deepak can still send his words to Selvam as a question (no state change). */}
           {intent && intent.kind !== 'question' && (
             <button type="button" className="secondary" disabled={busy !== null || !heard.text.trim()} onClick={() => void send()} data-action="send-question">
-              {busy === 'sending' ? t('sending', locale) : t('sendAsQuestion', locale)}
+              <T k={busy === 'sending' ? 'sending' : 'sendAsQuestion'} />
             </button>
           )}
           <button
@@ -333,11 +359,32 @@ export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null }
               void rec.start();
             }}
           >
-            {t('recordAgain', locale)}
+            <T k="recordAgain" />
           </button>
         </div>
       )}
     </section>
+  );
+}
+
+/** "ये देखिए: ब्रेक + चेन, हॉर्न बाद में" with its English twin (names from the rate card, never translated). */
+function selectionPair(intent: Extract<Intent, { kind: 'selection' }>) {
+  const hi = fill(pair('reviewTheseList'), { list: intent.labels.join(' + ') });
+  const en = fill(pair('reviewTheseList'), { list: intent.labels_en.join(' + ') });
+  const later = intent.deferred_labels.length > 0;
+  const lhi = later ? `, ${fill(pair('laterList'), { list: intent.deferred_labels.join(' + ') }).hi}` : '';
+  const len = later ? `, ${fill(pair('laterList'), { list: intent.deferred_labels_en.join(' + ') }).en}` : '';
+  return { hi: `${hi.hi}${lhi}`, en: `${en.en}${len}` };
+}
+
+/** Where a recorded customer line came from, said exactly (A3): synthetic speech, never a real customer recording. */
+function LineProvenance({ line }: { line: ScenarioSummary['customer_lines'][number] }) {
+  return (
+    <span className="line-prov" data-line-prov={line.audio_available ? 'local-audio' : 'text-only'}>
+      <Icon name="info" size={14} />
+      <T k={line.audio_available ? 'syntheticVoiceLocal' : 'syntheticVoice'} inline />
+      {line.selection_note && <span className="line-prov-note">{line.selection_note}</span>}
+    </span>
   );
 }
 
@@ -361,19 +408,21 @@ function Questions({ view, locale }: { view: CustomerView; locale: UiLocale }) {
             )}
             {q.status === 'waiting' && (
               <p className="hint" role="status">
-                <span className="spinner" aria-hidden="true" /> {t('waitingSelvam', locale)}
+                <span className="spinner" aria-hidden="true" /> <T k="waitingSelvam" inline />
               </p>
             )}
             {q.answers.map((a) => (
               <div key={a.answer_id} className="answer">
                 <span className="chips">
-                  <Chip kind="machine">{locale === 'en' ? a.label.en : a.label.text}</Chip>
+                  <Chip kind="machine">
+                    <Bi hi={a.label.text} en={a.label.en} inline />
+                  </Chip>
                   <ProvChip p={a.provenance} />
                 </span>
                 <GlossBlock text={a.text} lang="hi" gloss={a.gloss} retryUrl="/api/me/gloss/retry" />
                 {a.has_audio && (
                   <span className="audio-with-chip">
-                    <AudioButton src={`/api/me/audio/answer/${encodeURIComponent(a.answer_id)}`} labels={audioLabels(locale)} failText={t('audioFailed', locale)} className="secondary small" />
+                    <AudioButton src={`/api/me/audio/answer/${encodeURIComponent(a.answer_id)}`} labels={audioLabels(locale)} failText={<T k="audioFailed" />} className="secondary small" />
                     <AudioChip sample={view.mode === 'sample'} />
                   </span>
                 )}
@@ -388,19 +437,18 @@ function Questions({ view, locale }: { view: CustomerView; locale: UiLocale }) {
 }
 
 function ItemsScreen({ view, locale, go, speak }: { view: CustomerView; locale: UiLocale; go: (s: Step) => void; speak: React.ReactNode }) {
-  const showEn = useShowEn();
   if (view.items.length === 0)
     return (
-      <EmptyState icon="wrench" title={<span lang="hi">{t('waiting', 'hi')}</span>}>
-        {showEn && <span lang="en">{t('waiting', 'en')}</span>}
-      </EmptyState>
+      <div data-guide-target="customer-waiting">
+        <EmptyState icon="wrench" title={<T k="waiting" />} />
+      </div>
     );
   return (
     <section className="screen">
       <h2>
         <L k="fromSelvam" locale={locale} />
       </h2>
-      <ul className="item-list">
+      <ul className="item-list" data-guide-target="customer-items">
         {view.items.map((i) => (
           <ItemRow key={`${i.item_id}-${i.version}`} item={i} locale={locale} showReason sample={view.mode === 'sample'} />
         ))}
@@ -408,10 +456,10 @@ function ItemsScreen({ view, locale, go, speak }: { view: CustomerView; locale: 
       {speak}
       <Questions view={view} locale={locale} />
       <div className="action-bar">
-        <button type="button" className="primary" onClick={() => go('choose')} data-action="choose">
+        <button type="button" className="primary" onClick={() => go('choose')} data-action="choose" data-guide-target="choose">
           <L k="chooseWork" locale={locale} />
         </button>
-        <button type="button" className="secondary" onClick={() => go('budget')} data-action="budget">
+        <button type="button" className="secondary" onClick={() => go('budget')} data-action="budget" data-guide-target="budget">
           <L k="setBudget" locale={locale} />
         </button>
       </div>
@@ -419,7 +467,8 @@ function ItemsScreen({ view, locale, go, speak }: { view: CustomerView; locale: 
   );
 }
 
-function BudgetScreen({ view, locale, go, onPreset, setBudget }: { view: CustomerView; locale: UiLocale; go: (s: Step) => void; onPreset: (ids: readonly string[]) => void; setBudget: (paise: number) => Promise<boolean> }) {
+function BudgetScreen({ view, locale, go, onPreset, setBudget, speak }: { view: CustomerView; locale: UiLocale; go: (s: Step) => void; onPreset: (ids: readonly string[]) => void; setBudget: (paise: number) => Promise<boolean>; speak?: React.ReactNode }) {
+  const s = useTxs();
   const [rupees, setRupees] = useState(view.budget_paise !== null ? String(view.budget_paise / 100) : '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -429,21 +478,24 @@ function BudgetScreen({ view, locale, go, onPreset, setBudget }: { view: Custome
     setError(null);
     const ok = await setBudget(Math.round(value * 100));
     setBusy(false);
-    if (!ok) setError(t('error', locale));
+    if (!ok) setError('error');
   };
   const parsed = Number(rupees);
   const valid = rupees.trim() !== '' && Number.isInteger(parsed) && parsed >= 0 && parsed <= 99999;
   return (
     <section className="screen">
       <button type="button" className="link-back" onClick={() => go('items')}>
-        {t('back', locale)}
+        <T k="back" inline />
       </button>
       <h2>
         <L k="budgetTitle" locale={locale} />
       </h2>
-      <label className="money-input">
+      <p className="hint">
+        <T k="budgetHelp" />
+      </p>
+      <label className="money-input" data-guide-target="budget-input">
         <span>₹</span>
-        <input inputMode="numeric" pattern="[0-9]*" value={rupees} onChange={(e) => setRupees(e.target.value.replace(/[^0-9]/g, ''))} aria-label={t('budgetHelp', locale)} placeholder="700" />
+        <input inputMode="numeric" pattern="[0-9]*" value={rupees} onChange={(e) => setRupees(e.target.value.replace(/[^0-9]/g, ''))} aria-label={s(pair('budgetHelp'))} placeholder="700" />
       </label>
       <div className="quick-chips">
         {[500, 700, 1000].map((v) => (
@@ -461,7 +513,11 @@ function BudgetScreen({ view, locale, go, onPreset, setBudget }: { view: Custome
           </button>
         ))}
       </div>
-      {error && <p className="status status-stale">{error}</p>}
+      {error && (
+        <p className="status status-stale">
+          <T k="error" />
+        </p>
+      )}
       {view.budget && (
         <p className="template">
           <Bi hi={view.budget.text} en={view.budget.en} locale={locale} />
@@ -472,8 +528,12 @@ function BudgetScreen({ view, locale, go, onPreset, setBudget }: { view: Custome
           <h3>
             <L k="options" locale={locale} /> <ComputedChip />
           </h3>
-          {view.options.options.length === 0 && <p className="hint">{t('noOptions', locale)}</p>}
-          <ul className="option-list">
+          {view.options.options.length === 0 && (
+            <p className="hint">
+              <T k="noOptions" />
+            </p>
+          )}
+          <ul className="option-list" data-guide-target="budget-options">
             {view.options.options.map((o) => (
               <li key={o.item_ids.join('+')}>
                 <button type="button" className="option-card" onClick={() => onPreset(o.item_ids)} data-option={o.item_ids.length}>
@@ -485,13 +545,18 @@ function BudgetScreen({ view, locale, go, onPreset, setBudget }: { view: Custome
           </ul>
         </>
       )}
-      {view.options.kind === 'narrow_first' && <p className="hint">{t('narrow', locale)}</p>}
+      {view.options.kind === 'narrow_first' && (
+        <p className="hint">
+          <T k="narrow" />
+        </p>
+      )}
+      {speak}
       <div className="action-bar">
-        <button type="button" className="primary" disabled={!valid || busy} aria-busy={busy} onClick={() => void save(parsed)}>
+        <button type="button" className={view.budget_paise === null ? 'primary' : 'secondary'} disabled={!valid || busy} aria-busy={busy} onClick={() => void save(parsed)} data-action="save-budget" data-guide-target="save-budget">
           {busy ? <span className="spinner" aria-hidden="true" /> : null}
-          {busy ? t('saving', locale) : t('saveBudget', locale)}
+          <T k={busy ? 'saving' : 'saveBudget'} />
         </button>
-        <button type="button" className="secondary" onClick={() => go('choose')} data-action="choose">
+        <button type="button" className={view.budget_paise === null ? 'secondary' : 'primary'} onClick={() => go('choose')} data-action="choose" data-guide-target="choose">
           <L k="chooseWork" locale={locale} />
         </button>
       </div>
@@ -515,12 +580,12 @@ function ChooseScreen({ view, locale, preset, go, review }: { view: CustomerView
   return (
     <section className="screen">
       <button type="button" className="link-back" onClick={() => go('items')}>
-        {t('back', locale)}
+        <T k="back" inline />
       </button>
       <h2>
         <L k="chooseTitle" locale={locale} />
       </h2>
-      <ul className="item-list">
+      <ul className="item-list" data-guide-target="choose-items">
         {selectable.map((i) => (
           <ItemRow key={i.item_id} item={i} locale={locale}>
             <label className="check">
@@ -529,7 +594,7 @@ function ChooseScreen({ view, locale, preset, go, review }: { view: CustomerView
             </label>
             {!picked.has(i.item_id) && (
               <button type="button" className={`later-toggle${later.has(i.item_id) ? ' on' : ''}`} aria-pressed={later.has(i.item_id)} onClick={() => setLater((p) => toggle(p, i.item_id))}>
-                {t('later', locale)}
+                <T k="later" inline />
               </button>
             )}
           </ItemRow>
@@ -538,16 +603,21 @@ function ChooseScreen({ view, locale, preset, go, review }: { view: CustomerView
           <ItemRow key={i.item_id} item={i} locale={locale} />
         ))}
       </ul>
-      {over && <p className="status status-pending">{t('overBudget', locale)}</p>}
+      {over && (
+        <p className="status status-pending">
+          <T k="overBudget" />
+        </p>
+      )}
       <div className="action-bar">
-        <p className="running-total">
-          <L k="runningTotal" locale={locale} />: <strong>{formatRupees(total)}</strong>
+        <p className="running-total" data-guide-target="running-total">
+          <L k="runningTotal" locale={locale} /> <strong>{formatRupees(total)}</strong>
         </p>
         <button
           type="button"
           className="primary"
           disabled={picked.size === 0}
           data-action="review"
+          data-guide-target="review"
           onClick={() => review(selectable.filter((i) => picked.has(i.item_id)).map((i) => i.item_id), selectable.filter((i) => !picked.has(i.item_id) && later.has(i.item_id)).map((i) => i.item_id), preset?.from === 'speech' ? 'speech' : 'taps')}
         >
           <L k="review" locale={locale} />
@@ -558,7 +628,6 @@ function ChooseScreen({ view, locale, preset, go, review }: { view: CustomerView
 }
 
 export function ReviewScreen({ view, locale, connection, onConfirm, busy, onChange, pending = false }: { view: CustomerView; locale: UiLocale; connection: Connection; onConfirm: (id: string, total: number) => void; busy: boolean; onChange: () => void; pending?: boolean }) {
-  const showEn = useShowEn() || locale === 'en';
   const sel = pending ? null : view.selection;
   const active = sel?.status === 'ACTIVE' ? sel : null;
   const readyTimer = useRef<(() => void) | null>(null);
@@ -572,30 +641,35 @@ export function ReviewScreen({ view, locale, connection, onConfirm, busy, onChan
       </h2>
       {!sel ? (
         <p className="card hint" role="status" aria-busy="true">
-          <span className="spinner" aria-hidden="true" /> {t('preparingReview', locale)}
+          <span className="spinner" aria-hidden="true" /> <T k="preparingReview" inline />
         </p>
       ) : (
         <>
+          <div className="selection-snapshot" data-guide-target="selection-snapshot">
           <p className="template readback">
             <Bi hi={sel.readback.text} en={sel.readback.en} locale={locale} />
           </p>
           <p className="running-total">
-            <span>{t('total', locale)}</span>
+            <T k="total" />
             <strong>{formatRupees(sel.total_paise)}</strong>
           </p>
           <span className="chips">
-            <Chip kind="rate">{t('chipRateCard', locale)}</Chip>
+            <Chip kind="rate">
+              <T k="chipRateCard" inline />
+            </Chip>
             <ComputedChip />
           </span>
           {sel.has_audio ? (
             <span className="audio-with-chip">
-              <AudioButton src={`/api/me/selection/${encodeURIComponent(sel.selection_id)}/audio`} prefetch labels={audioLabels(locale)} failText={t('audioFailed', locale)} onPlaying={() => readyTimer.current?.()} />
+              <AudioButton src={`/api/me/selection/${encodeURIComponent(sel.selection_id)}/audio`} prefetch labels={audioLabels(locale)} failText={<T k="audioFailed" />} onPlaying={() => readyTimer.current?.()} />
               <AudioChip sample={view.mode === 'sample'} />
             </span>
           ) : view.mode === 'sample' ? (
             <SampleAudioNote text={sel.readback.text} />
           ) : (
-            <p className="hint">{view.speech === 'paused' ? t('speechPaused', locale) : t('audioUnavailable', locale)}</p>
+            <p className="hint">
+              <T k={view.speech === 'paused' ? 'speechPaused' : 'audioUnavailable'} />
+            </p>
           )}
           <ul className="item-list compact">
             {sel.items.map((i) => (
@@ -607,24 +681,24 @@ export function ReviewScreen({ view, locale, connection, onConfirm, busy, onChan
             {sel.deferred.map((d) => (
               <li key={d.item_id} className="item-row muted">
                 <Bi hi={d.label} en={d.label_en} locale={locale} className="item-label" />
-                <span>{t('later', locale)}</span>
+                <T k="later" inline />
               </li>
             ))}
           </ul>
-          {sel.over_budget && <p className="status status-pending">{t('overBudget', locale)}</p>}
+          </div>
+          {sel.over_budget && (
+            <p className="status status-pending">
+              <T k="overBudget" />
+            </p>
+          )}
           <button type="button" className="secondary" onClick={onChange}>
             <L k="change" locale={locale} />
           </button>
         </>
       )}
-      <div className="confirm-bar">
+      <div className="confirm-bar" data-guide-target="confirm-bar">
         <p className="neutral-line">
-          <span lang="hi">{sel ? sel.review_line.text : view.texts.review_selection.text}</span>
-          {showEn && (
-            <span className="twin" lang="en">
-              {sel ? sel.review_line.en : view.texts.review_selection.en}
-            </span>
-          )}
+          <Bi hi={sel ? sel.review_line.text : view.texts.review_selection.text} en={sel ? sel.review_line.en : view.texts.review_selection.en} />
         </p>
         <ConfirmButton selection={sel} connection={connection} busy={busy} pending={pending} onConfirm={onConfirm} />
       </div>
@@ -644,7 +718,9 @@ function DoneScreen({ view, locale, go }: { view: CustomerView; locale: UiLocale
         </span>
       </Banner>
       <span className="chips">
-        <Chip kind="confirmed">{t('chipConfirmed', locale)}</Chip>
+        <Chip kind="confirmed">
+          <T k="chipConfirmed" inline />
+        </Chip>
         <ComputedChip />
       </span>
       <ul className="item-list compact">
@@ -656,7 +732,7 @@ function DoneScreen({ view, locale, go }: { view: CustomerView; locale: UiLocale
         ))}
       </ul>
       <p className="running-total">
-        {t('total', locale)}: <strong>{view.summary.total_display}</strong>
+        <T k="total" /> <strong>{view.summary.total_display}</strong>
       </p>
       {view.summary.later.length > 0 && (
         <>
@@ -674,7 +750,7 @@ function DoneScreen({ view, locale, go }: { view: CustomerView; locale: UiLocale
         </>
       )}
       {view.has_receipt && (
-        <button type="button" className="primary" data-action="open-receipt" onClick={() => go('receipt')}>
+        <button type="button" className="primary" data-action="open-receipt" data-guide-target="open-receipt" onClick={() => go('receipt')}>
           <Icon name="receipt" />
           <Bi hi={RECEIPT_TEXT.hi.receipt} en={RECEIPT_TEXT.en.receipt} locale={locale} />
         </button>
@@ -715,7 +791,7 @@ export function CustomerApp() {
   const [preset, setPreset] = useState<{ ids: readonly string[]; deferred: readonly string[]; from: 'speech' | 'option' } | null>(null);
   const [busy, setBusy] = useState(false);
   const [pendingReview, setPendingReview] = useState(false);
-  const [confirmError, setConfirmError] = useState<string | null>(null);
+  const [confirmError, setConfirmError] = useState<'stale' | 'error' | null>(null);
   const scenario = useScenario(view?.scenario_id ?? null);
   const [whatsReal, setWhatsReal] = useState(false);
 
@@ -731,27 +807,47 @@ export function CustomerApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signature]);
 
+  const bar = (
+    <AppBar role={<Tx p={pair('role')} inline />}>
+      {view && <UpdatedAgo transport={transport} updatedAt={updatedAt} lang={locale} />}
+      <div className="topbar-actions">
+        {view?.has_receipt && step !== 'receipt' && (
+          <button type="button" className="secondary topbar-receipt" data-action="topbar-receipt" data-guide-target="open-receipt" onClick={() => setStep('receipt')}>
+            <Icon name="receipt" size={18} />
+            <span lang="hi" className="topbar-receipt-hi">
+              {pref === 'en' ? null : RECEIPT_TEXT.hi.receipt}
+            </span>
+            {pref === 'en' ? <span lang="en">{RECEIPT_TEXT.en.receipt}</span> : showEn && <span lang="en" className="topbar-receipt-en"> · {RECEIPT_TEXT.en.receipt}</span>}
+          </button>
+        )}
+        <DisplayToggle side="customer" pref={pref} onChange={setPref} />
+      </div>
+    </AppBar>
+  );
+
   if (connection === 'unauthorized' || connection === 'gone') {
     return (
-      <>
-        <AppBar role={<span lang="hi">{t('role', 'hi')}</span>} />
+      <DisplayProvider side="customer" pref={pref}>
+        {bar}
         <main className="page customer">
-          <h1 lang="hi">{t('title', 'hi')}</h1>
+          <h1>
+            <T k="title" />
+          </h1>
           <Banner tone="pending" icon="link" title={<Bi {...both('openLinkAgain')} locale={locale} />} data={{ neutral: 'link' }}>
             <Bi {...both('invalidLink')} locale={locale} />
           </Banner>
         </main>
-      </>
+      </DisplayProvider>
     );
   }
   if (!view)
     return (
-      <>
-        <AppBar role={<span lang="hi">{t('role', 'hi')}</span>} />
+      <DisplayProvider side="customer" pref={pref}>
+        {bar}
         <main className="page customer" aria-busy="true">
           <Skeleton lines={4} label={t('loading', locale)} />
         </main>
-      </>
+      </DisplayProvider>
     );
 
   // Writes return the new view: apply it directly (no refetch). Errors re-read state (DEC-30).
@@ -773,7 +869,7 @@ export function CustomerApp() {
     else {
       await refetch();
       setStep('choose');
-      setConfirmError(t('error', locale));
+      setConfirmError('error');
     }
     setPendingReview(false);
     setPreset(null);
@@ -787,14 +883,16 @@ export function CustomerApp() {
     setBusy(false);
     if (r.ok) accept(r.data.view);
     else {
-      setConfirmError(r.code === 'STALE_VIEW' || r.status === 409 ? view.texts.stale.text : t('error', locale));
+      setConfirmError(r.code === 'STALE_VIEW' || r.status === 409 ? 'stale' : 'error');
       await refetch();
     }
     done();
   };
 
-  const speak = (
+  const speakFor = (stage: SpeakStage) => (
     <SpeakPanel
+      key={stage}
+      stage={stage}
       locale={locale}
       onBudget={async (paise) => {
         await setBudget(paise);
@@ -809,73 +907,58 @@ export function CustomerApp() {
   );
 
   return (
-    <>
-      <AppBar role={<span lang="hi">{t('role', 'hi')}</span>}>
-        <UpdatedAgo transport={transport} updatedAt={updatedAt} lang={locale} />
-        <div className="topbar-actions">
-          {view.has_receipt && step !== 'receipt' && (
-            <button type="button" className="secondary topbar-receipt" data-action="topbar-receipt" onClick={() => setStep('receipt')}>
-              <Icon name="receipt" size={18} />
-              <span lang="hi">{RECEIPT_TEXT.hi.receipt}</span>
-              {showEn && <span lang="en" className="topbar-receipt-en"> · {RECEIPT_TEXT.en.receipt}</span>}
-            </button>
-          )}
-          <DisplayToggle side="customer" pref={pref} onChange={setPref} />
-        </div>
-      </AppBar>
     <DisplayProvider side="customer" pref={pref}>
-    <main className="page customer">
-      <header className="masthead">
-        <h1 lang="hi">{t('title', 'hi')}</h1>
-        {(showEn || view.vehicle_label) && (
-          <p className="muted">
-            {showEn ? <span lang="en">{t('title', 'en')}</span> : ''}
-            {showEn && view.vehicle_label ? ' · ' : ''}
-            {view.vehicle_label}
-          </p>
+      {bar}
+      <main className="page customer" data-customer-step={step}>
+        <header className="masthead">
+          <h1>
+            <T k="title" />
+          </h1>
+          {view.vehicle_label && <p className="muted">{view.vehicle_label}</p>}
+        </header>
+        {view.mode === 'sample' && !EMBEDDED && <SampleBanner onWhatsReal={() => setWhatsReal((x) => !x)} />}
+        {whatsReal && <WhatsReal onClose={() => setWhatsReal(false)} />}
+        {step !== 'receipt' && <Stepper label={t('progress', locale)} current={stepIndex(step, view)} steps={STEPS.map((k) => ({ key: k, label: <T k={k} /> }))} />}
+        <Banners view={view} connection={connection} locale={locale} />
+        {confirmError && (
+          <p className="banner banner-stale">{confirmError === 'stale' ? <Bi hi={view.texts.stale.text} en={view.texts.stale.en} /> : <T k="error" />}</p>
         )}
-      </header>
-      {view.mode === 'sample' && !EMBEDDED && <SampleBanner onWhatsReal={() => setWhatsReal((x) => !x)} />}
-      {whatsReal && <WhatsReal onClose={() => setWhatsReal(false)} />}
-      {step !== 'receipt' && <Stepper label={t('progress', locale)} current={stepIndex(step, view)} steps={STEPS.map((k) => ({ key: k, label: <span lang={locale}>{t(k, locale)}</span> }))} />}
-      <Banners view={view} connection={connection} locale={locale} />
-      {confirmError && <p className="banner banner-stale">{confirmError}</p>}
-      {step === 'items' && <ItemsScreen view={view} locale={locale} go={setStep} speak={speak} />}
-      {step === 'budget' && (
-        <BudgetScreen
-          view={view}
-          locale={locale}
-          go={setStep}
-          setBudget={setBudget}
-          onPreset={(ids) => {
-            setPreset({ ids, deferred: [], from: 'option' });
-            setStep('choose');
-          }}
-        />
-      )}
-      {step === 'choose' && (
-        <>
-          <ChooseScreen key={`${view.revision}-${preset?.ids.join() ?? ''}`} view={view} locale={locale} preset={preset} go={setStep} review={(ids, deferred, basis) => void review(ids, deferred, basis)} />
-          {speak}
-        </>
-      )}
-      {step === 'review' && <ReviewScreen view={view} locale={locale} connection={connection} onConfirm={(id, total) => void confirm(id, total)} busy={busy} pending={pendingReview} onChange={() => setStep('choose')} />}
-      {step === 'done' && <DoneScreen view={view} locale={locale} go={setStep} />}
-      {step === 'receipt' && (
-        <section className="screen">
-          <ReceiptLoader
-            url="/api/me/receipt"
-            downloadUrl="/api/me/receipt.json"
-            primary={view.language}
-            twin={showEn && view.language !== 'en' ? 'en' : null}
-            revision={view.revision}
-            onBack={() => setStep(autoStep(view) ?? 'items')}
+        {step === 'items' && <ItemsScreen view={view} locale={locale} go={setStep} speak={speakFor('ask')} />}
+        {step === 'budget' && (
+          <BudgetScreen
+            view={view}
+            locale={locale}
+            go={setStep}
+            setBudget={setBudget}
+            speak={speakFor('budget')}
+            onPreset={(ids) => {
+              setPreset({ ids, deferred: [], from: 'option' });
+              setStep('choose');
+            }}
           />
-        </section>
-      )}
-      <DebugOverlay />
-    </main>
+        )}
+        {step === 'choose' && (
+          <>
+            <ChooseScreen key={`${view.revision}-${preset?.ids.join() ?? ''}`} view={view} locale={locale} preset={preset} go={setStep} review={(ids, deferred, basis) => void review(ids, deferred, basis)} />
+            {speakFor('choose')}
+          </>
+        )}
+        {step === 'review' && <ReviewScreen view={view} locale={locale} connection={connection} onConfirm={(id, total) => void confirm(id, total)} busy={busy} pending={pendingReview} onChange={() => setStep('choose')} />}
+        {step === 'done' && <DoneScreen view={view} locale={locale} go={setStep} />}
+        {step === 'receipt' && (
+          <section className="screen" data-guide-target="receipt">
+            <ReceiptLoader
+              url="/api/me/receipt"
+              downloadUrl="/api/me/receipt.json"
+              primary={view.language}
+              twin={showEn && view.language !== 'en' ? 'en' : null}
+              revision={view.revision}
+              onBack={() => setStep(autoStep(view) ?? 'items')}
+            />
+          </section>
+        )}
+        <DebugOverlay />
+      </main>
     </DisplayProvider>
-    </>
   );
 }

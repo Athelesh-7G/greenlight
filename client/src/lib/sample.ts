@@ -27,7 +27,7 @@ export interface ScenarioSummary {
   readonly findings: ClipStatus & { readonly text_ta: string | null };
   readonly answer: (ClipStatus & { readonly kind: 'clip'; readonly text_ta: string | null }) | { readonly kind: 'typed'; readonly text_id: string } | null;
   readonly texts: readonly { readonly text_id: string; readonly label: string; readonly text_ta: string }[];
-  readonly customer_lines: readonly (ClipStatus & { readonly line_id: 'question' | 'budget' | 'selection'; readonly text_hi: string })[];
+  readonly customer_lines: readonly (ClipStatus & { readonly line_id: 'question' | 'budget' | 'selection'; readonly text_hi: string; readonly selection_note?: string | null })[];
   readonly price_edit: { readonly key: string; readonly to_paise: number } | null;
 }
 
@@ -72,12 +72,19 @@ export async function clipRecording(clip: ClipStatus): Promise<Recording | null>
 
 export const voiceLabel = (v: ClipStatus['voice']): string => (v === 'maintainer' ? "The maintainer's own voice" : v === 'synthetic_customer' ? 'Synthetic customer voice' : v === 'synthetic_mechanic' ? 'Synthetic mechanic voice' : '');
 
-/** A Hindi voice installed on this device (Web Speech API), or null. Never Sarvam; only offered when present. */
+/** B8 (A2): only a voice the device itself reports as local (localService === true) AND Hindi (hi / hi-IN). A
+ * page cannot see whether an OS voice contacts a remote service, so a non-local voice is never offered and never
+ * used as a fallback; with none, the button is not rendered. */
+export function pickLocalHindiVoice(voices: readonly SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
+  return voices.find((x) => x.localService === true && /^hi([-_]|$)/i.test(x.lang)) ?? null;
+}
+
+/** A local Hindi voice installed on this device (Web Speech API), or null. Never Sarvam; only offered when present. */
 export function useBrowserHindiVoice(): SpeechSynthesisVoice | null {
   const [v, setV] = useState<SpeechSynthesisVoice | null>(null);
   useEffect(() => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    const pick = () => setV(window.speechSynthesis.getVoices().find((x) => x.lang.toLowerCase().startsWith('hi')) ?? null);
+    const pick = () => setV(pickLocalHindiVoice(window.speechSynthesis.getVoices()));
     pick();
     window.speechSynthesis.addEventListener('voiceschanged', pick);
     return () => window.speechSynthesis.removeEventListener('voiceschanged', pick);

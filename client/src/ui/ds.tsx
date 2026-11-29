@@ -135,8 +135,12 @@ export function Disclosure({ summary, children }: { summary: ReactNode; children
 }
 
 // ---------------- Theme toggle ----------------
-export function ThemeToggle({ compact = false }: { compact?: boolean }) {
-  const [choice, setChoice] = useTheme();
+export function ThemeToggle({ compact = false, onPick }: { compact?: boolean; onPick?: () => void }) {
+  const [choice, setChoiceRaw] = useTheme();
+  const setChoice = (c: ThemeChoice) => {
+    setChoiceRaw(c);
+    onPick?.();
+  };
   const opts: { value: ThemeChoice; label: ReactNode }[] = [
     { value: 'system', label: compact ? <span className="sr-only">System</span> : 'System' },
     { value: 'light', label: compact ? <span className="sr-only">Light</span> : 'Light' },
@@ -152,6 +156,36 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
         </button>
       ))}
     </div>
+  );
+}
+
+/** B8 (0.6): on phone widths the System / Light / Dark choice lives in a small menu in the app bar, so it stays
+ * reachable when the bar also holds a language toggle. CSS shows either this menu or the inline compact toggle. */
+export function ThemeMenu() {
+  const ref = useRef<HTMLDetailsElement>(null);
+  const [choice] = useTheme();
+  const icon: IconName = choice === 'dark' ? 'moon' : choice === 'light' ? 'sun' : 'laptop';
+  useEffect(() => {
+    const close = (e: MouseEvent) => {
+      if (ref.current?.open && e.target instanceof Node && !ref.current.contains(e.target)) ref.current.open = false;
+    };
+    document.addEventListener('click', close);
+    return () => document.removeEventListener('click', close);
+  }, []);
+  return (
+    <details className="theme-menu" ref={ref} data-theme-menu>
+      <summary className="theme-menu-button" aria-label="Colour theme">
+        <Icon name={icon} size={18} />
+      </summary>
+      <div className="theme-menu-panel">
+        <span className="theme-menu-title">Colour theme</span>
+        <ThemeToggle
+          onPick={() => {
+            if (ref.current) ref.current.open = false;
+          }}
+        />
+      </div>
+    </details>
   );
 }
 

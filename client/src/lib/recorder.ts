@@ -37,6 +37,11 @@ function classify(err: unknown): RecorderError {
 
 export function useRecorder(onDone: (r: Recording) => void, maxMs = MAX_RECORD_MS) {
   const [state, setState] = useState<RecorderState>({ kind: 'idle' });
+  // B8: the real microphone level (RMS of the live input, 0..1) for the voice-activity waveform; null when not
+  // recording or when the browser has no Web Audio. Never a generated shape.
+  const [level, setLevel] = useState<number | null>(null);
+  const cancelled = useRef(false);
+  const audio = useRef<{ ctx: AudioContext; raf: number } | null>(null);
   const rec = useRef<MediaRecorder | null>(null);
   const timers = useRef<number[]>([]);
   const done = useRef(onDone);
@@ -45,6 +50,34 @@ export function useRecorder(onDone: (r: Recording) => void, maxMs = MAX_RECORD_M
   const clear = () => {
     for (const t of timers.current) window.clearInterval(t), window.clearTimeout(t);
     timers.current = [];
+    if (audio.current) {
+      window.cancelAnimationFrame(audio.current.raf);
+      void audio.current.ctx.close().catch(() => undefined);
+      audio.current = null;
+    }
+    setLevel(null);
+  };
+  /** Reads the live input level from an AnalyserNode (no audio leaves the page; nothing is stored). */
+  const meter = (stream: MediaStream) => {
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    try {
+      const ctx = new Ctx();
+      const an = ctx.createAnalyser();
+      an.fftSize = 512;
+      ctx.createMediaStreamSource(stream).connect(an);
+      const buf = new Uint8Array(an.fftSize);
+      const tick = () => {
+        an.getByteTimeDomainData(buf);
+        let sum = 0;
+        for (const v of buf) sum += ((v - 128) / 128) ** 2;
+        setLevel(Math.min(1, Math.sqrt(sum / buf.length) * 3));
+        if (audio.current) audio.current.raf = window.requestAnimationFrame(tick);
+      };
+      audio.current = { ctx, raf: window.requestAnimationFrame(tick) };
+    } catch {
+      /* no meter: the timer and the stop button still show the state */
+    }
   };
   useEffect(() => () => {
     clear();
@@ -72,9 +105,11 @@ export function useRecorder(onDone: (r: Recording) => void, maxMs = MAX_RECORD_M
       r.ondataavailable = (e) => {
         if (e.data.size > 0) chunks.push(e.data);
       };
+      cancelled.current = false;
       r.onstop = () => {
         clear();
         stream.getTracks().forEach((t) => t.stop());
+        if (cancelled.current) return setState({ kind: 'idle' });
         const blob = new Blob(chunks, { type: r.mimeType || mime });
         const durationMs = Math.min(Math.round(performance.now() - t0), maxMs);
         if (blob.size > MAX_BYTES) return setState({ kind: 'error', error: 'too_large' });
@@ -88,6 +123,7 @@ export function useRecorder(onDone: (r: Recording) => void, maxMs = MAX_RECORD_M
         setState({ kind: 'error', error: 'failed' });
       };
       r.start(1000);
+      meter(stream);
       setState({ kind: 'recording', elapsedMs: 0 });
       timers.current.push(window.setInterval(() => setState({ kind: 'recording', elapsedMs: Math.min(maxMs, Math.round(performance.now() - t0)) }), 250));
       timers.current.push(
@@ -106,8 +142,14 @@ export function useRecorder(onDone: (r: Recording) => void, maxMs = MAX_RECORD_M
     if (rec.current && rec.current.state !== 'inactive') rec.current.stop();
   }, []);
 
+  /** B8: stop and throw the recording away (nothing is uploaded). */
+  const cancel = useCallback(() => {
+    cancelled.current = true;
+    if (rec.current && rec.current.state !== 'inactive') rec.current.stop();
+  }, []);
+
   const reset = useCallback(() => setState({ kind: 'idle' }), []);
-  return { state, start, stop, reset };
+  return { state, start, stop, cancel, reset, level };
 }
 
 export const fmtSeconds = (ms: number): string => `0:${String(Math.floor(ms / 1000)).padStart(2, '0')}`;

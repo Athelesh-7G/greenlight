@@ -36,4 +36,17 @@ describe('B7 meaning check: without-delay and soon forms (needs native-speaker r
     expect(kinds('பிரேக்கை இப்பவே மாத்திடுங்க.', 'आप brake पहले ही जल्दी change कर सकते हैं।')).toContain('inversion');
     expect(kinds('பிரேக்கை இப்பவே மாத்திடுங்க.', 'ब्रेक जल्दी बदलिए।', 'பிரேக்கை ஏற்கனவே சீக்கிரம் மாத்திட்டோம்.')).toContain('back_inversion');
   });
+  // B8 (0.5): சீக்கிரம் is SOON only.
+  it('B8: a later-marker in the same clause wins over "சீக்கிரம்" in the parser (can wait, never urgent)', () => {
+    expect(extractFindings('horn சீக்கிரம் வேண்டாம், அப்புறம் பார்த்துக்கலாம்.', card).findings[0]?.urgency).toBe('can_wait');
+    expect(extractFindings('chain set சீக்கிரம் அப்புறம் பார்க்கலாம்.', card).findings[0]?.urgency).toBe('can_wait');
+  });
+  it('B8: "சீக்கிரம்" never makes a finding Urgent, and an explicit urgent word still does', () => {
+    for (const t of ['brake pad சீக்கிரம்.', 'brake pad சீக்கிரமா மாத்தணும்.', 'brake pad சீக்கிரமாக பார்க்கணும்.']) expect(extractFindings(t, card).findings[0]?.urgency).not.toBe('urgent');
+    expect(extractFindings('brake pad உடனே மாத்தணும்.', card).findings[0]?.urgency).toBe('urgent');
+  });
+  it('B8: in a back-translation, "சீக்கிரம்" next to "later" does not count as keeping the urgency', () => {
+    expect(kinds('பிரேக்கை உடனே மாத்தணும்.', 'ब्रेक अभी बदलिए।', 'பிரேக்கை சீக்கிரம் அப்புறம் மாத்தலாம்.')).toContain('back_urgency_lost');
+    expect(kinds('பிரேக்கை உடனே மாத்தணும்.', 'ब्रेक अभी बदलिए।', 'பிரேக்கை சீக்கிரம் மாத்தணும்.')).toEqual([]);
+  });
 });

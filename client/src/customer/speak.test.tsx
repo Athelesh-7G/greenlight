@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MAX_RECORD_MS, pickMime } from '../lib/recorder.ts';
 import { SpeakPanel } from './CustomerApp.tsx';
+import { DisplayProvider } from '../ui/bilingual.tsx';
 
 class FakeRecorder {
   static isTypeSupported = (t: string) => t === 'audio/mp4;codecs=mp4a.40.2';
@@ -48,7 +49,11 @@ describe('record controls (FR-C4, B3 E)', () => {
     vi.useFakeTimers();
     installMedia(async () => stream());
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ transcript: 'मेरे पास सात सौ रुपये हैं', intent: { kind: 'budget', amount_paise: 70000, amount_display: '₹700' } }), { status: 200 }));
-    render(<SpeakPanel locale="en" onBudget={vi.fn()} onSelection={vi.fn()} />);
+    render(
+      <DisplayProvider side="customer" pref="en">
+        <SpeakPanel locale="en" onBudget={vi.fn()} onSelection={vi.fn()} />
+      </DisplayProvider>,
+    );
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /Speak/ }));
     });
@@ -70,7 +75,11 @@ describe('record controls (FR-C4, B3 E)', () => {
     installMedia(async () => {
       throw new DOMException('denied', 'NotAllowedError');
     });
-    render(<SpeakPanel locale="en" onBudget={vi.fn()} onSelection={vi.fn()} />);
+    render(
+      <DisplayProvider side="customer" pref="en">
+        <SpeakPanel locale="en" onBudget={vi.fn()} onSelection={vi.fn()} />
+      </DisplayProvider>,
+    );
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /Speak/ }));
     });
@@ -81,7 +90,11 @@ describe('record controls (FR-C4, B3 E)', () => {
   it('an unsupported browser says so', async () => {
     installMedia(async () => stream());
     Object.defineProperty(window, 'MediaRecorder', { configurable: true, writable: true, value: undefined });
-    render(<SpeakPanel locale="en" onBudget={vi.fn()} onSelection={vi.fn()} />);
+    render(
+      <DisplayProvider side="customer" pref="en">
+        <SpeakPanel locale="en" onBudget={vi.fn()} onSelection={vi.fn()} />
+      </DisplayProvider>,
+    );
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /Speak/ }));
     });
@@ -94,7 +107,11 @@ describe('"What I heard" review (FR-C4, FR-C8, GL-2)', () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ intent }), { status: 200 }));
     const onBudget = vi.fn().mockResolvedValue(undefined);
     const onSelection = vi.fn();
-    render(<SpeakPanel locale="en" onBudget={onBudget} onSelection={onSelection} />);
+    render(
+      <DisplayProvider side="customer" pref="en">
+        <SpeakPanel locale="en" onBudget={onBudget} onSelection={onSelection} />
+      </DisplayProvider>,
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Type instead' }));
     fireEvent.change(screen.getByPlaceholderText('Your question or message'), { target: { value: text } });
     await act(async () => {
@@ -133,7 +150,7 @@ describe('"What I heard" review (FR-C4, FR-C8, GL-2)', () => {
       deferred_labels: ['हॉर्न'],
       deferred_labels_en: ['Horn'],
     });
-    const btn = await screen.findByRole('button', { name: 'Review these: Brake pad set + Chain set, Horn Later' });
+    const btn = await screen.findByRole('button', { name: 'Review these: Brake pad set + Chain set, Horn later' });
     expect(onSelection).not.toHaveBeenCalled();
     fireEvent.click(btn);
     expect(onSelection).toHaveBeenCalledWith(['b', 'c'], ['h']);
