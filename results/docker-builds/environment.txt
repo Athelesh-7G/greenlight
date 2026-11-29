@@ -1,0 +1,6 @@
+cpus=10 mem=8319504384 server=29.8.0 storage=overlayfs
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          7         1         3.416GB   3.096GB (90%)
+Containers      1         1         4.096kB   0B (0%)
+Local Volumes   2         1         48.92MB   48.82MB (99%)
+Build Cache     170       7         3.827GB   3.043GB

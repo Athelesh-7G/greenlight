@@ -1,23 +1,42 @@
 # syntax=docker/dockerfile:1
 # Greenlight: single container, single Node process (PLAN 7.4 deployment contract).
 
-FROM node:24-alpine AS deps
+# B6b build hardening: the only network dependency is the npm registry (every package in package-lock.json resolves
+# from registry.npmjs.org). npm retries each fetch 5 times (10 s .. 120 s back-off) and the whole install is retried
+# at most 3 times, so one transient registry or network error does not fail the build. No audit, fund or update
+# checks (they are extra network calls the build does not need).
+FROM node:24-alpine AS base
+ENV NPM_CONFIG_FETCH_RETRIES=5 \
+    NPM_CONFIG_FETCH_RETRY_MINTIMEOUT=10000 \
+    NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT=120000 \
+    NPM_CONFIG_AUDIT=false \
+    NPM_CONFIG_FUND=false \
+    NPM_CONFIG_UPDATE_NOTIFIER=false
 WORKDIR /app
+
+FROM base AS deps
 COPY package.json package-lock.json ./
-RUN npm ci
+# Dev dependencies for the client build. esbuild (via Vite) has the only install script; it runs here, not at runtime.
+RUN for i in 1 2 3; do \
+      npm ci --prefer-offline=false --no-audit --no-fund && exit 0; \
+      echo "npm ci failed (attempt $i of 3)" >&2; [ "$i" -lt 3 ] && sleep $((i * 10)); \
+    done; exit 1
 
 FROM deps AS build
 COPY . .
 RUN npm run build
 
-FROM node:24-alpine AS runtime
+FROM base AS runtime
 ENV NODE_ENV=production \
     PORT=3000 \
     HOST=0.0.0.0 \
     DATA_DIR=/app/data
-WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+# Production dependencies only: none has an install script or a native build step, so scripts are not run at all.
+RUN for i in 1 2 3; do \
+      npm ci --omit=dev --ignore-scripts --prefer-offline=false --no-audit --no-fund && npm cache clean --force && exit 0; \
+      echo "npm ci --omit=dev failed (attempt $i of 3)" >&2; [ "$i" -lt 3 ] && sleep $((i * 10)); \
+    done; exit 1
 COPY server ./server
 COPY src ./src
 COPY config ./config

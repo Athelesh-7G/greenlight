@@ -1,0 +1,8 @@
+after-hardening-1.log: real retry lines=0 installs: added 101 packages in 3s;added 246 packages in 8s; net-errors=0
+after-hardening-2.log: real retry lines=0 installs: added 101 packages in 3s;added 246 packages in 9s; net-errors=0
+after-hardening-3.log: real retry lines=0 installs: added 101 packages in 3s;added 246 packages in 7s; net-errors=0
+after-hardening-4.log: real retry lines=0 installs: added 101 packages in 3s;added 246 packages in 8s; net-errors=0
+after-hardening-5.log: real retry lines=0 installs: added 101 packages in 4s;added 246 packages in 6s; net-errors=0
+after-hardening-6.log: real retry lines=0 installs: added 101 packages in 2s;added 246 packages in 8s; net-errors=0
+after-hardening-7.log: real retry lines=0 installs: added 101 packages in 5s;added 246 packages in 7s; net-errors=0
+after-hardening-8.log: real retry lines=0 installs: added 101 packages in 4s;added 246 packages in 7s; net-errors=0
