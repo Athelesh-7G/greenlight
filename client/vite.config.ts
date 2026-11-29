@@ -6,6 +6,8 @@ import { defineConfig, type Plugin } from 'vite';
 const root = fileURLToPath(new URL('.', import.meta.url));
 const seedReceipt = fileURLToPath(new URL('../samples/receipt-seed.json', import.meta.url));
 const readme = fileURLToPath(new URL('../README.md', import.meta.url));
+const licence = fileURLToPath(new URL('../LICENSE', import.meta.url));
+const notice = fileURLToPath(new URL('../NOTICE', import.meta.url));
 
 /**
  * B4: serves samples/receipt-seed.json (synthetic seed record, written by `npm run trace`) at /samples/receipt-seed.json
@@ -28,6 +30,8 @@ function sampleRecord(): Plugin {
       this.emitFile({ type: 'asset', fileName: 'samples/receipt-seed.json', source: readFileSync(seedReceipt) });
       // B5: the landing page links the README (limitations) without needing a public repository URL.
       this.emitFile({ type: 'asset', fileName: 'README.md', source: readFileSync(readme) });
+      // B7: the home footer links the licence and the NOTICE (fonts, Sarvam audio), served from the build.
+      this.emitFile({ type: 'asset', fileName: 'LICENSE.txt', source: `${readFileSync(licence, 'utf8')}\n\n${readFileSync(notice, 'utf8')}` });
     },
   };
 }

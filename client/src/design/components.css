@@ -749,3 +749,54 @@ div.bi {
   border-radius: var(--r-card);
   padding: var(--s3);
 }
+.small.quiet,
+a.button.quiet.small {
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: var(--fs-sm);
+}
+a.button.quiet {
+  color: var(--ink-2);
+}
+details > summary {
+  cursor: pointer;
+}
+.run-live-disclosure > summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.run-live-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.run-live-disclosure > summary::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--dur-1) var(--ease);
+}
+.run-live-disclosure[open] > summary::before {
+  transform: rotate(45deg);
+}
+.ds-theme {
+  flex-wrap: nowrap;
+}
+@media (max-width: 520px) {
+  .appbar .appbar-actions a.button.quiet span,
+  .appbar .appbar-actions .appbar-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  .ds-theme.compact button {
+    padding: 0 7px;
+    min-height: 34px;
+  }
+}
