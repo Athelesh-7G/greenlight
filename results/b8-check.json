@@ -1,0 +1,2190 @@
+{
+  "at": "2026-11-29T20:16:14.759Z",
+  "base": "http://localhost:3100",
+  "only": [],
+  "failures": 0,
+  "results": [
+    {
+      "part": "walk",
+      "check": "step 1 spotlights the real Play / Use-clip control in Selvam's pane",
+      "pass": true,
+      "detail": {
+        "pane": "garage",
+        "target": "play-clip"
+      }
+    },
+    {
+      "part": "walk",
+      "check": "step 1 offers only \"use the recorded mechanic clip\"",
+      "pass": true,
+      "detail": "use-mechanic-clip"
+    },
+    {
+      "part": "walk",
+      "check": "step 1 is not done before the transcript exists",
+      "pass": true
+    },
+    {
+      "part": "bilingual",
+      "check": "garage @ clip: display both correct (28 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "bilingual",
+      "check": "garage @ clip: display native correct (28 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "bilingual",
+      "check": "garage @ clip: display en correct (28 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "bilingual",
+      "check": "customer @ waiting: display both correct (7 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "bilingual",
+      "check": "customer @ waiting: display native correct (7 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "bilingual",
+      "check": "customer @ waiting: display en correct (7 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "walk",
+      "check": "a transcript draft on screen does not complete step 1",
+      "pass": true
+    },
+    {
+      "part": "walk",
+      "check": "the coach moves to the transcript review",
+      "pass": true,
+      "detail": {
+        "pane": "garage",
+        "target": "transcript-findings"
+      }
+    },
+    {
+      "part": "walk",
+      "check": "step 2 spotlights the first real finding card",
+      "pass": true,
+      "detail": {
+        "pane": "garage",
+        "target": "finding"
+      }
+    },
+    {
+      "part": "walk",
+      "check": "step 2 has no shortcut (finding decisions are the judge's)",
+      "pass": true
+    },
+    {
+      "part": "bilingual",
+      "check": "garage @ findings: display both correct (47 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "bilingual",
+      "check": "garage @ findings: display native correct (47 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "bilingual",
+      "check": "garage @ findings: display en correct (47 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "walk",
+      "check": "step 3 spotlights the real Send (no shortcut)",
+      "pass": true,
+      "detail": {
+        "step": "send",
+        "instruction": "3. Send to Deepak. Send the accepted items to Deepak. Greenlight translates each reason and prices it from the rate card.",
+        "doForMe": null,
+        "doForMeEnabled": false,
+        "realTap": false,
+        "spot": {
+          "pane": "garage",
+          "target": "send"
+        },
+        "done": {
+          "clip": "yes",
+          "findings": "yes",
+          "send": "no",
+          "ask": "no",
+          "answer": "no",
+          "choose": "no",
+          "confirm": "no",
+          "receipt": "no",
+          "verify": "no"
+        }
+      }
+    },
+    {
+      "part": "walk",
+      "check": "step 4 moves attention to Deepak's phone",
+      "pass": true,
+      "detail": {
+        "pane": "customer",
+        "target": "sample-line-question"
+      }
+    },
+    {
+      "part": "walk",
+      "check": "step 4 offers only the recorded question line",
+      "pass": true,
+      "detail": "submit-question-line"
+    },
+    {
+      "part": "walk",
+      "check": "at Ask, the phone offers only the question line",
+      "pass": true,
+      "detail": [
+        "question"
+      ]
+    },
+    {
+      "part": "bilingual",
+      "check": "customer @ items: display both correct (25 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "bilingual",
+      "check": "customer @ items: display native correct (25 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "bilingual",
+      "check": "customer @ items: display en correct (25 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "walk",
+      "check": "\"What I heard\" on screen does not complete step 4",
+      "pass": true
+    },
+    {
+      "part": "walk",
+      "check": "the coach spotlights the real Send question",
+      "pass": true,
+      "detail": {
+        "pane": "customer",
+        "target": "send-question"
+      }
+    },
+    {
+      "part": "bilingual",
+      "check": "customer @ heard: display both correct (26 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "bilingual",
+      "check": "customer @ heard: display native correct (26 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "bilingual",
+      "check": "customer @ heard: display en correct (26 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "walk",
+      "check": "step 5 returns attention to Selvam's answer area",
+      "pass": true,
+      "detail": {
+        "pane": "garage",
+        "target": "go-questions"
+      }
+    },
+    {
+      "part": "walk",
+      "check": "step 5 offers only the recorded answer clip",
+      "pass": true,
+      "detail": "use-answer-clip"
+    },
+    {
+      "part": "bilingual",
+      "check": "garage @ question: display both correct (16 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "bilingual",
+      "check": "garage @ question: display native correct (16 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "bilingual",
+      "check": "garage @ question: display en correct (16 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "walk",
+      "check": "after the answer transcript, no shortcut: the preview is the judge's",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "part": "walk",
+      "check": "meaning check (pass): no shortcut; preview and override stay the judge's",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "part": "walk",
+      "check": "step 6 points at Deepak's budget/choose controls (no shortcut)",
+      "pass": true,
+      "detail": {
+        "step": "choose",
+        "instruction": "6. Budget and choices. Set a budget (optional), then choose the work.",
+        "doForMe": null,
+        "doForMeEnabled": false,
+        "realTap": false,
+        "spot": {
+          "pane": "customer",
+          "target": "budget"
+        },
+        "done": {
+          "clip": "yes",
+          "findings": "yes",
+          "send": "yes",
+          "ask": "yes",
+          "answer": "yes",
+          "choose": "no",
+          "confirm": "no",
+          "receipt": "no",
+          "verify": "no"
+        }
+      }
+    },
+    {
+      "part": "walk",
+      "check": "panes share state: Selvam's answer appears on Deepak's phone",
+      "pass": true
+    },
+    {
+      "part": "walk",
+      "check": "panes share state: Deepak's question appears in Selvam's workspace",
+      "pass": true
+    },
+    {
+      "part": "walk",
+      "check": "the coach spotlights the real budget input",
+      "pass": true,
+      "detail": {
+        "pane": "customer",
+        "target": "budget-input"
+      }
+    },
+    {
+      "part": "walk",
+      "check": "at Budget, the phone offers only the budget line",
+      "pass": true,
+      "detail": [
+        "budget"
+      ]
+    },
+    {
+      "part": "bilingual",
+      "check": "customer @ budget: display both correct (17 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "bilingual",
+      "check": "customer @ budget: display native correct (17 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "bilingual",
+      "check": "customer @ budget: display en correct (17 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "walk",
+      "check": "the coach spotlights the real item choices",
+      "pass": true,
+      "detail": {
+        "pane": "customer",
+        "target": "choose-items"
+      }
+    },
+    {
+      "part": "walk",
+      "check": "at Choose, the phone offers only the selection line",
+      "pass": true,
+      "detail": [
+        "selection"
+      ]
+    },
+    {
+      "part": "bilingual",
+      "check": "customer @ choose: display both correct (23 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "bilingual",
+      "check": "customer @ choose: display native correct (23 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "bilingual",
+      "check": "customer @ choose: display en correct (23 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "walk",
+      "check": "the coach shows the computed total and guides to Review",
+      "pass": true,
+      "detail": {
+        "pane": "customer",
+        "target": "running-total"
+      }
+    },
+    {
+      "part": "walk",
+      "check": "step 7 is real-tap-only (no shortcut offered)",
+      "pass": true,
+      "detail": {
+        "step": "confirm",
+        "instruction": "7. Deepak confirms. This is exactly what Deepak approves: the listed items for ₹570, at these versions. Only Deepak's own tap on the green button confirms. The walkthrough cannot press it.",
+        "doForMe": null,
+        "doForMeEnabled": false,
+        "realTap": true,
+        "spot": {
+          "pane": "customer",
+          "target": "confirm"
+        },
+        "done": {
+          "clip": "yes",
+          "findings": "yes",
+          "send": "yes",
+          "ask": "yes",
+          "answer": "yes",
+          "choose": "yes",
+          "confirm": "no",
+          "receipt": "no",
+          "verify": "no"
+        }
+      }
+    },
+    {
+      "part": "walk",
+      "check": "step 7 spotlights the exact selection and the real Confirm",
+      "pass": true,
+      "detail": {
+        "pane": "customer",
+        "target": "confirm"
+      }
+    },
+    {
+      "part": "walk",
+      "check": "the coach states the exact total being approved",
+      "pass": true,
+      "detail": "7. Deepak confirms. This is exactly what Deepak approves: the listed items for ₹570, at these versions. Only Deepak's own tap on the green button confirms. The walkthrough cannot press it."
+    },
+    {
+      "part": "bilingual",
+      "check": "customer @ review: display both correct (13 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "bilingual",
+      "check": "customer @ review: display native correct (13 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "bilingual",
+      "check": "customer @ review: display en correct (13 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "walk",
+      "check": "A1: pressing every walkthrough control at the confirm step leaves the selection ACTIVE (not confirmed)",
+      "pass": true,
+      "detail": "ACTIVE"
+    },
+    {
+      "part": "walk",
+      "check": "only the real tap confirms",
+      "pass": true,
+      "detail": "CONFIRMED"
+    },
+    {
+      "part": "bilingual",
+      "check": "customer @ done: display both correct (15 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "bilingual",
+      "check": "customer @ done: display native correct (15 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "bilingual",
+      "check": "customer @ done: display en correct (15 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "walk",
+      "check": "after the first confirmation the coach guides Selvam's price change (no shortcut)",
+      "pass": true,
+      "detail": {
+        "step": "confirm",
+        "instruction": "7. Deepak confirms. Now Selvam changes a price after the approval: Edit the brake pad set, enter ₹480, Apply change. Deepak's earlier approval of that item is voided and he must confirm again.",
+        "doForMe": null,
+        "doForMeEnabled": false,
+        "realTap": false,
+        "spot": {
+          "pane": "garage",
+          "target": "tab-findings"
+        },
+        "done": {
+          "clip": "yes",
+          "findings": "yes",
+          "send": "yes",
+          "ask": "yes",
+          "answer": "yes",
+          "choose": "yes",
+          "confirm": "no",
+          "receipt": "no",
+          "verify": "no"
+        }
+      }
+    },
+    {
+      "part": "walk",
+      "check": "the price change re-opens the confirm step for Deepak (real tap only)",
+      "pass": true,
+      "detail": {
+        "step": "confirm",
+        "instruction": "7. Deepak confirms. The price changed, so Deepak chooses and reviews again before he can confirm.",
+        "doForMe": null,
+        "doForMeEnabled": false,
+        "realTap": true,
+        "spot": {
+          "pane": "customer",
+          "target": "review"
+        },
+        "done": {
+          "clip": "yes",
+          "findings": "yes",
+          "send": "yes",
+          "ask": "yes",
+          "answer": "yes",
+          "choose": "yes",
+          "confirm": "no",
+          "receipt": "no",
+          "verify": "no"
+        }
+      }
+    },
+    {
+      "part": "walk",
+      "check": "step 8 spotlights Open receipt; the shortcut opens it",
+      "pass": true,
+      "detail": {
+        "step": "receipt",
+        "instruction": "8. The receipt. Open the Decision Receipt: the confirmed items, their versions and the total, recomputed from the hash-chained record.",
+        "doForMe": "open-receipt",
+        "doForMeEnabled": true,
+        "realTap": false,
+        "spot": {
+          "pane": "customer",
+          "target": "open-receipt"
+        },
+        "done": {
+          "clip": "yes",
+          "findings": "yes",
+          "send": "yes",
+          "ask": "yes",
+          "answer": "yes",
+          "choose": "yes",
+          "confirm": "yes",
+          "receipt": "no",
+          "verify": "no"
+        }
+      }
+    },
+    {
+      "part": "bilingual",
+      "check": "customer @ receipt: display both correct (1 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "bilingual",
+      "check": "customer @ receipt: display native correct (1 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "bilingual",
+      "check": "customer @ receipt: display en correct (1 labels checked)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "walk",
+      "check": "step 9 offers \"open /verify\"",
+      "pass": true,
+      "detail": "open-verify"
+    },
+    {
+      "part": "walk",
+      "check": "/verify shows VALID; the coach offers the tamper demonstration on a copy",
+      "pass": true,
+      "detail": {
+        "step": "verify",
+        "instruction": "9. Verify the record. The record is VALID. Now try tampering: change one price in a copy and check again.",
+        "doForMe": "tamper-copy",
+        "doForMeEnabled": true,
+        "realTap": false,
+        "spot": {
+          "pane": "verify",
+          "target": "tamper"
+        },
+        "done": {
+          "clip": "yes",
+          "findings": "yes",
+          "send": "yes",
+          "ask": "yes",
+          "answer": "yes",
+          "choose": "yes",
+          "confirm": "yes",
+          "receipt": "yes",
+          "verify": "no"
+        }
+      }
+    },
+    {
+      "part": "walk",
+      "check": "all nine steps done, each from real state",
+      "pass": true,
+      "detail": {
+        "clip": "yes",
+        "findings": "yes",
+        "send": "yes",
+        "ask": "yes",
+        "answer": "yes",
+        "choose": "yes",
+        "confirm": "yes",
+        "receipt": "yes",
+        "verify": "yes"
+      }
+    },
+    {
+      "part": "walk",
+      "check": "the tamper demonstration did not touch the live case",
+      "pass": true,
+      "detail": "CONFIRMED"
+    },
+    {
+      "part": "layout",
+      "check": "1280x720: the page itself does not scroll (doc 720 <= 720)",
+      "pass": true,
+      "detail": {
+        "docH": 720,
+        "vh": 720,
+        "scrollW": 1280,
+        "vw": 1280,
+        "coach": [
+          53,
+          166.375,
+          0,
+          1280
+        ],
+        "garage": [
+          217.375,
+          707,
+          13,
+          843
+        ],
+        "phone": [
+          239.375,
+          699,
+          865,
+          1259
+        ],
+        "tabs": false,
+        "garageScrolls": true
+      }
+    },
+    {
+      "part": "layout",
+      "check": "1280x720: coach, mechanic workspace and phone all visible without page scrolling",
+      "pass": true,
+      "detail": {
+        "docH": 720,
+        "vh": 720,
+        "scrollW": 1280,
+        "vw": 1280,
+        "coach": [
+          53,
+          166.375,
+          0,
+          1280
+        ],
+        "garage": [
+          217.375,
+          707,
+          13,
+          843
+        ],
+        "phone": [
+          239.375,
+          699,
+          865,
+          1259
+        ],
+        "tabs": false,
+        "garageScrolls": true
+      }
+    },
+    {
+      "part": "layout",
+      "check": "1280x720: the workspace scrolls inside its own pane (no page-scroll + pane-scroll trap)",
+      "pass": true,
+      "detail": true
+    },
+    {
+      "part": "layout",
+      "check": "1440x800: the page itself does not scroll (doc 800 <= 800)",
+      "pass": true,
+      "detail": {
+        "docH": 800,
+        "vh": 800,
+        "scrollW": 1440,
+        "vw": 1440,
+        "coach": [
+          53,
+          166.375,
+          0,
+          1440
+        ],
+        "garage": [
+          217.375,
+          787,
+          13,
+          1003
+        ],
+        "phone": [
+          239.375,
+          779,
+          1025,
+          1419
+        ],
+        "tabs": false,
+        "garageScrolls": true
+      }
+    },
+    {
+      "part": "layout",
+      "check": "1440x800: coach, mechanic workspace and phone all visible without page scrolling",
+      "pass": true,
+      "detail": {
+        "docH": 800,
+        "vh": 800,
+        "scrollW": 1440,
+        "vw": 1440,
+        "coach": [
+          53,
+          166.375,
+          0,
+          1440
+        ],
+        "garage": [
+          217.375,
+          787,
+          13,
+          1003
+        ],
+        "phone": [
+          239.375,
+          779,
+          1025,
+          1419
+        ],
+        "tabs": false,
+        "garageScrolls": true
+      }
+    },
+    {
+      "part": "layout",
+      "check": "1440x800: the workspace scrolls inside its own pane (no page-scroll + pane-scroll trap)",
+      "pass": true,
+      "detail": true
+    },
+    {
+      "part": "layout",
+      "check": "1920x1080: the page itself does not scroll (doc 1080 <= 1080)",
+      "pass": true,
+      "detail": {
+        "docH": 1080,
+        "vh": 1080,
+        "scrollW": 1920,
+        "vw": 1920,
+        "coach": [
+          53,
+          164,
+          0,
+          1920
+        ],
+        "garage": [
+          215,
+          1067,
+          13,
+          1483
+        ],
+        "phone": [
+          237,
+          1059,
+          1505,
+          1899
+        ],
+        "tabs": false,
+        "garageScrolls": true
+      }
+    },
+    {
+      "part": "layout",
+      "check": "1920x1080: coach, mechanic workspace and phone all visible without page scrolling",
+      "pass": true,
+      "detail": {
+        "docH": 1080,
+        "vh": 1080,
+        "scrollW": 1920,
+        "vw": 1920,
+        "coach": [
+          53,
+          164,
+          0,
+          1920
+        ],
+        "garage": [
+          215,
+          1067,
+          13,
+          1483
+        ],
+        "phone": [
+          237,
+          1059,
+          1505,
+          1899
+        ],
+        "tabs": false,
+        "garageScrolls": true
+      }
+    },
+    {
+      "part": "layout",
+      "check": "1920x1080: the workspace scrolls inside its own pane (no page-scroll + pane-scroll trap)",
+      "pass": true,
+      "detail": true
+    },
+    {
+      "part": "layout",
+      "check": "900x800: the page itself does not scroll (doc 800 <= 800)",
+      "pass": true,
+      "detail": {
+        "docH": 800,
+        "vh": 800,
+        "scrollW": 900,
+        "vw": 900,
+        "coach": [
+          133,
+          296.375,
+          0,
+          900
+        ],
+        "garage": [
+          411.375,
+          787,
+          13,
+          887
+        ],
+        "phone": [],
+        "tabs": true,
+        "garageScrolls": true
+      }
+    },
+    {
+      "part": "layout",
+      "check": "900x800: stacked layout (tabs), coach pinned, one pane fills the rest",
+      "pass": true,
+      "detail": {
+        "docH": 800,
+        "vh": 800,
+        "scrollW": 900,
+        "vw": 900,
+        "coach": [
+          133,
+          296.375,
+          0,
+          900
+        ],
+        "garage": [
+          411.375,
+          787,
+          13,
+          887
+        ],
+        "phone": [],
+        "tabs": true,
+        "garageScrolls": true
+      }
+    },
+    {
+      "part": "layout",
+      "check": "900x800: the workspace scrolls inside its own pane (no page-scroll + pane-scroll trap)",
+      "pass": true,
+      "detail": true
+    },
+    {
+      "part": "reflow",
+      "check": "320 CSS px (= 400% zoom of 1280): home has no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "sw": 320,
+        "iw": 320,
+        "ow": 0
+      }
+    },
+    {
+      "part": "reflow",
+      "check": "320 CSS px (= 400% zoom of 1280): sample has no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "sw": 320,
+        "iw": 320,
+        "ow": 0
+      }
+    },
+    {
+      "part": "reflow",
+      "check": "320 CSS px (= 400% zoom of 1280): guided-demo has no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "sw": 320,
+        "iw": 320,
+        "ow": 0
+      }
+    },
+    {
+      "part": "reflow",
+      "check": "320 CSS px (= 400% zoom of 1280): garage has no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "sw": 320,
+        "iw": 320,
+        "ow": 0
+      }
+    },
+    {
+      "part": "reflow",
+      "check": "320 CSS px (= 400% zoom of 1280): customer has no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "sw": 320,
+        "iw": 320,
+        "ow": 0
+      }
+    },
+    {
+      "part": "reflow",
+      "check": "320 CSS px (= 400% zoom of 1280): verify has no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "sw": 320,
+        "iw": 320,
+        "ow": 0
+      }
+    },
+    {
+      "part": "reflow",
+      "check": "320 CSS px (= 400% zoom of 1280): garage-list has no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "sw": 320,
+        "iw": 320,
+        "ow": 0
+      }
+    },
+    {
+      "part": "controls",
+      "check": "customer language control (light): selected and unselected text >= 4.5:1",
+      "pass": true,
+      "detail": [
+        {
+          "state": "selected",
+          "ratio": 17.24
+        },
+        {
+          "state": "unselected",
+          "ratio": 9.8
+        },
+        {
+          "state": "unselected",
+          "ratio": 9.8
+        }
+      ]
+    },
+    {
+      "part": "controls",
+      "check": "customer language control (light): keyboard focus shows a visible ring",
+      "pass": true,
+      "detail": "rgb(247, 246, 242) 0px 0px 0px 2px, rgb(47, 95, 214) 0px 0px 0px 4px"
+    },
+    {
+      "part": "controls",
+      "check": "customer (light): the sticky bar is opaque (rgb(255, 255, 255))",
+      "pass": true,
+      "detail": "rgb(255, 255, 255)"
+    },
+    {
+      "part": "controls",
+      "check": "customer (light): no translucent blur behind the controls",
+      "pass": true,
+      "detail": "none"
+    },
+    {
+      "part": "controls",
+      "check": "garage language control (light): selected and unselected text >= 4.5:1",
+      "pass": true,
+      "detail": [
+        {
+          "state": "selected",
+          "ratio": 17.24
+        },
+        {
+          "state": "unselected",
+          "ratio": 9.8
+        },
+        {
+          "state": "unselected",
+          "ratio": 9.8
+        }
+      ]
+    },
+    {
+      "part": "controls",
+      "check": "garage language control (light): keyboard focus shows a visible ring",
+      "pass": true,
+      "detail": "rgb(247, 246, 242) 0px 0px 0px 2px, rgb(47, 95, 214) 0px 0px 0px 4px"
+    },
+    {
+      "part": "controls",
+      "check": "garage (light): the sticky bar is opaque (rgb(247, 246, 242))",
+      "pass": true,
+      "detail": "rgb(247, 246, 242)"
+    },
+    {
+      "part": "controls",
+      "check": "garage (light): no translucent blur behind the controls",
+      "pass": true,
+      "detail": "none"
+    },
+    {
+      "part": "controls",
+      "check": "customer language control (dark): selected and unselected text >= 4.5:1",
+      "pass": true,
+      "detail": [
+        {
+          "state": "selected",
+          "ratio": 15.59
+        },
+        {
+          "state": "unselected",
+          "ratio": 9.51
+        },
+        {
+          "state": "unselected",
+          "ratio": 9.51
+        }
+      ]
+    },
+    {
+      "part": "controls",
+      "check": "customer language control (dark): keyboard focus shows a visible ring",
+      "pass": true,
+      "detail": "rgb(17, 18, 20) 0px 0px 0px 2px, rgb(143, 176, 255) 0px 0px 0px 4px"
+    },
+    {
+      "part": "controls",
+      "check": "customer (dark): the sticky bar is opaque (rgb(25, 26, 29))",
+      "pass": true,
+      "detail": "rgb(25, 26, 29)"
+    },
+    {
+      "part": "controls",
+      "check": "customer (dark): no translucent blur behind the controls",
+      "pass": true,
+      "detail": "none"
+    },
+    {
+      "part": "controls",
+      "check": "garage language control (dark): selected and unselected text >= 4.5:1",
+      "pass": true,
+      "detail": [
+        {
+          "state": "selected",
+          "ratio": 15.59
+        },
+        {
+          "state": "unselected",
+          "ratio": 9.51
+        },
+        {
+          "state": "unselected",
+          "ratio": 9.51
+        }
+      ]
+    },
+    {
+      "part": "controls",
+      "check": "garage language control (dark): keyboard focus shows a visible ring",
+      "pass": true,
+      "detail": "rgb(17, 18, 20) 0px 0px 0px 2px, rgb(143, 176, 255) 0px 0px 0px 4px"
+    },
+    {
+      "part": "controls",
+      "check": "garage (dark): the sticky bar is opaque (rgb(17, 18, 20))",
+      "pass": true,
+      "detail": "rgb(17, 18, 20)"
+    },
+    {
+      "part": "controls",
+      "check": "garage (dark): no translucent blur behind the controls",
+      "pass": true,
+      "detail": "none"
+    },
+    {
+      "part": "controls",
+      "check": "390 px: the theme menu opens and offers System / Light / Dark next to the language toggle",
+      "pass": true
+    },
+    {
+      "part": "controls",
+      "check": "390 px: choosing Dark from the menu applies it",
+      "pass": true,
+      "detail": "dark"
+    },
+    {
+      "part": "voice",
+      "check": "non-local Hindi voice: this copy has recorded Bulbul audio, so the browser voice is not needed (button only appears without audio)",
+      "pass": true
+    },
+    {
+      "part": "voice",
+      "check": "non-local Hindi voice: zero off-origin requests with the feature present",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "voice",
+      "check": "local Hindi voice: this copy has recorded Bulbul audio, so the browser voice is not needed (button only appears without audio)",
+      "pass": true
+    },
+    {
+      "part": "voice",
+      "check": "local Hindi voice: zero off-origin requests with the feature present",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "touch",
+      "check": "customer phone (390 px): every control is at least 48 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "touch",
+      "check": "mechanic workspace: every control is at least 40 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "keyboard",
+      "check": "Tab reaches \"Choose the work\"",
+      "pass": true
+    },
+    {
+      "part": "keyboard",
+      "check": "Tab reaches the first item checkbox",
+      "pass": true
+    },
+    {
+      "part": "keyboard",
+      "check": "Tab reaches Review",
+      "pass": true
+    },
+    {
+      "part": "keyboard",
+      "check": "Tab reaches the green Confirm",
+      "pass": true
+    },
+    {
+      "part": "keyboard",
+      "check": "the focused Confirm shows a visible focus ring",
+      "pass": true,
+      "detail": {
+        "style": "none",
+        "shadow": "oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+      }
+    },
+    {
+      "part": "keyboard",
+      "check": "Enter on the focused Confirm confirms (the customer's own deliberate act)",
+      "pass": true
+    },
+    {
+      "part": "phone",
+      "check": "items @ 320px: no zoom-out, no horizontal scroll (step items)",
+      "pass": true,
+      "detail": {
+        "iw": 320,
+        "sw": 320,
+        "step": "items",
+        "small": [],
+        "stickyOk": null
+      }
+    },
+    {
+      "part": "phone",
+      "check": "items @ 390px: no zoom-out, no horizontal scroll (step items)",
+      "pass": true,
+      "detail": {
+        "iw": 390,
+        "sw": 390,
+        "step": "items",
+        "small": [],
+        "stickyOk": null
+      }
+    },
+    {
+      "part": "phone",
+      "check": "items @ 390px: customer controls at least 48 px tall",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "phone",
+      "check": "items @ 430px: no zoom-out, no horizontal scroll (step items)",
+      "pass": true,
+      "detail": {
+        "iw": 430,
+        "sw": 430,
+        "step": "items",
+        "small": [],
+        "stickyOk": null
+      }
+    },
+    {
+      "part": "phone",
+      "check": "budget @ 320px: no zoom-out, no horizontal scroll (step budget)",
+      "pass": true,
+      "detail": {
+        "iw": 320,
+        "sw": 320,
+        "step": "budget",
+        "small": [],
+        "stickyOk": null
+      }
+    },
+    {
+      "part": "phone",
+      "check": "budget @ 390px: no zoom-out, no horizontal scroll (step budget)",
+      "pass": true,
+      "detail": {
+        "iw": 390,
+        "sw": 390,
+        "step": "budget",
+        "small": [],
+        "stickyOk": null
+      }
+    },
+    {
+      "part": "phone",
+      "check": "budget @ 390px: customer controls at least 48 px tall",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "phone",
+      "check": "budget @ 430px: no zoom-out, no horizontal scroll (step budget)",
+      "pass": true,
+      "detail": {
+        "iw": 430,
+        "sw": 430,
+        "step": "budget",
+        "small": [],
+        "stickyOk": null
+      }
+    },
+    {
+      "part": "phone",
+      "check": "choose @ 320px: no zoom-out, no horizontal scroll (step choose)",
+      "pass": true,
+      "detail": {
+        "iw": 320,
+        "sw": 320,
+        "step": "choose",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "choose @ 320px: the primary action (Review with the total) is on screen without scrolling",
+      "pass": true,
+      "detail": {
+        "iw": 320,
+        "sw": 320,
+        "step": "choose",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "choose @ 390px: no zoom-out, no horizontal scroll (step choose)",
+      "pass": true,
+      "detail": {
+        "iw": 390,
+        "sw": 390,
+        "step": "choose",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "choose @ 390px: the primary action (Review with the total) is on screen without scrolling",
+      "pass": true,
+      "detail": {
+        "iw": 390,
+        "sw": 390,
+        "step": "choose",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "choose @ 390px: customer controls at least 48 px tall",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "phone",
+      "check": "choose @ 430px: no zoom-out, no horizontal scroll (step choose)",
+      "pass": true,
+      "detail": {
+        "iw": 430,
+        "sw": 430,
+        "step": "choose",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "choose @ 430px: the primary action (Review with the total) is on screen without scrolling",
+      "pass": true,
+      "detail": {
+        "iw": 430,
+        "sw": 430,
+        "step": "choose",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "review @ 320px: no zoom-out, no horizontal scroll (step review)",
+      "pass": true,
+      "detail": {
+        "iw": 320,
+        "sw": 320,
+        "step": "review",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "review @ 320px: the primary action (Confirm) is on screen without scrolling",
+      "pass": true,
+      "detail": {
+        "iw": 320,
+        "sw": 320,
+        "step": "review",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "review @ 390px: no zoom-out, no horizontal scroll (step review)",
+      "pass": true,
+      "detail": {
+        "iw": 390,
+        "sw": 390,
+        "step": "review",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "review @ 390px: the primary action (Confirm) is on screen without scrolling",
+      "pass": true,
+      "detail": {
+        "iw": 390,
+        "sw": 390,
+        "step": "review",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "review @ 390px: customer controls at least 48 px tall",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "phone",
+      "check": "review @ 430px: no zoom-out, no horizontal scroll (step review)",
+      "pass": true,
+      "detail": {
+        "iw": 430,
+        "sw": 430,
+        "step": "review",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "review @ 430px: the primary action (Confirm) is on screen without scrolling",
+      "pass": true,
+      "detail": {
+        "iw": 430,
+        "sw": 430,
+        "step": "review",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "done @ 320px: no zoom-out, no horizontal scroll (step done)",
+      "pass": true,
+      "detail": {
+        "iw": 320,
+        "sw": 320,
+        "step": "done",
+        "small": [],
+        "stickyOk": null
+      }
+    },
+    {
+      "part": "phone",
+      "check": "done @ 390px: no zoom-out, no horizontal scroll (step done)",
+      "pass": true,
+      "detail": {
+        "iw": 390,
+        "sw": 390,
+        "step": "done",
+        "small": [],
+        "stickyOk": null
+      }
+    },
+    {
+      "part": "phone",
+      "check": "done @ 390px: customer controls at least 48 px tall",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "phone",
+      "check": "done @ 430px: no zoom-out, no horizontal scroll (step done)",
+      "pass": true,
+      "detail": {
+        "iw": 430,
+        "sw": 430,
+        "step": "done",
+        "small": [],
+        "stickyOk": null
+      }
+    },
+    {
+      "part": "phone",
+      "check": "reauth @ 320px: no zoom-out, no horizontal scroll (step choose)",
+      "pass": true,
+      "detail": {
+        "iw": 320,
+        "sw": 320,
+        "step": "choose",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "reauth @ 320px: the primary action (Review with the total) is on screen without scrolling",
+      "pass": true,
+      "detail": {
+        "iw": 320,
+        "sw": 320,
+        "step": "choose",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "reauth @ 390px: no zoom-out, no horizontal scroll (step choose)",
+      "pass": true,
+      "detail": {
+        "iw": 390,
+        "sw": 390,
+        "step": "choose",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "reauth @ 390px: the primary action (Review with the total) is on screen without scrolling",
+      "pass": true,
+      "detail": {
+        "iw": 390,
+        "sw": 390,
+        "step": "choose",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "reauth @ 390px: customer controls at least 48 px tall",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "phone",
+      "check": "reauth @ 430px: no zoom-out, no horizontal scroll (step choose)",
+      "pass": true,
+      "detail": {
+        "iw": 430,
+        "sw": 430,
+        "step": "choose",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "reauth @ 430px: the primary action (Review with the total) is on screen without scrolling",
+      "pass": true,
+      "detail": {
+        "iw": 430,
+        "sw": 430,
+        "step": "choose",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "receipt @ 320px: no zoom-out, no horizontal scroll (step receipt)",
+      "pass": true,
+      "detail": {
+        "iw": 320,
+        "sw": 320,
+        "step": "receipt",
+        "small": [],
+        "stickyOk": null
+      }
+    },
+    {
+      "part": "phone",
+      "check": "receipt @ 390px: no zoom-out, no horizontal scroll (step receipt)",
+      "pass": true,
+      "detail": {
+        "iw": 390,
+        "sw": 390,
+        "step": "receipt",
+        "small": [],
+        "stickyOk": null
+      }
+    },
+    {
+      "part": "phone",
+      "check": "receipt @ 390px: customer controls at least 48 px tall",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "phone",
+      "check": "receipt @ 430px: no zoom-out, no horizontal scroll (step receipt)",
+      "pass": true,
+      "detail": {
+        "iw": 430,
+        "sw": 430,
+        "step": "receipt",
+        "small": [],
+        "stickyOk": null
+      }
+    },
+    {
+      "part": "home",
+      "check": "eyebrow copy",
+      "pass": true,
+      "detail": "A voice-first repair dialogue and consent protocol for multilingual garages."
+    },
+    {
+      "part": "home",
+      "check": "headline copy",
+      "pass": true,
+      "detail": "Every repair should be understood. Every approval should be explicit."
+    },
+    {
+      "part": "home",
+      "check": "primary CTA is \"Explore the guided demo\"",
+      "pass": true,
+      "detail": "Explore the guided demo"
+    },
+    {
+      "part": "home",
+      "check": "no \"key not set\" chip in the hero",
+      "pass": true
+    },
+    {
+      "part": "home",
+      "check": "no \"Open live workspace\" without GL_LIVE_DEMO_URL",
+      "pass": true
+    },
+    {
+      "part": "home",
+      "check": "1440px light: no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "eyebrow": "A voice-first repair dialogue and consent protocol for multilingual garages.",
+        "h1": "Every repair should be understood. Every approval should be explicit.",
+        "cta": "Explore the guided demo",
+        "keychip": false,
+        "sw": 1440,
+        "iw": 1440,
+        "live": false
+      }
+    },
+    {
+      "part": "home",
+      "check": "1280px light: no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "eyebrow": "A voice-first repair dialogue and consent protocol for multilingual garages.",
+        "h1": "Every repair should be understood. Every approval should be explicit.",
+        "cta": "Explore the guided demo",
+        "keychip": false,
+        "sw": 1280,
+        "iw": 1280,
+        "live": false
+      }
+    },
+    {
+      "part": "home",
+      "check": "390px light: no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "eyebrow": "A voice-first repair dialogue and consent protocol for multilingual garages.",
+        "h1": "Every repair should be understood. Every approval should be explicit.",
+        "cta": "Explore the guided demo",
+        "keychip": false,
+        "sw": 390,
+        "iw": 390,
+        "live": false
+      }
+    },
+    {
+      "part": "home",
+      "check": "320px light: no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "eyebrow": "A voice-first repair dialogue and consent protocol for multilingual garages.",
+        "h1": "Every repair should be understood. Every approval should be explicit.",
+        "cta": "Explore the guided demo",
+        "keychip": false,
+        "sw": 320,
+        "iw": 320,
+        "live": false
+      }
+    },
+    {
+      "part": "home",
+      "check": "1440px dark: no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "eyebrow": "A voice-first repair dialogue and consent protocol for multilingual garages.",
+        "h1": "Every repair should be understood. Every approval should be explicit.",
+        "cta": "Explore the guided demo",
+        "keychip": false,
+        "sw": 1440,
+        "iw": 1440,
+        "live": false
+      }
+    },
+    {
+      "part": "home",
+      "check": "1280px dark: no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "eyebrow": "A voice-first repair dialogue and consent protocol for multilingual garages.",
+        "h1": "Every repair should be understood. Every approval should be explicit.",
+        "cta": "Explore the guided demo",
+        "keychip": false,
+        "sw": 1280,
+        "iw": 1280,
+        "live": false
+      }
+    },
+    {
+      "part": "home",
+      "check": "390px dark: no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "eyebrow": "A voice-first repair dialogue and consent protocol for multilingual garages.",
+        "h1": "Every repair should be understood. Every approval should be explicit.",
+        "cta": "Explore the guided demo",
+        "keychip": false,
+        "sw": 390,
+        "iw": 390,
+        "live": false
+      }
+    },
+    {
+      "part": "home",
+      "check": "320px dark: no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "eyebrow": "A voice-first repair dialogue and consent protocol for multilingual garages.",
+        "h1": "Every repair should be understood. Every approval should be explicit.",
+        "cta": "Explore the guided demo",
+        "keychip": false,
+        "sw": 320,
+        "iw": 320,
+        "live": false
+      }
+    },
+    {
+      "part": "home",
+      "check": "hero option flow rendered in /design (light)",
+      "pass": true
+    },
+    {
+      "part": "home",
+      "check": "hero option overlap rendered in /design (light)",
+      "pass": true
+    },
+    {
+      "part": "home",
+      "check": "hero option flow rendered in /design (dark)",
+      "pass": true
+    },
+    {
+      "part": "home",
+      "check": "hero option overlap rendered in /design (dark)",
+      "pass": true
+    },
+    {
+      "part": "reach",
+      "check": "record (mic): 0 tab click(s), 0 page scroll(s) at 1280x720",
+      "pass": true,
+      "detail": {
+        "name": "record (mic)",
+        "clicks": 0,
+        "scrolls": 0,
+        "visible": true
+      }
+    },
+    {
+      "part": "reach",
+      "check": "type instead: 0 tab click(s), 0 page scroll(s) at 1280x720",
+      "pass": true,
+      "detail": {
+        "name": "type instead",
+        "clicks": 0,
+        "scrolls": 0,
+        "visible": true
+      }
+    },
+    {
+      "part": "reach",
+      "check": "recorded clip (play + use): 0 tab click(s), 0 page scroll(s) at 1280x720",
+      "pass": true,
+      "detail": {
+        "name": "recorded clip (play + use)",
+        "clicks": 0,
+        "scrolls": 0,
+        "visible": true
+      }
+    },
+    {
+      "part": "reach",
+      "check": "transcript review: 0 tab click(s), 0 page scroll(s) at 1280x720",
+      "pass": true,
+      "detail": {
+        "name": "transcript review",
+        "clicks": 0,
+        "scrolls": 0,
+        "visible": true
+      }
+    },
+    {
+      "part": "reach",
+      "check": "finding decisions (Accept/Edit/Dismiss): 0 tab click(s), 0 page scroll(s) at 1280x720",
+      "pass": true,
+      "detail": {
+        "name": "finding decisions (Accept/Edit/Dismiss)",
+        "clicks": 0,
+        "scrolls": 0,
+        "visible": true
+      }
+    },
+    {
+      "part": "reach",
+      "check": "customer link (create/regenerate/revoke): 1 tab click(s), 0 page scroll(s) at 1280x720",
+      "pass": true,
+      "detail": {
+        "name": "customer link (create/regenerate/revoke)",
+        "clicks": 1,
+        "scrolls": 0,
+        "visible": true
+      }
+    },
+    {
+      "part": "reach",
+      "check": "session facts (lifetime, retention): 1 tab click(s), 1 page scroll(s) at 1280x720",
+      "pass": true,
+      "detail": {
+        "name": "session facts (lifetime, retention)",
+        "clicks": 1,
+        "scrolls": 1,
+        "visible": true
+      }
+    },
+    {
+      "part": "reach",
+      "check": "questions and answers: 1 tab click(s), 0 page scroll(s) at 1280x720",
+      "pass": true,
+      "detail": {
+        "name": "questions and answers",
+        "clicks": 1,
+        "scrolls": 0,
+        "visible": true
+      }
+    },
+    {
+      "part": "reach",
+      "check": "decision summary (sent, selection, authorised): 0 tab click(s), 0 page scroll(s) at 1280x720",
+      "pass": true,
+      "detail": {
+        "name": "decision summary (sent, selection, authorised)",
+        "clicks": 0,
+        "scrolls": 0,
+        "visible": true
+      }
+    },
+    {
+      "part": "reach",
+      "check": "table",
+      "pass": true,
+      "detail": [
+        {
+          "name": "record (mic)",
+          "clicks": 0,
+          "scrolls": 0,
+          "visible": true
+        },
+        {
+          "name": "type instead",
+          "clicks": 0,
+          "scrolls": 0,
+          "visible": true
+        },
+        {
+          "name": "recorded clip (play + use)",
+          "clicks": 0,
+          "scrolls": 0,
+          "visible": true
+        },
+        {
+          "name": "transcript review",
+          "clicks": 0,
+          "scrolls": 0,
+          "visible": true
+        },
+        {
+          "name": "finding decisions (Accept/Edit/Dismiss)",
+          "clicks": 0,
+          "scrolls": 0,
+          "visible": true
+        },
+        {
+          "name": "customer link (create/regenerate/revoke)",
+          "clicks": 1,
+          "scrolls": 0,
+          "visible": true
+        },
+        {
+          "name": "session facts (lifetime, retention)",
+          "clicks": 1,
+          "scrolls": 1,
+          "visible": true
+        },
+        {
+          "name": "questions and answers",
+          "clicks": 1,
+          "scrolls": 0,
+          "visible": true
+        },
+        {
+          "name": "decision summary (sent, selection, authorised)",
+          "clicks": 0,
+          "scrolls": 0,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "part": "axe",
+      "check": "axe: 20 audits (12 light, 8 dark); serious/critical: 0; all violations: 0",
+      "pass": true
+    },
+    {
+      "part": "offline",
+      "check": "zero off-origin requests (0)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "offline",
+      "check": "server blocked 0 outbound requests (mode sample)",
+      "pass": true,
+      "detail": {
+        "status": "ok",
+        "time": "2026-11-29T20:16:14.756Z",
+        "mode": "sample",
+        "outbound_requests_blocked": 0
+      }
+    }
+  ],
+  "bilingual": [
+    {
+      "stage": "clip",
+      "pane": "garage",
+      "pref": "both",
+      "checked": 28,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "clip",
+      "pane": "garage",
+      "pref": "native",
+      "checked": 28,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "clip",
+      "pane": "garage",
+      "pref": "en",
+      "checked": 28,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "waiting",
+      "pane": "customer",
+      "pref": "both",
+      "checked": 7,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "waiting",
+      "pane": "customer",
+      "pref": "native",
+      "checked": 7,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "waiting",
+      "pane": "customer",
+      "pref": "en",
+      "checked": 7,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "findings",
+      "pane": "garage",
+      "pref": "both",
+      "checked": 47,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "findings",
+      "pane": "garage",
+      "pref": "native",
+      "checked": 47,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "findings",
+      "pane": "garage",
+      "pref": "en",
+      "checked": 47,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "items",
+      "pane": "customer",
+      "pref": "both",
+      "checked": 25,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "items",
+      "pane": "customer",
+      "pref": "native",
+      "checked": 25,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "items",
+      "pane": "customer",
+      "pref": "en",
+      "checked": 25,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "heard",
+      "pane": "customer",
+      "pref": "both",
+      "checked": 26,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "heard",
+      "pane": "customer",
+      "pref": "native",
+      "checked": 26,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "heard",
+      "pane": "customer",
+      "pref": "en",
+      "checked": 26,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "question",
+      "pane": "garage",
+      "pref": "both",
+      "checked": 16,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "question",
+      "pane": "garage",
+      "pref": "native",
+      "checked": 16,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "question",
+      "pane": "garage",
+      "pref": "en",
+      "checked": 16,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "budget",
+      "pane": "customer",
+      "pref": "both",
+      "checked": 17,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "budget",
+      "pane": "customer",
+      "pref": "native",
+      "checked": 17,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "budget",
+      "pane": "customer",
+      "pref": "en",
+      "checked": 17,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "choose",
+      "pane": "customer",
+      "pref": "both",
+      "checked": 23,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "choose",
+      "pane": "customer",
+      "pref": "native",
+      "checked": 23,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "choose",
+      "pane": "customer",
+      "pref": "en",
+      "checked": 23,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "review",
+      "pane": "customer",
+      "pref": "both",
+      "checked": 13,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "review",
+      "pane": "customer",
+      "pref": "native",
+      "checked": 13,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "review",
+      "pane": "customer",
+      "pref": "en",
+      "checked": 13,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "done",
+      "pane": "customer",
+      "pref": "both",
+      "checked": 15,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "done",
+      "pane": "customer",
+      "pref": "native",
+      "checked": 15,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "done",
+      "pane": "customer",
+      "pref": "en",
+      "checked": 15,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "receipt",
+      "pane": "customer",
+      "pref": "both",
+      "checked": 1,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "receipt",
+      "pane": "customer",
+      "pref": "native",
+      "checked": 1,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "receipt",
+      "pane": "customer",
+      "pref": "en",
+      "checked": 1,
+      "bad": [],
+      "badCount": 0
+    }
+  ],
+  "axe": {
+    "audits": 20,
+    "serious": 0,
+    "all": 0
+  },
+  "off_origin": []
+}

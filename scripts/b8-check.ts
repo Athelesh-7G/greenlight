@@ -10,7 +10,8 @@ import path from 'node:path';
 import { Chrome, sleep, type Page } from './lib/cdp.ts';
 
 const BASE = process.argv.find((a) => a.startsWith('http')) ?? 'http://localhost:3000';
-const ONLY = (process.argv.find((a) => a.startsWith('--only='))?.slice(7) ?? process.argv[process.argv.indexOf('--only') + 1] ?? '').split(',').filter((x) => x && !x.startsWith('http'));
+const onlyIdx = process.argv.indexOf('--only');
+const ONLY = (process.argv.find((a) => a.startsWith('--only='))?.slice(7) ?? (onlyIdx >= 0 ? process.argv[onlyIdx + 1] : '') ?? '').split(',').filter((x) => x && !x.startsWith('http'));
 const run = (part: string) => ONLY.length === 0 || ONLY.includes(part);
 const OUT = 'docs/screens';
 const AXE = readFileSync('node_modules/axe-core/axe.min.js', 'utf8');
@@ -592,6 +593,51 @@ await part('keyboard', async () => {
   await pressKey('Enter', 'Enter', 13);
   await p.waitFor(`document.querySelector('main[data-customer-step]')?.getAttribute('data-customer-step') === 'done'`, 10000);
   ok(P, true, 'Enter on the focused Confirm confirms (the customer\'s own deliberate act)');
+});
+
+// =====================================================================================================
+await part('phone', async () => {
+  // Task 4 / criterion 4: the customer app on its own at phone widths, in every state, with mobile emulation (an
+  // overflowing page would make the phone zoom out). Sticky total + primary action; targets >= 48 px.
+  const P = 'phone';
+  const p = await newPage('phone', 1280, 800);
+  await p.goto(`${BASE}/sample`);
+  await tap(p, null, '[data-scenario="S1"] [data-action="start-sample"]');
+  await p.waitFor(`location.pathname.startsWith('/sample/run/')`);
+  const id = await p.eval<string>(`location.pathname.split('/').pop()`);
+  const api = (js: string) => p.eval(`(async () => { const id = ${JSON.stringify(id)}; const post = (u, b, m = 'POST') => fetch(u, { method: m, headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then((r) => r.json()); const cid = () => crypto.randomUUID(); ${js} })()`);
+  await api(`const t = await post('/api/cases/' + id + '/sample/clip', { clip_id: 'a1-findings', command_id: 'p1' }); let v = (await post('/api/cases/' + id + '/turns', { command_id: cid(), text: t.transcript, draft_id: 'p1' })).view; for (const f of v.findings) v = (await post('/api/cases/' + id + '/findings/accept', { command_id: cid(), finding_id: f.finding_id })).view; await post('/api/cases/' + id + '/send', { command_id: cid() }); return true;`);
+  const states: Array<{ name: string; setup: () => Promise<void> }> = [
+    { name: 'items', setup: async () => {} },
+    { name: 'budget', setup: async () => void (await p.eval(`document.querySelector('[data-action="budget"]').click()`)) },
+    { name: 'choose', setup: async () => void (await p.eval(`(document.querySelector('[data-action="choose"]').click(), document.querySelector('[data-guide-target="choose-items"] input[type=checkbox]')?.click())`)) },
+    { name: 'review', setup: async () => void (await api(`const v = (await (await fetch('/api/me')).json()).view; await post('/api/me/selection', { command_id: cid(), item_ids: v.items.filter((i) => i.key !== 'horn').map((i) => i.item_id), deferred_item_ids: [], basis: 'taps' }); return true;`)) },
+    { name: 'done', setup: async () => void (await api(`const v = (await (await fetch('/api/me')).json()).view; await post('/api/me/confirm', { command_id: cid(), selection_id: v.selection.selection_id, expected_total_paise: v.selection.total_paise }); return true;`)) },
+    { name: 'reauth', setup: async () => void (await api(`const m = (await (await fetch('/api/cases/' + id)).json()).view; const b = m.items.find((i) => i.key === 'brake_pad_set'); await post('/api/cases/' + id + '/items/' + b.item_id, { command_id: cid(), unit_price_paise: 48000 }, 'PATCH'); return true;`)) },
+    { name: 'receipt', setup: async () => void (await p.eval(`document.querySelector('[data-action="topbar-receipt"]').click()`)) },
+  ];
+  for (const st of states) {
+    for (const w of [320, 390, 430]) {
+      await p.cmd('Emulation.setDeviceMetricsOverride', { width: w, height: 844, deviceScaleFactor: 2, mobile: true });
+      if (w === 320) {
+        await p.goto(`${BASE}/sample/customer`);
+        await sleep(1200);
+        await st.setup();
+        await sleep(1500);
+      } else await sleep(500);
+      const m = await p.eval<{ iw: number; sw: number; step: string; small: string[]; stickyOk: boolean | null }>(`(() => {
+        const vis = (e) => { const r = e.getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.top >= 0 && r.width > 0; };
+        const step = document.querySelector('main[data-customer-step]')?.dataset.customerStep ?? '';
+        const primary = step === 'review' ? document.querySelector('button.confirm') : step === 'choose' ? document.querySelector('[data-action="review"]') : null;
+        const small = [...document.querySelectorAll('button, a.button, input:not([type=hidden]), summary, [role=radio]')].filter((e) => e.getClientRects().length && !e.closest('.sr-only, [hidden], .prov, .debug-overlay') && getComputedStyle(e).visibility !== 'hidden').filter((e) => { const r = e.getBoundingClientRect(); return r.height < 47.5 && !(e.type === 'checkbox'); }).map((e) => (e.innerText || e.getAttribute('aria-label') || e.type || '').trim().slice(0, 30) + ' ' + Math.round(e.getBoundingClientRect().height));
+        return { iw: innerWidth, sw: document.documentElement.scrollWidth, step, small: small.slice(0, 8), stickyOk: primary ? vis(primary) : null };
+      })()`);
+      ok(P, m.iw === w && m.sw <= w, `${st.name} @ ${w}px: no zoom-out, no horizontal scroll (step ${m.step})`, m);
+      if (m.stickyOk !== null) ok(P, m.stickyOk, `${st.name} @ ${w}px: the primary action (${m.step === 'review' ? 'Confirm' : 'Review with the total'}) is on screen without scrolling`, m);
+      if (w === 390) ok(P, m.small.length === 0, `${st.name} @ 390px: customer controls at least 48 px tall`, m.small);
+      if (w === 390) await shot(p, `phone-${st.name}-390`);
+    }
+  }
 });
 
 // =====================================================================================================

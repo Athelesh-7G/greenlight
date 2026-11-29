@@ -485,7 +485,7 @@ function BudgetScreen({ view, locale, go, onPreset, setBudget, speak }: { view: 
   return (
     <section className="screen">
       <button type="button" className="link-back" onClick={() => go('items')}>
-        <T k="back" inline />
+        <Icon name="arrow-left" size={16} /> <T k="back" inline />
       </button>
       <h2>
         <L k="budgetTitle" locale={locale} />
@@ -581,7 +581,7 @@ function ChooseScreen({ view, locale, preset, go, review }: { view: CustomerView
   return (
     <section className="screen">
       <button type="button" className="link-back" onClick={() => go('items')}>
-        <T k="back" inline />
+        <Icon name="arrow-left" size={16} /> <T k="back" inline />
       </button>
       <h2>
         <L k="chooseTitle" locale={locale} />

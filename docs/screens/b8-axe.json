@@ -1,5 +1,101 @@
 [
   {
+    "screen": "walk-1",
+    "frame": "page",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "screen": "walk-1",
+    "frame": "garage",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "screen": "walk-1",
+    "frame": "customer",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "screen": "walk-4",
+    "frame": "customer",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "screen": "walk-5",
+    "frame": "garage",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "screen": "walk-7",
+    "frame": "customer",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "screen": "walk-8",
+    "frame": "customer",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "screen": "walk-9",
+    "frame": "verify",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "screen": "walk-final",
+    "frame": "page",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "walk-final",
+    "frame": "garage",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "walk-final",
+    "frame": "customer",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "walk-final",
+    "frame": "verify",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "controls-customer",
+    "frame": "page",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "screen": "controls-garage",
+    "frame": "page",
+    "theme": "light",
+    "violations": []
+  },
+  {
+    "screen": "controls-customer",
+    "frame": "page",
+    "theme": "dark",
+    "violations": []
+  },
+  {
+    "screen": "controls-garage",
+    "frame": "page",
+    "theme": "dark",
+    "violations": []
+  },
+  {
     "screen": "home-1440",
     "frame": "page",
     "theme": "light",

@@ -974,3 +974,24 @@ html[data-route='guided'] body {
     display: inline;
   }
 }
+/* Customer tap targets: at least 48 px everywhere on Deepak's phone (Task 4). */
+[data-side='customer'] button.small,
+[data-side='customer'] a.button.small,
+[data-side='customer'] .type-instead,
+[data-side='customer'] summary,
+[data-side='customer'] .topbar-receipt,
+[data-side='customer'] .audio-control button {
+  min-height: 48px;
+}
+/* Choose screen: the item details keep a usable width; the "Later" toggle moves under them when space is short. */
+.item-row {
+  flex-wrap: wrap;
+}
+.item-row > .item-main {
+  order: 1;
+  flex: 1 1 170px;
+}
+.item-row > .later-toggle {
+  order: 2;
+  margin-left: auto;
+}

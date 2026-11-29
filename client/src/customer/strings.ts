@@ -38,7 +38,7 @@ const S = {
   reconnecting: { hi: 'दोबारा जुड़ रहे हैं…', en: 'Reconnecting…' },
   invalidLink: { hi: 'यह लिंक अब मान्य नहीं है। कृपया गैराज से नया लिंक माँगिए।', en: 'This link is no longer valid. Please ask the garage for a new link.' },
   waiting: { hi: 'सेल्वम अभी काम भेज रहे हैं।', en: 'Selvam has not sent any work yet.' },
-  back: { hi: '← पीछे', en: '← Back' },
+  back: { hi: 'पीछे', en: 'Back' },
   error: { hi: 'कुछ गड़बड़ हुई। फिर से कोशिश कीजिए।', en: 'Something went wrong. Please try again.' },
   listenHindi: { hi: 'हिंदी में सुनिए', en: 'Listen in Hindi' },
   listen: { hi: 'सुनिए', en: 'Listen' },
