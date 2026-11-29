@@ -242,3 +242,17 @@ DEC-126 | 2026-11-29 | permanent | ACTIVE | NEEDS NATIVE-SPEAKER REVIEW. Meaning
     - the parser never makes a finding Urgent from it (findings.ts does not list it).
   - Inversion checks are unchanged (tests in src/understand/b7-meaning.test.ts).
   - Re-check of the recorded library (scripts/recheck-library.ts → results/b7-recheck.json): S1's answer loses its two false warnings (urgency_lost, back_urgency_lost) on the kept take and on 5 of 6 takes. Take 3 keeps back_urgency_lost ("எந்த delay-ம் இல்லாம", not added). S3's answer keeps its false back_urgency_lost ("இன்னைக்கு தான்", not in the prompt's list). The real warnings (S2 "don't push", GATE inversion) are unchanged. The check still catches only the patterns it knows. | B7 Task 0. | -
+DEC-127 | 2026-11-29 | permanent | ACTIVE | Bilingual display and English glosses (B7 Task 2).
+  - **Customer:** "हिंदी + English" (default) | "हिंदी" | "English".
+  - **Mechanic:** "தமிழ் + English" (default) | "தமிழ்" | "English".
+  - The choice is per device (localStorage gl_display_customer / gl_display_mechanic). It never changes customer_language, never reaches the server and never calls a provider (tested). It replaces the B2 हिन्दी/EN toggle; the old default "Hindi only" is now "हिंदी", and the new default shows English beneath.
+  - **Template text** (item names, amounts, totals, read-back, status lines) is English from the template layer (computed; test src/render/templates-en.test.ts).
+  - **Free text** (reasons, mechanic answers: Tamil->English; customer questions: Hindi->English) gets an English gloss through the same SpeechService.translate (live Mayura, or the recorded library in Sample mode). It is cached by sha256(source text + language pair) in memory (server/gloss.ts).
+  - Non-blocking: views read the cache, a miss is fetched once in the background and the view republished. A failure shows "English gloss unavailable" with Retry (POST /api/me/gloss/retry, /api/cases/:id/gloss/retry).
+  - A gloss never writes to the ledger and never affects selection, confirmation or the receipt (tested). It is labelled "English gloss · Machine-translated" with provenance ("Live · Mayura v1" or "Recorded from Sarvam · Mayura v1"). Tamil->English glosses are screened by checkEnglishGloss.
+  - GL_GLOSS=on|off (default on); the test kit runs with off unless a test opts in, because glosses add provider calls.
+  - English-only customers (customer_language=en) get no gloss. | B7 Task 2. | PLAN 8.2, 8.3
+DEC-128 | 2026-11-29 | permanent | ACTIVE | Fonts: @fontsource/{inter, noto-sans-devanagari, noto-sans-tamil} (static 400/600/700, woff + woff2) replaced by @fontsource-variable/* (OFL-1.1, no install scripts).
+  - Only four variable woff2 files are referenced (client/src/design/fonts.css via a Vite alias): Inter latin + latin-ext (₹), Noto Sans Devanagari devanagari, Noto Sans Tamil tamil.
+  - Woff2 in the build fell from 493 KB to about 304 KB, and the 647 KB of woff fallbacks are gone.
+  - No icon package: icons stay hand-written inline SVG. | B7 Task 1; "no large new dependency without a written reason". | -

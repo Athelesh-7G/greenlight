@@ -4,7 +4,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon.tsx';
 import { Wordmark } from './Wordmark.tsx';
-import { Waveform } from './ds.tsx';
+import { ThemeToggle, Waveform } from './ds.tsx';
 
 // ---------------- AppBar ----------------
 export function AppBar({ role, children, home = '/' }: { role?: ReactNode; children?: ReactNode; home?: string }) {
@@ -15,7 +15,10 @@ export function AppBar({ role, children, home = '/' }: { role?: ReactNode; child
           <Wordmark size={20} />
         </a>
         {role && <span className="appbar-role">{role}</span>}
-        <div className="appbar-actions">{children}</div>
+        <div className="appbar-actions">
+          {children}
+          <ThemeToggle compact />
+        </div>
       </div>
     </header>
   );

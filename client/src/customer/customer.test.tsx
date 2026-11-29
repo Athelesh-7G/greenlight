@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UiLocale } from '../lib/locale.ts';
 import { Banners } from './Banners.tsx';
 import { ConfirmButton } from './ConfirmButton.tsx';
-import { autoStep, LocaleToggle, ReviewScreen } from './CustomerApp.tsx';
+import { autoStep, ReviewScreen } from './CustomerApp.tsx';
+import { DisplayProvider, DisplayToggle, type DisplayPref } from '../ui/bilingual.tsx';
 import { reviewView } from './fixtures.ts';
 
 afterEach(() => {
@@ -66,14 +67,16 @@ describe('banners (FR-C11, FR-C12)', () => {
   });
 });
 
-describe('UI locale is independent of the customer language (A1)', () => {
+describe('UI locale / B7 display preference is independent of the customer language (A1)', () => {
+  // B7: the three-way display preference (हिंदी + English | हिंदी | English) replaces the हिन्दी/EN toggle.
   function Harness({ onConfirm }: { onConfirm: (id: string, total: number) => void }) {
-    const [locale, setLocale] = useState<UiLocale>('hi');
+    const [pref, setPref] = useState<DisplayPref>('native');
+    const locale: UiLocale = pref === 'native' ? 'hi' : 'en';
     return (
-      <>
-        <LocaleToggle locale={locale} setLocale={setLocale} />
+      <DisplayProvider side="customer" pref={pref}>
+        <DisplayToggle side="customer" pref={pref} onChange={setPref} />
         <ReviewScreen view={reviewView()} locale={locale} connection="live" busy={false} onConfirm={onConfirm} onChange={() => undefined} />
-      </>
+      </DisplayProvider>
     );
   }
 
@@ -85,14 +88,17 @@ describe('UI locale is independent of the customer language (A1)', () => {
     const callsAfterMount = fetchSpy.mock.calls.length;
     const confirm = () => fireEvent.click(screen.getByRole('button', { name: /Confirm ₹570/ }));
     confirm();
-    fireEvent.click(screen.getByRole('button', { name: 'EN' }));
+    fireEvent.click(screen.getByRole('radio', { name: /\+ English/ }));
     expect(screen.getByText('Review your selection. Tap Confirm only if the selection and amount are correct.')).toBeTruthy();
     expect(screen.getByText('अपना चयन देखिए। चयन और रकम सही हो तभी हरा बटन दबाइए।')).toBeTruthy();
     expect(screen.getByText(/You selected: Brake pad set/)).toBeTruthy();
     confirm();
-    fireEvent.click(screen.getByRole('button', { name: 'हिन्दी' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'English' }));
+    confirm();
+    fireEvent.click(screen.getByRole('radio', { name: 'हिंदी' }));
     confirm();
     expect(onConfirm.mock.calls).toEqual([
+      ['sel-570', 57000],
       ['sel-570', 57000],
       ['sel-570', 57000],
       ['sel-570', 57000],
@@ -105,7 +111,7 @@ describe('UI locale is independent of the customer language (A1)', () => {
     const play = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(HTMLMediaElement.prototype, 'play', { configurable: true, value: play });
     render(<Harness onConfirm={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'EN' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'English' }));
     fireEvent.click(await screen.findByRole('button', { name: /Listen/ }));
     const audio = document.querySelector('audio')!;
     expect(audio.src).toContain('/api/me/selection/sel-570/audio');

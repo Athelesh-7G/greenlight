@@ -4,6 +4,18 @@
 import type { ProvenanceView } from '../src/render/provenance-label.ts';
 export type { ProvenanceView };
 
+/** B7: an English gloss under Hindi/Tamil free text. Supporting aid only; never used for decisions or consent. */
+export interface GlossView {
+  readonly status: 'ok' | 'pending' | 'failed';
+  readonly text: string | null;
+  readonly provenance: ProvenanceView | null;
+  readonly message: string | null;
+  /** Retry handle (sha256 of the source text + language pair). */
+  readonly hash: string;
+  /** Meaning screening of a Tamil->English gloss (null when not applicable). */
+  readonly check_ok: boolean | null;
+}
+
 export type ItemStateName = 'PROPOSED' | 'SENT' | 'APPROVED' | 'DECLINED' | 'DEFERRED' | 'REAUTH_REQUIRED' | 'REMOVED';
 export type SelectionStatusName = 'ACTIVE' | 'STALE' | 'CONFIRMED';
 export type CustomerLanguage = 'hi' | 'en' | 'ta';
@@ -31,7 +43,7 @@ export interface CustomerItemView {
   readonly previous_price_paise: number | null;
   readonly previous_price_display: string | null;
   /** Selvam's reason, machine-translated (B3); null when there is none or it was not translated. */
-  readonly reason: { readonly text: string; readonly chip: Twin; readonly provenance: ProvenanceView | null } | null;
+  readonly reason: { readonly text: string; readonly chip: Twin; readonly provenance: ProvenanceView | null; readonly gloss: GlossView | null } | null;
   /** Templated English item line (shown under the Hindi when the UI locale is English). */
   readonly line_en: string;
   readonly has_audio: boolean;
@@ -89,6 +101,8 @@ export interface CustomerAnswerView {
   readonly label: Twin;
   readonly has_audio: boolean;
   readonly provenance: ProvenanceView | null;
+  /** English gloss of Selvam's Tamil answer (ta->en). */
+  readonly gloss: GlossView | null;
 }
 
 export interface CustomerQuestionView {
@@ -99,6 +113,8 @@ export interface CustomerQuestionView {
   readonly answers: readonly CustomerAnswerView[];
   /** B6: where the question's transcript came from (null when typed). */
   readonly provenance: readonly ProvenanceView[];
+  /** English gloss of the customer's own Hindi question (hi->en). */
+  readonly gloss: GlossView | null;
 }
 
 export interface ReasonCheckView {
@@ -169,6 +185,8 @@ export interface MechanicItemView {
     readonly provenance: ProvenanceView | null;
     /** B6: recorded Mayura English gloss (Sample mode, debug view only). */
     readonly gloss_en: string | null;
+    /** B7: English gloss of the Tamil reason (ta->en), live or recorded. */
+    readonly gloss: GlossView | null;
   };
 }
 
@@ -203,9 +221,11 @@ export interface MechanicQuestionView {
   readonly original_language: string;
   readonly translated: string | null;
   readonly translation_status: 'ok' | 'rejected' | 'failed' | null;
-  readonly answers: readonly { readonly answer_id: string; readonly at: string; readonly text: string; readonly translated: string; readonly provenance: ProvenanceView | null; readonly gloss_en: string | null }[];
+  readonly answers: readonly { readonly answer_id: string; readonly at: string; readonly text: string; readonly translated: string; readonly provenance: ProvenanceView | null; readonly gloss_en: string | null; readonly gloss: GlossView | null }[];
   readonly provenance: readonly ProvenanceView[];
   readonly gloss_en: string | null;
+  /** B7: English gloss of the customer's Hindi question (hi->en). */
+  readonly gloss: GlossView | null;
 }
 
 export interface FeedEntry {

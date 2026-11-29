@@ -17,6 +17,7 @@ import type { Provenance } from '../../../src/engine/provenance.ts';
 import { EXACT_MATCH_NOTE, provenanceView, type ProvenanceView } from '../../../src/render/provenance-label.ts';
 import { clipRecording, leaveSample, useScenario, voiceLabel, type ClipStatus, type ScenarioSummary } from '../lib/sample.ts';
 import { ComputedChip, ProvChip, SampleBanner, WhatsReal } from '../ui/Provenance.tsx';
+import { DisplayProvider, DisplayToggle, GlossBlock, useDisplayPref } from '../ui/bilingual.tsx';
 
 /** B6: what a sample scenario offers to a composer: a recorded clip and/or scenario texts (for example GATE's answer). */
 interface SampleSource {
@@ -568,7 +569,7 @@ export function ReasonBlock({ caseId, item, customer }: { caseId: string; item: 
     <div className="reason-pair">
       <div className="said">
         <Chip kind="said">Selvam said</Chip>
-        <span lang="ta">{r.source}</span>
+        <GlossBlock text={r.source} lang="ta" gloss={r.gloss} retryUrl={`/api/cases/${caseId}/gloss/retry`} />
       </div>
       {r.status === 'ok' && (
         <div className={`seen${warn ? ' warn' : ''}`}>
@@ -578,11 +579,6 @@ export function ReasonBlock({ caseId, item, customer }: { caseId: string; item: 
           </span>
           <span lang="hi">{r.translated}</span>
           {r.provenance?.match_label && <span className="hint">{EXACT_MATCH_NOTE}</span>}
-          {DEBUG && r.gloss_en && (
-            <span className="hint" data-debug="gloss">
-              English (recorded Mayura gloss, debug only): {r.gloss_en}
-            </span>
-          )}
           {r.check?.status === 'ok' && (
             <span className="hint">
               <strong>Tamil check:</strong> <span lang="ta">{r.check.back}</span>
@@ -805,31 +801,23 @@ export function QuestionCard({ caseId, q, customer, onError, sample = null }: { 
           <ProvChip key={i} p={p} />
         ))}
       </span>
-      <p lang="ta" className="q-text">
-        {q.translated ?? 'The question could not be translated. Ask the customer to type it again.'}
-      </p>
+      {q.translated ? (
+        <GlossBlock text={q.translated} lang="ta" gloss={q.gloss} retryUrl={`/api/cases/${caseId}/gloss/retry`} className="q-text" />
+      ) : (
+        <p className="q-text">The question could not be translated. Ask the customer to type it again.</p>
+      )}
       <p lang="hi" className="hint">
         {customer} said: {q.original}
       </p>
-      {DEBUG && q.gloss_en && (
-        <p className="hint" data-debug="gloss">
-          English (recorded Mayura gloss, debug only): {q.gloss_en}
-        </p>
-      )}
       {q.answers.map((a) => (
         <div key={a.answer_id} className="answer">
           <Chip kind="said">You answered</Chip>
-          <span lang="ta">{a.text}</span>
+          <GlossBlock text={a.text} lang="ta" gloss={a.gloss} retryUrl={`/api/cases/${caseId}/gloss/retry`} />
           <span className="chips">
             <Chip kind="machine">{customer} hears (machine-translated)</Chip>
             <ProvChip p={a.provenance} />
           </span>
           <span lang="hi">{a.translated}</span>
-          {DEBUG && a.gloss_en && (
-            <span className="hint" data-debug="gloss">
-              English (recorded Mayura gloss, debug only): {a.gloss_en}
-            </span>
-          )}
         </div>
       ))}
       {!preview && (
@@ -1040,6 +1028,8 @@ function CaseScreen({ caseId }: { caseId: string }) {
   const { view, connection, accept, transport, updatedAt, refetch } = useLiveView<MechanicView>(`/api/cases/${caseId}`, `/api/cases/${caseId}/stream`);
   const scenario = useScenario(view?.scenario_id ?? null);
   const [whatsReal, setWhatsReal] = useState(false);
+  // B7: தமிழ் + English (default) | தமிழ் | English. Display only: nothing reaches the server.
+  const [pref, setPref] = useDisplayPref('mechanic');
   const cmd = useCmd(accept);
   const [card, setCard] = useState<RateCard>([]);
   const [error, setError] = useState<string | null>(null);
@@ -1109,7 +1099,9 @@ function CaseScreen({ caseId }: { caseId: string }) {
     <AcceptCtx.Provider value={accept}>
       <AppBar role={`Garage · ${view.vehicle_label ?? 'Case'}`}>
         <UpdatedAgo transport={transport} updatedAt={updatedAt} />
+        <DisplayToggle side="mechanic" pref={pref} onChange={setPref} />
       </AppBar>
+      <DisplayProvider side="mechanic" pref={pref}>
       <main className="page wide">
         <header className="case-head">
           <div className="masthead">
@@ -1407,6 +1399,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
         <Toast message={toastMsg} />
         <DebugOverlay />
       </main>
+      </DisplayProvider>
     </AcceptCtx.Provider>
   );
 }

@@ -11,7 +11,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const q: MechanicQuestionView = { question_id: 'q1', at: '2026-11-29T10:00:00Z', original: 'ब्रेक अभी?', original_language: 'hi', translated: 'பிரேக் இப்பவே?', translation_status: 'ok', answers: [], provenance: [], gloss_en: null };
+const q: MechanicQuestionView = { question_id: 'q1', at: '2026-11-29T10:00:00Z', original: 'ब्रेक अभी?', original_language: 'hi', translated: 'பிரேக் இப்பவே?', translation_status: 'ok', answers: [], provenance: [], gloss_en: null, gloss: null };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 function mockFetch(responses: Array<(url: string, init?: RequestInit) => Response>) {
@@ -85,7 +85,7 @@ const item = (reason: Partial<MechanicItemView['reason']>): MechanicItemView => 
   state: 'SENT',
   source_phrase: 'horn work ஆகல',
   turn_id: null,
-  reason: { source: 'horn work ஆகல', translated: null, status: 'failed', detail: 'no_response', category: 'no_response', http_status: null, message: 'Not translated: the translation service did not respond. Tap Translate again.', check: null, provenance: null, gloss_en: null, ...reason },
+  reason: { source: 'horn work ஆகல', translated: null, status: 'failed', detail: 'no_response', category: 'no_response', http_status: null, message: 'Not translated: the translation service did not respond. Tap Translate again.', check: null, provenance: null, gloss_en: null, gloss: null, ...reason },
 });
 
 describe('B5 reason: plain failure message and Translate again (B4 fix)', () => {

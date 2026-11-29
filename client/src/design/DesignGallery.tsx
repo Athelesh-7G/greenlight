@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { Icon } from '../ui/Icon.tsx';
 import { AppBar, Banner, Button, Chip, StatusPill } from '../ui/components.tsx';
+import { BilingualGallery } from '../ui/bilingual.tsx';
 import { AudioPlaying, Card, ConfirmFeedback, Disclosure, Field, Input, Panel, ProgressRail, RecordSealed, Segmented, StateIndicator, ThemeToggle, UrgencyBadge, Waveform, type ItemStateKey } from '../ui/ds.tsx';
 
 const SWATCHES = ['bg', 'surface', 'surface-2', 'surface-3', 'divider', 'border', 'border-strong', 'ink', 'ink-2', 'muted', 'accent', 'brand', 'confirm', 'confirm-tint', 'pending-tint', 'stale', 'stale-tint', 'machine-tint', 'urgent-tint', 'later-tint', 'optional-tint', 'focus-ring'];
@@ -138,12 +139,11 @@ function Contents() {
 export function DesignGallery() {
   return (
     <>
-      <AppBar role="Design system">
-        <ThemeToggle compact />
-      </AppBar>
+      <AppBar role="Design system" />
       <main className="page wide gallery">
         <h1>Greenlight design system</h1>
         <p className="muted">Tokens and components in both themes (B7). Dev-only: served when GL_DESIGN=1.</p>
+        <BilingualGallery />
         <div className="gallery-themes">
           <Sheet theme="light">
             <Contents />

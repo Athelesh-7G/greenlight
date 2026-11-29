@@ -444,6 +444,15 @@ export function apiRoutes(s: Services): Router {
     res.json({ ok: true, draft_id: b.command_id, transcript: out.transcript, intent: describeIntent(state, out.transcript), provenance: out.provenance });
   });
 
+  /** B7: retry a failed English gloss (display aid only: no ledger event, no effect on any decision). */
+  c.post('/gloss/retry', (req, res) => {
+    if (!writeLimit(res)) return;
+    const b = body(req, res, { hash: z.string().regex(/^[0-9a-f]{32}$/) }, { needsCommand: false });
+    if (!b) return;
+    if (!s.gloss || !s.gloss.retry(caseOf(res), b.hash)) return fail(res, 404, 'NOT_FOUND', 'No such English gloss');
+    res.json({ ok: true });
+  });
+
   c.get('/receipt', (_req, res) => sendReceipt(res, caseOf(res), String(res.locals['sessionHash']), false));
   c.get('/receipt.json', (_req, res) => sendReceipt(res, caseOf(res), String(res.locals['sessionHash']), true));
 
@@ -920,6 +929,15 @@ export function apiRoutes(s: Services): Router {
     if (!t) return fail(res, 404, 'NO_TEXT', 'No such scenario text');
     s.speechFor(id).addFlow(id, t.text_ta);
     res.json({ ok: true, text: t.text_ta });
+  });
+
+  g.post('/cases/:id/gloss/retry', (req, res) => {
+    const id = withCase(req, res);
+    if (!id) return;
+    const b = body(req, res, { hash: z.string().regex(/^[0-9a-f]{32}$/) }, { needsCommand: false });
+    if (!b) return;
+    if (!s.gloss || !s.gloss.retry(id, b.hash)) return fail(res, 404, 'NOT_FOUND', 'No such English gloss');
+    res.json({ ok: true });
   });
 
   g.get('/cases/:id/stream', (req, res) => {

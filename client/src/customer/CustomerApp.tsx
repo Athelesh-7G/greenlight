@@ -8,7 +8,8 @@ import { AudioButton } from '../lib/AudioButton.tsx';
 import { api, command, newCommandId } from '../lib/api.ts';
 import { DebugOverlay, startTiming } from '../lib/debug.tsx';
 import { useLiveView, type Connection } from '../lib/live.ts';
-import { useUiLocale, type UiLocale } from '../lib/locale.ts';
+import type { UiLocale } from '../lib/locale.ts';
+import { DisplayProvider, DisplayToggle, GlossBlock, useDisplayPref, type DisplayPref } from '../ui/bilingual.tsx';
 import { fmtSeconds, MAX_RECORD_MS, useRecorder, type Recording, type RecorderError } from '../lib/recorder.ts';
 import { ReceiptLoader } from '../receipt/ReceiptLoader.tsx';
 import { RECEIPT_TEXT } from '../../../src/render/receipt.ts';
@@ -27,14 +28,21 @@ type Step = 'items' | 'budget' | 'choose' | 'review' | 'done' | 'receipt';
 function Bi({ hi, en, locale, className }: { hi: string; en: string; locale: UiLocale; className?: string }) {
   return (
     <span className={className}>
-      <span lang="hi">{hi}</span>
-      {locale === 'en' && <span className="twin">{en}</span>}
+      <span lang="hi" className="bi-native-twin">
+        {hi}
+      </span>
+      {locale === 'en' && (
+        <span className="twin" lang="en">
+          {en}
+        </span>
+      )}
     </span>
   );
 }
 
 function L({ k, locale }: { k: StringKey; locale: UiLocale }) {
-  return <span lang={locale}>{t(k, locale)}</span>;
+  // B7: Hindi with its English beneath (both), Hindi only, or English only (CSS hides the Hindi half).
+  return <Bi hi={t(k, 'hi')} en={t(k, 'en')} locale={locale} />;
 }
 
 const audioLabels = (locale: UiLocale, listenKey: StringKey = 'listen') => ({
@@ -105,7 +113,7 @@ function ItemRow({ item, locale, children, showReason = false, sample = false }:
               <Chip kind="machine">{locale === 'en' ? item.reason.chip.en : item.reason.chip.text}</Chip>
               <ProvChip p={item.reason.provenance} />
             </span>
-            <span lang="hi">{item.reason.text}</span>
+            <GlossBlock text={item.reason.text} lang="hi" gloss={item.reason.gloss} retryUrl="/api/me/gloss/retry" />
           </div>
         )}
         {showReason && locale === 'en' && <span className="twin">{item.line_en}</span>}
@@ -336,9 +344,7 @@ function Questions({ view, locale }: { view: CustomerView; locale: UiLocale }) {
       <ul className="plain-list">
         {view.questions.map((q) => (
           <li key={q.question_id} className="qa">
-            <p lang="hi" className="q-text">
-              {q.text}
-            </p>
+            <GlossBlock text={q.text} lang="hi" gloss={q.gloss} retryUrl="/api/me/gloss/retry" className="q-text" />
             {q.provenance.length > 0 && (
               <span className="chips">
                 {q.provenance.map((p, i) => (
@@ -357,7 +363,7 @@ function Questions({ view, locale }: { view: CustomerView; locale: UiLocale }) {
                   <Chip kind="machine">{locale === 'en' ? a.label.en : a.label.text}</Chip>
                   <ProvChip p={a.provenance} />
                 </span>
-                <p lang="hi">{a.text}</p>
+                <GlossBlock text={a.text} lang="hi" gloss={a.gloss} retryUrl="/api/me/gloss/retry" />
                 {a.has_audio && (
                   <span className="audio-with-chip">
                     <AudioButton src={`/api/me/audio/answer/${encodeURIComponent(a.answer_id)}`} labels={audioLabels(locale)} failText={t('audioFailed', locale)} className="secondary small" />
@@ -685,7 +691,10 @@ export function LocaleToggle({ locale, setLocale }: { locale: UiLocale; setLocal
 }
 
 export function CustomerApp() {
-  const [locale, setLocale] = useUiLocale('hi');
+  // B7: the display preference (हिंदी + English | हिंदी | English) is per device. It never changes customer_language
+  // (what is spoken), never reaches the server and never calls a provider.
+  const [pref, setPref] = useDisplayPref('customer');
+  const locale: UiLocale = pref === 'native' ? 'hi' : 'en';
   const { view, connection, refetch, accept, transport, updatedAt } = useLiveView<CustomerView>('/api/me', '/api/me/stream');
   const [step, setStep] = useState<Step>('items');
   const [preset, setPreset] = useState<{ ids: readonly string[]; deferred: readonly string[]; from: 'speech' | 'option' } | null>(null);
@@ -796,9 +805,10 @@ export function CustomerApp() {
               {locale === 'en' && <span> · {RECEIPT_TEXT.en.receipt}</span>}
             </button>
           )}
-          <LocaleToggle locale={locale} setLocale={setLocale} />
+          <DisplayToggle side="customer" pref={pref} onChange={setPref} />
         </div>
       </AppBar>
+    <DisplayProvider side="customer" pref={pref}>
     <main className="page customer">
       <header className="masthead">
         <h1 lang="hi">{t('title', 'hi')}</h1>
@@ -850,6 +860,7 @@ export function CustomerApp() {
       )}
       <DebugOverlay />
     </main>
+    </DisplayProvider>
     </>
   );
 }

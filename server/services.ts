@@ -20,6 +20,9 @@ import { SessionStore } from './sessions.ts';
 import { loadSpeechConfig, SpeechService, type SpeechConfig } from './speech.ts';
 import { SpendGuard } from './spend.ts';
 import { SseHub } from './sse.ts';
+import { GlossService } from './gloss.ts';
+import { provenanceView } from '../src/render/provenance-label.ts';
+import type { GlossView } from './view-types.ts';
 import { TokenStore } from './tokens.ts';
 import type { CustomerView, MechanicView } from './view-types.ts';
 import { customerView, mechanicView } from './views.ts';
@@ -58,6 +61,8 @@ export interface Services {
   speechFor(caseId: string): SpeechService;
   audioFor(caseId: string): ReadbackAudio;
   readonly hub: SseHub;
+  /** B7: English glosses (null when GL_GLOSS=off). */
+  readonly gloss: GlossService | null;
   /** Results of delete-case commands, so a repeated command_id is idempotent (in memory). */
   readonly deletedCommands: Map<string, string>;
   exec(caseId: string, command: Command): Promise<ExecuteResult>;
@@ -116,6 +121,11 @@ export async function createServices(config: Config, overrides: ServiceOverrides
   const speechFor = (caseId: string) => (isSampleCase(caseId) && sampleSpeech ? sampleSpeech : speech);
   const audioFor = (caseId: string) => (isSampleCase(caseId) && sampleAudio ? sampleAudio : audio);
   const hub = new SseHub();
+  const gloss = config.glossEnabled ? new GlossService({ speechFor, publish: (id) => hub.publish(id), rateCard }) : null;
+  const glossViewFor = (caseId: string) => (text: string | null | undefined, source: 'ta' | 'hi'): GlossView | null => {
+    const e = gloss?.peek(caseId, text, source);
+    return e ? { status: e.status, text: e.text, provenance: e.provenance ? provenanceView(e.provenance) : null, message: e.message, hash: e.hash, check_ok: e.check_ok } : null;
+  };
   const timers: NodeJS.Timeout[] = [];
 
   const view = (caseId: string) => store.get(caseId);
@@ -140,6 +150,7 @@ export async function createServices(config: Config, overrides: ServiceOverrides
     speechFor,
     audioFor,
     hub,
+    gloss,
     deletedCommands: new Map(),
 
     async exec(caseId, command) {
@@ -152,7 +163,7 @@ export async function createServices(config: Config, overrides: ServiceOverrides
       const v = view(caseId);
       if (!v || v.state.case_id === null) return null;
       const a = audioFor(caseId);
-      return customerView(v.state, { rateCard, speech: a.status(v.state.customer_language), integrity: v.integrity, lines: v.lines, sample: isSampleCase(caseId), scenarioId: caseId.startsWith('s-') ? (caseId.split('-')[1]?.toUpperCase() ?? null) : null, hasAudio: (text) => a.has(v.state.customer_language, text) });
+      return customerView(v.state, { rateCard, speech: a.status(v.state.customer_language), integrity: v.integrity, lines: v.lines, glossFor: glossViewFor(caseId), sample: isSampleCase(caseId), scenarioId: caseId.startsWith('s-') ? (caseId.split('-')[1]?.toUpperCase() ?? null) : null, hasAudio: (text) => a.has(v.state.customer_language, text) });
     },
 
     mechanicViewFor(caseId) {
@@ -170,6 +181,7 @@ export async function createServices(config: Config, overrides: ServiceOverrides
         reasonCheck: (itemId, hindi) => sp.reasonCheck(caseId, itemId, hindi),
         sample: isSampleCase(caseId),
         hasAudio: (text) => a.has(v.state.customer_language, text),
+        glossFor: glossViewFor(caseId),
         gloss: library && isSampleCase(caseId) ? (text, source) => glossFor(library, speechConfig, text, source) : undefined,
       });
     },
@@ -182,6 +194,7 @@ export async function createServices(config: Config, overrides: ServiceOverrides
       speech.dropCase(caseId);
       sampleAudio?.dropCase(caseId);
       sampleSpeech?.dropCase(caseId);
+      gloss?.dropCase(caseId);
       hub.endWhere((s) => s.caseId === caseId, 'deleted');
       return existed;
     },

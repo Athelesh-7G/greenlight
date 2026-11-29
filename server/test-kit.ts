@@ -98,7 +98,8 @@ export async function makeKit(
   const tts = opts.tts ?? stubTts();
   const stt = opts.stt ?? stubStt();
   const translate = opts.translate ?? stubTranslate();
-  const config = loadConfig({ SARVAM_API_KEY: FAKE_KEY, GARAGE_PASSCODE: PASSCODE, ...env, DATA_DIR: path.join(dir, 'data'), CLIENT_DIST: dist });
+  // Glosses add translate calls; tests that count provider calls run without them unless they opt in (GL_GLOSS=on).
+  const config = loadConfig({ SARVAM_API_KEY: FAKE_KEY, GARAGE_PASSCODE: PASSCODE, GL_GLOSS: 'off', ...env, DATA_DIR: path.join(dir, 'data'), CLIENT_DIST: dist });
   const services = await createServices(config, { ttsProvider: tts, sttProvider: stt, translateProvider: translate, log: (l) => logs.push(l), ...(opts.speechConfig ? { speechConfig: opts.speechConfig } : {}), ...(opts.now ? { now: opts.now } : {}), ...(opts.library ? { library: opts.library } : {}) });
   const app = createApp(services);
   const garage = request.agent(app);

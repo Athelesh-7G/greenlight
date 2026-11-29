@@ -582,3 +582,121 @@ a.button:active {
   font-size: var(--fs-xs);
   color: var(--ink-2);
 }
+
+/* ---------- B7 bilingual ---------- */
+.bi {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+p.bi,
+div.bi {
+  display: flex;
+}
+.bi-native {
+  overflow-wrap: anywhere;
+}
+.bi-en {
+  font-size: 0.875em;
+  color: var(--ink-2);
+  line-height: 1.4;
+  font-weight: 450;
+  overflow-wrap: anywhere;
+}
+.bi-en-only {
+  overflow-wrap: anywhere;
+}
+.bi-inline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+}
+.bi-inline-en {
+  font-size: 0.85em;
+  font-weight: 500;
+  opacity: 0.85;
+}
+.bi-inline-en::before {
+  content: '· ';
+}
+/* English-only: the native half of the older twin pairs (Bi in the customer app) steps aside. */
+[data-display='en'] .bi-native-twin {
+  display: none;
+}
+.bi-summary {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.bi-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--s3);
+  padding: var(--s2) 0;
+  border-bottom: 1px solid var(--divider);
+}
+.bi-summary-row dd {
+  margin: 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.bi-summary-total {
+  border-bottom: none;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+.gloss-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+.gloss-en {
+  border-left: 2px solid var(--divider);
+  padding-left: var(--s3);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.gloss-en p {
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.gloss-en-first {
+  border-left: none;
+  padding-left: 0;
+}
+.gloss-en-first p {
+  color: var(--ink);
+  font-size: inherit;
+}
+.gloss-label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.gloss-warn,
+.gloss-pending,
+.gloss-failed {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.gloss-warn {
+  color: var(--pending-ink);
+}
+.gloss-pending .spinner {
+  width: 12px;
+  height: 12px;
+}
+[data-display='en'] .twin {
+  color: var(--ink);
+  font-size: inherit;
+  margin-top: 0;
+}

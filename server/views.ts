@@ -33,6 +33,7 @@ import type {
   SummaryView,
   Twin,
   ReasonCheckView,
+  GlossView,
 } from './view-types.ts';
 
 type Lang = CaseState['customer_language'];
@@ -127,6 +128,8 @@ export interface ViewContext {
   readonly scenarioId?: string | null;
   /** B6: whether this exact text can be spoken here (a recorded file must exist in Sample mode). */
   readonly hasAudio?: (text: string) => boolean;
+  /** B7: the English gloss of a Tamil or Hindi text (cache read; a miss is fetched in the background). */
+  readonly glossFor?: ((text: string | null | undefined, source: 'ta' | 'hi') => GlossView | null) | undefined;
 }
 
 /** Questions (from QUESTION_ASKED) with the answers that reference them (ANSWER_SENT.question_id). */
@@ -147,6 +150,8 @@ export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
   const latest = latestSelection(state);
   const visible = items(state).filter((i) => i.state !== 'PROPOSED' && i.state !== 'REMOVED');
   const prov = provenanceIndex(ctx.lines);
+  // English glosses only for a Hindi (non-English) customer: an English customer already reads English.
+  const gl = (text: string | null | undefined, src: 'ta' | 'hi') => (lang !== 'en' && ctx.glossFor ? ctx.glossFor(text, src) : null);
   const can = (text: string) => ctx.speech === 'available' && (ctx.hasAudio ? ctx.hasAudio(text) : true);
   const itemViews: CustomerItemView[] = visible.map((i) => {
     const total = lineTotal(i.qty, i.unit_price_paise);
@@ -168,7 +173,7 @@ export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
       selectable: i.state === 'SENT' || i.state === 'REAUTH_REQUIRED',
       previous_price_paise: prev !== null && prev !== total ? prev : null,
       previous_price_display: prev !== null && prev !== total ? formatRupees(prev) : null,
-      reason: reason && reason.status === 'ok' && reason.translated_text && reason.target_language === lang ? { text: reason.translated_text, chip: twinFixed('reason_chip', lang), provenance: translationProv(prov.reason.get(i.item_id)) } : null,
+      reason: reason && reason.status === 'ok' && reason.translated_text && reason.target_language === lang ? { text: reason.translated_text, chip: twinFixed('reason_chip', lang), provenance: translationProv(prov.reason.get(i.item_id)), gloss: gl(prov.reasonSent.get(i.item_id), 'ta') } : null,
       line_en: itemLine('en', i, card).display,
       has_audio: can(itemSpeech(state, i, card)),
     };
@@ -197,8 +202,9 @@ export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
     at: q.at,
     text: q.text,
     status: answers.length > 0 ? 'answered' : 'waiting',
-    answers: answers.map((a) => ({ answer_id: a.event_id, at: a.at, text: a.translated_text ?? '', label: twinFixed('answer_label', lang), has_audio: !!a.translated_text && can(a.translated_text), provenance: translationProv(prov.qa.get(a.event_id)) })),
+    answers: answers.map((a) => ({ answer_id: a.event_id, at: a.at, text: a.translated_text ?? '', label: twinFixed('answer_label', lang), has_audio: !!a.translated_text && can(a.translated_text), provenance: translationProv(prov.qa.get(a.event_id)), gloss: gl(a.text, 'ta') })),
     provenance: sttProv(prov.qa.get(q.event_id)),
+    gloss: gl(q.text, 'hi'),
   }));
 
   const sum = summaryView(state, card);
@@ -394,6 +400,7 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
   const findings = findingsFor(state, card);
   const prov = provenanceIndex(ctx.lines);
   const gloss = (text: string | null | undefined, source: 'ta' | 'hi') => (text && ctx.gloss ? ctx.gloss(text, source) : null);
+  const gv = (text: string | null | undefined, source: 'ta' | 'hi') => (ctx.glossFor ? ctx.glossFor(text, source) : null);
   const feed: FeedEntry[] = ctx.lines.map((l) => {
     const chips = chipsFor(l.event);
     const d = describe(l.event, state, card);
@@ -406,9 +413,10 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
     original_language: q.language,
     translated: q.translated_text,
     translation_status: q.translation_status,
-    answers: answers.map((a) => ({ answer_id: a.event_id, at: a.at, text: a.text, translated: a.translated_text ?? '', provenance: translationProv(prov.qa.get(a.event_id)), gloss_en: gloss(a.text, 'ta') })),
+    answers: answers.map((a) => ({ answer_id: a.event_id, at: a.at, text: a.text, translated: a.translated_text ?? '', provenance: translationProv(prov.qa.get(a.event_id)), gloss_en: gloss(a.text, 'ta'), gloss: gv(a.text, 'ta') })),
     provenance: (prov.qa.get(q.event_id) ?? []).map(provenanceView),
     gloss_en: gloss(q.text, 'hi'),
+    gloss: gv(q.text, 'hi'),
   }));
   const name = customerName(state);
   const nameTa = state.customer_name_ta ?? name;
@@ -465,6 +473,7 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
               check: r?.status === 'ok' && r.translated_text ? reasonCheckView(ctx.reasonCheck?.(i.item_id, r.translated_text)) : null,
               provenance: r?.status === 'ok' ? translationProv(prov.reason.get(i.item_id)) : null,
               gloss_en: gloss(prov.reasonSent.get(i.item_id), 'ta'),
+              gloss: gv(prov.reasonSent.get(i.item_id), 'ta'),
             };
           })(),
         };

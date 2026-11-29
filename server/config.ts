@@ -25,6 +25,8 @@ export interface Config {
   readonly samplesDir: string;
   /** B7: the dev-only component gallery at /design (GL_DESIGN=1); 404 otherwise. */
   readonly designGallery: boolean;
+  /** B7: English glosses under Hindi/Tamil free text (GL_GLOSS=on|off, default on). */
+  readonly glossEnabled: boolean;
 }
 
 export interface PublicConfig {
@@ -90,6 +92,7 @@ export function loadConfig(env: Env): Config {
     sampleAudio: parseEnum(env, 'GL_SAMPLE_AUDIO', ['auto', 'off'] as const, 'auto'),
     samplesDir: read(env, 'GL_SAMPLES_DIR') || 'samples',
     designGallery: read(env, 'GL_DESIGN') === '1',
+    glossEnabled: parseEnum(env, 'GL_GLOSS', ['on', 'off'] as const, 'on') === 'on',
   });
 }
 
