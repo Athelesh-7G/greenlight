@@ -30,6 +30,12 @@ export function ProvChip({ p, extra }: { p: ProvenanceView | null | undefined; e
               <dd>
                 {p.scenario_id ?? '-'} / {p.step_id ?? '-'}
               </dd>
+              {p.takes && (
+                <>
+                  <dt>Takes</dt>
+                  <dd data-prov-takes={p.takes}>Selected from {p.takes} recorded takes</dd>
+                </>
+              )}
               <dd className="prov-note">{p.match_label ? EXACT_MATCH_NOTE : RECORDED_NOTE}</dd>
             </>
           ) : (

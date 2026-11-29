@@ -1,7 +1,7 @@
 {
  "format": "greenlight-recorded/1",
  "note": "Real Sarvam outputs recorded once by npm run record:samples through the app's own adapters (B6). Text fixtures only: Bulbul audio files are not in the repository (samples/recorded-audio/ is gitignored; docs/ASSETS.md). Replayed by exact content hash in Sample mode; anything else needs a key.",
- "generated_at": "2026-11-29T06:34:22.552Z",
+ "generated_at": "2026-11-29T10:45:27.948Z",
  "stt": [
   {
    "hash": "02d42fb998febcec3f1a2b60162c07a64e20d972a6a9aee303cc5155362de221",
@@ -164,6 +164,22 @@
    "step_id": "selection"
   },
   {
+   "hash": "6c44608eefd6a15ae9a70facb1c5550217ba06fdee090ee2d77687a72edefc22",
+   "audio_sha256": "86cb638fc13cad34c50dbcc158fa267846006dec833033b7f884dcf6bc2c443a",
+   "model": "saaras:v4",
+   "mode": "codemix",
+   "language_code": "ta-IN",
+   "keyterms": false,
+   "keyterms_count": 0,
+   "transcript": "break-ஐ உடனே மாற்றணும். horn பிறகு பார்க்கலாம்.",
+   "detected_language": "ta-IN",
+   "language_probability": null,
+   "voice": "maintainer",
+   "captured_at": "2026-11-29T10:35:10.022Z",
+   "scenario_id": "S1",
+   "step_id": "answer"
+  },
+  {
    "hash": "6f958320ffd17a279326c44665584fd2ae3a78d4eca3874f63394c835cc385e5",
    "audio_sha256": "1c9454115303979d16f427ced1131fce2cf8adaece641e0f82f20622279f7e97",
    "model": "saaras:v4",
@@ -324,22 +340,6 @@
    "step_id": "selection"
   },
   {
-   "hash": "b9772780cd2a8785fc8e055768f121f270a3be56520b1d6cbf7dbd9d647efb8d",
-   "audio_sha256": "e7a8482740336bb003e7a9278e9f37b52cee31aea3a771e8620d75cc8a7d57e2",
-   "model": "saaras:v4",
-   "mode": "transcribe",
-   "language_code": "ta-IN",
-   "keyterms": true,
-   "keyterms_count": 50,
-   "transcript": "பிரேக்கை உடனே மாத்தணும், ஹாரன் பிறகு பார்க்கலாம்.",
-   "detected_language": "ta-IN",
-   "language_probability": null,
-   "voice": "synthetic_mechanic",
-   "captured_at": "2026-11-29T06:29:14.556Z",
-   "scenario_id": "S1",
-   "step_id": "answer"
-  },
-  {
    "hash": "c4af001498665c7f3e0b72bc35076ede48662b6506079a29a119f4a8639616a9",
    "audio_sha256": "d7d71d46345d8dd4cb0d0746b3dfe72864004a60e30e8994110ea495039b09ba",
    "model": "saaras:v4",
@@ -404,18 +404,18 @@
    "step_id": "budget"
   },
   {
-   "hash": "f3c1fc9a416924b36dbbbf8103a718cf37e11de10f20585b18129b70f2688451",
-   "audio_sha256": "e7a8482740336bb003e7a9278e9f37b52cee31aea3a771e8620d75cc8a7d57e2",
+   "hash": "f4d04ddc225c62eec128f27d423be95a20c3d193d4a7c6249575f9c6c54c5bb3",
+   "audio_sha256": "86cb638fc13cad34c50dbcc158fa267846006dec833033b7f884dcf6bc2c443a",
    "model": "saaras:v4",
-   "mode": "codemix",
+   "mode": "transcribe",
    "language_code": "ta-IN",
-   "keyterms": false,
-   "keyterms_count": 0,
-   "transcript": "break-ஐ உடனே மாத்தணும். horn பிறகு பார்க்கலாம்.",
+   "keyterms": true,
+   "keyterms_count": 50,
+   "transcript": "பிரேக்கை உடனே மாற்றணும். ஹாரன் பிறகு பார்க்கலாம்.",
    "detected_language": "ta-IN",
    "language_probability": null,
-   "voice": "synthetic_mechanic",
-   "captured_at": "2026-11-29T06:29:14.468Z",
+   "voice": "maintainer",
+   "captured_at": "2026-11-29T10:35:10.025Z",
    "scenario_id": "S1",
    "step_id": "answer"
   }
@@ -429,9 +429,12 @@
    "target": "hi-IN",
    "speaker_gender": "Male",
    "input": "ஸ்பார்க் பிளக்கும் பழசு. ஆனா இப்போ தேவையில்லை",
-   "output": "वो spark अभी भी है, old spark. लेकिन अब इसकी ज़रूरत नहीं है",
+   "output": "वो spark है, old spark. लेकिन अब इसकी ज़रूरत नहीं है",
    "purpose": "reasons",
-   "captured_at": "2026-11-29T06:32:04.166Z",
+   "take_count": 6,
+   "selected_of": 1,
+   "selection": "automatic: fewest meaning-check issues (0) without an unsaid number; first such take",
+   "captured_at": "2026-11-29T10:37:38.140Z",
    "scenario_id": "S3",
    "step_id": "reasons"
   },
@@ -464,20 +467,6 @@
    "step_id": "question"
   },
   {
-   "hash": "105a398c79ea7621ff8ca8824896140efe13114294075eb13b59ea1eb65c8ada",
-   "model": "mayura:v1",
-   "mode": "code-mixed",
-   "source": "ta-IN",
-   "target": "en-IN",
-   "speaker_gender": "Male",
-   "input": "break-ஐ உடனே மாத்தணும். horn பிறகு பார்க்கலாம்.",
-   "output": "The break is to be taken immediately. We can observe the horn afterwards.",
-   "purpose": "gloss:answer",
-   "captured_at": "2026-11-29T06:29:42.587Z",
-   "scenario_id": "S1",
-   "step_id": "gloss:answer"
-  },
-  {
    "hash": "1ce9b598019969b39789512517bbbb6535834f6cb6dc94fb64fdef73873c4391",
    "model": "mayura:v1",
    "mode": "code-mixed",
@@ -506,6 +495,20 @@
    "step_id": "gloss:answer"
   },
   {
+   "hash": "27a1b6baaa91d74aaab61c8f8243da7b42ba52147e51a8d40bed3961dc18d5c9",
+   "model": "mayura:v1",
+   "mode": "code-mixed",
+   "source": "hi-IN",
+   "target": "ta-IN",
+   "speaker_gender": "Male",
+   "input": "वो spark है, old spark. लेकिन अब इसकी ज़रूरत नहीं है",
+   "output": "அதுதான் spark, அந்த old spark. ஆனா இப்போ அது தேவ இல்ல",
+   "purpose": "back of the selected take",
+   "captured_at": "2026-11-29T10:37:38.140Z",
+   "scenario_id": "S3",
+   "step_id": "reasons (back)"
+  },
+  {
    "hash": "2832aff791b02ea3bb6e540dd0752be8762028b1aa9230b31a472db17479ade0",
    "model": "mayura:v1",
    "mode": "code-mixed",
@@ -513,11 +516,28 @@
    "target": "ta-IN",
    "speaker_gender": "Male",
    "input": "Brake लगा हुआ है। नहीं, नहीं, front brake pad है। यह urgent है",
-   "output": "Brake work ஆகுது. இல்ல இல்ல, அது front brake pad தான். இது urgent",
-   "purpose": "reason-check:brake_pad_set",
-   "captured_at": "2026-11-29T06:34:04.658Z",
+   "output": "Brake work ஆகுது. இல்ல இல்ல, அது front brake pad. இது urgent",
+   "purpose": "back of the selected take",
+   "captured_at": "2026-11-29T10:39:43.816Z",
    "scenario_id": "S4",
-   "step_id": "reason-check:brake_pad_set"
+   "step_id": "reasons (back)"
+  },
+  {
+   "hash": "28cddd6a9103b54ddeecaf78c0ece395de155398911cb929ac4d11d4a13b0390",
+   "model": "mayura:v1",
+   "mode": "code-mixed",
+   "source": "ta-IN",
+   "target": "hi-IN",
+   "speaker_gender": "Male",
+   "input": "break-ஐ உடனே மாற்றணும். horn பிறகு பார்க்கலாம்.",
+   "output": "Break को बिना delay repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+   "purpose": "answer",
+   "take_count": 6,
+   "selected_of": 1,
+   "selection": "automatic: fewest meaning-check issues (2) without an unsaid number; first such take",
+   "captured_at": "2026-11-29T10:35:12.797Z",
+   "scenario_id": "S1",
+   "step_id": "answer"
   },
   {
    "hash": "2c424a990ae5daf3b5650b9a98b27545b7710eaa88d55127cda87c62462ba008",
@@ -529,7 +549,10 @@
    "input": "ஒரு மாதம் hotel-இல் பிரச்சனை இல்லை, ஆனால் tyre-ஐ மட்டும் இன்றைக்கே மாற்றிருங்க, அதை தள்ளிப்போட வேண்டாம்.",
    "output": "एक month के लिए hotel में कोई problem नहीं है, लेकिन आपको आज ही tires change कर लेने चाहिए, delay मत कीजिए।",
    "purpose": "answer",
-   "captured_at": "2026-11-29T06:32:23.654Z",
+   "take_count": 6,
+   "selected_of": 3,
+   "selection": "manual: take 3 tells the customer to change the tyre today and not delay, as the Tamil does; takes 1, 2 and 6 pass the check but switch to 'I would like to'; take 3's back_urgency_lost is a false warning (the read-back says 'today itself')",
+   "captured_at": "2026-11-29T10:38:06.941Z",
    "scenario_id": "S3",
    "step_id": "answer"
   },
@@ -557,23 +580,12 @@
    "input": "ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும்",
    "output": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
    "purpose": "reasons",
-   "captured_at": "2026-11-29T06:29:26.160Z",
+   "take_count": 6,
+   "selected_of": 1,
+   "selection": "automatic: fewest meaning-check issues (0) without an unsaid number; first such take",
+   "captured_at": "2026-11-29T10:34:54.160Z",
    "scenario_id": "S1",
    "step_id": "reasons"
-  },
-  {
-   "hash": "33ebc67febf045bcb57c22fa7064bfa40389d237c27b3878559ad7460a70b612",
-   "model": "mayura:v1",
-   "mode": "code-mixed",
-   "source": "hi-IN",
-   "target": "ta-IN",
-   "speaker_gender": "Male",
-   "input": "Headlight bulb dim है, और रात में drive करना difficult है, इसलिए इसे replace कर देना अच्छा रहेगा",
-   "output": "Headlight bulb dim-ஆ இருக்கு, அதனால night driving-க்கு affect ஆகுது. அதனால அத replace பண்ணனும்",
-   "purpose": "reason-check:headlight_bulb",
-   "captured_at": "2026-11-29T06:31:28.245Z",
-   "scenario_id": "S2",
-   "step_id": "reason-check:headlight_bulb"
   },
   {
    "hash": "3840ab7e09479b99c35eb03a0ce7ac9412a94f0925447f0da037b6a5ef7df6a1",
@@ -602,20 +614,6 @@
    "captured_at": "2026-11-29T06:29:30.202Z",
    "scenario_id": "S1",
    "step_id": "gloss:reason:horn"
-  },
-  {
-   "hash": "3b25734c6ac86360935e0bab8396dd92669b7fdc3bf775dfab1ea40528f2fa65",
-   "model": "mayura:v1",
-   "mode": "code-mixed",
-   "source": "hi-IN",
-   "target": "ta-IN",
-   "speaker_gender": "Male",
-   "input": "Chain loose है, chain set better रहेगा",
-   "output": "Slipping chain, better chain set-ஆ இருக்கும்",
-   "purpose": "reason-check:brake_pad_set",
-   "captured_at": "2026-11-29T06:29:27.445Z",
-   "scenario_id": "S1",
-   "step_id": "reason-check:brake_pad_set"
   },
   {
    "hash": "3b9e30c4e47a19f9b8c34b2b38ce19ee0952a6842ba8d036ab2b3c4bd961c512",
@@ -667,11 +665,25 @@
    "target": "ta-IN",
    "speaker_gender": "Male",
    "input": "Battery push मत कीजिए। Vehicle बीच में ही रुक जाएगी। Headlight bulb के लिए, आप next week में replace कर सकते हैं।",
-   "output": "Battery-அ press பண்ணாதீங்க. Vehicle middle-ல stop ஆகும். Headlight bulb-அ அடுத்த visit-ல மாத்திக்கலாம்.",
-   "purpose": "alt:s2-corrected",
-   "captured_at": "2026-11-29T06:31:47.624Z",
+   "output": "Battery-அ push பண்ணாதீங்க. Vehicle middle-ல stop ஆகும். Headlight bulb-அ அடுத்த visit-ல replace பண்ணிக்கலாம்.",
+   "purpose": "back of the selected take",
+   "captured_at": "2026-11-29T10:37:19.195Z",
    "scenario_id": "S2",
-   "step_id": "alt:s2-corrected"
+   "step_id": "alt:s2-corrected (back)"
+  },
+  {
+   "hash": "4ce44b824f8baa5145c30e085e5233c812e0fa6ca3e52b30a9766b39bee6665a",
+   "model": "mayura:v1",
+   "mode": "code-mixed",
+   "source": "hi-IN",
+   "target": "ta-IN",
+   "speaker_gender": "Male",
+   "input": "एक-दो महीने drive करना शायद ठीक रहेगा, लेकिन tire change करने में delay मत कीजिए।",
+   "output": "ஒரு மாசம் இல்ல ரெண்டு மாசம் drive பண்ணாலும் problem இல்ல. ஆனா, tire மாத்தறதுக்கு ரொம்ப late பண்ணாதீங்க.",
+   "purpose": "back of the selected take",
+   "captured_at": "2026-11-29T10:38:30.366Z",
+   "scenario_id": "S3",
+   "step_id": "alt:s3-corrected (back)"
   },
   {
    "hash": "4f1f565c07b1cdbbb073a49cb0afc9a29b8b9c03d21b40edc93ed81b455ba7c9",
@@ -681,11 +693,11 @@
    "target": "ta-IN",
    "speaker_gender": "Male",
    "input": "Clutch cable crack हुई हुई है। एक month बाद, इसे change करने के लिए enough होगा",
-   "output": "Clutch Cable உடைஞ்சிருச்சு. \"ஒரு month கழிச்சு, அதுக்கு போதுமான changes இருக்கும்.\"",
-   "purpose": "reason-check:clutch_cable",
-   "captured_at": "2026-11-29T06:32:08.447Z",
+   "output": "Clutch Cable உடைஞ்சிருச்சு. ஒரு month கழிச்சு, அது...க்கு போதுமான அளவுக்கு மாத்தப்படும். \"",
+   "purpose": "back of the selected take",
+   "captured_at": "2026-11-29T10:37:38.190Z",
    "scenario_id": "S3",
-   "step_id": "reason-check:clutch_cable"
+   "step_id": "reasons (back)"
   },
   {
    "hash": "50858861de31ef4dd2cd7ac4eb26226beb98f79baf1e1364603190d5136c1242",
@@ -695,11 +707,11 @@
    "target": "ta-IN",
    "speaker_gender": "Male",
    "input": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
-   "output": "Front brake pad wear ஆகிடுச்சு, உடனே replace பண்ணனும்",
-   "purpose": "reason-check:brake_pad_set",
-   "captured_at": "2026-11-29T06:29:27.916Z",
+   "output": "Front brake pad wear ஆகிடுச்சு, உடனே replace பண்ணனும். -",
+   "purpose": "back of the selected take",
+   "captured_at": "2026-11-29T10:34:54.160Z",
    "scenario_id": "S1",
-   "step_id": "reason-check:brake_pad_set"
+   "step_id": "reasons (back)"
   },
   {
    "hash": "566d5ad5863ee1a4f3838def8a816cd7c8e73e8dbc81d383bea1788eeb697d57",
@@ -710,10 +722,10 @@
    "speaker_gender": "Male",
    "input": "Front tire worn out हो गया है। गीला होने पर ये slippery हो जाएगा। इसे immediately change कर देना चाहिए",
    "output": "Front tire போயிடுச்சு. அது wet-ஆ இருக்கும்போது ரொம்ப slippery-ஆ இருக்கும். இத உடனே மாத்தணும்",
-   "purpose": "reason-check:front_tyre",
-   "captured_at": "2026-11-29T06:32:06.266Z",
+   "purpose": "back of the selected take",
+   "captured_at": "2026-11-29T10:37:38.142Z",
    "scenario_id": "S3",
-   "step_id": "reason-check:front_tyre"
+   "step_id": "reasons (back)"
   },
   {
    "hash": "5caeea47fc85ec1ab94a501cc3625ea759c01326aa8b19cf48ed7edd7f59dba7",
@@ -758,18 +770,18 @@
    "step_id": "gloss:alt:gate-rephrase"
   },
   {
-   "hash": "65bff2fcc7bcb2bb7b4213fe8ec41edb59a7d7543e045323bf10bdb9fe8949e4",
+   "hash": "649cde4dfff16538cb3a1ba2c851beee7a37165b48fe38b8c6e4bef03438e1c5",
    "model": "mayura:v1",
    "mode": "code-mixed",
    "source": "hi-IN",
    "target": "ta-IN",
    "speaker_gender": "Male",
-   "input": "वो spark अभी भी है, old spark. लेकिन अब इसकी ज़रूरत नहीं है",
-   "output": "அந்த spark இன்னும் இருக்கு, அந்த old spark. ஆனா இப்போ அது தேவ இல்ல",
-   "purpose": "reason-check:front_tyre",
-   "captured_at": "2026-11-29T06:32:06.264Z",
-   "scenario_id": "S3",
-   "step_id": "reason-check:front_tyre"
+   "input": "Chain loose है, एक chain set better रहेगा",
+   "output": "Slipping chain, ஒரு chain set இருந்தா better-ஆ இருக்கும்",
+   "purpose": "back of the selected take",
+   "captured_at": "2026-11-29T10:34:54.165Z",
+   "scenario_id": "S1",
+   "step_id": "reasons (back)"
   },
   {
    "hash": "69756d7ffdd7daa745b16c1794bbff888c622df1267619a2231737b099e06f18",
@@ -781,9 +793,26 @@
    "input": "முன்னாடி டயர் ரொம்ப தேஞ்சிருக்கு. மழையில வழுக்கும். உடனே மாத்தணும்",
    "output": "Front tire worn out हो गया है। गीला होने पर ये slippery हो जाएगा। इसे immediately change कर देना चाहिए",
    "purpose": "reasons",
-   "captured_at": "2026-11-29T06:32:04.153Z",
+   "take_count": 6,
+   "selected_of": 1,
+   "selection": "automatic: fewest meaning-check issues (0) without an unsaid number; first such take",
+   "captured_at": "2026-11-29T10:37:38.142Z",
    "scenario_id": "S3",
    "step_id": "reasons"
+  },
+  {
+   "hash": "69e322a2e843b3ee8b95d49afa8d5558d3aa7cd44b5eb54a7e27809eb1552ae2",
+   "model": "mayura:v1",
+   "mode": "code-mixed",
+   "source": "hi-IN",
+   "target": "ta-IN",
+   "speaker_gender": "Male",
+   "input": "Brake को बिना delay repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+   "output": "Brake-அ சீக்கிரம் repair பண்ணனும். நம்ம horn-அ அப்பறமா observe பண்ணலாம்.",
+   "purpose": "back of the selected take",
+   "captured_at": "2026-11-29T10:35:12.797Z",
+   "scenario_id": "S1",
+   "step_id": "answer (back)"
   },
   {
    "hash": "6e86eb9c2171d4dcde5b1a73e75d9e18953092c64fc8ec34da7883958c359533",
@@ -821,25 +850,14 @@
    "target": "hi-IN",
    "speaker_gender": "Male",
    "input": "ஒரு மாதம் ஓட்டலாம், பிரச்சனை இல்லை, ஆனால் tyre-ஐ மட்டும் இன்றைக்கே மாற்றிருங்க, அதை தள்ளிப்போட வேண்டாம்.",
-   "output": "इसे एक month या उससे ज़्यादा तक drive करना probably okay है, लेकिन इसे neglect मत करो और सिर्फ़ tyres से ही इसे change करवा लो।",
+   "output": "एक-दो महीने drive करना शायद ठीक रहेगा, लेकिन tires change करने में delay मत कीजिए।",
    "purpose": "alt:s3-corrected",
-   "captured_at": "2026-11-29T06:32:30.107Z",
+   "take_count": 6,
+   "selected_of": 4,
+   "selection": "manual: take 4 keeps 'do not delay the tyre change'; all six takes drop 'today' and say 'one or two months' or 'injury risk', so the check's warnings are real",
+   "captured_at": "2026-11-29T10:38:30.366Z",
    "scenario_id": "S3",
    "step_id": "alt:s3-corrected"
-  },
-  {
-   "hash": "77036b1988c5921d9fe6fb2bcc6e7813eeea959041630d9b824cbf62fd3be645",
-   "model": "mayura:v1",
-   "mode": "code-mixed",
-   "source": "hi-IN",
-   "target": "ta-IN",
-   "speaker_gender": "Male",
-   "input": "Brake तुरंत लेना है। हम बाद में horn observe कर सकते हैं।",
-   "output": "Brakes ரொம்ப fast-ஆ work ஆகுது. நம்ம horn-அ அப்பறமா observe பண்ணலாம்.",
-   "purpose": "answer",
-   "captured_at": "2026-11-29T06:29:41.807Z",
-   "scenario_id": "S1",
-   "step_id": "answer"
   },
   {
    "hash": "87dfc4b8a229c922e386ed5d428f01f251fb37f824caf97c57611b4fb3867137",
@@ -892,10 +910,10 @@
    "speaker_gender": "Male",
    "input": "एक month के लिए hotel में कोई problem नहीं है, लेकिन आपको आज ही tire change कर लेने चाहिए, delay मत कीजिए।",
    "output": "Hotel-ல ஒரு மாசம் problem இல்ல. ஆனா, இன்னைக்கு தான் tires மாத்தணும். Delay பண்ணாதீங்க.",
-   "purpose": "answer",
-   "captured_at": "2026-11-29T06:32:25.171Z",
+   "purpose": "back of the selected take",
+   "captured_at": "2026-11-29T10:38:06.941Z",
    "scenario_id": "S3",
-   "step_id": "answer"
+   "step_id": "answer (back)"
   },
   {
    "hash": "90182e53dd3fb05a40c081263a18559a0a91fcbabb293d7bf4c28b5e2b963a85",
@@ -907,7 +925,10 @@
    "input": "சார் பேட்டரி ரொம்ப வீக்காக இருக்குது, காலையில் செல்ஃப் ஸ்டார்ட் ஆகலை, இது இன்னைக்கே மாற்றிடலாம்",
    "output": "Sir, battery बहुत weak है, morning में self-start नहीं होती, हम इसे आज ही change कर सकते हैं",
    "purpose": "reasons",
-   "captured_at": "2026-11-29T06:31:23.182Z",
+   "take_count": 6,
+   "selected_of": 5,
+   "selection": "manual: take 5 'हम इसे आज ही change कर सकते हैं' is the literal 'we can change it today itself'; take 4 ('let's change it today') also passes",
+   "captured_at": "2026-11-29T10:36:47.458Z",
    "scenario_id": "S2",
    "step_id": "reasons"
   },
@@ -935,7 +956,10 @@
    "input": "ஹார்ன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்",
    "output": "Horn काम नहीं कर रहा है, हम इसे बाद में देखेंगे",
    "purpose": "reasons",
-   "captured_at": "2026-11-29T06:29:26.142Z",
+   "take_count": 6,
+   "selected_of": 1,
+   "selection": "automatic: fewest meaning-check issues (0) without an unsaid number; first such take",
+   "captured_at": "2026-11-29T10:34:54.163Z",
    "scenario_id": "S1",
    "step_id": "reasons"
   },
@@ -954,20 +978,6 @@
    "step_id": "gloss:question"
   },
   {
-   "hash": "9bd6bdf288edb7806e50deb2e8bbdd0753ec2d9838915ec3f71df39d77da7a44",
-   "model": "mayura:v1",
-   "mode": "code-mixed",
-   "source": "hi-IN",
-   "target": "ta-IN",
-   "speaker_gender": "Male",
-   "input": "इसे push मत करो। Vehicle बीच में ही रुक जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
-   "output": "அத press பண்ணாதீங்க. Vehicle middle-ல stop ஆகும். Headlight bulb-அ next week மாத்திக்கலாம்.",
-   "purpose": "answer",
-   "captured_at": "2026-11-29T06:31:41.563Z",
-   "scenario_id": "S2",
-   "step_id": "answer"
-  },
-  {
    "hash": "a1178c72a8884d18db38780ffc9aa004955a44a2beed43ecb02db72bf6d403fe",
    "model": "mayura:v1",
    "mode": "code-mixed",
@@ -977,7 +987,10 @@
    "input": "பிரேக் பேட் தேஞ்சிருக்கு. இல்லை இல்லை, ஃபிரண்ட் பிரேக் பேட் தான். அது அர்ஜெண்ட்",
    "output": "Brake लगा हुआ है। नहीं, नहीं, front brake pad है। यह urgent है",
    "purpose": "reasons",
-   "captured_at": "2026-11-29T06:34:03.209Z",
+   "take_count": 6,
+   "selected_of": 1,
+   "selection": "automatic: fewest meaning-check issues (0) without an unsaid number; first such take",
+   "captured_at": "2026-11-29T10:39:43.816Z",
    "scenario_id": "S4",
    "step_id": "reasons"
   },
@@ -996,6 +1009,20 @@
    "step_id": "gloss:answer"
   },
   {
+   "hash": "a81bd610814e248b11c2bb0ac4752032278f67c742e3f1511468bbc801d47006",
+   "model": "mayura:v1",
+   "mode": "code-mixed",
+   "source": "ta-IN",
+   "target": "en-IN",
+   "speaker_gender": "Male",
+   "input": "break-ஐ உடனே மாற்றணும். horn பிறகு பார்க்கலாம்.",
+   "output": "The break is to be repaired without delay. We can observe the horn afterwards.",
+   "purpose": "gloss:answer",
+   "captured_at": "2026-11-29T10:35:28.342Z",
+   "scenario_id": "S1",
+   "step_id": "gloss:answer"
+  },
+  {
    "hash": "a8750903b3f702879679ddabdb9da8c1cf2ed77723d7a106cc3948f85e1bba9f",
    "model": "mayura:v1",
    "mode": "code-mixed",
@@ -1010,20 +1037,6 @@
    "step_id": "gloss:question"
   },
   {
-   "hash": "b69a694bb2e9b9fc336e0411a9406aee1c027c35b0d618627d0102e51aece7c9",
-   "model": "mayura:v1",
-   "mode": "code-mixed",
-   "source": "hi-IN",
-   "target": "ta-IN",
-   "speaker_gender": "Male",
-   "input": "इसे एक month या उससे ज़्यादा तक drive करना probably okay है, लेकिन इसे neglect मत करो और सिर्फ़ tyre से ही इसे change करवा लो।",
-   "output": "ஒரு மாசம் இல்லன்னா அதை drive பண்றது okay தான். ஆனா, tyre மட்டும் மாத்தி விட்டு விட்டு அத neglect பண்ணாதீங்க.",
-   "purpose": "alt:s3-corrected",
-   "captured_at": "2026-11-29T06:32:32.029Z",
-   "scenario_id": "S3",
-   "step_id": "alt:s3-corrected"
-  },
-  {
    "hash": "b8407bded478af66b1876f7f32ce2a5b0b32005a308bef422fc4b66d5a4b94f3",
    "model": "mayura:v1",
    "mode": "code-mixed",
@@ -1031,9 +1044,12 @@
    "target": "hi-IN",
    "speaker_gender": "Male",
    "input": "தள்ளிப் போடாதீங்க. வண்டி நடுவுல நின்னுடும். Headlight bulb-அ அடுத்த வாரம் மாத்திக்கலாம்.",
-   "output": "इसे push मत करो। Vehicle बीच में ही रुक जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
+   "output": "इसे push मत करो। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
    "purpose": "answer",
-   "captured_at": "2026-11-29T06:31:39.819Z",
+   "take_count": 6,
+   "selected_of": 1,
+   "selection": "automatic: fewest meaning-check issues (2) without an unsaid number; first such take",
+   "captured_at": "2026-11-29T10:36:57.654Z",
    "scenario_id": "S2",
    "step_id": "answer"
   },
@@ -1050,6 +1066,20 @@
    "captured_at": "2026-11-29T06:32:09.212Z",
    "scenario_id": "S3",
    "step_id": "gloss:reason:clutch_cable"
+  },
+  {
+   "hash": "bcf6e986c15265153cb191a680eda500b81e6b52f4f940663ce8ed1621217fae",
+   "model": "mayura:v1",
+   "mode": "code-mixed",
+   "source": "hi-IN",
+   "target": "ta-IN",
+   "speaker_gender": "Male",
+   "input": "इसे push मत करो। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
+   "output": "அத press பண்ணாதீங்க. Vehicle middle-ல stop ஆகும். Headlight bulb-அ next week மாத்திக்கலாம்.",
+   "purpose": "back of the selected take",
+   "captured_at": "2026-11-29T10:36:57.654Z",
+   "scenario_id": "S2",
+   "step_id": "answer (back)"
   },
   {
    "hash": "c8623afdf903ba2b42f3079bd4b9ca01203287fe936b4b9f2dc0f768e59d0422",
@@ -1073,9 +1103,12 @@
    "target": "hi-IN",
    "speaker_gender": "Male",
    "input": "செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது",
-   "output": "Chain loose है, chain set better रहेगा",
+   "output": "Chain loose है, एक chain set better रहेगा",
    "purpose": "reasons",
-   "captured_at": "2026-11-29T06:29:26.108Z",
+   "take_count": 6,
+   "selected_of": 1,
+   "selection": "automatic: fewest meaning-check issues (0) without an unsaid number; first such take",
+   "captured_at": "2026-11-29T10:34:54.165Z",
    "scenario_id": "S1",
    "step_id": "reasons"
   },
@@ -1089,23 +1122,12 @@
    "input": "கிளட்ச் கேபிள் கொஞ்சம் இறுக்கமா இருக்கு. ஒரு மாசம் கழிச்சு மாத்துனா போதும்",
    "output": "Clutch cable crack हुई हुई है। एक month बाद, इसे change करने के लिए enough होगा",
    "purpose": "reasons",
-   "captured_at": "2026-11-29T06:32:04.008Z",
+   "take_count": 6,
+   "selected_of": 1,
+   "selection": "automatic: fewest meaning-check issues (0) without an unsaid number; first such take",
+   "captured_at": "2026-11-29T10:37:38.190Z",
    "scenario_id": "S3",
    "step_id": "reasons"
-  },
-  {
-   "hash": "cd86440f53faa2d230b6c93b3d8c454e7ed40af51ac582b64443e0f341b6f8fe",
-   "model": "mayura:v1",
-   "mode": "code-mixed",
-   "source": "ta-IN",
-   "target": "hi-IN",
-   "speaker_gender": "Male",
-   "input": "break-ஐ உடனே மாத்தணும். horn பிறகு பார்க்கலாம்.",
-   "output": "Break तुरंत लेना है। हम बाद में horn observe कर सकते हैं।",
-   "purpose": "answer",
-   "captured_at": "2026-11-29T06:29:40.403Z",
-   "scenario_id": "S1",
-   "step_id": "answer"
   },
   {
    "hash": "d554426147123c6d071628f0cec39506548e9049d15f3f9451cad4b6d054553d",
@@ -1116,10 +1138,10 @@
    "speaker_gender": "Male",
    "input": "Horn काम नहीं कर रहा है, हम इसे बाद में देखेंगे",
    "output": "Horn work ஆகல, அப்பறமா பாக்கறோம்",
-   "purpose": "reason-check:brake_pad_set",
-   "captured_at": "2026-11-29T06:29:27.561Z",
+   "purpose": "back of the selected take",
+   "captured_at": "2026-11-29T10:34:54.163Z",
    "scenario_id": "S1",
-   "step_id": "reason-check:brake_pad_set"
+   "step_id": "reasons (back)"
   },
   {
    "hash": "d814756fd8aed10f7b29c134ccaac63bdcdadd03814f85a7b9815915a790fc4f",
@@ -1136,6 +1158,20 @@
    "step_id": "question"
   },
   {
+   "hash": "dea9bf95c0f272074c8e7d74b6600f56aa1dc93222e29fdbde84cfda71b7b1bf",
+   "model": "mayura:v1",
+   "mode": "code-mixed",
+   "source": "hi-IN",
+   "target": "ta-IN",
+   "speaker_gender": "Male",
+   "input": "Headlight bulb dim है, रात में drive करना difficult है, और इसे change करना अच्छा रहेगा",
+   "output": "Headlight bulb dim-ஆ இருக்கு, night-ல drive பண்றதுக்கு கஷ்டமா இருக்கு, change பண்ணனும்",
+   "purpose": "back of the selected take",
+   "captured_at": "2026-11-29T10:36:35.062Z",
+   "scenario_id": "S2",
+   "step_id": "reasons (back)"
+  },
+  {
    "hash": "e0fd35e654f1f062976cee05ce9ebf448559b19ecb7ed869bf0c86e36ac4f093",
    "model": "mayura:v1",
    "mode": "code-mixed",
@@ -1144,10 +1180,10 @@
    "speaker_gender": "Male",
    "input": "Sir, battery बहुत weak है, morning में self-start नहीं होती, हम इसे आज ही change कर सकते हैं",
    "output": "Sir, battery ரொம்ப weak-ஆ இருக்கு. Morning-ல self start ஆக மாட்டேங்குது. நாங்க இன்னைக்கே அத change பண்ணிடுறோம்",
-   "purpose": "reason-check:battery",
-   "captured_at": "2026-11-29T06:31:25.707Z",
+   "purpose": "back of the selected take",
+   "captured_at": "2026-11-29T10:36:47.458Z",
    "scenario_id": "S2",
-   "step_id": "reason-check:battery"
+   "step_id": "reasons (back)"
   },
   {
    "hash": "e1e0dc6f9f07827144c065106621e7eccd60bfa469fe1c50ed74ddfe683d13b7",
@@ -1171,9 +1207,12 @@
    "target": "hi-IN",
    "speaker_gender": "Male",
    "input": "ஹெட்லைட் பல்பும் மங்கலாக எரியுது, ராத்திரியும் ஓட்டுனா கஷ்டம், அதையும் மாற்றினா நல்லது",
-   "output": "Headlight bulb dim है, और रात में drive करना difficult है, इसलिए इसे replace कर देना अच्छा रहेगा",
+   "output": "Headlight bulb dim है, रात में drive करना difficult है, और इसे change करना अच्छा रहेगा",
    "purpose": "reasons",
-   "captured_at": "2026-11-29T06:31:23.803Z",
+   "take_count": 6,
+   "selected_of": 1,
+   "selection": "automatic: fewest meaning-check issues (0) without an unsaid number; first such take",
+   "captured_at": "2026-11-29T10:36:35.062Z",
    "scenario_id": "S2",
    "step_id": "reasons"
   },
@@ -1201,7 +1240,10 @@
    "input": "Battery-அ தள்ளிப் போடாதீங்க. வண்டி நடுவுல நின்னுடும். Headlight bulb-அ அடுத்த வாரம் மாத்திக்கலாம்.",
    "output": "Battery push मत कीजिए। Vehicle बीच में ही रुक जाएगी। Headlight bulb के लिए, आप next week में replace कर सकते हैं।",
    "purpose": "alt:s2-corrected",
-   "captured_at": "2026-11-29T06:31:46.146Z",
+   "take_count": 6,
+   "selected_of": 1,
+   "selection": "automatic: fewest meaning-check issues (2) without an unsaid number; first such take",
+   "captured_at": "2026-11-29T10:37:19.195Z",
    "scenario_id": "S2",
    "step_id": "alt:s2-corrected"
   }
@@ -1238,6 +1280,21 @@
    "step_id": "alt:s2-corrected"
   },
   {
+   "hash": "1f0df7cdfbe732b4169848d086ba9abc311fe600a9dbdd6af95c939cf87a9fec",
+   "model": "bulbul:v4-flash",
+   "language_code": "hi-IN",
+   "speaker": "aparna_hi_customer",
+   "pace": 1,
+   "text": "Brake को बिना delay repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+   "audio_file": "tts-1f0df7cdfbe732b4169848d0.wav",
+   "audio_sha256": "ecc20f2c5cf0ae2e39e62366cb5846cd9b134146aeaaeb511b25e059c2322419",
+   "bytes": 194084,
+   "chunks": 1,
+   "captured_at": "2026-11-29T10:35:29.489Z",
+   "scenario_id": "S1",
+   "step_id": "answer-audio"
+  },
+  {
    "hash": "1f51710e3c0e06ecd255adc1fa1690a163487dec5d10061593646bcfab41feb8",
    "model": "bulbul:v4-flash",
    "language_code": "hi-IN",
@@ -1253,6 +1310,21 @@
    "step_id": "readback:initial:front_tyre+spark_plug"
   },
   {
+   "hash": "20c53df7a7b142d391fafbd2ce301ba64c998d43ab51e71b173a1c92202d9d47",
+   "model": "bulbul:v4-flash",
+   "language_code": "hi-IN",
+   "speaker": "aparna_hi_customer",
+   "pace": 1,
+   "text": "स्पार्क प्लग, एक सौ पचास रुपये। वो spark है, old spark. लेकिन अब इसकी ज़रूरत नहीं है",
+   "audio_file": "tts-20c53df7a7b142d391fafbd2.wav",
+   "audio_sha256": "7d04bfdae5dd9a55c30db064256464c2feac0a2ebbc39d553cd3b858bfddb87d",
+   "bytes": 289340,
+   "chunks": 1,
+   "captured_at": "2026-11-29T10:37:56.929Z",
+   "scenario_id": "S3",
+   "step_id": "item-audio:spark_plug"
+  },
+  {
    "hash": "286800e297d8ceeaf9b5bc224a9b6498f32ed696055eb2c0e31b8b4da7657db0",
    "model": "bulbul:v4-flash",
    "language_code": "hi-IN",
@@ -1266,21 +1338,6 @@
    "captured_at": "2026-11-29T06:31:21.562Z",
    "scenario_id": "S1",
    "step_id": "readback:after-price-edit:brake_pad_set"
-  },
-  {
-   "hash": "2c2b96f04540eb7a1531ea304ef44e663aa07dd53f3929af11079e99cedd296c",
-   "model": "bulbul:v4-flash",
-   "language_code": "hi-IN",
-   "speaker": "aparna_hi_customer",
-   "pace": 1,
-   "text": "हेडलाइट बल्ब, दो सौ रुपये। Headlight bulb dim है, और रात में drive करना difficult है, इसलिए इसे replace कर देना अच्छा रहेगा",
-   "audio_file": "tts-2c2b96f04540eb7a1531ea30.wav",
-   "audio_sha256": "e0051b824afa6469731884cf45044904bb8afca94add090ae46c92efc38a52b4",
-   "bytes": 412820,
-   "chunks": 1,
-   "captured_at": "2026-11-29T06:31:33.800Z",
-   "scenario_id": "S2",
-   "step_id": "item-audio:headlight_bulb"
   },
   {
    "hash": "2c627ef15959c9c4c04447761b8c85cabcea17257ced459c6da1614a04911e30",
@@ -1328,6 +1385,21 @@
    "step_id": "item-audio:horn"
   },
   {
+   "hash": "4901651a21fe1210a2f7ec78b88e74d3cb5f8d78071a1ab0aeb147aa9af2ff1a",
+   "model": "bulbul:v4-flash",
+   "language_code": "hi-IN",
+   "speaker": "aparna_hi_customer",
+   "pace": 1,
+   "text": "चेन सेट, एक सौ बीस रुपये। Chain loose है, एक chain set better रहेगा",
+   "audio_file": "tts-4901651a21fe1210a2f7ec78.wav",
+   "audio_sha256": "e8c13a3fb94bd124f34123c3b5c72626fecb6fd449200afe85e14bfc39bd8f9e",
+   "bytes": 222308,
+   "chunks": 1,
+   "captured_at": "2026-11-29T10:35:09.640Z",
+   "scenario_id": "S1",
+   "step_id": "item-audio:chain_set"
+  },
+  {
    "hash": "4bfe7caff6fc29fb098d1c431cec779cc77f9c242a12b441fd1fbb27516ce79e",
    "model": "bulbul:v4-flash",
    "language_code": "hi-IN",
@@ -1335,10 +1407,10 @@
    "pace": 1,
    "text": "बैटरी, एक हज़ार छह सौ रुपये। Sir, battery बहुत weak है, morning में self-start नहीं होती, हम इसे आज ही change कर सकते हैं",
    "audio_file": "tts-4bfe7caff6fc29fb098d1c43.wav",
-   "audio_sha256": "f08928d041185aa4db3091697b1e651b08d8d1e247b3e31c17bd8773dbd4cc9d",
-   "bytes": 345788,
+   "audio_sha256": "d8b124d882def4f9edd685186db3fb5ed795b1c0751526ef52d1fbf3b699cd1a",
+   "bytes": 352844,
    "chunks": 1,
-   "captured_at": "2026-11-29T06:31:31.253Z",
+   "captured_at": "2026-11-29T10:44:24.975Z",
    "scenario_id": "S2",
    "step_id": "item-audio:battery"
   },
@@ -1380,27 +1452,12 @@
    "pace": 1,
    "text": "एक month के लिए hotel में कोई problem नहीं है, लेकिन आपको आज ही tire change कर लेने चाहिए, delay मत कीजिए।",
    "audio_file": "tts-56519827ea58e299864e5471.wav",
-   "audio_sha256": "a1d2debeb1da0b7cf4718681e055b1f70c9be8e4d0b7694e2e1c75524f1da4ae",
-   "bytes": 254060,
+   "audio_sha256": "685e3004b4365cd957f89affbfc164c4d1840d7fb31a632d5328075a12de1d90",
+   "bytes": 264644,
    "chunks": 1,
-   "captured_at": "2026-11-29T06:32:28.474Z",
+   "captured_at": "2026-11-29T10:41:53.653Z",
    "scenario_id": "S3",
    "step_id": "answer-audio"
-  },
-  {
-   "hash": "67363174a08202daefd13287d1fb2bde961c68ae30948b786b9902a207a26ffa",
-   "model": "bulbul:v4-flash",
-   "language_code": "hi-IN",
-   "speaker": "aparna_hi_customer",
-   "pace": 1,
-   "text": "चेन सेट, एक सौ बीस रुपये। Chain loose है, chain set better रहेगा",
-   "audio_file": "tts-67363174a08202daefd13287.wav",
-   "audio_sha256": "6c7d05c97f25d1f845c39924514c36c45a4a9c4ba6081b235b0a6bbe30305440",
-   "bytes": 218780,
-   "chunks": 1,
-   "captured_at": "2026-11-29T06:29:33.599Z",
-   "scenario_id": "S1",
-   "step_id": "item-audio:chain_set"
   },
   {
    "hash": "6979057eec3a1593c8978cd9eb98acae0333702603f4a3c855c6ce241a035426",
@@ -1508,21 +1565,6 @@
    "step_id": "readback:initial:front_tyre"
   },
   {
-   "hash": "8389a3b5781d68ebabe35a4f87d386c26efff2ad138604b0370905bcfce4cbd7",
-   "model": "bulbul:v4-flash",
-   "language_code": "hi-IN",
-   "speaker": "aparna_hi_customer",
-   "pace": 1,
-   "text": "इसे push मत करो। Vehicle बीच में ही रुक जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
-   "audio_file": "tts-8389a3b5781d68ebabe35a4f.wav",
-   "audio_sha256": "e7c006d85cb2e5749fdce6ea9a5d7392c8ab5dbc9420f178f1f5ae4d437b1bc5",
-   "bytes": 314036,
-   "chunks": 1,
-   "captured_at": "2026-11-29T06:31:44.599Z",
-   "scenario_id": "S2",
-   "step_id": "answer-audio"
-  },
-  {
    "hash": "977df2f9af48b4368f248a3750b425d5a420709068b74e6225049477a0820cb5",
    "model": "bulbul:v4-flash",
    "language_code": "hi-IN",
@@ -1551,21 +1593,6 @@
    "captured_at": "2026-11-29T06:29:53.804Z",
    "scenario_id": "S1",
    "step_id": "readback:initial:brake_pad_set+chain_set"
-  },
-  {
-   "hash": "a3f1c5c99cbcde9d4957c368ce26a8886812af16407cf14c34ac6a150c740d60",
-   "model": "bulbul:v4-flash",
-   "language_code": "hi-IN",
-   "speaker": "aparna_hi_customer",
-   "pace": 1,
-   "text": "स्पार्क प्लग, एक सौ पचास रुपये। वो spark अभी भी है, old spark. लेकिन अब इसकी ज़रूरत नहीं है",
-   "audio_file": "tts-a3f1c5c99cbcde9d4957c368.wav",
-   "audio_sha256": "9211174fea0e0fbc16bd240938f1ffe8a0fa5fcf64f0eee09757bf6c6ba4f572",
-   "bytes": 275228,
-   "chunks": 1,
-   "captured_at": "2026-11-29T06:32:17.971Z",
-   "scenario_id": "S3",
-   "step_id": "item-audio:spark_plug"
   },
   {
    "hash": "b69ab523a2bc8ed0ebd6439fc61c49f4d0e23fdef1ca44533778ac259b8d4b44",
@@ -1598,21 +1625,6 @@
    "step_id": "readback:initial:battery+headlight_bulb"
   },
   {
-   "hash": "c0b45c5c886f69f9f28eb51882c43c57246918ca45ff2c99519fd8cec6cb0fff",
-   "model": "bulbul:v4-flash",
-   "language_code": "hi-IN",
-   "speaker": "aparna_hi_customer",
-   "pace": 1,
-   "text": "Brake तुरंत लेना है। हम बाद में horn observe कर सकते हैं।",
-   "audio_file": "tts-c0b45c5c886f69f9f28eb518.wav",
-   "audio_sha256": "70621154afb4358a574e3da9efec454a0f90c61e6fbe2b6245e7f3e4b2ef6b54",
-   "bytes": 158804,
-   "chunks": 1,
-   "captured_at": "2026-11-29T06:29:44.481Z",
-   "scenario_id": "S1",
-   "step_id": "answer-audio"
-  },
-  {
    "hash": "c186c3a7d7b0ceb6f393e990fa9f836572128d2ecc4690dc0b838bac2255c27f",
    "model": "bulbul:v4-flash",
    "language_code": "hi-IN",
@@ -1643,6 +1655,21 @@
    "step_id": "readback:initial:brake_pad_set+horn"
   },
   {
+   "hash": "d1ee0dfbb8869a1b19edf5bdd92e85a32148f015b9a835994d39ecb987071585",
+   "model": "bulbul:v4-flash",
+   "language_code": "hi-IN",
+   "speaker": "aparna_hi_customer",
+   "pace": 1,
+   "text": "इसे push मत करो। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
+   "audio_file": "tts-d1ee0dfbb8869a1b19edf5bd.wav",
+   "audio_sha256": "27ba590c9ef204e2fbef0606470ebf358be7235a04b9dad0895b5ec790ac2f50",
+   "bytes": 321092,
+   "chunks": 1,
+   "captured_at": "2026-11-29T10:37:15.655Z",
+   "scenario_id": "S2",
+   "step_id": "answer-audio"
+  },
+  {
    "hash": "d3f744f31e8797d381a981eb1a46a5cf7fcb3e1c454bcb43e9e5132265aa3460",
    "model": "bulbul:v4-flash",
    "language_code": "hi-IN",
@@ -1656,6 +1683,21 @@
    "captured_at": "2026-11-29T06:34:17.342Z",
    "scenario_id": "GATE",
    "step_id": "answer-audio"
+  },
+  {
+   "hash": "d48b2f1bd6e6df9d556390d1c57eae11910eba0e9029b41376ceb4c635627a4d",
+   "model": "bulbul:v4-flash",
+   "language_code": "hi-IN",
+   "speaker": "aparna_hi_customer",
+   "pace": 1,
+   "text": "हेडलाइट बल्ब, दो सौ रुपये। Headlight bulb dim है, रात में drive करना difficult है, और इसे change करना अच्छा रहेगा",
+   "audio_file": "tts-d48b2f1bd6e6df9d556390d1.wav",
+   "audio_sha256": "c2a043c4e27636b44f2e25ebda01343915a93425048a1838582ebd6976092d0a",
+   "bytes": 359900,
+   "chunks": 1,
+   "captured_at": "2026-11-29T10:36:54.328Z",
+   "scenario_id": "S2",
+   "step_id": "item-audio:headlight_bulb"
   },
   {
    "hash": "ec79de18bf48bcd21ed172c5ec4263f1343ce13d89c5789e2f9275f54d0a0a00",
@@ -1701,21 +1743,6 @@
    "captured_at": "2026-11-29T06:29:32.223Z",
    "scenario_id": "S1",
    "step_id": "item-audio:brake_pad_set"
-  },
-  {
-   "hash": "fb9669dd8955f017bd0902e845641cc155cf28c004b197fede3e93ce6543b97c",
-   "model": "bulbul:v4-flash",
-   "language_code": "hi-IN",
-   "speaker": "aparna_hi_customer",
-   "pace": 1,
-   "text": "इसे एक month या उससे ज़्यादा तक drive करना probably okay है, लेकिन इसे neglect मत करो और सिर्फ़ tyre से ही इसे change करवा लो।",
-   "audio_file": "tts-fb9669dd8955f017bd0902e8.wav",
-   "audio_sha256": "99ed38e8af90e9aff5a63f399126aa2d09746924a0c23325ac7c7a4462d6083b",
-   "bytes": 352844,
-   "chunks": 1,
-   "captured_at": "2026-11-29T06:32:35.505Z",
-   "scenario_id": "S3",
-   "step_id": "alt:s3-corrected"
   }
  ],
  "clips": [
@@ -1734,13 +1761,13 @@
   },
   {
    "clip_id": "s1-answer",
-   "audio_sha256": "e7a8482740336bb003e7a9278e9f37b52cee31aea3a771e8620d75cc8a7d57e2",
-   "mime": "audio/wav",
-   "duration_ms": 2800,
-   "voice": "synthetic_mechanic",
-   "file": "recorded-audio/clip-s1-answer.wav",
-   "committed": false,
-   "text": "பிரேக்கை உடனே மாத்தணும். ஹாரன் பிறகு பார்க்கலாம்.",
+   "audio_sha256": "86cb638fc13cad34c50dbcc158fa267846006dec833033b7f884dcf6bc2c443a",
+   "mime": "audio/mp4",
+   "duration_ms": 3840,
+   "voice": "maintainer",
+   "file": "samples/a3_mechanic_ta.m4a",
+   "committed": true,
+   "text": null,
    "captured_at": "2026-11-29T06:29:14.013Z",
    "scenario_id": "S1",
    "step_id": "answer"
@@ -1974,7 +2001,7 @@
    "kind": "reason",
    "source": "ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும்",
    "hindi": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
-   "back": "Front brake pad wear ஆகிடுச்சு, உடனே replace பண்ணனும்",
+   "back": "Front brake pad wear ஆகிடுச்சு, உடனே replace பண்ணனும். -",
    "check": {
     "ok": true,
     "issues": []
@@ -1997,8 +2024,8 @@
    "step": "reason:chain_set",
    "kind": "reason",
    "source": "செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது",
-   "hindi": "Chain loose है, chain set better रहेगा",
-   "back": "Slipping chain, better chain set-ஆ இருக்கும்",
+   "hindi": "Chain loose है, एक chain set better रहेगा",
+   "back": "Slipping chain, ஒரு chain set இருந்தா better-ஆ இருக்கும்",
    "check": {
     "ok": true,
     "issues": []
@@ -2052,12 +2079,16 @@
    "scenario": "S1",
    "step": "answer",
    "kind": "answer",
-   "source": "break-ஐ உடனே மாத்தணும். horn பிறகு பார்க்கலாம்.",
-   "hindi": "Brake तुरंत लेना है। हम बाद में horn observe कर सकते हैं।",
-   "back": "Brake ரொம்ப fast-ஆ work ஆகுது. நம்ம horn-அ அப்பறமா observe பண்ணலாம்.",
+   "source": "break-ஐ உடனே மாற்றணும். horn பிறகு பார்க்கலாம்.",
+   "hindi": "Brake को बिना delay repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+   "back": "Brake-அ சீக்கிரம் repair பண்ணனும். நம்ம horn-அ அப்பறமா observe பண்ணலாம்.",
    "check": {
     "ok": false,
     "issues": [
+     {
+      "kind": "urgency_lost",
+      "detail": "You said it is needed now; the Hindi does not say \"now\" or \"urgent\"."
+     },
      {
       "kind": "back_urgency_lost",
       "detail": "Read back into Tamil, the \"now\" is gone."
@@ -2069,8 +2100,8 @@
    "scenario": "S1",
    "step": "gloss:answer",
    "kind": "gloss",
-   "source": "break-ஐ உடனே மாத்தணும். horn பிறகு பார்க்கலாம்.",
-   "english": "The brake is to be taken immediately. We can observe the horn afterwards.",
+   "source": "break-ஐ உடனே மாற்றணும். horn பிறகு பார்க்கலாம்.",
+   "english": "The brake is to be repaired without delay. We can observe the horn afterwards.",
    "status": "ok",
    "check": {
     "ok": false,
@@ -2111,8 +2142,8 @@
    "step": "reason:headlight_bulb",
    "kind": "reason",
    "source": "ஹெட்லைட் பல்பும் மங்கலாக எரியுது, ராத்திரியும் ஓட்டுனா கஷ்டம், அதையும் மாற்றினா நல்லது",
-   "hindi": "Headlight bulb dim है, और रात में drive करना difficult है, इसलिए इसे replace कर देना अच्छा रहेगा",
-   "back": "Headlight bulb dim-ஆ இருக்கு, அதனால night driving-க்கு affect ஆகுது. அதனால அத replace பண்ணனும்",
+   "hindi": "Headlight bulb dim है, रात में drive करना difficult है, और इसे change करना अच्छा रहेगा",
+   "back": "Headlight bulb dim-ஆ இருக்கு, night-ல drive பண்றதுக்கு கஷ்டமா இருக்கு, change பண்ணனும்",
    "check": {
     "ok": true,
     "issues": []
@@ -2143,7 +2174,7 @@
    "step": "answer",
    "kind": "answer",
    "source": "தள்ளிப் போடாதீங்க. வண்டி நடுவுல நின்னுடும். Headlight bulb-அ அடுத்த வாரம் மாத்திக்கலாம்.",
-   "hindi": "इसे push मत करो। Vehicle बीच में ही रुक जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
+   "hindi": "इसे push मत करो। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
    "back": "அத press பண்ணாதீங்க. Vehicle middle-ல stop ஆகும். Headlight bulb-அ next week மாத்திக்கலாம்.",
    "check": {
     "ok": false,
@@ -2182,7 +2213,7 @@
    "kind": "answer",
    "source": "Battery-அ தள்ளிப் போடாதீங்க. வண்டி நடுவுல நின்னுடும். Headlight bulb-அ அடுத்த வாரம் மாத்திக்கலாம்.",
    "hindi": "Battery push मत कीजिए। Vehicle बीच में ही रुक जाएगी। Headlight bulb के लिए, आप next week में replace कर सकते हैं।",
-   "back": "Battery-அ press பண்ணாதீங்க. Vehicle middle-ல stop ஆகும். Headlight bulb-அ அடுத்த visit-ல மாத்திக்கலாம்.",
+   "back": "Battery-அ push பண்ணாதீங்க. Vehicle middle-ல stop ஆகும். Headlight bulb-அ அடுத்த visit-ல replace பண்ணிக்கலாம்.",
    "check": {
     "ok": false,
     "issues": [
@@ -2227,15 +2258,10 @@
    "kind": "reason",
    "source": "கிளட்ச் கேபிள் கொஞ்சம் இறுக்கமா இருக்கு. ஒரு மாசம் கழிச்சு மாத்துனா போதும்",
    "hindi": "Clutch cable crack हुई हुई है। एक month बाद, इसे change करने के लिए enough होगा",
-   "back": "Clutch Cable உடைஞ்சிருச்சு. \"ஒரு month கழிச்சு, அதுக்கு போதுமான changes இருக்கும்.\"",
+   "back": "Clutch Cable உடைஞ்சிருச்சு. ஒரு month கழிச்சு, அது...க்கு போதுமான அளவுக்கு மாத்தப்படும். \"",
    "check": {
-    "ok": false,
-    "issues": [
-     {
-      "kind": "later_lost",
-      "detail": "You said something can wait; the Hindi does not say \"later\"."
-     }
-    ]
+    "ok": true,
+    "issues": []
    }
   },
   {
@@ -2255,8 +2281,8 @@
    "step": "reason:spark_plug",
    "kind": "reason",
    "source": "ஸ்பார்க் பிளக்கும் பழசு. ஆனா இப்போ தேவையில்லை",
-   "hindi": "वो spark अभी भी है, old spark. लेकिन अब इसकी ज़रूरत नहीं है",
-   "back": "அந்த spark இன்னும் இருக்கு, அந்த old spark. ஆனா இப்போ அது தேவ இல்ல",
+   "hindi": "वो spark है, old spark. लेकिन अब इसकी ज़रूरत नहीं है",
+   "back": "அதுதான் spark, அந்த old spark. ஆனா இப்போ அது தேவ இல்ல",
    "check": {
     "ok": true,
     "issues": []
@@ -2316,21 +2342,9 @@
    "step": "alt:s3-corrected",
    "kind": "answer",
    "source": "ஒரு மாதம் ஓட்டலாம், பிரச்சனை இல்லை, ஆனால் tyre-ஐ மட்டும் இன்றைக்கே மாற்றிருங்க, அதை தள்ளிப்போட வேண்டாம்.",
-   "hindi": "इसे एक month या उससे ज़्यादा तक drive करना probably okay है, लेकिन इसे neglect मत करो और सिर्फ़ tyre से ही इसे change करवा लो।",
-   "back": "ஒரு மாசம் இல்லன்னா அதை drive பண்றது okay தான். ஆனா, tyre மட்டும் மாத்தி விட்டு விட்டு அத neglect பண்ணாதீங்க.",
-   "check": {
-    "ok": false,
-    "issues": [
-     {
-      "kind": "urgency_lost",
-      "detail": "You said it is needed now; the Hindi does not say \"now\" or \"urgent\"."
-     },
-     {
-      "kind": "back_urgency_lost",
-      "detail": "Read back into Tamil, the \"now\" is gone."
-     }
-    ]
-   }
+   "hindi": null,
+   "back": null,
+   "check": null
   },
   {
    "scenario": "S4",
@@ -2338,7 +2352,7 @@
    "kind": "reason",
    "source": "பிரேக் பேட் தேஞ்சிருக்கு. இல்லை இல்லை, ஃபிரண்ட் பிரேக் பேட் தான். அது அர்ஜெண்ட்",
    "hindi": "Brake लगा हुआ है। नहीं, नहीं, front brake pad है। यह urgent है",
-   "back": "Brake work ஆகுது. இல்ல இல்ல, அது front brake pad தான். இது urgent",
+   "back": "Brake work ஆகுது. இல்ல இல்ல, அது front brake pad. இது urgent",
    "check": {
     "ok": true,
     "issues": []
@@ -2370,7 +2384,7 @@
    "kind": "reason",
    "source": "ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும்",
    "hindi": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
-   "back": "Front brake pad wear ஆகிடுச்சு, உடனே replace பண்ணனும்",
+   "back": "Front brake pad wear ஆகிடுச்சு, உடனே replace பண்ணனும். -",
    "check": {
     "ok": true,
     "issues": []
@@ -2393,8 +2407,8 @@
    "step": "reason:chain_set",
    "kind": "reason",
    "source": "செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது",
-   "hindi": "Chain loose है, chain set better रहेगा",
-   "back": "Slipping chain, better chain set-ஆ இருக்கும்",
+   "hindi": "Chain loose है, एक chain set better रहेगा",
+   "back": "Slipping chain, ஒரு chain set இருந்தா better-ஆ இருக்கும்",
    "check": {
     "ok": true,
     "issues": []
@@ -2514,6 +2528,57 @@
     "tts": 34
    },
    "est_paise_app": 1931,
+   "fresh": false
+  },
+  {
+   "at": "2026-11-29T10:39:58.866Z",
+   "scenarios": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "GATE"
+   ],
+   "calls": {
+    "stt": 2,
+    "translate": 169,
+    "tts": 8
+   },
+   "est_paise_app": 1927,
+   "fresh": false
+  },
+  {
+   "at": "2026-11-29T10:42:56.265Z",
+   "scenarios": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "GATE"
+   ],
+   "calls": {
+    "stt": 0,
+    "translate": 0,
+    "tts": 1
+   },
+   "est_paise_app": 1887,
+   "fresh": false
+  },
+  {
+   "at": "2026-11-29T10:45:27.948Z",
+   "scenarios": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "GATE"
+   ],
+   "calls": {
+    "stt": 0,
+    "translate": 0,
+    "tts": 1
+   },
+   "est_paise_app": 1891,
    "fresh": false
   }
  ]

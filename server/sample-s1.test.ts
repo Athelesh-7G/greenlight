@@ -26,7 +26,7 @@ describe('B6 S1 in Sample mode on the real recorded library (keyless, no audio f
     const scenarios = (await kit.garage.get('/api/sample/scenarios')).body.scenarios as Array<{ id: string; findings: { audio_available: boolean }; answer: { audio_available: boolean } }>;
     expect(scenarios.map((s) => s.id)).toEqual(['S1', 'S2', 'S3', 'S4', 'GATE']);
     expect(scenarios[0]!.findings.audio_available).toBe(true); // the maintainer's clip is committed
-    expect(scenarios[0]!.answer.audio_available).toBe(false); // the synthetic answer clip is not
+    expect(scenarios[0]!.answer.audio_available).toBe(true); // B6b: S1's answer is the maintainer's own clip (committed)
     const a = request.agent(kit.app);
     const caseId = (await a.post('/api/sample/start').send({ scenario_id: 'S1', command_id: cmd() })).body.case_id as string;
 
@@ -51,12 +51,15 @@ describe('B6 S1 in Sample mode on the real recorded library (keyless, no audio f
     let c = cv((await a.post('/api/me/questions').send({ command_id: cmd(), text: q.body.transcript, draft_id: 'q1' })).body);
     expect(c.questions[0]!.provenance[0]!.voice_label).toBe('Synthetic customer voice');
 
-    // Selvam answers with the recorded synthetic-voice clip; the meaning gate runs live on the recorded translation.
-    const ans = await a.post(`/api/cases/${caseId}/sample/clip`).send({ command_id: 'ans1', clip_id: 's1-answer' });
-    expect(ans.body.provenance[0]).toMatchObject({ voice: 'synthetic_mechanic', source: 'recorded' });
+    // Selvam answers with his own recorded clip (normal upload path); the meaning gate runs live on the recorded translation.
+    const a3 = readFileSync(path.resolve('samples/a3_mechanic_ta.m4a'));
+    const ans = await a.post(`/api/cases/${caseId}/turns/audio?purpose=answer`).set('content-type', 'audio/mp4').set('x-command-id', 'ans1').set('x-duration-ms', '3840').send(a3);
+    expect(ans.body.provenance[0]).toMatchObject({ voice: 'maintainer', source: 'recorded' });
     m = mv((await a.get(`/api/cases/${caseId}`)).body);
     const pv = await a.post(`/api/cases/${caseId}/answers/preview`).send({ text: ans.body.transcript, question_id: m.questions[0]!.question_id });
     expect(pv.status).toBe(200);
+    // B6b best-of-N disclosure: the kept translation says how many recorded takes it was selected from.
+    expect(pv.body.provenance).toMatchObject({ source: 'recorded', takes: 6 });
     const send = { command_id: cmd(), text: ans.body.transcript, question_id: m.questions[0]!.question_id, draft_id: 'ans1', preview_id: pv.body.preview_id };
     if (!pv.body.check.ok) expect((await a.post(`/api/cases/${caseId}/answers`).send(send)).body.code).toBe('MEANING_CHECK');
     await a.post(`/api/cases/${caseId}/answers`).send({ ...send, command_id: cmd(), ...(pv.body.check.ok ? {} : { override: true }) });

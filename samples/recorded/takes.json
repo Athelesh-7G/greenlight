@@ -1,0 +1,992 @@
+{
+ "note": "B6b best-of-N recorded takes: every take of each S1-S4 Tamil->Hindi reason/answer translation, its Tamil read-back and the meaning-check result; \"selected\" is the take the library uses (see docs/ASSETS.md).",
+ "sets": {
+  "cc20e6ddc958d7934d1e1ad0287dcbfdc5ebafa0544fd32d0d649219f7eb9052": {
+   "hash": "cc20e6ddc958d7934d1e1ad0287dcbfdc5ebafa0544fd32d0d649219f7eb9052",
+   "scenario_id": "S1",
+   "step_id": "reasons",
+   "input": "செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது",
+   "takes": [
+    {
+     "raw": "Chain loose है, एक chain set better रहेगा",
+     "hindi": "Chain loose है, एक chain set better रहेगा",
+     "back_input": "Chain loose है, एक chain set better रहेगा",
+     "back": "Slipping chain, ஒரு chain set இருந்தா better-ஆ இருக்கும்",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:34:54.165Z"
+    },
+    {
+     "raw": "Chain loose है, chain set better रहेगा",
+     "hindi": "Chain loose है, chain set better रहेगा",
+     "back_input": "Chain loose है, chain set better रहेगा",
+     "back": "Slipping chain, better chain set-ஆ இருக்கும்",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:34:56.780Z"
+    },
+    {
+     "raw": "Chain loose है, एक chain set better रहेगा",
+     "hindi": "Chain loose है, एक chain set better रहेगा",
+     "back_input": "Chain loose है, एक chain set better रहेगा",
+     "back": "Slipping chain, ஒரு chain set இருந்தா better-ஆ இருக்கும்",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:34:59.520Z"
+    },
+    {
+     "raw": "Chain loose है, chain set लेना better रहेगा",
+     "hindi": "Chain loose है, chain set लेना better रहेगा",
+     "back_input": "Chain loose है, chain set लेना better रहेगा",
+     "back": "Slipping chain-ஆ இருக்கு, chain set வாங்குறது better",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:35:02.080Z"
+    },
+    {
+     "raw": "Chain loose है, chain set better रहेगा",
+     "hindi": "Chain loose है, chain set better रहेगा",
+     "back_input": "Chain loose है, chain set better रहेगा",
+     "back": "Slipping chain, better chain set-ஆ இருக்கும்",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:35:04.713Z"
+    },
+    {
+     "raw": "Chain loose है, एक chain set better रहेगा",
+     "hindi": "Chain loose है, एक chain set better रहेगा",
+     "back_input": "Chain loose है, एक chain set better रहेगा",
+     "back": "Slipping chain, ஒரு chain set இருந்தா better-ஆ இருக்கும்",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:35:07.260Z"
+    }
+   ],
+   "selected": 1,
+   "selection": "automatic: fewest meaning-check issues (0) without an unsaid number; first such take"
+  },
+  "92fb9838bde871319425f7317e89c85bfe679ae6335a31d7336e85f9883703f1": {
+   "hash": "92fb9838bde871319425f7317e89c85bfe679ae6335a31d7336e85f9883703f1",
+   "scenario_id": "S1",
+   "step_id": "reasons",
+   "input": "ஹார்ன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்",
+   "takes": [
+    {
+     "raw": "Horn काम नहीं कर रहा है, हम इसे बाद में देखेंगे",
+     "hindi": "Horn काम नहीं कर रहा है, हम इसे बाद में देखेंगे",
+     "back_input": "Horn काम नहीं कर रहा है, हम इसे बाद में देखेंगे",
+     "back": "Horn work ஆகல, அப்பறமா பாக்கறோம்",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:34:54.163Z"
+    },
+    {
+     "raw": "Horn काम नहीं कर रहा है, हम इसे बाद में देखेंगे",
+     "hindi": "Horn काम नहीं कर रहा है, हम इसे बाद में देखेंगे",
+     "back_input": "Horn काम नहीं कर रहा है, हम इसे बाद में देखेंगे",
+     "back": "Horn work ஆகல, அப்பறமா பாக்கறோம்",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:34:56.819Z"
+    },
+    {
+     "raw": "Horn काम नहीं कर रहा है, हम इसे बाद में देखेंगे",
+     "hindi": "Horn काम नहीं कर रहा है, हम इसे बाद में देखेंगे",
+     "back_input": "Horn काम नहीं कर रहा है, हम इसे बाद में देखेंगे",
+     "back": "Horn இப்ப work ஆகல. அப்பறமா பாக்கறோம்",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:34:59.579Z"
+    },
+    {
+     "raw": "Horn काम नहीं कर रहा है, हम इसे बाद में देखेंगे",
+     "hindi": "Horn काम नहीं कर रहा है, हम इसे बाद में देखेंगे",
+     "back_input": "Horn काम नहीं कर रहा है, हम इसे बाद में देखेंगे",
+     "back": "Horn இப்ப work ஆகல. அப்பறமா பாக்கறோம்",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:35:02.347Z"
+    },
+    {
+     "raw": "Horn काम नहीं कर रहा है, हम इसे बाद में देखेंगे",
+     "hindi": "Horn काम नहीं कर रहा है, हम इसे बाद में देखेंगे",
+     "back_input": "Horn काम नहीं कर रहा है, हम इसे बाद में देखेंगे",
+     "back": "Horn work ஆகல, அப்பறமா பாக்கறோம்",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:35:05.269Z"
+    },
+    {
+     "raw": "Horn काम नहीं कर रहा है, हम इसे बाद में देखेंगे",
+     "hindi": "Horn काम नहीं कर रहा है, हम इसे बाद में देखेंगे",
+     "back_input": "Horn काम नहीं कर रहा है, हम इसे बाद में देखेंगे",
+     "back": "Horn work ஆகல, அப்பறமா பாக்கறோம்",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:35:08.095Z"
+    }
+   ],
+   "selected": 1,
+   "selection": "automatic: fewest meaning-check issues (0) without an unsaid number; first such take"
+  },
+  "3038b890c59853a739cfffae89b26b3633fb5957cc9c9dfa37428949e7662611": {
+   "hash": "3038b890c59853a739cfffae89b26b3633fb5957cc9c9dfa37428949e7662611",
+   "scenario_id": "S1",
+   "step_id": "reasons",
+   "input": "ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும்",
+   "takes": [
+    {
+     "raw": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
+     "hindi": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
+     "back_input": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
+     "back": "Front brake pad wear ஆகிடுச்சு, உடனே replace பண்ணனும். -",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:34:54.160Z"
+    },
+    {
+     "raw": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
+     "hindi": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
+     "back_input": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
+     "back": "Front brake pad wear ஆகிடுச்சு, உடனே replace பண்ணனும். -",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:34:56.912Z"
+    },
+    {
+     "raw": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
+     "hindi": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
+     "back_input": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
+     "back": "Front brake pad wear ஆகிடுச்சு, உடனே replace பண்ணனும். -",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:34:59.659Z"
+    },
+    {
+     "raw": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
+     "hindi": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
+     "back_input": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
+     "back": "Front brake pad wear ஆகிடுச்சு, உடனே replace பண்ணனும். -",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:35:02.259Z"
+    },
+    {
+     "raw": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
+     "hindi": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
+     "back_input": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
+     "back": "Front brake pad wear ஆகிடுச்சு, உடனே replace பண்ணனும். -",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:35:05.114Z"
+    },
+    {
+     "raw": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
+     "hindi": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
+     "back_input": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
+     "back": "Front brake pad wear ஆகிடுச்சு, உடனே replace பண்ணனும். -",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:35:08.123Z"
+    }
+   ],
+   "selected": 1,
+   "selection": "automatic: fewest meaning-check issues (0) without an unsaid number; first such take"
+  },
+  "28cddd6a9103b54ddeecaf78c0ece395de155398911cb929ac4d11d4a13b0390": {
+   "hash": "28cddd6a9103b54ddeecaf78c0ece395de155398911cb929ac4d11d4a13b0390",
+   "scenario_id": "S1",
+   "step_id": "answer",
+   "input": "break-ஐ உடனே மாற்றணும். horn பிறகு பார்க்கலாம்.",
+   "takes": [
+    {
+     "raw": "Break को बिना delay repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+     "hindi": "Brake को बिना delay repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+     "back_input": "Brake को बिना delay repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+     "back": "Brake-அ சீக்கிரம் repair பண்ணனும். நம்ம horn-அ அப்பறமா observe பண்ணலாம்.",
+     "issues": [
+      "urgency_lost",
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:35:12.797Z"
+    },
+    {
+     "raw": "Break को बिना delay repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+     "hindi": "Brake को बिना delay repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+     "back_input": "Brake को बिना delay repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+     "back": "Brake-அ சீக்கிரம் repair பண்ணனும். நம்ம horn-அ அப்பறமா observe பண்ணலாம்.",
+     "issues": [
+      "urgency_lost",
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:35:16.080Z"
+    },
+    {
+     "raw": "Break को बिना delay के repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+     "hindi": "Brake को बिना delay के repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+     "back_input": "Brake को बिना delay के repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+     "back": "Brakes-ல repair work பண்ணணும், எந்த delay-ம் இல்லாம. நம்ம horn-அ அப்பறமா observe பண்ணலாம்.",
+     "issues": [
+      "urgency_lost",
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:35:18.854Z"
+    },
+    {
+     "raw": "Break को जल्दी से जल्दी repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+     "hindi": "Brake को जल्दी से जल्दी repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+     "back_input": "Brake को जल्दी से जल्दी repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+     "back": "Brake-அ சீக்கிரமா repair பண்ணனும். நம்ம horn-அ அப்பறமா observe பண்ணலாம்.",
+     "issues": [
+      "urgency_lost",
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:35:21.645Z"
+    },
+    {
+     "raw": "Break को बिना delay repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+     "hindi": "Brake को बिना delay repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+     "back_input": "Brake को बिना delay repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+     "back": "Brake-அ சீக்கிரம் repair பண்ணனும். நம்ம horn-அ அப்பறமா observe பண்ணலாம்.",
+     "issues": [
+      "urgency_lost",
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:35:24.688Z"
+    },
+    {
+     "raw": "Break को बिना delay repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+     "hindi": "Brake को बिना delay repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+     "back_input": "Brake को बिना delay repair करवाना है। हम बाद में horn observe कर सकते हैं।",
+     "back": "Brake-அ சீக்கிரம் repair பண்ணனும். நம்ம horn-அ அப்பறமா observe பண்ணலாம்.",
+     "issues": [
+      "urgency_lost",
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:35:27.625Z"
+    }
+   ],
+   "selected": 1,
+   "selection": "automatic: fewest meaning-check issues (2) without an unsaid number; first such take"
+  },
+  "edd2ed9f89a69a1f0786f128a796f5af0f10f05bb927ad3573dbf457912f4fbb": {
+   "hash": "edd2ed9f89a69a1f0786f128a796f5af0f10f05bb927ad3573dbf457912f4fbb",
+   "scenario_id": "S2",
+   "step_id": "reasons",
+   "input": "ஹெட்லைட் பல்பும் மங்கலாக எரியுது, ராத்திரியும் ஓட்டுனா கஷ்டம், அதையும் மாற்றினா நல்லது",
+   "takes": [
+    {
+     "raw": "Headlight bulb dim है, रात में drive करना difficult है, और इसे change करना अच्छा रहेगा",
+     "hindi": "Headlight bulb dim है, रात में drive करना difficult है, और इसे change करना अच्छा रहेगा",
+     "back_input": "Headlight bulb dim है, रात में drive करना difficult है, और इसे change करना अच्छा रहेगा",
+     "back": "Headlight bulb dim-ஆ இருக்கு, night-ல drive பண்றதுக்கு கஷ்டமா இருக்கு, change பண்ணனும்",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:36:35.062Z"
+    },
+    {
+     "raw": "Headlight dim है, रात में drive करना difficult है, अगर आप इसे change कर सकें तो अच्छा होगा",
+     "hindi": "Headlight dim है, रात में drive करना difficult है, अगर आप इसे change कर सकें तो अच्छा होगा",
+     "back_input": "Headlight dim है, रात में drive करना difficult है, अगर आप इसे change कर सकें तो अच्छा होगा",
+     "back": "Headlight bump பண்ணா headlight w/ dimming problem வரும். Night வரைக்கும் மாத்தணும்",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:36:37.928Z"
+    },
+    {
+     "raw": "Headlight bulb dim है, और रात में drive करना difficult है, तो अच्छा होगा अगर मैं उसे replace करवा सकूँ",
+     "hindi": "Headlight bulb dim है, और रात में drive करना difficult है, तो अच्छा होगा अगर मैं उसे replace करवा सकूँ",
+     "back_input": "Headlight bulb dim है, और रात में drive करना difficult है, तो अच्छा होगा अगर मैं उसे replace करवा सकूँ",
+     "back": "Headlight bulb dim-ஆ இருக்கு, night drive பண்றதுக்கு ரொம்ப கஷ்டமா இருக்கு. அதனால, நீங்க அத replace பண்ண முடியுமா?",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:36:41.151Z"
+    },
+    {
+     "raw": "Headlight dim है, रात में drive करना difficult है, अगर आप इसे change कर सकें तो अच्छा होगा",
+     "hindi": "Headlight dim है, रात में drive करना difficult है, अगर आप इसे change कर सकें तो अच्छा होगा",
+     "back_input": "Headlight dim है, रात में drive करना difficult है, अगर आप इसे change कर सकें तो अच्छा होगा",
+     "back": "Headlight bump பண்ணா headlight w/ dimming problem வரும். Night வரைக்கும் மாத்தணும்",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:36:44.043Z"
+    },
+    {
+     "raw": "Headlight dim है, रात में drive करना difficult है, अच्छा होगा अगर हम इसे change कर सकें",
+     "hindi": "Headlight dim है, रात में drive करना difficult है, अच्छा होगा अगर हम इसे change कर सकें",
+     "back_input": "Headlight dim है, रात में drive करना difficult है, अच्छा होगा अगर हम इसे change कर सकें",
+     "back": "Headlights dim-ஆ இருக்கு, night drive பண்ணும்போது ரொம்ப hard-ஆ drive பண்றதால, change பண்ணனும்னு நினைக்கறேன்",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:36:47.041Z"
+    },
+    {
+     "raw": "Headlight bulb dim है, और रात में drive करना difficult है, इसलिए इसे replace कर देना अच्छा रहेगा",
+     "hindi": "Headlight bulb dim है, और रात में drive करना difficult है, इसलिए इसे replace कर देना अच्छा रहेगा",
+     "back_input": "Headlight bulb dim है, और रात में drive करना difficult है, इसलिए इसे replace कर देना अच्छा रहेगा",
+     "back": "Headlight bulb dim-ஆ இருக்கு, அதனால night driving-க்கு affect ஆகுது. அதனால அத replace பண்ணனும்",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:36:50.010Z"
+    }
+   ],
+   "selected": 1,
+   "selection": "automatic: fewest meaning-check issues (0) without an unsaid number; first such take"
+  },
+  "90182e53dd3fb05a40c081263a18559a0a91fcbabb293d7bf4c28b5e2b963a85": {
+   "hash": "90182e53dd3fb05a40c081263a18559a0a91fcbabb293d7bf4c28b5e2b963a85",
+   "scenario_id": "S2",
+   "step_id": "reasons",
+   "input": "சார் பேட்டரி ரொம்ப வீக்காக இருக்குது, காலையில் செல்ஃப் ஸ்டார்ட் ஆகலை, இது இன்னைக்கே மாற்றிடலாம்",
+   "takes": [
+    {
+     "raw": "Sir, battery बहुत weak है, morning में self-start नहीं होती, आज ही change कर सकते हैं",
+     "hindi": "Sir, battery बहुत weak है, morning में self-start नहीं होती, आज ही change कर सकते हैं",
+     "back_input": "Sir, battery बहुत weak है, morning में self-start नहीं होती, आज ही change कर सकते हैं",
+     "back": "Sir, battery ரொம்ப weak-ஆ இருக்கு. Morning-ல self start ஆக மாட்டேங்குது. இன்னைக்கு நீங்க change பண்ண முடியுமா",
+     "issues": [
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:36:35.060Z"
+    },
+    {
+     "raw": "Sir, battery बहुत weak है, morning में self-start नहीं होती, आज ही change कर सकते हैं",
+     "hindi": "Sir, battery बहुत weak है, morning में self-start नहीं होती, आज ही change कर सकते हैं",
+     "back_input": "Sir, battery बहुत weak है, morning में self-start नहीं होती, आज ही change कर सकते हैं",
+     "back": "Sir, battery ரொம்ப weak-ஆ இருக்கு. Morning-ல self start ஆக மாட்டேங்குது. இன்னைக்கு நீங்க அத change பண்ண முடியுமா",
+     "issues": [
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:36:38.129Z"
+    },
+    {
+     "raw": "Sir, battery बहुत weak है, morning में self-start नहीं होती, आज ही change कर सकते हैं",
+     "hindi": "Sir, battery बहुत weak है, morning में self-start नहीं होती, आज ही change कर सकते हैं",
+     "back_input": "Sir, battery बहुत weak है, morning में self-start नहीं होती, आज ही change कर सकते हैं",
+     "back": "Sir, battery ரொம்ப weak-ஆ இருக்கு. Morning-ல self start ஆக மாட்டேங்குது. இன்னைக்கு நீங்க change பண்ண முடியுமா",
+     "issues": [
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:36:41.102Z"
+    },
+    {
+     "raw": "Sir, battery बहुत weak है, morning में self-start नहीं होती, चलो आज ही change कर लेते हैं",
+     "hindi": "Sir, battery बहुत weak है, morning में self-start नहीं होती, चलो आज ही change कर लेते हैं",
+     "back_input": "Sir, battery बहुत weak है, morning में self-start नहीं होती, चलो आज ही change कर लेते हैं",
+     "back": "Sir, battery ரொம்ப weak-ஆ இருக்கு. Morning-ல self start ஆக மாட்டேங்குது. இன்னைக்கே change பண்ணிடலாம்",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:36:44.312Z"
+    },
+    {
+     "raw": "Sir, battery बहुत weak है, morning में self-start नहीं होती, हम इसे आज ही change कर सकते हैं",
+     "hindi": "Sir, battery बहुत weak है, morning में self-start नहीं होती, हम इसे आज ही change कर सकते हैं",
+     "back_input": "Sir, battery बहुत weak है, morning में self-start नहीं होती, हम इसे आज ही change कर सकते हैं",
+     "back": "Sir, battery ரொம்ப weak-ஆ இருக்கு. Morning-ல self start ஆக மாட்டேங்குது. நாங்க இன்னைக்கே அத change பண்ணிடுறோம்",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:36:47.458Z"
+    },
+    {
+     "raw": "Sir, battery बहुत weak है, morning में self-start नहीं होती, आज ही change कर सकते हैं",
+     "hindi": "Sir, battery बहुत weak है, morning में self-start नहीं होती, आज ही change कर सकते हैं",
+     "back_input": "Sir, battery बहुत weak है, morning में self-start नहीं होती, आज ही change कर सकते हैं",
+     "back": "Sir, battery ரொம்ப weak-ஆ இருக்கு. Morning-ல self start ஆக மாட்டேங்குது. இன்னைக்கு நீங்க அத change பண்ண முடியுமா",
+     "issues": [
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:36:50.522Z"
+    }
+   ],
+   "selected": 5,
+   "selection": "manual: take 5 'हम इसे आज ही change कर सकते हैं' is the literal 'we can change it today itself'; take 4 ('let's change it today') also passes"
+  },
+  "b8407bded478af66b1876f7f32ce2a5b0b32005a308bef422fc4b66d5a4b94f3": {
+   "hash": "b8407bded478af66b1876f7f32ce2a5b0b32005a308bef422fc4b66d5a4b94f3",
+   "scenario_id": "S2",
+   "step_id": "answer",
+   "input": "தள்ளிப் போடாதீங்க. வண்டி நடுவுல நின்னுடும். Headlight bulb-அ அடுத்த வாரம் மாத்திக்கலாம்.",
+   "takes": [
+    {
+     "raw": "इसे push मत करो। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
+     "hindi": "इसे push मत करो। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
+     "back_input": "इसे push मत करो। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
+     "back": "அத press பண்ணாதீங்க. Vehicle middle-ல stop ஆகும். Headlight bulb-அ next week மாத்திக்கலாம்.",
+     "issues": [
+      "urgency_lost",
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:36:57.654Z"
+    },
+    {
+     "raw": "इसे push मत करो। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
+     "hindi": "इसे push मत करो। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
+     "back_input": "इसे push मत करो। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
+     "back": "அத press பண்ணாதீங்க. Vehicle middle-ல stop ஆகும். Headlight bulb-அ next week மாத்திக்கலாம்.",
+     "issues": [
+      "urgency_lost",
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:00.736Z"
+    },
+    {
+     "raw": "इसे push मत करो। Vehicle बीच में ही रुक जाएगी। Headlight bulb के लिए, आप next visit में उसे replace कर सकते हैं।",
+     "hindi": "इसे push मत करो। Vehicle बीच में ही रुक जाएगी। Headlight bulb के लिए, आप next visit में उसे replace कर सकते हैं।",
+     "back_input": "इसे push मत करो। Vehicle बीच में ही रुक जाएगी। Headlight bulb के लिए, आप next visit में उसे replace कर सकते हैं।",
+     "back": "அத press பண்ணாதீங்க. Vehicle middle-ல stop ஆகும். Headlight bulb-அ மாத்தணும்னா, next visit-ல நீங்க replace பண்ணிக்கலாம்.",
+     "issues": [
+      "urgency_lost",
+      "later_lost",
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:04.476Z"
+    },
+    {
+     "raw": "इसे push मत करो। Vehicle बीच में ही रुक जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
+     "hindi": "इसे push मत करो। Vehicle बीच में ही रुक जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
+     "back_input": "इसे push मत करो। Vehicle बीच में ही रुक जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
+     "back": "அத press பண்ணாதீங்க. Vehicle middle-ல stop ஆகும். Headlight bulb-அ next week மாத்திக்கலாம்.",
+     "issues": [
+      "urgency_lost",
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:07.420Z"
+    },
+    {
+     "raw": "इसे push मत करो। Vehicle बीच में ही रुक जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
+     "hindi": "इसे push मत करो। Vehicle बीच में ही रुक जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
+     "back_input": "इसे push मत करो। Vehicle बीच में ही रुक जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
+     "back": "அத press பண்ணாதீங்க. Vehicle middle-ல stop ஆகும். Headlight bulb-அ next week மாத்திக்கலாம்.",
+     "issues": [
+      "urgency_lost",
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:10.389Z"
+    },
+    {
+     "raw": "इसे push मत करो। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप next week में replace कर सकते हैं।",
+     "hindi": "इसे push मत करो। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप next week में replace कर सकते हैं।",
+     "back_input": "इसे push मत करो। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप next week में replace कर सकते हैं।",
+     "back": "அத press பண்ணாதீங்க. Vehicle middle-ல stop ஆகும். Headlight bulb-அ அடுத்த visit-ல மாத்திக்கலாம்.",
+     "issues": [
+      "urgency_lost",
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:13.429Z"
+    }
+   ],
+   "selected": 1,
+   "selection": "automatic: fewest meaning-check issues (2) without an unsaid number; first such take"
+  },
+  "f94aef42a744615fbd7ded580891a2a5f03f7ada15bcb59e997ec2fe5a860eba": {
+   "hash": "f94aef42a744615fbd7ded580891a2a5f03f7ada15bcb59e997ec2fe5a860eba",
+   "scenario_id": "S2",
+   "step_id": "alt:s2-corrected",
+   "input": "Battery-அ தள்ளிப் போடாதீங்க. வண்டி நடுவுல நின்னுடும். Headlight bulb-அ அடுத்த வாரம் மாத்திக்கலாம்.",
+   "takes": [
+    {
+     "raw": "Battery push मत कीजिए। Vehicle बीच में ही रुक जाएगी। Headlight bulb के लिए, आप next week में replace कर सकते हैं।",
+     "hindi": "Battery push मत कीजिए। Vehicle बीच में ही रुक जाएगी। Headlight bulb के लिए, आप next week में replace कर सकते हैं।",
+     "back_input": "Battery push मत कीजिए। Vehicle बीच में ही रुक जाएगी। Headlight bulb के लिए, आप next week में replace कर सकते हैं।",
+     "back": "Battery-அ push பண்ணாதீங்க. Vehicle middle-ல stop ஆகும். Headlight bulb-அ அடுத்த visit-ல replace பண்ணிக்கலாம்.",
+     "issues": [
+      "urgency_lost",
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:19.195Z"
+    },
+    {
+     "raw": "1. Battery को top से pull मत करो। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
+     "hindi": "1. Battery को top से pull मत करो। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
+     "back_input": "1. Battery को top से pull मत करो। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
+     "back": "1. Battery-அ top-ல இருந்து எடுக்காதீங்க. Vehicle middle-ல stop ஆகும். Headlight bulb-அ next week மாத்திக்கலாம்.",
+     "issues": [
+      "urgency_lost",
+      "back_urgency_lost"
+     ],
+     "guard_ok": false,
+     "captured_at": "2026-11-29T10:37:22.625Z"
+    },
+    {
+     "raw": "Battery push मत कीजिए। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप next visit में इसे replace कर सकते हैं।",
+     "hindi": "Battery push मत कीजिए। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप next visit में इसे replace कर सकते हैं।",
+     "back_input": "Battery push मत कीजिए। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप next visit में इसे replace कर सकते हैं।",
+     "back": "Battery-அ push பண்ணாதீங்க. Vehicle middle-ல stop ஆகும். Headlight bulb-அ மாத்தணும்னா, next visit-ல நீங்க replace பண்ணிக்கலாம்.",
+     "issues": [
+      "urgency_lost",
+      "later_lost",
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:25.719Z"
+    },
+    {
+     "raw": "Battery push मत कीजिए। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
+     "hindi": "Battery push मत कीजिए। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
+     "back_input": "Battery push मत कीजिए। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
+     "back": "Battery-அ push பண்ணாதீங்க. Vehicle middle-ல stop ஆகும். Headlight bulb-அ next week மாத்திக்கலாம்.",
+     "issues": [
+      "urgency_lost",
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:28.718Z"
+    },
+    {
+     "raw": "Battery को push मत कीजिए। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप next visit में इसे replace कर सकते हैं।",
+     "hindi": "Battery को push मत कीजिए। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप next visit में इसे replace कर सकते हैं।",
+     "back_input": "Battery को push मत कीजिए। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप next visit में इसे replace कर सकते हैं।",
+     "back": "Battery-அ press பண்ணாதீங்க. Vehicle middle-ல stop ஆகும். Headlight bulb-அ மாத்தணும்னா, next visit-ல நீங்க அத மாத்திக்கலாம்.",
+     "issues": [
+      "urgency_lost",
+      "later_lost",
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:31.894Z"
+    },
+    {
+     "raw": "Battery push मत कीजिए। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप next week में replace कर सकते हैं।",
+     "hindi": "Battery push मत कीजिए। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप next week में replace कर सकते हैं।",
+     "back_input": "Battery push मत कीजिए। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप next week में replace कर सकते हैं।",
+     "back": "Battery-அ press பண்ணாதீங்க. Vehicle middle-ல stop ஆகும். Headlight bulb-அ அடுத்த visit-ல மாத்திக்கலாம்.",
+     "issues": [
+      "urgency_lost",
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:34.917Z"
+    }
+   ],
+   "selected": 1,
+   "selection": "automatic: fewest meaning-check issues (2) without an unsaid number; first such take"
+  },
+  "020bee4a73db979ceff3244462b6e47e41c54767e155334e30cd34d632881338": {
+   "hash": "020bee4a73db979ceff3244462b6e47e41c54767e155334e30cd34d632881338",
+   "scenario_id": "S3",
+   "step_id": "reasons",
+   "input": "ஸ்பார்க் பிளக்கும் பழசு. ஆனா இப்போ தேவையில்லை",
+   "takes": [
+    {
+     "raw": "वो spark है, old spark. लेकिन अब इसकी ज़रूरत नहीं है",
+     "hindi": "वो spark है, old spark. लेकिन अब इसकी ज़रूरत नहीं है",
+     "back_input": "वो spark है, old spark. लेकिन अब इसकी ज़रूरत नहीं है",
+     "back": "அதுதான் spark, அந்த old spark. ஆனா இப்போ அது தேவ இல்ல",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:38.140Z"
+    },
+    {
+     "raw": "वो spark है, old spark. लेकिन अब इसकी ज़रूरत नहीं है",
+     "hindi": "वो spark है, old spark. लेकिन अब इसकी ज़रूरत नहीं है",
+     "back_input": "वो spark है, old spark. लेकिन अब इसकी ज़रूरत नहीं है",
+     "back": "அதுதான் spark, அந்த old spark. ஆனா இப்போ அது தேவ இல்ல",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:40.728Z"
+    },
+    {
+     "raw": "वो spark है, old spark. लेकिन अब इसकी ज़रूरत नहीं है",
+     "hindi": "वो spark है, old spark. लेकिन अब इसकी ज़रूरत नहीं है",
+     "back_input": "वो spark है, old spark. लेकिन अब इसकी ज़रूरत नहीं है",
+     "back": "அதுதான் spark, அந்த old spark. ஆனா இப்போ அது தேவ இல்ல",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:43.465Z"
+    },
+    {
+     "raw": "वो spark है, old spark. लेकिन अब इसकी ज़रूरत नहीं है",
+     "hindi": "वो spark है, old spark. लेकिन अब इसकी ज़रूरत नहीं है",
+     "back_input": "वो spark है, old spark. लेकिन अब इसकी ज़रूरत नहीं है",
+     "back": "அதுதான் spark, அந்த old spark. ஆனா இப்போ அது தேவ இல்ல",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:46.139Z"
+    },
+    {
+     "raw": "वो spark है, old spark. लेकिन अब इसकी ज़रूरत नहीं है",
+     "hindi": "वो spark है, old spark. लेकिन अब इसकी ज़रूरत नहीं है",
+     "back_input": "वो spark है, old spark. लेकिन अब इसकी ज़रूरत नहीं है",
+     "back": "அதுதான் spark, அந்த old spark. ஆனா இப்போ அது தேவ இல்ல",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:48.817Z"
+    },
+    {
+     "raw": "वो spark है, old spark. लेकिन अब इसकी ज़रूरत नहीं है",
+     "hindi": "वो spark है, old spark. लेकिन अब इसकी ज़रूरत नहीं है",
+     "back_input": "वो spark है, old spark. लेकिन अब इसकी ज़रूरत नहीं है",
+     "back": "அதுதான் spark, அந்த old spark. ஆனா இப்போ அது தேவ இல்ல",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:51.539Z"
+    }
+   ],
+   "selected": 1,
+   "selection": "automatic: fewest meaning-check issues (0) without an unsaid number; first such take"
+  },
+  "69756d7ffdd7daa745b16c1794bbff888c622df1267619a2231737b099e06f18": {
+   "hash": "69756d7ffdd7daa745b16c1794bbff888c622df1267619a2231737b099e06f18",
+   "scenario_id": "S3",
+   "step_id": "reasons",
+   "input": "முன்னாடி டயர் ரொம்ப தேஞ்சிருக்கு. மழையில வழுக்கும். உடனே மாத்தணும்",
+   "takes": [
+    {
+     "raw": "Front tire worn out हो गया है। गीला होने पर ये slippery हो जाएगा। इसे immediately change कर देना चाहिए",
+     "hindi": "Front tire worn out हो गया है। गीला होने पर ये slippery हो जाएगा। इसे immediately change कर देना चाहिए",
+     "back_input": "Front tire worn out हो गया है। गीला होने पर ये slippery हो जाएगा। इसे immediately change कर देना चाहिए",
+     "back": "Front tire போயிடுச்சு. அது wet-ஆ இருக்கும்போது ரொம்ப slippery-ஆ இருக்கும். இத உடனே மாத்தணும்",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:38.142Z"
+    },
+    {
+     "raw": "Front tire worn हो गया है। गीला होने पर ये slippery हो जाएगा। इसे immediately change कर देना चाहिए",
+     "hindi": "Front tire worn हो गया है। गीला होने पर ये slippery हो जाएगा। इसे immediately change कर देना चाहिए",
+     "back_input": "Front tire worn हो गया है। गीला होने पर ये slippery हो जाएगा। इसे immediately change कर देना चाहिए",
+     "back": "Front tire போயிடுச்சு. அது wet-ஆ இருக்கும்போது ரொம்ப slippery-ஆ இருக்கும். இத உடனே மாத்தணும்",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:42.331Z"
+    },
+    {
+     "raw": "Front tire worn हो गया है। गीला होने पर ये slippery हो जाएगा। इसे immediately change कर देना चाहिए",
+     "hindi": "Front tire worn हो गया है। गीला होने पर ये slippery हो जाएगा। इसे immediately change कर देना चाहिए",
+     "back_input": "Front tire worn हो गया है। गीला होने पर ये slippery हो जाएगा। इसे immediately change कर देना चाहिए",
+     "back": "Front tire போயிடுச்சு. அது wet-ஆ இருக்கும்போது ரொம்ப slippery-ஆ இருக்கும். இத உடனே மாத்தணும்",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:45.211Z"
+    },
+    {
+     "raw": "Front tire worn हो गया है। गीला होने पर ये slippery हो जाएगा। इसे immediately change कर देना चाहिए",
+     "hindi": "Front tire worn हो गया है। गीला होने पर ये slippery हो जाएगा। इसे immediately change कर देना चाहिए",
+     "back_input": "Front tire worn हो गया है। गीला होने पर ये slippery हो जाएगा। इसे immediately change कर देना चाहिए",
+     "back": "Front tire போயிடுச்சு. அது wet-ஆ இருக்கும்போது ரொம்ப slippery-ஆ இருக்கும். இத உடனே மாத்தணும்",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:48.077Z"
+    },
+    {
+     "raw": "Front tire worn हो गया है। गीला होने पर ये slippery हो जाएगा। इसे immediately change करना ज़रूरी है",
+     "hindi": "Front tire worn हो गया है। गीला होने पर ये slippery हो जाएगा। इसे immediately change करना ज़रूरी है",
+     "back_input": "Front tire worn हो गया है। गीला होने पर ये slippery हो जाएगा। इसे immediately change करना ज़रूरी है",
+     "back": "Front tire போயிடுச்சு. அது wet-ஆ இருக்கும்போது ரொம்ப slippery-ஆ இருக்கும். இத உடனே மாத்தணும்",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:50.972Z"
+    },
+    {
+     "raw": "Front tire worn हो गया है। गीला होने पर ये slippery हो जाएगा। इसे immediately change कर देना चाहिए",
+     "hindi": "Front tire worn हो गया है। गीला होने पर ये slippery हो जाएगा। इसे immediately change कर देना चाहिए",
+     "back_input": "Front tire worn हो गया है। गीला होने पर ये slippery हो जाएगा। इसे immediately change कर देना चाहिए",
+     "back": "Front tire போயிடுச்சு. அது wet-ஆ இருக்கும்போது ரொம்ப slippery-ஆ இருக்கும். இத உடனே மாத்தணும்",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:53.797Z"
+    }
+   ],
+   "selected": 1,
+   "selection": "automatic: fewest meaning-check issues (0) without an unsaid number; first such take"
+  },
+  "cd57c49d53502a9285d0ac8121fdc5f85ef091df4bb6304256a35f92bdf0312b": {
+   "hash": "cd57c49d53502a9285d0ac8121fdc5f85ef091df4bb6304256a35f92bdf0312b",
+   "scenario_id": "S3",
+   "step_id": "reasons",
+   "input": "கிளட்ச் கேபிள் கொஞ்சம் இறுக்கமா இருக்கு. ஒரு மாசம் கழிச்சு மாத்துனா போதும்",
+   "takes": [
+    {
+     "raw": "Clutch cable crack हुई हुई है। एक month बाद, इसे change करने के लिए enough होगा",
+     "hindi": "Clutch cable crack हुई हुई है। एक month बाद, इसे change करने के लिए enough होगा",
+     "back_input": "Clutch cable crack हुई हुई है। एक month बाद, इसे change करने के लिए enough होगा",
+     "back": "Clutch Cable உடைஞ்சிருச்சு. ஒரு month கழிச்சு, அது...க்கு போதுமான அளவுக்கு மாத்தப்படும். \"",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:38.190Z"
+    },
+    {
+     "raw": "Clutch cable crack हुई हुई लग रही है। एक month बाद, इसे change करना enough है",
+     "hindi": "Clutch cable crack हुई हुई लग रही है। एक month बाद, इसे change करना enough है",
+     "back_input": "Clutch cable crack हुई हुई लग रही है। एक month बाद, इसे change करना enough है",
+     "back": "Clutch Cable - Ruptured ஆகிடுச்சு. ஒரு மாசம் கழிச்சு, அத change பண்ணிக்கறதுக்கு போதும்",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:42.240Z"
+    },
+    {
+     "raw": "Clutch cable crack हुई हुई लग रही है। एक month बाद, इसे change करने के लिए enough होगा",
+     "hindi": "Clutch cable crack हुई हुई लग रही है। एक month बाद, इसे change करने के लिए enough होगा",
+     "back_input": "Clutch cable crack हुई हुई लग रही है। एक month बाद, इसे change करने के लिए enough होगा",
+     "back": "Clutch Cable - Ruptured ஆயிடுச்சு. ஒரு month கழிச்சு, அது...க்கு போதுமான அளவுக்கு மாத்திட்டாங்க. \"",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:45.020Z"
+    },
+    {
+     "raw": "Clutch cable crack हुई हुई है। एक month बाद, इसे change करने के लिए enough होगा",
+     "hindi": "Clutch cable crack हुई हुई है। एक month बाद, इसे change करने के लिए enough होगा",
+     "back_input": "Clutch cable crack हुई हुई है। एक month बाद, इसे change करने के लिए enough होगा",
+     "back": "Clutch Cable - Ruptured ஆகிடுச்சு. ஒரு மாசம் கழிச்சு, அது...க்கு போதுமான அளவுக்கு மாத்திட்டாங்க. \"",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:47.840Z"
+    },
+    {
+     "raw": "Clutch cable crack हुई हुई लग रही है। एक month बाद, इसे change करने के लिए enough होगा",
+     "hindi": "Clutch cable crack हुई हुई लग रही है। एक month बाद, इसे change करने के लिए enough होगा",
+     "back_input": "Clutch cable crack हुई हुई लग रही है। एक month बाद, इसे change करने के लिए enough होगा",
+     "back": "Clutch Cable - Ruptured ஆயிடுச்சு. ஒரு month கழிச்சு, அது...க்கு போதுமான அளவுக்கு change ஆகும். \"",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:51.959Z"
+    },
+    {
+     "raw": "Clutch cable crack हुई हुई लग रही है। एक month बाद, इसे change करने के लिए enough होगा",
+     "hindi": "Clutch cable crack हुई हुई लग रही है। एक month बाद, इसे change करने के लिए enough होगा",
+     "back_input": "Clutch cable crack हुई हुई लग रही है। एक month बाद, इसे change करने के लिए enough होगा",
+     "back": "Clutch Cable - Ruptured ஆகிடுச்சு. \"ஒரு month கழிச்சு, அதுக்கு போதுமான changes இருக்கும்.\"",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:37:55.137Z"
+    }
+   ],
+   "selected": 1,
+   "selection": "automatic: fewest meaning-check issues (0) without an unsaid number; first such take"
+  },
+  "2c424a990ae5daf3b5650b9a98b27545b7710eaa88d55127cda87c62462ba008": {
+   "hash": "2c424a990ae5daf3b5650b9a98b27545b7710eaa88d55127cda87c62462ba008",
+   "scenario_id": "S3",
+   "step_id": "answer",
+   "input": "ஒரு மாதம் hotel-இல் பிரச்சனை இல்லை, ஆனால் tyre-ஐ மட்டும் இன்றைக்கே மாற்றிருங்க, அதை தள்ளிப்போட வேண்டாம்.",
+   "takes": [
+    {
+     "raw": "Hotel में एक month के लिए कोई problem नहीं है, पर मैं आज ही tires change करवाना चाहूँगा, postpone नहीं करना चाहूँगा।",
+     "hindi": "Hotel में एक month के लिए कोई problem नहीं है, पर मैं आज ही tire change करवाना चाहूँगा, postpone नहीं करना चाहूँगा।",
+     "back_input": "Hotel में एक month के लिए कोई problem नहीं है, पर मैं आज ही tire change करवाना चाहूँगा, postpone नहीं करना चाहूँगा।",
+     "back": "Hotel-ல ஒரு மாசம் wait பண்றதுல எனக்குக் problem இல்ல. ஆனா, இன்னைக்கே tyres மாத்தணும், ஒரு மாசம் wait பண்ணக் கூடாது.",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:38:00.361Z"
+    },
+    {
+     "raw": "Hotel में एक month के लिए कोई problem नहीं है, पर मैं आज ही tires change करवाना चाहूँगा, postpone नहीं करना चाहूँगा।",
+     "hindi": "Hotel में एक month के लिए कोई problem नहीं है, पर मैं आज ही tire change करवाना चाहूँगा, postpone नहीं करना चाहूँगा।",
+     "back_input": "Hotel में एक month के लिए कोई problem नहीं है, पर मैं आज ही tire change करवाना चाहूँगा, postpone नहीं करना चाहूँगा।",
+     "back": "Hotel-ல ஒரு மாசம் wait பண்றதுல எனக்குக் problem இல்ல. ஆனா, இன்னைக்கே tyres மாத்தணும், ஒரு மாசம் wait பண்ணக் கூடாது.",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:38:03.737Z"
+    },
+    {
+     "raw": "एक month के लिए hotel में कोई problem नहीं है, लेकिन आपको आज ही tires change कर लेने चाहिए, delay मत कीजिए।",
+     "hindi": "एक month के लिए hotel में कोई problem नहीं है, लेकिन आपको आज ही tire change कर लेने चाहिए, delay मत कीजिए।",
+     "back_input": "एक month के लिए hotel में कोई problem नहीं है, लेकिन आपको आज ही tire change कर लेने चाहिए, delay मत कीजिए।",
+     "back": "Hotel-ல ஒரு மாசம் problem இல்ல. ஆனா, இன்னைக்கு தான் tires மாத்தணும். Delay பண்ணாதீங்க.",
+     "issues": [
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:38:06.941Z"
+    },
+    {
+     "raw": "एक month के लिए hotel में कोई problem नहीं है, लेकिन आपको आज ही tire change कर देना चाहिए, delay मत करना।",
+     "hindi": "एक month के लिए hotel में कोई problem नहीं है, लेकिन आपको आज ही tire change कर देना चाहिए, delay मत करना।",
+     "back_input": "एक month के लिए hotel में कोई problem नहीं है, लेकिन आपको आज ही tire change कर देना चाहिए, delay मत करना।",
+     "back": "ஒரு மாசம் hotel-ல problem இல்ல. ஆனா, இன்னைக்கு தான் tires மாத்தணும், wait பண்ண வேண்டாம்.",
+     "issues": [
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:38:09.989Z"
+    },
+    {
+     "raw": "एक month के लिए hotel में कोई problem नहीं है, लेकिन आपको आज ही tires change कर लेने चाहिए, delay मत कीजिए।",
+     "hindi": "एक month के लिए hotel में कोई problem नहीं है, लेकिन आपको आज ही tire change कर लेने चाहिए, delay मत कीजिए।",
+     "back_input": "एक month के लिए hotel में कोई problem नहीं है, लेकिन आपको आज ही tire change कर लेने चाहिए, delay मत कीजिए।",
+     "back": "Hotel-ல ஒரு மாசம் problem இல்ல. ஆனா, நீங்க இன்னைக்கு தான் tires மாத்தணும். Delay பண்ணாதீங்க.",
+     "issues": [
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:38:13.264Z"
+    },
+    {
+     "raw": "Hotel में एक month के लिए कोई problem नहीं है, पर मैं आज ही tires change करवाना चाहूँगा, postpone नहीं करना चाहूँगा।",
+     "hindi": "Hotel में एक month के लिए कोई problem नहीं है, पर मैं आज ही tire change करवाना चाहूँगा, postpone नहीं करना चाहूँगा।",
+     "back_input": "Hotel में एक month के लिए कोई problem नहीं है, पर मैं आज ही tire change करवाना चाहूँगा, postpone नहीं करना चाहूँगा।",
+     "back": "Hotel-ல ஒரு மாசம் wait பண்றதுல எனக்குக் problem இல்ல. ஆனா, இன்னைக்கு தான் tires change பண்ணனும், ஒரு மாசம் கழிச்சு இல்ல.",
+     "issues": [
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:38:16.540Z"
+    }
+   ],
+   "selected": 3,
+   "selection": "manual: take 3 tells the customer to change the tyre today and not delay, as the Tamil does; takes 1, 2 and 6 pass the check but switch to 'I would like to'; take 3's back_urgency_lost is a false warning (the read-back says 'today itself')"
+  },
+  "754bb43759c6c0a79178e777a65c13da96494ada82504a02f0542ba0138df729": {
+   "hash": "754bb43759c6c0a79178e777a65c13da96494ada82504a02f0542ba0138df729",
+   "scenario_id": "S3",
+   "step_id": "alt:s3-corrected",
+   "input": "ஒரு மாதம் ஓட்டலாம், பிரச்சனை இல்லை, ஆனால் tyre-ஐ மட்டும் இன்றைக்கே மாற்றிருங்க, அதை தள்ளிப்போட வேண்டாம்.",
+   "takes": [
+    {
+     "raw": "एक month तक drive करना शायद ठीक रहेगा, लेकिन अपने tires को injury risk करना ठीक नहीं है।",
+     "hindi": "एक month तक drive करना शायद ठीक रहेगा, लेकिन अपने tire को injury risk करना ठीक नहीं है।",
+     "back_input": "एक month तक drive करना शायद ठीक रहेगा, लेकिन अपने tire को injury risk करना ठीक नहीं है।",
+     "back": "ஒரு மாசம் drive பண்றது சரிதான், ஆனா tires-அ risk பண்றது சரி இல்ல.",
+     "issues": [
+      "urgency_lost",
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:38:21.048Z"
+    },
+    {
+     "raw": "इसे एक month या उससे ज़्यादा तक drive करना probably okay है, लेकिन इसे neglect मत करो और सिर्फ़ tyres से ही इसे change करवा लो।",
+     "hindi": "इसे एक month या उससे ज़्यादा तक drive करना probably okay है, लेकिन इसे neglect मत करो और सिर्फ़ tyre से ही इसे change करवा लो।",
+     "back_input": "इसे एक month या उससे ज़्यादा तक drive करना probably okay है, लेकिन इसे neglect मत करो और सिर्फ़ tyre से ही इसे change करवा लो।",
+     "back": "ஒரு மாசம் இல்லன்னா அதை drive பண்றது okay தான். ஆனா, tyre மட்டும் மாத்தி விட்டு விட்டு அத neglect பண்ணாதீங்க.",
+     "issues": [
+      "urgency_lost",
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:38:24.426Z"
+    },
+    {
+     "raw": "एक-दो महीने drive करना शायद ठीक रहेगा, लेकिन tires change करने में delay मत कीजिएगा।",
+     "hindi": "एक-दो महीने drive करना शायद ठीक रहेगा, लेकिन tire change करने में delay मत कीजिएगा।",
+     "back_input": "एक-दो महीने drive करना शायद ठीक रहेगा, लेकिन tire change करने में delay मत कीजिएगा।",
+     "back": "ஒரு மாசம் இல்ல ரெண்டு மாசம் drive பண்றது okay. ஆனா, tyres மாத்தறதுக்கு ரொம்ப late பண்ணாதீங்க.",
+     "issues": [
+      "urgency_lost",
+      "back_urgency_lost"
+     ],
+     "guard_ok": false,
+     "captured_at": "2026-11-29T10:38:27.284Z"
+    },
+    {
+     "raw": "एक-दो महीने drive करना शायद ठीक रहेगा, लेकिन tires change करने में delay मत कीजिए।",
+     "hindi": "एक-दो महीने drive करना शायद ठीक रहेगा, लेकिन tire change करने में delay मत कीजिए।",
+     "back_input": "एक-दो महीने drive करना शायद ठीक रहेगा, लेकिन tire change करने में delay मत कीजिए।",
+     "back": "ஒரு மாசம் இல்ல ரெண்டு மாசம் drive பண்ணாலும் problem இல்ல. ஆனா, tire மாத்தறதுக்கு ரொம்ப late பண்ணாதீங்க.",
+     "issues": [
+      "urgency_lost",
+      "back_urgency_lost"
+     ],
+     "guard_ok": false,
+     "captured_at": "2026-11-29T10:38:30.366Z"
+    },
+    {
+     "raw": "एक month तक drive करना शायद ठीक रहेगा, लेकिन अपने tires को injury risk करना ठीक नहीं है।",
+     "hindi": "एक month तक drive करना शायद ठीक रहेगा, लेकिन अपने tire को injury risk करना ठीक नहीं है।",
+     "back_input": "एक month तक drive करना शायद ठीक रहेगा, लेकिन अपने tire को injury risk करना ठीक नहीं है।",
+     "back": "ஒரு மாசம் drive பண்றது சரிதான், ஆனா tires-அ risk பண்றது சரி இல்ல.",
+     "issues": [
+      "urgency_lost",
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:38:33.919Z"
+    },
+    {
+     "raw": "एक month तक drive करना शायद ठीक रहेगा, लेकिन अपने tires को injury risk करना worth नहीं है।",
+     "hindi": "एक month तक drive करना शायद ठीक रहेगा, लेकिन अपने tire को injury risk करना worth नहीं है।",
+     "back_input": "एक month तक drive करना शायद ठीक रहेगा, लेकिन अपने tire को injury risk करना worth नहीं है।",
+     "back": "ஒரு மாசம் drive பண்றது சரிதான், ஆனா tires-அ risk பண்றது சரி இல்ல.",
+     "issues": [
+      "urgency_lost",
+      "back_urgency_lost"
+     ],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:38:36.725Z"
+    }
+   ],
+   "selected": 4,
+   "selection": "manual: take 4 keeps 'do not delay the tyre change'; all six takes drop 'today' and say 'one or two months' or 'injury risk', so the check's warnings are real"
+  },
+  "a1178c72a8884d18db38780ffc9aa004955a44a2beed43ecb02db72bf6d403fe": {
+   "hash": "a1178c72a8884d18db38780ffc9aa004955a44a2beed43ecb02db72bf6d403fe",
+   "scenario_id": "S4",
+   "step_id": "reasons",
+   "input": "பிரேக் பேட் தேஞ்சிருக்கு. இல்லை இல்லை, ஃபிரண்ட் பிரேக் பேட் தான். அது அர்ஜெண்ட்",
+   "takes": [
+    {
+     "raw": "Brake लगा हुआ है। नहीं, नहीं, front brake pad है। यह urgent है",
+     "hindi": "Brake लगा हुआ है। नहीं, नहीं, front brake pad है। यह urgent है",
+     "back_input": "Brake लगा हुआ है। नहीं, नहीं, front brake pad है। यह urgent है",
+     "back": "Brake work ஆகுது. இல்ல இல்ல, அது front brake pad. இது urgent",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:39:43.816Z"
+    },
+    {
+     "raw": "Brake लगा हुआ है। नहीं, नहीं, front brake pad है। यह urgent है",
+     "hindi": "Brake लगा हुआ है। नहीं, नहीं, front brake pad है। यह urgent है",
+     "back_input": "Brake लगा हुआ है। नहीं, नहीं, front brake pad है। यह urgent है",
+     "back": "Brake work ஆகுது. இல்ல இல்ல, அது front brake pad. இது urgent",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:39:46.794Z"
+    },
+    {
+     "raw": "Brake लगा हुआ है। नहीं, नहीं, front brake pad है। यह urgent है",
+     "hindi": "Brake लगा हुआ है। नहीं, नहीं, front brake pad है। यह urgent है",
+     "back_input": "Brake लगा हुआ है। नहीं, नहीं, front brake pad है। यह urgent है",
+     "back": "Brake work ஆகுது. இல்ல இல்ல, அது front brake pad. இது urgent",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:39:49.622Z"
+    },
+    {
+     "raw": "Brake लगा हुआ है। नहीं, नहीं, front brake pad है। यह urgent है",
+     "hindi": "Brake लगा हुआ है। नहीं, नहीं, front brake pad है। यह urgent है",
+     "back_input": "Brake लगा हुआ है। नहीं, नहीं, front brake pad है। यह urgent है",
+     "back": "Brake work ஆகுது. இல்ல இல்ல, அது front brake pad. இது urgent",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:39:52.549Z"
+    },
+    {
+     "raw": "Brake लगा हुआ है। नहीं, नहीं, front brake pad है। यह urgent है",
+     "hindi": "Brake लगा हुआ है। नहीं, नहीं, front brake pad है। यह urgent है",
+     "back_input": "Brake लगा हुआ है। नहीं, नहीं, front brake pad है। यह urgent है",
+     "back": "Brake work ஆகுது. இல்ல இல்ல, அது front brake pad. இது urgent",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:39:55.460Z"
+    },
+    {
+     "raw": "Brake लगा हुआ है। नहीं, नहीं, front brake pad है। यह urgent है",
+     "hindi": "Brake लगा हुआ है। नहीं, नहीं, front brake pad है। यह urgent है",
+     "back_input": "Brake लगा हुआ है। नहीं, नहीं, front brake pad है। यह urgent है",
+     "back": "Brake work ஆகுது. இல்ல இல்ல, அது front brake pad. இது urgent",
+     "issues": [],
+     "guard_ok": true,
+     "captured_at": "2026-11-29T10:39:58.426Z"
+    }
+   ],
+   "selected": 1,
+   "selection": "automatic: fewest meaning-check issues (0) without an unsaid number; first such take"
+  }
+ }
+}

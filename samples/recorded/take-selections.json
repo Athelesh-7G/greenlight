@@ -1,0 +1,17 @@
+{
+  "note": "B6b: human choices among recorded takes (samples/recorded/takes.json), keyed by the exact Tamil sent to Mayura. Criteria: (b) the most faithful meaning against the Tamil source, then (a) no false meaning-check warning. Everything not listed here uses the automatic choice (fewest check issues, no unsaid number, first such take).",
+  "selections": {
+    "ஒரு மாதம் hotel-இல் பிரச்சனை இல்லை, ஆனால் tyre-ஐ மட்டும் இன்றைக்கே மாற்றிருங்க, அதை தள்ளிப்போட வேண்டாம்.": {
+      "selected": 3,
+      "reason": "take 3 tells the customer to change the tyre today and not delay, as the Tamil does; takes 1, 2 and 6 pass the check but switch to 'I would like to'; take 3's back_urgency_lost is a false warning (the read-back says 'today itself')"
+    },
+    "ஒரு மாதம் ஓட்டலாம், பிரச்சனை இல்லை, ஆனால் tyre-ஐ மட்டும் இன்றைக்கே மாற்றிருங்க, அதை தள்ளிப்போட வேண்டாம்.": {
+      "selected": 4,
+      "reason": "take 4 keeps 'do not delay the tyre change'; all six takes drop 'today' and say 'one or two months' or 'injury risk', so the check's warnings are real"
+    },
+    "சார் பேட்டரி ரொம்ப வீக்காக இருக்குது, காலையில் செல்ஃப் ஸ்டார்ட் ஆகலை, இது இன்னைக்கே மாற்றிடலாம்": {
+      "selected": 5,
+      "reason": "take 5 'हम इसे आज ही change कर सकते हैं' is the literal 'we can change it today itself'; take 4 ('let's change it today') also passes"
+    }
+  }
+}

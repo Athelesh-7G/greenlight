@@ -17,6 +17,8 @@ export const ProvenanceSchema = z.strictObject({
   match: z.enum(['scenario-step', 'exact-text-match']).nullable(),
   /** Whose voice the STT input was: the maintainer's own recording or a labelled synthetic (Bulbul) voice. */
   voice: z.enum(['maintainer', 'synthetic_mechanic', 'synthetic_customer']).nullable(),
+  /** B6b (additive): the recorded translation was selected from this many recorded takes (best-of-N, disclosed). */
+  takes: z.number().int().min(1).max(50).optional(),
 });
 export type Provenance = z.infer<typeof ProvenanceSchema>;
 export const ProvenanceList = z.array(ProvenanceSchema).max(4);

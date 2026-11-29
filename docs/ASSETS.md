@@ -7,10 +7,12 @@ All data is synthetic: no real customer, vehicle or garage. Everything below was
 | Asset | Source | Model / tool | Notes |
 |---|---|---|---|
 | `samples/a1_mechanic_ta.m4a` | The maintainer's own voice (Tanglish findings, Appendix A1) | iPhone recording | Consented demo fixture (PLAN 7.4) |
+| `samples/a3_mechanic_ta.m4a` | The maintainer's own voice (S1 answer: "பிரேக்கை உடனே மாத்தணும். ஹாரன் பிறகு பார்க்கலாம்.") | iPhone recording | Added in B6b; replaces the earlier synthetic S1 answer |
 | `samples/s2_mechanic_ta.m4a`, `samples/s2_answer_ta.m4a` | The maintainer's own voice (S2 findings and answer) | iPhone recording | |
 | `samples/s3_mechanic_ta.m4a`, `samples/s3_answer_ta.m4a` | The maintainer's own voice (S3) | iPhone recording | |
 | `samples/s4_mechanic_ta.m4a` | The maintainer's own voice (S4) | iPhone recording | |
 | `samples/scenarios/*.json` | Written for this project | | S1–S4, GATE. Hindi customer lines are drafts (native check pending) |
+| `samples/recorded/takes.json`, `samples/recorded/take-selections.json` | Every recorded take of the S1-S4 Tamil->Hindi reasons and answers (B6b), with its Tamil read-back and meaning-check result, and the human choices with reasons | Mayura v1 | See "Recorded takes" below |
 | `samples/recorded/manifest.json` | Real Sarvam **text** outputs recorded once by `npm run record:samples` through the app's own adapters | Saaras v4 (`saaras:v4`, codemix and transcribe), Mayura v1 (`mayura:v1`, code-mixed) | Transcripts, translations, back-translations and English glosses; Bulbul entries list only text, voice, file name and hash. The GATE scenario's two translations were imported verbatim from `results/answers-eval.json` (the B4 eval run of 28 Nov 2026, row `a3`); the stored Hindi is the output after Greenlight's item-name normalisation (DEC-56), as that eval kept it |
 | `samples/receipt-seed.json` | `npm run trace` (synthetic seed) | Greenlight's own code | |
 
@@ -20,9 +22,25 @@ All data is synthetic: no real customer, vehicle or garage. Everything below was
 |---|---|---|---|
 | 34 read-back, reason and answer voice files | Sarvam Bulbul text-to-speech, recorded once through the app | `bulbul:v4-flash`, speaker `aparna_hi_customer` | `samples/recorded-audio/tts-*.wav` (gitignored) |
 | 12 "Synthetic customer voice" clips (the Hindi questions, budgets and selections) | Bulbul, labelled "Synthetic customer voice" in the app | `bulbul:v4-flash`, `aparna_hi_customer` | `samples/recorded-audio/clip-s*-question/budget/selection.wav` (gitignored) |
-| 1 "Synthetic mechanic voice" clip (S1 answer; no maintainer recording of it exists) | Bulbul, labelled "Synthetic mechanic voice" | `bulbul:v4-flash`, `gokul_ta_narration` | `samples/recorded-audio/clip-s1-answer.wav` (gitignored) |
 
 Bulbul audio is stored exactly as the API returned it (base64-decoded, never transcoded, trimmed or otherwise altered). It is in a Docker image only when the build context has it (a local or hosted build); a fresh clone has none. In that case Sample mode shows the Hindi text with "Hindi voice from Sarvam plays in Live mode and in the demo video" and, if the device has a Hindi voice, an optional "Hear it (browser voice, on-device, not Sarvam)" button. `GL_SAMPLE_AUDIO=off` hides recorded audio everywhere. A clip whose audio file is absent is still usable: its recorded Saaras transcript is looked up by the clip's audio hash.
+
+S1's answer was a synthetic Bulbul Tamil voice in B6. Since B6b it is the maintainer's own recording, and no synthetic mechanic voice is used. The only synthetic voice left is the labelled customer voice.
+
+## Recorded takes (best-of-N, disclosed)
+
+Mayura's output varies from call to call. For S1-S4, each Tamil->Hindi reason and answer was requested 6 times (`npm run record:samples -- --takes 6`). Each take was read back into Tamil and screened by the unchanged meaning check.
+- **Automatic rule:** keep the take with the fewest check issues and no number the speaker did not say (the first such take).
+- **Human choices:** three entries were chosen by hand against the Tamil source; each choice and its reason is in `take-selections.json`.
+
+All takes are kept in `takes.json`. The kept one is marked in the manifest entry (`take_count`, `selected_of`, `selection`). The app's chip details say "Selected from 6 recorded takes".
+
+Selection did not remove the errors that appeared in every take. They are still in the library, and the check's result on them is shown as it is:
+- "tight" (இறுக்கமா) → "crack" (S3 clutch reason);
+- "worn" (தேஞ்சிருக்கு) → "brake applied" (S4 brake reason);
+- "don't postpone" → "don't push" (S2 answer).
+
+GATE was not re-taken: it keeps the verbatim inversion from the B4 evaluation.
 
 ## Why the generated audio is not committed
 

@@ -1,12 +1,12 @@
 {
   "script": "scripts/record-samples.ts",
-  "at": "2026-11-29T06:34:22.552Z",
+  "at": "2026-11-29T10:45:27.948Z",
   "calls": {
-    "stt": 10,
-    "translate": 40,
-    "tts": 34
+    "stt": 0,
+    "translate": 0,
+    "tts": 1
   },
-  "est_paise_app": 1931,
+  "est_paise_app": 1891,
   "reports": [
     {
       "scenario": "S1",
@@ -35,10 +35,14 @@
         "unmatched": []
       },
       "question_transcript": "ब्रेक कभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं।",
-      "answer_transcript": "break-ஐ உடனே மாத்தணும். horn பிறகு பார்க்கலாம்.",
+      "answer_transcript": "break-ஐ உடனே மாற்றணும். horn பிறகு பார்க்கலாம்.",
       "answer_check": {
         "ok": false,
         "issues": [
+          {
+            "kind": "urgency_lost",
+            "detail": "You said it is needed now; the Hindi does not say \"now\" or \"urgent\"."
+          },
           {
             "kind": "back_urgency_lost",
             "detail": "Read back into Tamil, the \"now\" is gone."

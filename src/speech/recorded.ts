@@ -73,6 +73,10 @@ export const TranslateEntry = z.strictObject({
   input: z.string(),
   output: z.string(),
   purpose: z.string().max(40),
+  /** B6b: best-of-N disclosure. The output is take `selected_of` of `take_count` recorded takes (samples/recorded/takes.json). */
+  take_count: z.number().int().min(1).optional(),
+  selected_of: z.number().int().min(1).optional(),
+  selection: z.string().max(400).optional(),
   ...Meta,
 });
 export const TtsEntry = z.strictObject({
@@ -224,7 +228,7 @@ export function recordedTranslate(lib: RecordedLibrary): RecordedTranslateProvid
     },
     provenance(text, source, target, opts) {
       const e = entry(text, source, target, opts);
-      return e ? base(e, 'translation', e.mode, null) : null;
+      return e ? { ...base(e, 'translation', e.mode, null), ...(e.take_count && e.take_count > 1 ? { takes: e.take_count } : {}) } : null;
     },
   };
 }

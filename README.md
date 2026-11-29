@@ -22,10 +22,10 @@ A banner says what is going on: *Sample mode: AI results are recorded real outpu
 
 **60-second tour (scenario S1):**
 
-1. **Selvam records.** The maintainer's own Tamil recording goes through the normal upload path. Check the transcript, accept the three findings (brake urgent, chain, horn can wait) and send.
+1. **Selvam records.** The maintainer's own Tamil recording goes through the normal upload path (his answer in step 4 is his own voice too). Check the transcript, accept the three findings (brake urgent, chain, horn can wait) and send.
 2. **Deepak hears.** The reasons appear in Hindi on the phone, with prices from the rate card.
 3. **Deepak asks** with the recorded Hindi question (a labelled synthetic customer voice). He reviews what was heard before sending.
-4. **Selvam answers** in Tamil. The answer is translated, read back into Tamil, and checked by the meaning check before it can be sent.
+4. **Selvam answers** in Tamil. The answer is translated, read back into Tamil, and checked by the meaning check before it can be sent. If the check warns, the strip stops and you decide: Selvam compares the Tamil read-back and either rewords or sends anyway (recorded as an override).
 5. **Deepak chooses** within ₹700 (brake + chain = ₹570). Only the green **Confirm** tap authorises the work.
 6. **Selvam changes the brake price** from ₹450 to ₹480. Deepak must confirm again, giving ₹600 in total.
 7. **Receipt**, then **Verify**: the record checks VALID in your browser. "Try tampering" changes one price and the check turns INVALID.
@@ -42,7 +42,7 @@ The other scenarios:
 | Recorded (real Sarvam outputs, captured once) | Computed here, live |
 |---|---|
 | Speech-to-text of each clip (Saaras v4) | Transcript correction and repair extraction (unknown phrases go to *Needs attention*) |
-| Translations and Tamil back-translations (Mayura v1) | Rate-card prices, budget options and totals (integer paise) |
+| Translations and Tamil back-translations (Mayura v1); for S1-S4 the kept translation was selected from 6 recorded takes (all kept in `samples/recorded/takes.json`; chip: "Selected from 6 recorded takes") | Rate-card prices, budget options and totals (integer paise) |
 | Hindi voice (Bulbul v4 Flash), only if its file is present (see below) | Selection, versions, and re-confirmation after a price change |
 | | The confirm tap: the only thing that authorises work |
 | | The meaning check on every translation |

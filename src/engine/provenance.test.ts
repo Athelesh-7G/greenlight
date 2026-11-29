@@ -59,6 +59,13 @@ describe('B6 provenance (additive, evidence only)', () => {
     expect(h.try(reasonCommand(h, [badMatch])).ok).toBe(false);
   });
 
+  it('B6b: the optional takes count (best-of-N disclosure) validates and stays evidence only', () => {
+    const h = seededHarness();
+    const [e] = h.run(reasonCommand(h, [{ ...REC, takes: 6 }]));
+    expect(EventSchema.parse(e)).toMatchObject({ payload: { provenance: [{ takes: 6 }] } });
+    expect(h.try(reasonCommand(h, [{ ...REC, takes: 0 }])).ok).toBe(false);
+  });
+
   it('turn, question and answer events carry provenance too', () => {
     const h = seededHarness();
     const stt: Provenance = { ...REC, stage: 'stt', model: 'saaras:v4', mode: 'codemix', step_id: 'mechanic-findings', voice: 'maintainer' };

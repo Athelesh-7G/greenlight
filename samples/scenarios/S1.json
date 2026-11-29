@@ -7,14 +7,40 @@
   "customer_name": "Deepak",
   "customer_name_ta": "தீபக்",
   "customer_language": "hi",
-  "findings_clip": { "clip_id": "a1-findings", "file": "samples/a1_mechanic_ta.m4a", "voice": "maintainer" },
-  "answer": { "clip": { "clip_id": "s1-answer", "file": "recorded-audio/clip-s1-answer.wav", "voice": "synthetic_mechanic", "text_ta": "பிரேக்கை உடனே மாத்தணும். ஹாரன் பிறகு பார்க்கலாம்." } },
+  "findings_clip": {
+    "clip_id": "a1-findings",
+    "file": "samples/a1_mechanic_ta.m4a",
+    "voice": "maintainer"
+  },
+  "answer": {
+    "clip": {
+      "clip_id": "s1-answer",
+      "file": "samples/a3_mechanic_ta.m4a",
+      "voice": "maintainer",
+      "text_ta": "பிரேக்கை உடனே மாத்தணும். ஹாரன் பிறகு பார்க்கலாம்."
+    }
+  },
   "customer_lines": [
-    { "line_id": "question", "text_hi": "ब्रेक अभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं?", "clip_id": "s1-question" },
-    { "line_id": "budget", "text_hi": "मेरे पास सात सौ रुपये हैं।", "clip_id": "s1-budget" },
-    { "line_id": "selection", "text_hi": "ब्रेक और चेन कर दो, हॉर्न बाद में।", "clip_id": "s1-selection" }
+    {
+      "line_id": "question",
+      "text_hi": "ब्रेक अभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं?",
+      "clip_id": "s1-question"
+    },
+    {
+      "line_id": "budget",
+      "text_hi": "मेरे पास सात सौ रुपये हैं।",
+      "clip_id": "s1-budget"
+    },
+    {
+      "line_id": "selection",
+      "text_hi": "ब्रेक और चेन कर दो, हॉर्न बाद में।",
+      "clip_id": "s1-selection"
+    }
   ],
   "texts": [],
-  "price_edit": { "key": "brake_pad_set", "to_paise": 48000 },
+  "price_edit": {
+    "key": "brake_pad_set",
+    "to_paise": 48000
+  },
   "note": null
 }

@@ -6,7 +6,12 @@
 //   Bulbul audio   -> samples/recorded-audio/          (GITIGNORED; stored exactly as returned; docs/ASSETS.md)
 // A repeated run reuses recorded entries (no new call) unless --fresh; entries no longer used are dropped.
 // Never runs in Docker or tests. The key is read from the environment inside this process and never printed.
-//   node --env-file=.env scripts/record-samples.ts [--stt-only] [--fresh] [--scenario S2]
+//   node --env-file=.env scripts/record-samples.ts [--stt-only] [--fresh] [--scenario S2] [--takes 6]
+// B6b --takes N: each S1-S4 Tamil->Hindi reason/answer translation is requested N times; every take is read back
+// into Tamil and screened by the meaning check, all takes are kept in samples/recorded/takes.json, and the kept one
+// is the take with the fewest check issues (and no unsaid number), unless samples/recorded/take-selections.json
+// names another take with a written reason (a human comparison against the Tamil). Disclosed in the manifest
+// entry (take_count, selected_of, selection) and in the app ("Selected from N recorded takes").
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -18,6 +23,7 @@ import { loadScenarios, type Scenario } from '../server/sample.ts';
 import { createServices } from '../server/services.ts';
 import type { CustomerView, MechanicView } from '../server/view-types.ts';
 import { checkEnglishGloss, checkTranslation } from '../src/understand/answer-meaning.ts';
+import { guardNumbers, normaliseItemNames, stripVocative } from '../src/understand/translation.ts';
 import { extractFindings } from '../src/understand/findings.ts';
 import { loadRateCardFile } from '../src/ledger/rate-card-file.ts';
 import { audioSha, ManifestSchema, emptyManifest, sttKey, translateKey, ttsKey, type ClipEntry, type Manifest } from '../src/speech/recorded.ts';
@@ -30,6 +36,7 @@ const args = process.argv.slice(2);
 const STT_ONLY = args.includes('--stt-only');
 const FRESH = args.includes('--fresh');
 const ONLY = args.includes('--scenario') ? args[args.indexOf('--scenario') + 1] : null;
+const TAKES = args.includes('--takes') ? Number(args[args.indexOf('--takes') + 1]) : 1;
 const KEY = (process.env['SARVAM_API_KEY'] ?? '').trim();
 if (!KEY) throw new Error('record:samples needs SARVAM_API_KEY (run with node --env-file=.env); it never runs keyless');
 if (existsSync('/.dockerenv')) throw new Error('record:samples does not run inside Docker');
@@ -58,8 +65,51 @@ const put = <T extends { hash: string }>(list: T[], e: T) => {
   else list.push(e);
 };
 
+// ---------------- B6b best-of-N takes ----------------
+interface Take {
+  readonly raw: string;
+  readonly hindi: string;
+  readonly back_input: string;
+  readonly back: string | null;
+  readonly issues: readonly string[];
+  readonly guard_ok: boolean;
+  readonly captured_at: string;
+}
+interface TakeSet {
+  readonly hash: string;
+  readonly scenario_id: string;
+  readonly step_id: string;
+  readonly input: string;
+  readonly takes: readonly Take[];
+  selected: number;
+  selection: string;
+}
+const TAKES_FILE = path.join(ROOT, 'recorded', 'takes.json');
+const SELECT_FILE = path.join(ROOT, 'recorded', 'take-selections.json');
+const takeSets: Record<string, TakeSet> = existsSync(TAKES_FILE) ? (JSON.parse(readFileSync(TAKES_FILE, 'utf8')) as { sets: Record<string, TakeSet> }).sets : {};
+const manual: Record<string, { selected: number; reason: string }> = existsSync(SELECT_FILE) ? (JSON.parse(readFileSync(SELECT_FILE, 'utf8')) as { selections: Record<string, { selected: number; reason: string }> }).selections : {};
+const wantsTakes = (source: string, target: string) => TAKES > 1 && source === 'ta-IN' && target === 'hi-IN' && ['S1', 'S2', 'S3', 'S4'].includes(ctx.scenario) && (ctx.step === 'reasons' || ctx.step === 'answer' || ctx.step.startsWith('alt:'));
+function choose(set: TakeSet): void {
+  const man = manual[set.input];
+  if (man && man.selected >= 1 && man.selected <= set.takes.length) {
+    set.selected = man.selected;
+    set.selection = `manual: ${man.reason}`.slice(0, 400);
+    return;
+  }
+  const score = (t: Take) => t.issues.length + (t.guard_ok ? 0 : 10);
+  let best = 0;
+  set.takes.forEach((t, i) => {
+    if (score(t) < score(set.takes[best]!)) best = i;
+  });
+  set.selected = best + 1;
+  set.selection = `automatic: fewest meaning-check issues (${set.takes[best]!.issues.length}) without an unsaid number; first such take`;
+}
+
 const ctx = { scenario: 'setup', step: 'setup' };
 const calls = { stt: 0, translate: 0, tts: 0 };
+// Real Sarvam calls only (the app's own guard also meters replayed cache hits, so its total overstates spend).
+const real_chars = { translate: 0, tts: 0 };
+let realSttMs = 0;
 const now = () => new Date().toISOString();
 const voiceBySha = new Map<string, ClipEntry['voice']>();
 const forceFresh = new Set<string>();
@@ -78,6 +128,7 @@ const teeStt: SttProvider = {
       return { transcript: hit.transcript, language_code: hit.detected_language, language_probability: hit.language_probability };
     }
     calls.stt += 1;
+    realSttMs += Math.max(1000, Math.round(audio.length / 16)); // rough: ~16 bytes per ms for these clips
     const r = await real.stt.transcribe(audio, mime, opts);
     put(m.stt, { hash: key, audio_sha256: sha, model: opts.model, mode: opts.mode, language_code: opts.language_code, keyterms, keyterms_count: opts.keyterms?.length ?? 0, transcript: r.transcript, detected_language: r.language_code, language_probability: r.language_probability, voice: voiceBySha.get(sha) ?? 'maintainer', captured_at: now(), scenario_id: ctx.scenario, step_id: ctx.step });
     return r;
@@ -87,6 +138,42 @@ const teeTr: TranslateProvider = {
   label: real.tr.label,
   async translate(text, source, target, opts) {
     const key = translateKey({ model: opts.model, mode: opts.mode, source, target, text });
+    // B6b: a best-of-N set for this exact request (existing, or collected now for S1-S4 reasons and answers).
+    let set = takeSets[key];
+    if (!set && wantsTakes(source, target)) {
+      const list: Take[] = [];
+      for (let i = 0; i < TAKES; i += 1) {
+        calls.translate += 1;
+        real_chars.translate += text.length;
+        const raw = await real.tr.translate(text, source, target, opts);
+        const hindi = normaliseItemNames(raw.trim(), card);
+        const backInput = stripVocative(hindi).trim() || hindi;
+        calls.translate += 1;
+        real_chars.translate += backInput.length;
+        const back = await real.tr.translate(backInput, 'hi-IN', 'ta-IN', opts).catch(() => null);
+        const check = checkTranslation({ source: text, hindi, back, card });
+        list.push({ raw, hindi, back_input: backInput, back, issues: check.issues.map((x) => x.kind), guard_ok: guardNumbers(text, hindi).ok, captured_at: now() });
+        console.log(`  take ${i + 1}/${TAKES} [${ctx.scenario} ${ctx.step}] ${check.issues.map((x) => x.kind).join(',') || 'ok'} | ${hindi.slice(0, 110)}`);
+      }
+      set = { hash: key, scenario_id: ctx.scenario, step_id: ctx.step, input: text, takes: list, selected: 1, selection: '' };
+      takeSets[key] = set;
+    }
+    if (set) {
+      choose(set);
+      const t = set.takes[set.selected - 1]!;
+      put(m.translate, { hash: key, model: opts.model, mode: opts.mode, source, target, speaker_gender: opts.speaker_gender, input: text, output: t.raw, purpose: ctx.step.slice(0, 40), take_count: set.takes.length, selected_of: set.selected, selection: set.selection, captured_at: t.captured_at, scenario_id: set.scenario_id, step_id: set.step_id });
+      if (t.back !== null) {
+        const bk = translateKey({ model: opts.model, mode: opts.mode, source: 'hi-IN', target: 'ta-IN', text: t.back_input });
+        put(m.translate, { hash: bk, model: opts.model, mode: opts.mode, source: 'hi-IN', target: 'ta-IN', speaker_gender: opts.speaker_gender, input: t.back_input, output: t.back, purpose: 'back of the selected take', captured_at: t.captured_at, scenario_id: set.scenario_id, step_id: `${set.step_id} (back)` });
+      }
+      return t.raw;
+    }
+    // The Tamil read-back of a selected take was recorded with it.
+    if (source === 'hi-IN' && target === 'ta-IN') {
+      const owner = Object.values(takeSets).find((s) => s.takes[s.selected - 1]?.back_input === normaliseItemNames(text, card) || s.takes[s.selected - 1]?.back_input === text);
+      const t = owner?.takes[owner.selected - 1];
+      if (t && t.back !== null && m.translate.some((e) => e.hash === key)) return t.back;
+    }
     const fresh = FRESH || forceFresh.has(key);
     const hit = m.translate.find((e) => e.hash === key && !forceFresh.has(key)) ?? (!fresh ? old.tr.get(key) : undefined);
     if (hit) {
@@ -94,6 +181,7 @@ const teeTr: TranslateProvider = {
       return hit.output;
     }
     calls.translate += 1;
+    real_chars.translate += text.length;
     const out = await real.tr.translate(text, source, target, opts);
     forceFresh.delete(key);
     put(m.translate, { hash: key, model: opts.model, mode: opts.mode, source, target, speaker_gender: opts.speaker_gender, input: text, output: out, purpose: ctx.step.slice(0, 40), captured_at: now(), scenario_id: ctx.scenario, step_id: ctx.step });
@@ -112,6 +200,7 @@ const teeTts: TtsProvider = {
       return new Uint8Array(readFileSync(file));
     }
     calls.tts += 1;
+    real_chars.tts += text.length;
     const bytes = await real.tts.synthesize(text, voice);
     writeFileSync(file, bytes); // exactly as returned (base64-decoded); never transcoded or trimmed
     put(m.tts, { hash: key, model: voice.model, language_code: voice.language_code, speaker: voice.speaker, pace: voice.pace, text, audio_file: fileFor(key), audio_sha256: audioSha(bytes), bytes: bytes.length, chunks: 1, captured_at: now(), scenario_id: ctx.scenario, step_id: ctx.step });
@@ -145,6 +234,7 @@ async function clip(c: { clip_id: string; file: string; voice: ClipEntry['voice'
     return { entry: known, bytes: readFileSync(abs) };
   }
   calls.tts += 1;
+  real_chars.tts += (c.text ?? '').length;
   const voice = voices[c.lang]!;
   const bytes = Buffer.from(await real.tts.synthesize(c.text!, voice));
   writeFileSync(abs, bytes);
@@ -361,7 +451,8 @@ try {
 } finally {
   const usage = existsSync(path.join(tmp, 'data', 'usage.jsonl')) ? readFileSync(path.join(tmp, 'data', 'usage.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l) as { est_paise: number }) : [];
   const est = usage.reduce((a, u) => a + u.est_paise, 0);
-  console.log(`\nprovider calls this run: stt ${calls.stt}, translate ${calls.translate}, tts ${calls.tts} (synthetic clips included); estimated ${est} paise (app spend guard; clip synthesis not metered there)`);
+  const realPaise = Math.ceil(real_chars.translate / 10) * 2 + Math.ceil(real_chars.tts / 10) * 2 + Math.ceil((realSttMs / 60_000) * 49);
+  console.log(`\nREAL provider calls this run: stt ${calls.stt}, translate ${calls.translate} (${real_chars.translate} chars), tts ${calls.tts} (${real_chars.tts} chars); estimated ${realPaise} paise for these calls (the app guard's figure, ${est}, also counts replayed cache hits)`);
   if (!completed) {
     // Never overwrite the library with a partial run: keep what was recorded so far next to it for inspection.
     writeFileSync(`${MANIFEST}.partial`, `${JSON.stringify(m, null, 1)}\n`);
@@ -383,6 +474,7 @@ try {
     m.tts.sort((a, b) => a.hash.localeCompare(b.hash));
     m.clips.sort((a, b) => a.clip_id.localeCompare(b.clip_id));
     writeFileSync(MANIFEST, `${JSON.stringify(ManifestSchema.parse(m), null, 1)}\n`);
+    writeFileSync(TAKES_FILE, `${JSON.stringify({ note: 'B6b best-of-N recorded takes: every take of each S1-S4 Tamil->Hindi reason/answer translation, its Tamil read-back and the meaning-check result; "selected" is the take the library uses (see docs/ASSETS.md).', sets: takeSets }, null, 1)}\n`);
     writeFileSync(path.resolve('results/record-samples.json'), `${JSON.stringify({ script: 'scripts/record-samples.ts', at: m.generated_at, calls, est_paise_app: est, reports }, null, 2)}\n`);
     rmSync(`${MANIFEST}.partial`, { force: true });
     console.log(`wrote ${MANIFEST}: ${m.stt.length} transcripts, ${m.translate.length} translations, ${m.tts.length} voice clips listed, ${m.clips.length} input clips`);
