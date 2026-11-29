@@ -1,11 +1,18 @@
-// B7: apply the saved theme choice before the first paint (no flash of the wrong theme). "system" (or nothing saved)
-// leaves <html> without data-theme, so the CSS prefers-color-scheme rule decides. localStorage can throw (privacy
-// modes), hence try/catch. Same-origin file: allowed by the CSP (script-src 'self'), no inline script needed.
+// B7/B9: apply the theme before the first paint (no flash of the wrong theme). One storage key, 'gl-theme':
+// 'light' | 'dark' | 'system'. Nothing stored means LIGHT. 'system' follows prefers-color-scheme. The RESOLVED theme
+// always goes on <html data-theme> with color-scheme, so every page, framed pane and menu shares one theme.
+// localStorage can throw (privacy modes), hence try/catch. Same-origin file: allowed by the CSP (script-src 'self').
 (function () {
+  var choice = 'light';
   try {
     var t = window.localStorage.getItem('gl-theme');
-    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    if (t === 'dark' || t === 'system' || t === 'light') choice = t;
   } catch (e) {
-    /* no storage: follow the system */
+    /* no storage: light */
   }
+  var dark = choice === 'dark' || (choice === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  var root = document.documentElement;
+  root.setAttribute('data-theme', dark ? 'dark' : 'light');
+  root.setAttribute('data-theme-choice', choice);
+  root.style.colorScheme = dark ? 'dark' : 'light';
 })();

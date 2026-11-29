@@ -49,6 +49,8 @@ chrome.listeners.push((method, params) => {
 
 async function newPage(name: string, w: number, h: number, theme: 'light' | 'dark' = 'light'): Promise<Page> {
   const p = await chrome.page(name);
+  // B9: Light is the default with nothing stored; these audits select System so the emulated colour scheme decides.
+  await p.cmd('Page.addScriptToEvaluateOnNewDocument', { source: "try { if (!localStorage.getItem('gl-theme')) localStorage.setItem('gl-theme', 'system'); } catch (e) {}" });
   await p.cmd('Network.enable');
   await p.size(w, h);
   await p.cmd('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: theme }] });

@@ -122,6 +122,8 @@ async function startSample(p: Page, scenario: string) {
 }
 async function newPage(chrome: Chrome, name: string, w: number, h: number): Promise<Page> {
   const p = await chrome.page(name);
+  // B9: Light is the default with nothing stored; these audits select System so the emulated colour scheme decides.
+  await p.cmd('Page.addScriptToEvaluateOnNewDocument', { source: "try { if (!localStorage.getItem('gl-theme')) localStorage.setItem('gl-theme', 'system'); } catch (e) {}" });
   await p.cmd('Network.enable');
   await p.size(w, h);
   await scheme(p, 'light');

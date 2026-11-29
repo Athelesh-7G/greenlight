@@ -7,6 +7,7 @@ import { Wordmark } from './Wordmark.tsx';
 import { ThemeMenu, ThemeToggle } from './ds.tsx';
 
 // ---------------- AppBar ----------------
+const EMBEDDED_PANE = typeof window !== 'undefined' && /^\/sample\/(garage|customer|verify)/.test(window.location.pathname);
 export function AppBar({ role, children, home = '/' }: { role?: ReactNode; children?: ReactNode; home?: string }) {
   // B8: publish the bar's real height so sticky context below it (the garage case header) sits right under it.
   const ref = useRef<HTMLElement>(null);
@@ -29,8 +30,9 @@ export function AppBar({ role, children, home = '/' }: { role?: ReactNode; child
         {role && <span className="appbar-role">{role}</span>}
         <div className="appbar-actions">
           {children}
-          <ThemeToggle compact />
-          <ThemeMenu />
+          {/* B9: one theme control per screen. Framed guided-demo panes have none: they follow the demo's own bar. */}
+          {!EMBEDDED_PANE && <ThemeToggle compact />}
+          {!EMBEDDED_PANE && <ThemeMenu />}
         </div>
       </div>
     </header>
