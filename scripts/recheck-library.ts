@@ -13,7 +13,7 @@ const sets = (JSON.parse(readFileSync('samples/recorded/takes.json', 'utf8')) as
 const rows: Array<Record<string, unknown>> = [];
 for (const s of Object.values(sets)) {
   s.takes.forEach((t, i) => {
-    const now = checkTranslation({ source: s.input, hindi: t.hindi, back: t.back, card }).issues.map((x) => x.kind);
+    const now: string[] = checkTranslation({ source: s.input, hindi: t.hindi, back: t.back, card }).issues.map((x) => x.kind);
     const removed = t.issues.filter((k) => !now.includes(k));
     const added = now.filter((k) => !t.issues.includes(k));
     if (removed.length || added.length) rows.push({ scenario: s.scenario_id, step: s.step_id, take: i + 1, selected: i + 1 === s.selected, before: t.issues, after: now, removed, added, hindi: t.hindi, back: t.back });
@@ -23,7 +23,7 @@ const manifest = JSON.parse(readFileSync('samples/recorded/manifest.json', 'utf8
 const checks: Array<Record<string, unknown>> = [];
 for (const c of manifest.checks.filter((x) => (x.kind === 'answer' || x.kind === 'reason') && x.source && x.hindi)) {
   const before = (c.check?.issues ?? []).map((i) => i.kind);
-  const after = checkTranslation({ source: c.source!, hindi: c.hindi!, back: c.back ?? null, card }).issues.map((x) => x.kind);
+  const after: string[] = checkTranslation({ source: c.source!, hindi: c.hindi!, back: c.back ?? null, card }).issues.map((x) => x.kind);
   checks.push({ scenario: c.scenario, step: c.step, before, after, removed: before.filter((k) => !after.includes(k)), added: after.filter((k) => !before.includes(k)) });
 }
 writeFileSync('results/b7-recheck.json', `${JSON.stringify({ script: 'scripts/recheck-library.ts', at: new Date().toISOString(), changed_takes: rows, library_checks: checks }, null, 2)}\n`);
