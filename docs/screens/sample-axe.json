@@ -1,6 +1,6 @@
 {
-  "at": "2026-11-29T10:00:29.688Z",
-  "base": "http://localhost:3000",
+  "at": "2026-11-29T11:02:22.863Z",
+  "base": "http://localhost:3100",
   "screens": [
     {
       "screen": "sample-home-1440.png",
@@ -43,12 +43,12 @@
       "violations": []
     },
     {
-      "screen": "sample-s1-answer-preview-1440.png",
+      "screen": "sample-s1-answer-pause-1440.png",
       "frame": "page",
       "violations": []
     },
     {
-      "screen": "sample-s1-answer-preview-1440.png",
+      "screen": "sample-s1-answer-pause-1440.png",
       "frame": "garage",
       "violations": []
     },
@@ -139,6 +139,16 @@
     },
     {
       "screen": "sample-gate-warn-1440.png",
+      "frame": "garage",
+      "violations": []
+    },
+    {
+      "screen": "sample-gate-pass-1440.png",
+      "frame": "page",
+      "violations": []
+    },
+    {
+      "screen": "sample-gate-pass-1440.png",
       "frame": "garage",
       "violations": []
     }

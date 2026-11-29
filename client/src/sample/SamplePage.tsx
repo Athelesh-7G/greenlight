@@ -86,6 +86,8 @@ interface Action {
   readonly label: string;
   readonly pane: Pane | null;
   run(): Promise<void> | void;
+  /** B6b: the meaning check warned. The strip stops here; only the judge's own press sends anyway. */
+  readonly override?: true;
 }
 interface StepDef {
   readonly id: string;
@@ -204,8 +206,25 @@ export function SampleRun({ caseId }: { caseId: string }) {
         if (sc?.answer === null) return null;
         const gateWarn = find('garage', '[data-gate="warn"]');
         if (gateWarn) {
-          const box = find('garage', '[data-action="override"]') as HTMLInputElement | null;
-          if (box && !box.checked) return { label: "Tick \"I checked it, send anyway\" (recorded in the ledger)", pane: 'garage', run: () => press('garage', box) };
+          // B6b: never tick the override automatically. Highlight the warning and wait for the judge's decision.
+          if (!gateWarn.classList.contains('sample-highlight')) {
+            gateWarn.classList.add('sample-highlight');
+            setTab('garage');
+            gateWarn.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          }
+          return {
+            label: 'Selvam checks it and sends anyway (recorded as an override)',
+            pane: 'garage',
+            override: true,
+            run: () => {
+              const box = find('garage', '[data-action="override"]') as HTMLInputElement | null;
+              if (box && !box.checked) press('garage', box);
+              window.setTimeout(() => {
+                const send = find('garage', '[data-action="send-answer"]');
+                if (send) press('garage', send);
+              }, 250);
+            },
+          };
         }
         return (
           act('garage', '[data-action="send-answer"]', 'Send the answer') ??
@@ -322,6 +341,27 @@ export function SampleRun({ caseId }: { caseId: string }) {
                   <strong>{STEPS[current]!.title}.</strong> {STEPS[current]!.hint}
                   {STEPS[current]!.id === 'answer' && scenario?.answer === null && ` ${scenario.note ?? ''}`}
                 </p>
+                {next?.override && (
+                  <div className="strip-pause" role="alert" data-strip="override-pause">
+                    <p>
+                      <strong>Greenlight's check warns that the Hindi may not match the Tamil.</strong> Selvam compares the Tamil back-translation and decides: reword it (press "Change my words" in his screen), or send it anyway.
+                    </p>
+                    <Button
+                      variant="secondary"
+                      icon="alert"
+                      disabled={running}
+                      data-action="strip-override"
+                      onClick={async () => {
+                        setRunning(true);
+                        await next.run();
+                        window.setTimeout(() => setRunning(false), 800);
+                      }}
+                    >
+                      Selvam checks it and sends anyway (recorded as an override)
+                    </Button>
+                  </div>
+                )}
+                {!next?.override && (
                 <Button
                   variant="primary"
                   icon="arrow-right"
@@ -337,6 +377,7 @@ export function SampleRun({ caseId }: { caseId: string }) {
                 >
                   {next ? next.label : STEPS[current]!.id === 'answer' && scenario?.answer === null ? 'No recorded answer: skip by choosing' : 'Waiting for the app…'}
                 </Button>
+                )}
               </>
             ) : (
               <p>

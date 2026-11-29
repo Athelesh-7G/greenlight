@@ -375,7 +375,7 @@ function TamilComposer({
             >
               {useLabel}
             </Button>
-            <Button variant="secondary" onClick={() => setDraft(null)} disabled={busy !== null}>
+            <Button variant="secondary" onClick={() => setDraft(null)} disabled={busy !== null} data-action="discard">
               Discard
             </Button>
           </div>
@@ -925,6 +925,7 @@ export function QuestionCard({ caseId, q, customer, onError, sample = null }: { 
               type="button"
               className="secondary"
               disabled={sending}
+              data-action="change-words"
               onClick={() => {
                 setEdit({ text: preview.text, hint: null });
                 setComposerKey((k) => k + 1);

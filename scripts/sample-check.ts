@@ -50,11 +50,19 @@ async function shot(p: Page, name: string, frames: Array<'page' | 'garage' | 'cu
 async function runUntil(p: Page, stepId: string | null, maxPresses = 40): Promise<void> {
   for (let i = 0; i < maxPresses; i += 1) {
     const state = await p.eval<{ done: Record<string, string>; label: string; disabled: boolean }>(`(() => ({
+      paused: !!document.querySelector('[data-action="strip-override"]'),
       done: Object.fromEntries([...document.querySelectorAll('.sample-strip li')].map((l) => [l.dataset.step, l.dataset.done])),
       label: document.querySelector('[data-action="do-step"]')?.textContent ?? '',
-      disabled: !!document.querySelector('[data-action="do-step"]')?.disabled,
+      disabled: !document.querySelector('[data-action="do-step"]') || !!document.querySelector('[data-action="do-step"]')?.disabled,
     }))()`);
     if (stepId ? state.done[stepId] === 'yes' : Object.values(state.done).every((d) => d === 'yes')) return;
+    // B6b: at a meaning-check warning the strip stops; the judge decides. Here the "judge" presses the override.
+    if (await p.eval<boolean>(`!!document.querySelector('[data-action="strip-override"]')`)) {
+      console.log('     strip: (paused at the meaning-check warning) judge presses "Selvam checks it and sends anyway"');
+      await p.click('[data-action="strip-override"]');
+      await sleep(1800);
+      continue;
+    }
     if (state.disabled) {
       await sleep(700);
       continue;
@@ -135,7 +143,25 @@ try {
   }
   const gate = await p.eval<string | null>(inPane(G, `d.querySelector('[data-gate]')?.dataset.gate ?? null`));
   ok(gate === 'warn' || gate === 'pass', `garage: answer preview with the meaning check (${gate}) on the recorded translation`);
-  await shot(p, 's1-answer-preview-1440', ['page', 'garage']);
+  if (gate === 'warn') {
+    // B6b Task 4: the strip pauses at the warning; nothing is sent until the judge presses the override button.
+    await sleep(1500);
+    const pause = await p.eval<{ caption: string; doStep: boolean; button: string; highlighted: boolean }>(`(() => ({
+      caption: document.querySelector('[data-strip="override-pause"]')?.textContent ?? '',
+      doStep: !!document.querySelector('[data-action="do-step"]'),
+      button: document.querySelector('[data-action="strip-override"]')?.textContent ?? '',
+      highlighted: !!${G}.contentDocument.querySelector('[data-gate="warn"].sample-highlight'),
+    }))()`);
+    ok(pause.caption.includes("Greenlight's check warns that the Hindi may not match the Tamil") && pause.button.includes('Selvam checks it and sends anyway (recorded as an override)') && !pause.doStep && pause.highlighted, 'S1: the strip PAUSES at the warning (highlighted, caption, explicit override button, no auto step)');
+    await sleep(2500);
+    const before = await p.eval<number>(`fetch('/api/cases/' + location.pathname.split('/').pop(), { credentials: 'same-origin' }).then((r) => r.json()).then((j) => j.view.questions[0].answers.length)`);
+    ok(before === 0, 'S1: nothing was sent while paused (no automatic override)');
+    await shot(p, 's1-answer-pause-1440', ['page', 'garage']);
+    await p.click('[data-action="strip-override"]');
+    await sleep(2000);
+  } else {
+    await shot(p, 's1-answer-preview-1440', ['page', 'garage']);
+  }
   await runUntil(p, 'answer');
   await sleep(1500);
   ct = await paneText(p, C);
@@ -149,6 +175,10 @@ try {
   await runUntil(p, 'confirm');
   const mv = await p.eval<{ total: number }>(`fetch('/api/cases/' + location.pathname.split('/').pop(), { credentials: 'same-origin' }).then((r) => r.json()).then((j) => ({ total: j.view.summary.total_paise }))`);
   ok(mv.total === 60000, `after the brake price change and the second confirm tap: authorised ₹${mv.total / 100} (expected ₹600)`);
+  if (gate === 'warn') {
+    const mc = await p.eval<string>(`fetch('/api/cases/' + location.pathname.split('/').pop() + '/receipt.json', { credentials: 'same-origin' }).then((r) => r.json()).then((j) => { const found = []; const walk = (o) => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (k === 'meaning_check' && v && v.status) found.push(v.status); else walk(v); } }; walk(j); return found.join(',') || 'none'; })`);
+    ok(mc.split(',').includes('override'), `S1: the judge's decision is in the record (ANSWER_SENT meaning_check: ${mc})`);
+  }
   await shot(p, 's1-confirmed-1440', ['page', 'garage', 'customer']);
   await runUntil(p, 'receipt');
   await sleep(1500);
@@ -219,9 +249,26 @@ try {
   const gateText = await p.eval<string>(inPane(G, `d.querySelector('.preview').innerText`));
   ok((await p.eval<string>(inPane(G, `d.querySelector('[data-gate]').dataset.gate`))) === 'warn' && gateText.includes('पहले ही'), 'GATE: the recorded "पहले ही" (already) inversion is blocked by the meaning check');
   ok((await p.eval<string>('document.body.innerText')).includes('It is not proof that the check catches every error'), 'GATE: the honest copy is shown');
+  await sleep(1200);
+  ok(await p.eval<boolean>(`!!document.querySelector('[data-action="strip-override"]') && !document.querySelector('[data-action="do-step"]')`), 'GATE: the strip pauses with the override button');
   await shot(p, 'gate-warn-1440', ['page', 'garage']);
+  // B6b Task 4, no-warning run: Selvam rewords instead (the recorded simpler wording); the check passes and the strip
+  // shows no override step at all.
+  const clickPane = (sel: string) => p.eval<boolean>(inPane(G, `(() => { const e = d.querySelector('${sel}'); if (!e) return false; e.click(); return true; })()`));
+  ok(await clickPane('[data-action="change-words"]'), 'GATE: Selvam presses "Change my words"');
+  await sleep(600);
+  ok(await clickPane('[data-composer="answer"] [data-action="discard"]'), 'GATE: discards the typed draft');
+  await sleep(600);
+  ok(await clickPane('[data-composer="answer"] [data-sample-text="gate-rephrase"]'), 'GATE: picks the recorded simpler wording (Tanglish)');
+  await sleep(800);
+  ok(await clickPane('[data-composer="answer"] [data-action="use-transcript"]'), 'GATE: checks the translation again');
+  await p.waitFor(inPane(G, `d.querySelector('[data-gate="pass"]')`));
+  await sleep(1500);
+  const noPause = await p.eval<{ pause: boolean; label: string }>(`(() => ({ pause: !!document.querySelector('[data-action="strip-override"]'), label: document.querySelector('[data-action="do-step"]')?.textContent ?? '' }))()`);
+  ok(!noPause.pause && noPause.label.includes('Send the answer'), `GATE reworded: the check passes and NO override step appears (strip offers "${noPause.label}")`);
+  await shot(p, 'gate-pass-1440', ['page', 'garage']);
   await runUntil(p, 'answer');
-  ok(true, 'GATE: sending needs the explicit, recorded override');
+  ok(true, 'GATE: the reworded answer was sent without an override');
 
   const health = (await (await fetch(`${BASE}/api/health`)).json()) as { outbound_requests_blocked?: number };
   ok(health.outbound_requests_blocked === 0, `zero outbound requests during the run (network guard count: ${health.outbound_requests_blocked})`);

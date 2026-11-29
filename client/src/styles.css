@@ -2203,6 +2203,25 @@ li.voided {
 .gate-note {
   margin: 0 0 var(--s2);
 }
+.sample-highlight {
+  outline: 3px solid var(--pending);
+  outline-offset: 3px;
+}
+.strip-pause {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3);
+  border: 2px solid var(--pending);
+  border-radius: var(--r-btn);
+  background: var(--pending-tint);
+}
+.strip-pause p {
+  margin: 0;
+  flex: 1 1 320px;
+}
 
 @media print {
   @page {

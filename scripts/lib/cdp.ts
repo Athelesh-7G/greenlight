@@ -78,7 +78,18 @@ export class Page {
     await this.cmd('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 800 });
   }
   async eval<T>(expr: string): Promise<T> {
-    const r = (await this.cmd('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true })) as { result: { value: T }; exceptionDetails?: Json };
+    // A page or frame that navigates mid-call loses its execution context (a protocol error, not a test failure):
+    // retry a few times. Assertion results and page exceptions are never retried.
+    let r: { result: { value: T }; exceptionDetails?: Json } | null = null;
+    for (let i = 0; ; i += 1) {
+      try {
+        r = (await this.cmd('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true })) as { result: { value: T }; exceptionDetails?: Json };
+        break;
+      } catch (e) {
+        if (i >= 4 || !/context|Inspected target navigated|Target closed/i.test(String(e))) throw e;
+        await sleep(400);
+      }
+    }
     if (r.exceptionDetails) throw new Error(`${this.name} eval failed: ${JSON.stringify(r.exceptionDetails).slice(0, 400)}`);
     return r.result.value;
   }
