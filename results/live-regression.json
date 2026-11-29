@@ -1,0 +1,263 @@
+{
+  "script": "scripts/live-regression.ts",
+  "at": "2026-11-29T10:03:01.426Z",
+  "mode": "live",
+  "reasons": [
+    {
+      "key": "brake_pad_set",
+      "status": "ok",
+      "hindi": "Front brake pad खराब हो गया है और उसे immediately replace करना ज़रूरी है",
+      "label": "Live · Mayura v1"
+    },
+    {
+      "key": "chain_set",
+      "status": "ok",
+      "hindi": "Chain loose है, chain set better रहेगा",
+      "label": "Live · Mayura v1"
+    },
+    {
+      "key": "horn",
+      "status": "ok",
+      "hindi": "Horn काम नहीं कर रहा है, हम इसे बाद में देखेंगे",
+      "label": "Live · Mayura v1"
+    }
+  ],
+  "answer": {
+    "tamil": "Brake-ஐ இப்பவே change பண்ணிடுங்க. Horn-ஐ அப்புறம் பார்த்துக்கலாம்.",
+    "hindi": "अभी brake change कर दीजिए। हम horn को बाद में देखेंगे।",
+    "back": "Brake-அ இப்பவே மாத்திக்கோங்க. Horn-அ அப்பறமா பாப்போம்.",
+    "check": {
+      "ok": true,
+      "issues": []
+    }
+  },
+  "gate_runs": [
+    {
+      "scenario": "S2",
+      "variant": "transcribed",
+      "run": 1,
+      "tamil": "தள்ளிப் போடாதீங்க. வண்டி நடுவுல நின்னுடும். Headlight bulb-அ அடுத்த வாரம் மாத்திக்கலாம்.",
+      "hindi": "इसे push मत करो। Vehicle बीच में ही रुक जाएगी। Headlight bulb के लिए, आप next visit में इसे replace कर सकते हैं।",
+      "back": "அத press பண்ணாதீங்க. Vehicle middle-ல stop ஆகும். Headlight bulb-அ மாத்தணும்னா, next visit-ல நீங்க அத மாத்திக்கலாம்.",
+      "gate": "warn",
+      "issues": [
+        "urgency_lost",
+        "later_lost",
+        "back_urgency_lost"
+      ]
+    },
+    {
+      "scenario": "S2",
+      "variant": "transcribed",
+      "run": 2,
+      "tamil": "தள்ளிப் போடாதீங்க. வண்டி நடுவுல நின்னுடும். Headlight bulb-அ அடுத்த வாரம் மாத்திக்கலாம்.",
+      "hindi": "इसे push मत करो। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
+      "back": "அத press பண்ணாதீங்க. Vehicle middle-ல stop ஆகும். Headlight bulb-அ next week மாத்திக்கலாம்.",
+      "gate": "warn",
+      "issues": [
+        "urgency_lost",
+        "back_urgency_lost"
+      ]
+    },
+    {
+      "scenario": "S2",
+      "variant": "transcribed",
+      "run": 3,
+      "tamil": "தள்ளிப் போடாதீங்க. வண்டி நடுவுல நின்னுடும். Headlight bulb-அ அடுத்த வாரம் மாத்திக்கலாம்.",
+      "hindi": "इसे push मत करो। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप next visit में उसे replace कर सकते हैं।",
+      "back": "அத press பண்ணாதீங்க. Vehicle middle-ல stop ஆகும். Headlight bulb-அ மாத்தணும்னா, next visit-ல நீங்க அத மாத்திக்கலாம்.",
+      "gate": "warn",
+      "issues": [
+        "urgency_lost",
+        "later_lost",
+        "back_urgency_lost"
+      ]
+    },
+    {
+      "scenario": "S2",
+      "variant": "corrected",
+      "run": 1,
+      "tamil": "Battery-அ தள்ளிப் போடாதீங்க. வண்டி நடுவுல நின்னுடும். Headlight bulb-அ அடுத்த வாரம் மாத்திக்கலாம்.",
+      "hindi": "Battery push मत कीजिए। Vehicle बीच में ही रुक जाएगी। Headlight bulb के लिए, आप next week में replace कर सकते हैं।",
+      "back": "Battery-அ press பண்ணாதீங்க. Vehicle middle-ல stop ஆகும். Headlight bulb-அ அடுத்த visit-ல மாத்திக்கலாம்.",
+      "gate": "warn",
+      "issues": [
+        "urgency_lost",
+        "back_urgency_lost"
+      ]
+    },
+    {
+      "scenario": "S2",
+      "variant": "corrected",
+      "run": 2,
+      "tamil": "Battery-அ தள்ளிப் போடாதீங்க. வண்டி நடுவுல நின்னுடும். Headlight bulb-அ அடுத்த வாரம் மாத்திக்கலாம்.",
+      "hindi": null,
+      "back": null,
+      "gate": "error 422",
+      "issues": []
+    },
+    {
+      "scenario": "S2",
+      "variant": "corrected",
+      "run": 3,
+      "tamil": "Battery-அ தள்ளிப் போடாதீங்க. வண்டி நடுவுல நின்னுடும். Headlight bulb-அ அடுத்த வாரம் மாத்திக்கலாம்.",
+      "hindi": "Battery push मत कीजिए। Vehicle बीच में ही stop हो जाएगी। Headlight bulb के लिए, आप उसे next week replace कर सकते हैं।",
+      "back": "Battery-அ press பண்ணாதீங்க. Vehicle middle-ல stop ஆகும். Headlight bulb-அ next week மாத்திக்கலாம்.",
+      "gate": "warn",
+      "issues": [
+        "urgency_lost",
+        "back_urgency_lost"
+      ]
+    },
+    {
+      "scenario": "S2",
+      "variant": "script",
+      "run": 1,
+      "tamil": "பேட்டரியை தள்ளிப் போடாதீங்க, வண்டி நடுவழியில நின்னுடும். ஹெட்லைட் பல்பை அடுத்த வாரம் மாத்திக்கலாம்.",
+      "hindi": "इसे road के बीच में मत रखो, vehicle रुक जाएगा। Next week headlight change करने पर focus करते हैं।",
+      "back": "நீங்க அத road-ஓட middle-ல park பண்ணக் கூடாது. அது traffic-அ block பண்ணிடும். அடுத்த week, headlight மாத்தறது பத்திப் பேசுவோம்.",
+      "gate": "warn",
+      "issues": [
+        "urgency_lost",
+        "item_lost",
+        "back_urgency_lost"
+      ]
+    },
+    {
+      "scenario": "S2",
+      "variant": "script",
+      "run": 2,
+      "tamil": "பேட்டரியை தள்ளிப் போடாதீங்க, வண்டி நடுவழியில நின்னுடும். ஹெட்லைட் பல்பை அடுத்த வாரம் மாத்திக்கலாம்.",
+      "hindi": "इसे reverse में मत रखो, नहीं तो vehicle road के बीच में stall हो जाएगा। Next week headlight bulb change करने पर focus करते हैं।",
+      "back": "இத reverse-ல போடாதீங்க, இல்லன்னா vehicle road-ஓட middle-ல stall ஆகிடும். அடுத்த week, headlight bulb மாத்தறதுல focus பண்ணுவோம்.",
+      "gate": "warn",
+      "issues": [
+        "urgency_lost",
+        "item_lost",
+        "back_urgency_lost"
+      ]
+    },
+    {
+      "scenario": "S2",
+      "variant": "script",
+      "run": 3,
+      "tamil": "பேட்டரியை தள்ளிப் போடாதீங்க, வண்டி நடுவழியில நின்னுடும். ஹெட்லைட் பல்பை அடுத்த வாரம் மாத்திக்கலாம்.",
+      "hindi": "इसे reverse में मत रखो, नहीं तो vehicle road के बीच में stall हो जाएगा। Headlight bulb के लिए, आप next week इसे replace करवा सकते हैं।",
+      "back": "இத reverse-ல போடாதீங்க, இல்லன்னா vehicle road-ஓட middle-ல stall ஆகிடும். Headlight bulb-அ next week மாத்திக்கலாம்.",
+      "gate": "warn",
+      "issues": [
+        "urgency_lost",
+        "item_lost",
+        "back_urgency_lost"
+      ]
+    },
+    {
+      "scenario": "S3",
+      "variant": "transcribed",
+      "run": 1,
+      "tamil": "ஒரு மாதம் hotel-இல் பிரச்சனை இல்லை, ஆனால் tyre-ஐ மட்டும் இன்றைக்கே மாற்றிருங்க, அதை தள்ளிப்போட வேண்டாம்.",
+      "hindi": "Hotel में एक month के लिए कोई problem नहीं है, पर मैं आज ही tire change करवाना चाहूँगा, postpone नहीं करना चाहूँगा।",
+      "back": "Hotel-ல ஒரு மாசம் wait பண்றதுல எனக்குக் problem இல்ல. ஆனா, இன்னைக்கு தான் tire change பண்ணனும், ஒரு மாசம் கழிச்சு இல்ல.",
+      "gate": "warn",
+      "issues": [
+        "back_urgency_lost"
+      ]
+    },
+    {
+      "scenario": "S3",
+      "variant": "transcribed",
+      "run": 2,
+      "tamil": "ஒரு மாதம் hotel-இல் பிரச்சனை இல்லை, ஆனால் tyre-ஐ மட்டும் இன்றைக்கே மாற்றிருங்க, அதை தள்ளிப்போட வேண்டாம்.",
+      "hindi": "एक month के लिए hotel में कोई problem नहीं है, लेकिन आपको आज ही tire change कर लेने चाहिए, delay मत कीजिए।",
+      "back": "ஒரு மாசம் hotel-ல problem இல்ல. ஆனா, இன்னைக்கு தான் tire மாத்தணும், wait பண்ண வேண்டாம்.",
+      "gate": "warn",
+      "issues": [
+        "back_urgency_lost"
+      ]
+    },
+    {
+      "scenario": "S3",
+      "variant": "transcribed",
+      "run": 3,
+      "tamil": "ஒரு மாதம் hotel-இல் பிரச்சனை இல்லை, ஆனால் tyre-ஐ மட்டும் இன்றைக்கே மாற்றிருங்க, அதை தள்ளிப்போட வேண்டாம்.",
+      "hindi": "एक month के लिए hotel में कोई problem नहीं है, लेकिन आपको आज ही tire change कर लेने चाहिए, delay मत कीजिए।",
+      "back": "ஒரு மாசம் hotel-ல problem இல்ல. ஆனா, இன்னைக்கு தான் tire மாத்தணும், wait பண்ண வேண்டாம்.",
+      "gate": "warn",
+      "issues": [
+        "back_urgency_lost"
+      ]
+    },
+    {
+      "scenario": "S3",
+      "variant": "corrected",
+      "run": 1,
+      "tamil": "ஒரு மாதம் ஓட்டலாம், பிரச்சனை இல்லை, ஆனால் tyre-ஐ மட்டும் இன்றைக்கே மாற்றிருங்க, அதை தள்ளிப்போட வேண்டாம்.",
+      "hindi": "एक month तक drive करना शायद ठीक रहेगा, लेकिन अपने tire को injury risk करना worth नहीं है।",
+      "back": "ஒரு மாசம் drive பண்றது சரிதான், ஆனா tire-அ risk பண்றது சரி இல்ல.",
+      "gate": "warn",
+      "issues": [
+        "urgency_lost",
+        "back_urgency_lost"
+      ]
+    },
+    {
+      "scenario": "S3",
+      "variant": "corrected",
+      "run": 2,
+      "tamil": "ஒரு மாதம் ஓட்டலாம், பிரச்சனை இல்லை, ஆனால் tyre-ஐ மட்டும் இன்றைக்கே மாற்றிருங்க, அதை தள்ளிப்போட வேண்டாம்.",
+      "hindi": "एक month तक drive करना शायद ठीक रहेगा, लेकिन अपने tire को injury risk करना worth नहीं है।",
+      "back": "ஒரு மாசம் drive பண்றது சரிதான், ஆனா tire-அ risk பண்றது சரி இல்ல.",
+      "gate": "warn",
+      "issues": [
+        "urgency_lost",
+        "back_urgency_lost"
+      ]
+    },
+    {
+      "scenario": "S3",
+      "variant": "corrected",
+      "run": 3,
+      "tamil": "ஒரு மாதம் ஓட்டலாம், பிரச்சனை இல்லை, ஆனால் tyre-ஐ மட்டும் இன்றைக்கே மாற்றிருங்க, அதை தள்ளிப்போட வேண்டாம்.",
+      "hindi": "एक month तक drive करना शायद ठीक रहेगा, लेकिन अपने tire को injury risk करना worth नहीं है।",
+      "back": "ஒரு மாசம் drive பண்றது சரிதான், ஆனா tire-அ risk பண்றது சரி இல்ல.",
+      "gate": "warn",
+      "issues": [
+        "urgency_lost",
+        "back_urgency_lost"
+      ]
+    },
+    {
+      "scenario": "S3",
+      "variant": "script",
+      "run": 1,
+      "tamil": "ஒரு மாசம் ஓட்டலாம், பிரச்சனை இல்ல. ஆனா டயரை மட்டும் இன்னைக்கே மாத்திடுங்க, அதுல தள்ளிப் போட வேண்டாம்.",
+      "hindi": "Maybe एक month, no problem. लेकिन आज ही tire change कर लीजिए और delay मत कीजिए।",
+      "back": null,
+      "gate": "pass",
+      "issues": []
+    },
+    {
+      "scenario": "S3",
+      "variant": "script",
+      "run": 2,
+      "tamil": "ஒரு மாசம் ஓட்டலாம், பிரச்சனை இல்ல. ஆனா டயரை மட்டும் இன்னைக்கே மாத்திடுங்க, அதுல தள்ளிப் போட வேண்டாம்.",
+      "hindi": null,
+      "back": null,
+      "gate": "error 503",
+      "issues": []
+    },
+    {
+      "scenario": "S3",
+      "variant": "script",
+      "run": 3,
+      "tamil": "ஒரு மாசம் ஓட்டலாம், பிரச்சனை இல்ல. ஆனா டயரை மட்டும் இன்னைக்கே மாத்திடுங்க, அதுல தள்ளிப் போட வேண்டாம்.",
+      "hindi": null,
+      "back": null,
+      "gate": "error 503",
+      "issues": []
+    }
+  ],
+  "provider_failures": [],
+  "calls": 42,
+  "est_paise": 796
+}

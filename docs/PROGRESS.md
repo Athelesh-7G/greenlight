@@ -1,6 +1,6 @@
 # Progress (Claude Code updates this after every task; keep it short)
 
-Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DECISIONS.md (DEC-01..DEC-108).
+Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DECISIONS.md (DEC-01..DEC-121).
 
 | Step | Status | Notes |
 |---|---|---|
@@ -10,7 +10,7 @@ Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DE
 | B3 Language bridge | done | 277 tests; `npm run eval:b3` with the real APIs (251 paise est.); `scripts/browser-check-b3.ts` passes locally and over the HTTPS tunnel with real STT/translation/TTS and injected fake microphones. AT-1 verified once on real devices (Mac + iPhone over the tunnel); one speaker, one session; no accuracy claim |
 | B4 Decision Receipt, /verify, sharing | done | 336 tests in 31 files; receipt recomputed from the ledger on both sides; public client-side /verify with sample record and tamper demo; `npm run eval:answers` (282 paise est., `results/answers-eval.json`); browser check passes locally and over the tunnel |
 | B5 Polish, mandatory preview, hardening | done (live tunnel check partial, see DEC-105) | 381 tests in 35 files; design system and every screen restyled (docs/screens, 2 review rounds, axe 0 violations); mandatory answer preview with meaning gate and recorded override; reason Translate again and Tamil check; B4 typed-run fix (root cause DEC-91); restart and session-expiry tests; Docker restart check passes |
-| B6 Keyless path and hosted link | not started | |
+| B6 Keyless Sample mode (Interactive Replay), spend UI removal, GitHub push, fresh-clone test | partial (push blocked on GitHub authentication) | 416 tests in 43 files; recorded library (S1-S4, GATE) from real Sarvam calls; /sample split screen; provenance chips; keyless check and a fresh-clone rehearsal (local clone, no audio) pass with 32/32 browser checks, 0 axe violations, 0 outbound requests; live regression passes; `git push origin main` failed: GitHub rejected the stored credentials |
 | B7 Optional photo | not started | only after B0-B6 |
 | B8 Production | not started | |
 
@@ -71,6 +71,21 @@ Mayura code-mixed is not deterministic (DEC-87): the same text can come back rig
   - server: mandatory answer preview (hash + 5 min), meaning gate (`checkTranslation`), `ANSWER_SENT.meaning_check` (additive), reason preview/apply/check routes, failure categories (`src/render/translation-status.ts`), retry on connection errors, Mayura 8 s, concurrency 3
   - scripts: `scripts/screens.ts` (stub screenshots + axe), `scripts/restart-check.ts` (Docker restart mid-case)
 
+- B6, Sample mode ("Interactive Replay with provenance"):
+  - modes: GL_MODE auto/live/sample, GL_SAMPLE_ENABLED, GL_SAMPLE_AUDIO; per-case providers (sample cases "s-<scenario>-<hash>")
+  - `src/speech/recorded.ts`: RecordedProvider (exact hash keys, NEEDS_KEY), `samples/recorded/manifest.json` (26 transcripts, 56 translations incl. back-translations and English glosses, 34 Bulbul entries, 19 clips), `samples/scenarios/*.json`
+  - provenance as an additive optional field on the four speech events; chips in both apps; "Computed by Greenlight"
+  - `server/sample.ts`: /api/sample/{scenarios,start,leave,clips}; case-scoped garage session; frame-ancestors 'self' only for the two pane routes; `server/net-guard.ts` (sample mode: no outbound requests)
+  - client: `/sample` picker, `/sample/run/:case` split screen with step strip, optional audio with browser-voice fallback, home "Start sample (no key needed)"
+  - scripts: `record:samples`, `sample-check.ts`, `fresh-clone-check.sh`, `history-scan.sh`, `live-regression.ts`, `usage.ts`
+  - spend never shown in the UI; caps GL_SPEND_DAILY_PAISE / GL_SPEND_TOTAL_PAISE
+
+## Open (B6)
+- Push: GitHub rejected the stored credentials. After `gh auth login` + `gh auth setup-git`, run `git push origin main`, `git ls-remote origin`, then `bash scripts/fresh-clone-check.sh https://github.com/Athelesh-7G/greenlight.git <hash>`.
+- Native-speaker review of the B6 word-list additions (DEC-117), the Hindi customer lines, and the new Hindi string "सवाल की तरह भेजिए".
+- Real-device look at /sample (TEST-SCRIPT section 9).
+- Translation quality seen in the recordings and live runs (not claims; examples for the deck): "don't postpone" → "don't push"; "tight" → "crack"; "worn" → "brake applied"; the meaning check flags some of these and not others.
+
 ## Open (B5 carry-over)
 - Live browser check over the tunnel did not complete in B5 (script bug after the gate tripped, now fixed; DEC-105). Re-run it once: `node --env-file=.env scripts/browser-check-b3.ts https://….trycloudflare.com tunnel`.
 - Native-speaker check of new Hindi strings (stepper labels, "बोलने से कुछ पक्का नहीं होता…", expired-link line) and of the meaning-gate word lists.
@@ -92,4 +107,6 @@ Mayura code-mixed is not deterministic (DEC-87): the same text can come back rig
 - Mechanic UI in Tamil (PLAN 8.1) is deferred (DEC-54).
 
 ## Next
-B6 (Sample mode, hosting) when the user says so. Pending from the user: look at the screens on a real phone and laptop (TEST-SCRIPT section 0-7), one tunnel run of the browser check if wanted, and native checks.
+After the push and the fresh-clone check of the pushed repo: B8 (demo video, deck, README/CLAIMS pass) when the user says so.
+
+Earlier: B6 (Sample mode, hosting) when the user says so. Pending from the user: look at the screens on a real phone and laptop (TEST-SCRIPT section 0-7), one tunnel run of the browser check if wanted, and native checks.
