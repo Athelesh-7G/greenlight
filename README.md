@@ -45,6 +45,14 @@ Voice-directed development with Wispr Flow.
 
 Greenlight was engineered by voice. The maintainer directed the whole build by dictating with Wispr Flow: the product decisions, the specification and its invariants, each build instruction, the reviews of what came back, and the fixes. Spoken intent became precise instructions for an AI coding agent; the project's tests and audits decided whether each step was done; and the next correction was dictated again. The product's own principle shaped the build: rules decide, AI proposes, a person confirms.
 
+<p align="center"><img src="docs/screens/wispr-flow-insights.png" alt="Wispr Flow Insights page showing 17,202 words dictated, 153 words per minute and 2,585 fixes made by Flow" width="720"></p>
+
+<em>My own Wispr Flow Insights page, captured 30 Nov 2026. It shows all of my Flow dictation on desktop (17,202 words in total), not only the prompts for this repository.</em>
+
+<p align="center"><img src="docs/screens/wispr-flow-voice-profile.png" alt="Wispr Flow Insights page, Your voice tab: the voice profile Flow generated from the author's dictation" width="720"></p>
+
+<em>The same Insights page, "Your voice" tab, captured 30 Nov 2026: the voice profile Flow generated from my dictation.</em>
+
 Wispr Flow is a development tool here, not a runtime dependency: the product has no Wispr integration. More in [docs/BUILT-WITH-VOICE.md](docs/BUILT-WITH-VOICE.md).
 
 ## Technology
