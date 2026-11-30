@@ -200,7 +200,7 @@ try {
   ok(true, 'garage: case created (customer Deepak / தீபக்)');
 
   // Selvam records with the fake microphone (the real A1 clip).
-  await garage.click('button.mic', 'Record in Tamil');
+  await garage.click('button.mic', 'Speak in Tamil');
   await garage.waitText('Stop ·');
   await sleep(11_000);
   await garage.click('button.mic', 'Stop');
@@ -387,7 +387,10 @@ try {
   await garage.click('a[data-action="garage-receipt"]', 'Open the receipt');
   await garage.waitFor(`document.querySelector('.receipt') && document.querySelector('.receipt').innerText.toLowerCase().includes('confirmed work')`, 20_000);
   const garageReceipt = await garage.eval<string>(`document.querySelector('.receipt').innerText`);
-  ok(garageReceipt.includes('பிரேக் பேட் செட்') && garageReceipt.includes('₹600') && garageReceipt.includes(record.receipt.verification.record_code) === false, 'garage: receipt in English with Tamil names and ₹600 (record code inside collapsed details)');
+  // B9 (DEC-145): the record code is now shown as the receipt's fingerprint in the "Record sealed" band; the full
+  // hashes stay inside the collapsed Technical details.
+  const fp = await garage.eval<string | null>(`document.querySelector('.receipt [data-fingerprint]')?.textContent ?? null`);
+  ok(garageReceipt.includes('பிரேக் பேட் செட்') && garageReceipt.includes('₹600') && fp === record.receipt.verification.record_code && garageReceipt.includes(record.receipt.verification.head_hash) === false, 'garage: receipt in English with Tamil names and ₹600; fingerprint shown, full hashes inside collapsed details');
   await garage.shot('10-garage-receipt.png');
 
   await garage.goto(`${BASE}/verify`);
@@ -406,11 +409,12 @@ try {
   await garage.waitFor(`document.querySelector('[data-verdict="VALID"]') && document.body.innerText.includes('Sample scooter')`, 20_000);
   ok(true, '/verify: "Load the sample record" (static synthetic file) verifies VALID');
   await garage.goto(`${BASE}/garage/case/${caseId}`);
-  await garage.waitFor(`!!document.querySelector('[data-guide-target="tab-session"]')`);
+  // B9: wide workspaces show every module in two columns (no tabs); narrow ones keep the tabs.
+  await garage.waitFor(`!!document.querySelector('.ws-bar, [data-guide-target="tab-session"]')`);
   if (await garage.eval<boolean>(`!!document.querySelector('[data-guide-target="tab-session"]')`)) await garage.click('[data-guide-target="tab-session"]');
   await garage.waitText('Delete case');
 
-  await garage.click('summary', 'Delete case');
+  // B9: the delete button sits directly in Customer & session (no disclosure); a second tap confirms.
   await garage.click('button.danger', 'Delete case');
   await garage.click('button.danger', 'Tap again to delete for good');
   await garage.waitText('Recent cases');

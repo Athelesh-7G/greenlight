@@ -1,0 +1,52 @@
+{
+  "script": "scripts/browser-check-b3.ts",
+  "label": "b9",
+  "base_kind": "localhost",
+  "run_at": "2026-11-30T04:45:12.084Z",
+  "measured_in": "headless Chrome (desktop engine), tap-to-view as recorded by the ?debug=1 overlay",
+  "customer": [
+    {
+      "action": "budget",
+      "ms": 11,
+      "at": 1796013908234
+    },
+    {
+      "action": "selection",
+      "ms": 14,
+      "at": 1796013909050
+    },
+    {
+      "action": "audio ready (read-back, from review)",
+      "ms": 170,
+      "at": 1796013909221
+    },
+    {
+      "action": "confirm",
+      "ms": 14,
+      "at": 1796013909498
+    },
+    {
+      "action": "selection",
+      "ms": 16,
+      "at": 1796013911600
+    },
+    {
+      "action": "confirm",
+      "ms": 15,
+      "at": 1796013911765
+    }
+  ],
+  "mechanic": [
+    {
+      "action": "send",
+      "ms": 1899,
+      "at": 1796013896268
+    },
+    {
+      "action": "answer",
+      "ms": 15,
+      "at": 1796013907415
+    }
+  ],
+  "total_ms": 32098
+}

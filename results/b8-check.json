@@ -1,10 +1,7 @@
 {
-  "at": "2026-11-30T01:40:32.172Z",
-  "base": "http://localhost:3100",
-  "only": [
-    "walk",
-    "reach"
-  ],
+  "at": "2026-11-30T04:39:46.603Z",
+  "base": "http://127.0.0.1:3100",
+  "only": [],
   "failures": 0,
   "results": [
     {
@@ -573,11 +570,11 @@
         "step": "verify",
         "instruction": "/verifyVerify the record. The record is VALID. Now change one price in a copy and check again.",
         "doForMe": "tamper-copy",
-        "doForMeEnabled": true,
+        "doForMeEnabled": false,
         "realTap": false,
         "spot": {
           "pane": "verify",
-          "target": "tamper"
+          "target": "verdict"
         },
         "done": {
           "clip": "yes",
@@ -613,6 +610,1195 @@
       "check": "the tamper demonstration did not touch the live case",
       "pass": true,
       "detail": "CONFIRMED"
+    },
+    {
+      "part": "layout",
+      "check": "1470x730: the page itself does not scroll (doc 730 <= 730)",
+      "pass": true,
+      "detail": {
+        "docH": 730,
+        "vh": 730,
+        "scrollW": 1470,
+        "vw": 1470,
+        "coach": [
+          44,
+          101.9375,
+          0,
+          1470
+        ],
+        "garage": [
+          109.9375,
+          718,
+          12,
+          960.90625
+        ],
+        "phone": [
+          150.9375,
+          711,
+          979.90625,
+          1451
+        ],
+        "tabs": false,
+        "garageScrolls": true
+      }
+    },
+    {
+      "part": "layout",
+      "check": "1470x730: coach, mechanic workspace and phone all visible without page scrolling",
+      "pass": true,
+      "detail": {
+        "docH": 730,
+        "vh": 730,
+        "scrollW": 1470,
+        "vw": 1470,
+        "coach": [
+          44,
+          101.9375,
+          0,
+          1470
+        ],
+        "garage": [
+          109.9375,
+          718,
+          12,
+          960.90625
+        ],
+        "phone": [
+          150.9375,
+          711,
+          979.90625,
+          1451
+        ],
+        "tabs": false,
+        "garageScrolls": true
+      }
+    },
+    {
+      "part": "layout",
+      "check": "1470x730: the workspace's columns scroll inside the pane; the pane document itself does not (no scroll trap)",
+      "pass": true,
+      "detail": true
+    },
+    {
+      "part": "layout",
+      "check": "1366x650: the page itself does not scroll (doc 650 <= 650)",
+      "pass": true,
+      "detail": {
+        "docH": 650,
+        "vh": 650,
+        "scrollW": 1366,
+        "vw": 1366,
+        "coach": [
+          44,
+          101.9375,
+          0,
+          1366
+        ],
+        "garage": [
+          109.9375,
+          638,
+          12,
+          891.234375
+        ],
+        "phone": [
+          150.9375,
+          631,
+          910.234375,
+          1347
+        ],
+        "tabs": false,
+        "garageScrolls": true
+      }
+    },
+    {
+      "part": "layout",
+      "check": "1366x650: coach, mechanic workspace and phone all visible without page scrolling",
+      "pass": true,
+      "detail": {
+        "docH": 650,
+        "vh": 650,
+        "scrollW": 1366,
+        "vw": 1366,
+        "coach": [
+          44,
+          101.9375,
+          0,
+          1366
+        ],
+        "garage": [
+          109.9375,
+          638,
+          12,
+          891.234375
+        ],
+        "phone": [
+          150.9375,
+          631,
+          910.234375,
+          1347
+        ],
+        "tabs": false,
+        "garageScrolls": true
+      }
+    },
+    {
+      "part": "layout",
+      "check": "1366x650: the workspace's columns scroll inside the pane; the pane document itself does not (no scroll trap)",
+      "pass": true,
+      "detail": true
+    },
+    {
+      "part": "layout",
+      "check": "1280x600: the page itself does not scroll (doc 600 <= 600)",
+      "pass": true,
+      "detail": {
+        "docH": 600,
+        "vh": 600,
+        "scrollW": 1280,
+        "vw": 1280,
+        "coach": [
+          44,
+          101.9375,
+          0,
+          1280
+        ],
+        "garage": [
+          109.9375,
+          588,
+          12,
+          833.609375
+        ],
+        "phone": [
+          150.9375,
+          581,
+          852.609375,
+          1261
+        ],
+        "tabs": false,
+        "garageScrolls": true
+      }
+    },
+    {
+      "part": "layout",
+      "check": "1280x600: coach, mechanic workspace and phone all visible without page scrolling",
+      "pass": true,
+      "detail": {
+        "docH": 600,
+        "vh": 600,
+        "scrollW": 1280,
+        "vw": 1280,
+        "coach": [
+          44,
+          101.9375,
+          0,
+          1280
+        ],
+        "garage": [
+          109.9375,
+          588,
+          12,
+          833.609375
+        ],
+        "phone": [
+          150.9375,
+          581,
+          852.609375,
+          1261
+        ],
+        "tabs": false,
+        "garageScrolls": true
+      }
+    },
+    {
+      "part": "layout",
+      "check": "1280x600: the workspace's columns scroll inside the pane; the pane document itself does not (no scroll trap)",
+      "pass": true,
+      "detail": true
+    },
+    {
+      "part": "layout",
+      "check": "1920x950: the page itself does not scroll (doc 950 <= 950)",
+      "pass": true,
+      "detail": {
+        "docH": 950,
+        "vh": 950,
+        "scrollW": 1920,
+        "vw": 1920,
+        "coach": [
+          44,
+          101,
+          0,
+          1920
+        ],
+        "garage": [
+          109,
+          938,
+          12,
+          1356
+        ],
+        "phone": [
+          150,
+          931,
+          1375,
+          1901
+        ],
+        "tabs": false,
+        "garageScrolls": true
+      }
+    },
+    {
+      "part": "layout",
+      "check": "1920x950: coach, mechanic workspace and phone all visible without page scrolling",
+      "pass": true,
+      "detail": {
+        "docH": 950,
+        "vh": 950,
+        "scrollW": 1920,
+        "vw": 1920,
+        "coach": [
+          44,
+          101,
+          0,
+          1920
+        ],
+        "garage": [
+          109,
+          938,
+          12,
+          1356
+        ],
+        "phone": [
+          150,
+          931,
+          1375,
+          1901
+        ],
+        "tabs": false,
+        "garageScrolls": true
+      }
+    },
+    {
+      "part": "layout",
+      "check": "1920x950: the workspace's columns scroll inside the pane; the pane document itself does not (no scroll trap)",
+      "pass": true,
+      "detail": true
+    },
+    {
+      "part": "layout",
+      "check": "900x800: the page itself does not scroll (doc 800 <= 800)",
+      "pass": true,
+      "detail": {
+        "docH": 800,
+        "vh": 800,
+        "scrollW": 900,
+        "vw": 900,
+        "coach": [
+          95,
+          212.6875,
+          0,
+          900
+        ],
+        "garage": [
+          284.6875,
+          788,
+          12,
+          888
+        ],
+        "phone": [],
+        "tabs": true,
+        "garageScrolls": true
+      }
+    },
+    {
+      "part": "layout",
+      "check": "900x800: stacked layout (tabs), coach pinned, one pane fills the rest",
+      "pass": true,
+      "detail": {
+        "docH": 800,
+        "vh": 800,
+        "scrollW": 900,
+        "vw": 900,
+        "coach": [
+          95,
+          212.6875,
+          0,
+          900
+        ],
+        "garage": [
+          284.6875,
+          788,
+          12,
+          888
+        ],
+        "phone": [],
+        "tabs": true,
+        "garageScrolls": true
+      }
+    },
+    {
+      "part": "layout",
+      "check": "900x800: the workspace's columns scroll inside the pane; the pane document itself does not (no scroll trap)",
+      "pass": true,
+      "detail": true
+    },
+    {
+      "part": "reflow",
+      "check": "320 CSS px (= 400% zoom of 1280): home has no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "sw": 320,
+        "iw": 320,
+        "ow": 0
+      }
+    },
+    {
+      "part": "reflow",
+      "check": "320 CSS px (= 400% zoom of 1280): sample has no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "sw": 320,
+        "iw": 320,
+        "ow": 0
+      }
+    },
+    {
+      "part": "reflow",
+      "check": "320 CSS px (= 400% zoom of 1280): guided-demo has no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "sw": 320,
+        "iw": 320,
+        "ow": 6
+      }
+    },
+    {
+      "part": "reflow",
+      "check": "320 CSS px (= 400% zoom of 1280): garage has no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "sw": 320,
+        "iw": 320,
+        "ow": 0
+      }
+    },
+    {
+      "part": "reflow",
+      "check": "320 CSS px (= 400% zoom of 1280): customer has no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "sw": 320,
+        "iw": 320,
+        "ow": 0
+      }
+    },
+    {
+      "part": "reflow",
+      "check": "320 CSS px (= 400% zoom of 1280): verify has no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "sw": 320,
+        "iw": 320,
+        "ow": 0
+      }
+    },
+    {
+      "part": "reflow",
+      "check": "320 CSS px (= 400% zoom of 1280): garage-list has no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "sw": 320,
+        "iw": 320,
+        "ow": 0
+      }
+    },
+    {
+      "part": "controls",
+      "check": "customer language control (light): selected and unselected text >= 4.5:1",
+      "pass": true,
+      "detail": [
+        {
+          "state": "selected",
+          "ratio": 17.24
+        },
+        {
+          "state": "unselected",
+          "ratio": 9.8
+        },
+        {
+          "state": "unselected",
+          "ratio": 9.8
+        }
+      ]
+    },
+    {
+      "part": "controls",
+      "check": "customer language control (light): keyboard focus shows a visible ring",
+      "pass": true,
+      "detail": "rgb(247, 246, 242) 0px 0px 0px 2px, rgb(47, 95, 214) 0px 0px 0px 4px"
+    },
+    {
+      "part": "controls",
+      "check": "customer (light): the sticky bar is opaque (rgb(255, 255, 255))",
+      "pass": true,
+      "detail": "rgb(255, 255, 255)"
+    },
+    {
+      "part": "controls",
+      "check": "customer (light): no translucent blur behind the controls",
+      "pass": true,
+      "detail": "none"
+    },
+    {
+      "part": "controls",
+      "check": "garage language control (light): selected and unselected text >= 4.5:1",
+      "pass": true,
+      "detail": [
+        {
+          "state": "selected",
+          "ratio": 17.24
+        },
+        {
+          "state": "unselected",
+          "ratio": 9.8
+        },
+        {
+          "state": "unselected",
+          "ratio": 9.8
+        }
+      ]
+    },
+    {
+      "part": "controls",
+      "check": "garage language control (light): keyboard focus shows a visible ring",
+      "pass": true,
+      "detail": "rgb(247, 246, 242) 0px 0px 0px 2px, rgb(47, 95, 214) 0px 0px 0px 4px"
+    },
+    {
+      "part": "controls",
+      "check": "garage (light): the sticky bar is opaque (rgb(247, 246, 242))",
+      "pass": true,
+      "detail": "rgb(247, 246, 242)"
+    },
+    {
+      "part": "controls",
+      "check": "garage (light): no translucent blur behind the controls",
+      "pass": true,
+      "detail": "none"
+    },
+    {
+      "part": "controls",
+      "check": "customer language control (dark): selected and unselected text >= 4.5:1",
+      "pass": true,
+      "detail": [
+        {
+          "state": "selected",
+          "ratio": 15.59
+        },
+        {
+          "state": "unselected",
+          "ratio": 9.51
+        },
+        {
+          "state": "unselected",
+          "ratio": 9.51
+        }
+      ]
+    },
+    {
+      "part": "controls",
+      "check": "customer language control (dark): keyboard focus shows a visible ring",
+      "pass": true,
+      "detail": "rgb(17, 18, 20) 0px 0px 0px 2px, rgb(143, 176, 255) 0px 0px 0px 4px"
+    },
+    {
+      "part": "controls",
+      "check": "customer (dark): the sticky bar is opaque (rgb(25, 26, 29))",
+      "pass": true,
+      "detail": "rgb(25, 26, 29)"
+    },
+    {
+      "part": "controls",
+      "check": "customer (dark): no translucent blur behind the controls",
+      "pass": true,
+      "detail": "none"
+    },
+    {
+      "part": "controls",
+      "check": "garage language control (dark): selected and unselected text >= 4.5:1",
+      "pass": true,
+      "detail": [
+        {
+          "state": "selected",
+          "ratio": 15.59
+        },
+        {
+          "state": "unselected",
+          "ratio": 9.51
+        },
+        {
+          "state": "unselected",
+          "ratio": 9.51
+        }
+      ]
+    },
+    {
+      "part": "controls",
+      "check": "garage language control (dark): keyboard focus shows a visible ring",
+      "pass": true,
+      "detail": "rgb(17, 18, 20) 0px 0px 0px 2px, rgb(143, 176, 255) 0px 0px 0px 4px"
+    },
+    {
+      "part": "controls",
+      "check": "garage (dark): the sticky bar is opaque (rgb(17, 18, 20))",
+      "pass": true,
+      "detail": "rgb(17, 18, 20)"
+    },
+    {
+      "part": "controls",
+      "check": "garage (dark): no translucent blur behind the controls",
+      "pass": true,
+      "detail": "none"
+    },
+    {
+      "part": "controls",
+      "check": "390 px: the theme menu opens and offers System / Light / Dark next to the language toggle",
+      "pass": true
+    },
+    {
+      "part": "controls",
+      "check": "390 px: choosing Dark from the menu applies it",
+      "pass": true,
+      "detail": "dark"
+    },
+    {
+      "part": "voice",
+      "check": "non-local Hindi voice: this copy has recorded Bulbul audio, so the browser voice is not needed (button only appears without audio)",
+      "pass": true
+    },
+    {
+      "part": "voice",
+      "check": "non-local Hindi voice: zero off-origin requests with the feature present",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "voice",
+      "check": "local Hindi voice: this copy has recorded Bulbul audio, so the browser voice is not needed (button only appears without audio)",
+      "pass": true
+    },
+    {
+      "part": "voice",
+      "check": "local Hindi voice: zero off-origin requests with the feature present",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "touch",
+      "check": "customer phone (390 px): every control is at least 48 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "touch",
+      "check": "mechanic workspace: every control is at least 40 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "keyboard",
+      "check": "Tab reaches \"Choose the work\"",
+      "pass": true
+    },
+    {
+      "part": "keyboard",
+      "check": "Tab reaches the first item checkbox",
+      "pass": true
+    },
+    {
+      "part": "keyboard",
+      "check": "Tab reaches Review",
+      "pass": true
+    },
+    {
+      "part": "keyboard",
+      "check": "Tab reaches the green Confirm",
+      "pass": true
+    },
+    {
+      "part": "keyboard",
+      "check": "the focused Confirm shows a visible focus ring",
+      "pass": true,
+      "detail": {
+        "style": "none",
+        "shadow": "oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px"
+      }
+    },
+    {
+      "part": "keyboard",
+      "check": "Enter on the focused Confirm confirms (the customer's own deliberate act)",
+      "pass": true
+    },
+    {
+      "part": "phone",
+      "check": "items @ 320px: no zoom-out, no horizontal scroll (step items)",
+      "pass": true,
+      "detail": {
+        "iw": 320,
+        "sw": 320,
+        "step": "items",
+        "small": [],
+        "stickyOk": null
+      }
+    },
+    {
+      "part": "phone",
+      "check": "items @ 390px: no zoom-out, no horizontal scroll (step items)",
+      "pass": true,
+      "detail": {
+        "iw": 390,
+        "sw": 390,
+        "step": "items",
+        "small": [],
+        "stickyOk": null
+      }
+    },
+    {
+      "part": "phone",
+      "check": "items @ 390px: customer controls at least 48 px tall",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "phone",
+      "check": "items @ 430px: no zoom-out, no horizontal scroll (step items)",
+      "pass": true,
+      "detail": {
+        "iw": 430,
+        "sw": 430,
+        "step": "items",
+        "small": [],
+        "stickyOk": null
+      }
+    },
+    {
+      "part": "phone",
+      "check": "budget @ 320px: no zoom-out, no horizontal scroll (step budget)",
+      "pass": true,
+      "detail": {
+        "iw": 320,
+        "sw": 320,
+        "step": "budget",
+        "small": [],
+        "stickyOk": null
+      }
+    },
+    {
+      "part": "phone",
+      "check": "budget @ 390px: no zoom-out, no horizontal scroll (step budget)",
+      "pass": true,
+      "detail": {
+        "iw": 390,
+        "sw": 390,
+        "step": "budget",
+        "small": [],
+        "stickyOk": null
+      }
+    },
+    {
+      "part": "phone",
+      "check": "budget @ 390px: customer controls at least 48 px tall",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "phone",
+      "check": "budget @ 430px: no zoom-out, no horizontal scroll (step budget)",
+      "pass": true,
+      "detail": {
+        "iw": 430,
+        "sw": 430,
+        "step": "budget",
+        "small": [],
+        "stickyOk": null
+      }
+    },
+    {
+      "part": "phone",
+      "check": "choose @ 320px: no zoom-out, no horizontal scroll (step choose)",
+      "pass": true,
+      "detail": {
+        "iw": 320,
+        "sw": 320,
+        "step": "choose",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "choose @ 320px: the primary action (Review with the total) is on screen without scrolling",
+      "pass": true,
+      "detail": {
+        "iw": 320,
+        "sw": 320,
+        "step": "choose",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "choose @ 390px: no zoom-out, no horizontal scroll (step choose)",
+      "pass": true,
+      "detail": {
+        "iw": 390,
+        "sw": 390,
+        "step": "choose",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "choose @ 390px: the primary action (Review with the total) is on screen without scrolling",
+      "pass": true,
+      "detail": {
+        "iw": 390,
+        "sw": 390,
+        "step": "choose",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "choose @ 390px: customer controls at least 48 px tall",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "phone",
+      "check": "choose @ 430px: no zoom-out, no horizontal scroll (step choose)",
+      "pass": true,
+      "detail": {
+        "iw": 430,
+        "sw": 430,
+        "step": "choose",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "choose @ 430px: the primary action (Review with the total) is on screen without scrolling",
+      "pass": true,
+      "detail": {
+        "iw": 430,
+        "sw": 430,
+        "step": "choose",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "review @ 320px: no zoom-out, no horizontal scroll (step review)",
+      "pass": true,
+      "detail": {
+        "iw": 320,
+        "sw": 320,
+        "step": "review",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "review @ 320px: the primary action (Confirm) is on screen without scrolling",
+      "pass": true,
+      "detail": {
+        "iw": 320,
+        "sw": 320,
+        "step": "review",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "review @ 390px: no zoom-out, no horizontal scroll (step review)",
+      "pass": true,
+      "detail": {
+        "iw": 390,
+        "sw": 390,
+        "step": "review",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "review @ 390px: the primary action (Confirm) is on screen without scrolling",
+      "pass": true,
+      "detail": {
+        "iw": 390,
+        "sw": 390,
+        "step": "review",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "review @ 390px: customer controls at least 48 px tall",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "phone",
+      "check": "review @ 430px: no zoom-out, no horizontal scroll (step review)",
+      "pass": true,
+      "detail": {
+        "iw": 430,
+        "sw": 430,
+        "step": "review",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "review @ 430px: the primary action (Confirm) is on screen without scrolling",
+      "pass": true,
+      "detail": {
+        "iw": 430,
+        "sw": 430,
+        "step": "review",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "done @ 320px: no zoom-out, no horizontal scroll (step done)",
+      "pass": true,
+      "detail": {
+        "iw": 320,
+        "sw": 320,
+        "step": "done",
+        "small": [],
+        "stickyOk": null
+      }
+    },
+    {
+      "part": "phone",
+      "check": "done @ 390px: no zoom-out, no horizontal scroll (step done)",
+      "pass": true,
+      "detail": {
+        "iw": 390,
+        "sw": 390,
+        "step": "done",
+        "small": [],
+        "stickyOk": null
+      }
+    },
+    {
+      "part": "phone",
+      "check": "done @ 390px: customer controls at least 48 px tall",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "phone",
+      "check": "done @ 430px: no zoom-out, no horizontal scroll (step done)",
+      "pass": true,
+      "detail": {
+        "iw": 430,
+        "sw": 430,
+        "step": "done",
+        "small": [],
+        "stickyOk": null
+      }
+    },
+    {
+      "part": "phone",
+      "check": "reauth @ 320px: no zoom-out, no horizontal scroll (step choose)",
+      "pass": true,
+      "detail": {
+        "iw": 320,
+        "sw": 320,
+        "step": "choose",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "reauth @ 320px: the primary action (Review with the total) is on screen without scrolling",
+      "pass": true,
+      "detail": {
+        "iw": 320,
+        "sw": 320,
+        "step": "choose",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "reauth @ 390px: no zoom-out, no horizontal scroll (step choose)",
+      "pass": true,
+      "detail": {
+        "iw": 390,
+        "sw": 390,
+        "step": "choose",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "reauth @ 390px: the primary action (Review with the total) is on screen without scrolling",
+      "pass": true,
+      "detail": {
+        "iw": 390,
+        "sw": 390,
+        "step": "choose",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "reauth @ 390px: customer controls at least 48 px tall",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "phone",
+      "check": "reauth @ 430px: no zoom-out, no horizontal scroll (step choose)",
+      "pass": true,
+      "detail": {
+        "iw": 430,
+        "sw": 430,
+        "step": "choose",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "reauth @ 430px: the primary action (Review with the total) is on screen without scrolling",
+      "pass": true,
+      "detail": {
+        "iw": 430,
+        "sw": 430,
+        "step": "choose",
+        "small": [],
+        "stickyOk": true
+      }
+    },
+    {
+      "part": "phone",
+      "check": "receipt @ 320px: no zoom-out, no horizontal scroll (step receipt)",
+      "pass": true,
+      "detail": {
+        "iw": 320,
+        "sw": 320,
+        "step": "receipt",
+        "small": [],
+        "stickyOk": null
+      }
+    },
+    {
+      "part": "phone",
+      "check": "receipt @ 390px: no zoom-out, no horizontal scroll (step receipt)",
+      "pass": true,
+      "detail": {
+        "iw": 390,
+        "sw": 390,
+        "step": "receipt",
+        "small": [],
+        "stickyOk": null
+      }
+    },
+    {
+      "part": "phone",
+      "check": "receipt @ 390px: customer controls at least 48 px tall",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "phone",
+      "check": "receipt @ 430px: no zoom-out, no horizontal scroll (step receipt)",
+      "pass": true,
+      "detail": {
+        "iw": 430,
+        "sw": 430,
+        "step": "receipt",
+        "small": [],
+        "stickyOk": null
+      }
+    },
+    {
+      "part": "home",
+      "check": "eyebrow copy (B9)",
+      "pass": true,
+      "detail": "An explicit-consent protocol for India's two-wheeler garages"
+    },
+    {
+      "part": "home",
+      "check": "headline copy (B9)",
+      "pass": true,
+      "detail": "India runs on two wheels. Repair conversations need to work both ways."
+    },
+    {
+      "part": "home",
+      "check": "primary CTA is \"Explore the demo\"",
+      "pass": true,
+      "detail": "Explore the demo"
+    },
+    {
+      "part": "home",
+      "check": "no \"key not set\" chip in the hero",
+      "pass": true
+    },
+    {
+      "part": "home",
+      "check": "no \"Open live workspace\" without GL_LIVE_DEMO_URL",
+      "pass": true
+    },
+    {
+      "part": "home",
+      "check": "1440px light: no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "eyebrow": "An explicit-consent protocol for India's two-wheeler garages",
+        "h1": "India runs on two wheels. Repair conversations need to work both ways.",
+        "cta": "Explore the demo",
+        "keychip": false,
+        "sw": 1440,
+        "iw": 1440,
+        "live": false
+      }
+    },
+    {
+      "part": "home",
+      "check": "1280px light: no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "eyebrow": "An explicit-consent protocol for India's two-wheeler garages",
+        "h1": "India runs on two wheels. Repair conversations need to work both ways.",
+        "cta": "Explore the demo",
+        "keychip": false,
+        "sw": 1280,
+        "iw": 1280,
+        "live": false
+      }
+    },
+    {
+      "part": "home",
+      "check": "390px light: no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "eyebrow": "An explicit-consent protocol for India's two-wheeler garages",
+        "h1": "India runs on two wheels. Repair conversations need to work both ways.",
+        "cta": "Explore the demo",
+        "keychip": false,
+        "sw": 390,
+        "iw": 390,
+        "live": false
+      }
+    },
+    {
+      "part": "home",
+      "check": "320px light: no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "eyebrow": "An explicit-consent protocol for India's two-wheeler garages",
+        "h1": "India runs on two wheels. Repair conversations need to work both ways.",
+        "cta": "Explore the demo",
+        "keychip": false,
+        "sw": 320,
+        "iw": 320,
+        "live": false
+      }
+    },
+    {
+      "part": "home",
+      "check": "1440px dark: no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "eyebrow": "An explicit-consent protocol for India's two-wheeler garages",
+        "h1": "India runs on two wheels. Repair conversations need to work both ways.",
+        "cta": "Explore the demo",
+        "keychip": false,
+        "sw": 1440,
+        "iw": 1440,
+        "live": false
+      }
+    },
+    {
+      "part": "home",
+      "check": "1280px dark: no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "eyebrow": "An explicit-consent protocol for India's two-wheeler garages",
+        "h1": "India runs on two wheels. Repair conversations need to work both ways.",
+        "cta": "Explore the demo",
+        "keychip": false,
+        "sw": 1280,
+        "iw": 1280,
+        "live": false
+      }
+    },
+    {
+      "part": "home",
+      "check": "390px dark: no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "eyebrow": "An explicit-consent protocol for India's two-wheeler garages",
+        "h1": "India runs on two wheels. Repair conversations need to work both ways.",
+        "cta": "Explore the demo",
+        "keychip": false,
+        "sw": 390,
+        "iw": 390,
+        "live": false
+      }
+    },
+    {
+      "part": "home",
+      "check": "320px dark: no horizontal scroll",
+      "pass": true,
+      "detail": {
+        "eyebrow": "An explicit-consent protocol for India's two-wheeler garages",
+        "h1": "India runs on two wheels. Repair conversations need to work both ways.",
+        "cta": "Explore the demo",
+        "keychip": false,
+        "sw": 320,
+        "iw": 320,
+        "live": false
+      }
+    },
+    {
+      "part": "home",
+      "check": "hero option flow rendered in /design (light)",
+      "pass": true
+    },
+    {
+      "part": "home",
+      "check": "hero option overlap rendered in /design (light)",
+      "pass": true
+    },
+    {
+      "part": "home",
+      "check": "hero option flow rendered in /design (dark)",
+      "pass": true
+    },
+    {
+      "part": "home",
+      "check": "hero option overlap rendered in /design (dark)",
+      "pass": true
     },
     {
       "part": "reach",
@@ -682,23 +1868,23 @@
     },
     {
       "part": "reach",
-      "check": "session facts (lifetime, retention): 0 tab click(s), 5 scroll(s) in its column at 1470x730 (open by default)",
+      "check": "session facts (lifetime, retention): 0 tab click(s), 6 scroll(s) in its column at 1470x730 (open by default)",
       "pass": true,
       "detail": {
         "name": "session facts (lifetime, retention)",
         "clicks": 0,
-        "scrolls": 5,
+        "scrolls": 6,
         "visible": true
       }
     },
     {
       "part": "reach",
-      "check": "questions and answers: 0 tab click(s), 2 scroll(s) in its column at 1470x730 (open by default)",
+      "check": "questions and answers: 0 tab click(s), 3 scroll(s) in its column at 1470x730 (open by default)",
       "pass": true,
       "detail": {
         "name": "questions and answers",
         "clicks": 0,
-        "scrolls": 2,
+        "scrolls": 3,
         "visible": true
       }
     },
@@ -790,13 +1976,13 @@
         {
           "name": "session facts (lifetime, retention)",
           "clicks": 0,
-          "scrolls": 5,
+          "scrolls": 6,
           "visible": true
         },
         {
           "name": "questions and answers",
           "clicks": 0,
-          "scrolls": 2,
+          "scrolls": 3,
           "visible": true
         },
         {
@@ -827,7 +2013,7 @@
     },
     {
       "part": "axe",
-      "check": "axe: 12 audits (8 light, 4 dark); serious/critical: 0; all violations: 0",
+      "check": "axe: 20 audits (12 light, 8 dark); serious/critical: 0; all violations: 0",
       "pass": true
     },
     {
@@ -842,7 +2028,7 @@
       "pass": true,
       "detail": {
         "status": "ok",
-        "time": "2026-11-30T01:40:32.171Z",
+        "time": "2026-11-30T04:39:46.598Z",
         "mode": "sample",
         "outbound_requests_blocked": 0
       }
@@ -1115,7 +2301,7 @@
     }
   ],
   "axe": {
-    "audits": 12,
+    "audits": 20,
     "serious": 0,
     "all": 0
   },
