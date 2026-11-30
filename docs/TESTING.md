@@ -4,7 +4,7 @@ Every suite, how to run it, and its latest result. The browser checks drive head
 
 | Suite | What it covers | Command | Latest result |
 |---|---|---|---|
-| Unit and property tests | Engine invariants GL-1..GL-18 (fast-check over random event sequences), ledger, receipt, verifier, meaning check, server routes, client components, provider failures with your own key (`server/own-key.test.ts`: stub provider, no network) | `npm run check` (with typecheck and the secret scan) | 489 tests in 58 files |
+| Unit and property tests | Engine invariants GL-1..GL-18 (fast-check over random event sequences), ledger, receipt, verifier, meaning check, server routes, client components, provider failures with your own key (`server/own-key.test.ts`: stub provider, no network) | `npm run check` (with typecheck and the secret scan) | 490 tests in 58 files |
 | History scans | No secret in any blob ever committed; no audio other than the maintainer's clips | `bash scripts/history-scan.sh`, `node scripts/exposure-scan.ts` | No secret; history-scan flags only 10 old screenshots over 1 MB (see KNOWN-LIMITS) |
 | Offline scan | No external resource loads in the client, server or responses | `node scripts/offline-scan.ts <base>` | Pass |
 | Keyless Docker start | A clone of HEAD starts with no `.env`; main screen, Guided demo, `/verify` | `bash scripts/keyless-check.sh` | Pass |
