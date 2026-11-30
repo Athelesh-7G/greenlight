@@ -10,7 +10,7 @@ Each dashboard rule, the evidence that it is met, and the command to re-check it
 | `.env.example` present; no `.env` needed | Met | every value in `.env.example` is optional; the key and the passcode are empty, and known placeholder values are treated as unset (`server/config.test.ts`) | `git ls-files .env.example`; `git ls-files .env` prints nothing |
 | No secrets in the repository | Met | Secret scan of every tracked file, and a scan of the whole git history | `bash scripts/secret-scan.sh`; `bash scripts/history-scan.sh` |
 | About 300+ lines of own code | Met | See "Own code" below | The command below |
-| YouTube demo video, 3 minutes or less | **Maintainer to add** | Link: _maintainer to add_. It shows the full voice loop in Live mode (Hindi audio) and one short clip of Wispr Flow in use (DEC-01) | — |
+| YouTube demo video, 3 minutes or less | Uploaded (Public) | Link: <https://www.youtube.com/watch?v=2hbcAjzBP94>. It shows the full voice loop in Live mode (Hindi audio) and one short clip of Wispr Flow in use (DEC-01) | — |
 | Pitch deck (PDF): problem, users and how many, dependencies and what if they get costly or stop, launch plan | Maintainer | The pitch deck PDF is submitted through the hackathon dashboard and is not stored in the repository | — |
 | Optional live link | **Maintainer to add (optional)** | No hosted deployment exists today. If one is added, set `GL_LIVE_DEMO_URL` (an https URL) and the home page shows "Open live workspace" | — |
 | Keep everything public until 2 Dec 2026 | Maintainer | — | — |

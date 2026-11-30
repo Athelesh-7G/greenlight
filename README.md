@@ -6,7 +6,7 @@ Greenlight is a voice-first repair dialogue and explicit-consent protocol for In
 
 **Rules decide. AI proposes. Customer confirms.**
 
-[Run it](#run-it-in-about-a-minute) · [How it works](#what-greenlight-does) · [Built by voice with Wispr Flow](#built-by-voice-with-wispr-flow)
+[Run it](#run-it-in-about-a-minute) · [How it works](#what-greenlight-does) · [Built by voice with Wispr Flow](#built-by-voice-with-wispr-flow) · [Demo video](https://www.youtube.com/watch?v=2hbcAjzBP94)
 
 ## The problem
 
