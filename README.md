@@ -82,6 +82,8 @@ cd greenlight
 docker compose up --build
 ```
 
+Tip: for a faster download use `git clone --depth 1 https://github.com/Athelesh-7G/greenlight.git`.
+
 Open **http://localhost:3000**, click **Explore the demo**, choose a scenario, and the Guided demo starts: Selvam's workspace and Deepak's phone side by side, with a coach that points at the next real control. Only Deepak's own tap on the green Confirm button approves; the coach cannot press it.
 
 Port 3000 busy? `GL_PORT=3001 docker compose up --build`, then open http://localhost:3001.

@@ -76,11 +76,8 @@
   <p class="kicker">Why this, not another job-card app</p>
   <h2>The difference is the customer's side</h2>
   <ul>
-    <li>Speech-to-text, translation and a priced job card are not the moat; garage software already offers mechanic-side voice and tap or text approval.</li>
     <li>Greenlight gives the rider the mechanic's own reasons in his language, lets him ask spoken questions and get the mechanic's answer back, and records an exact, versioned approval made by his own deliberate tap.</li>
-    <li>"The published workflows we found describe mechanic-side voice and written or tap-based customer approval; we did not find a two-sided spoken-language exchange described."</li>
   </ul>
-  <p class="note">Comparison wording as recorded in the repository's claims file; competitor details were reported by a reviewer and are not independently verified.</p>
   <div class="footer">4</div>
 </section>
 
@@ -163,12 +160,13 @@
   <h2>What it depends on, and what happens if it gets costly or stops</h2>
   <table>
     <tr><th style="width:20%">Dependency</th><th style="width:40%">Cost or availability risk</th><th>Fallback</th></tr>
-    <tr><td>Sarvam APIs (Live)</td><td>Paid per use; prices or access can change</td><td>Adapters isolate the provider; server-side spend caps; the Guided demo runs with no provider at all</td></tr>
+    <tr><td>Sarvam APIs (Live)</td><td>Paid per use; prices or access can change. Measured (docs/LIVE-EVIDENCE.md): one full Live run about ₹2.17 (16 provider calls); four runs ₹6.24 (51 calls)</td><td>Adapters isolate the provider; server-side spend caps; the Guided demo runs with no provider at all</td></tr>
     <tr><td>Hosting</td><td>A small single-instance container</td><td>Runs anywhere Docker runs, including a garage laptop</td></tr>
     <tr><td>HTTPS for phone microphones</td><td>Browsers need a secure context</td><td>A free tunnel or any TLS host; typing works without a microphone</td></tr>
     <tr><td>Open-source packages and fonts</td><td>Permissive licences (MIT, ISC, BSD, OFL)</td><td>Pinned versions; fonts bundled, no network needed</td></tr>
     <tr><td>Wispr Flow</td><td>A development tool, not a runtime dependency</td><td>The product never calls it</td></tr>
   </table>
+  <p class="note"><strong>ESTIMATE:</strong> at about ₹1.5 to ₹2.2 per full spoken run, 1,000 runs is about ₹1,500 to ₹2,200 in provider cost; prices can change.</p>
   <div class="footer">10</div>
 </section>
 
