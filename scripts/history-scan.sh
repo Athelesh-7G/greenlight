@@ -19,7 +19,7 @@ paths_of() { awk -v h="$1" '$1==h {print $2}' "$tmp/paths.txt"; }
 mkdir "$tmp/b"
 while read -r _ sha _size _; do git cat-file blob "$sha" > "$tmp/b/$sha"; done < "$tmp/blobs.txt"
 if [ -f .env ]; then
-  grep -E '^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=' .env | sed -E "s/^[^=]*=//; s/\r$//; s/^[[:space:]]+//; s/[[:space:]]+$//; s/^['\"]//; s/['\"]$//" | awk 'length($0) >= 8' > "$tmp/values.txt" || true
+  grep -E '^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=' .env | sed -E "s/^[^=]*=//; s/\r$//; s/^[[:space:]]+//; s/[[:space:]]+$//; s/^['\"]//; s/['\"]$//" | awk 'length($0) >= 6' > "$tmp/values.txt" || true
   chmod 600 "$tmp/values.txt"
   if [ -s "$tmp/values.txt" ]; then
     hits="$(grep -l -a -F -f "$tmp/values.txt" "$tmp"/b/* 2>/dev/null || true)"

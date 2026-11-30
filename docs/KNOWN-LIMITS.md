@@ -46,3 +46,6 @@ When Selvam edits an item that he accepted from a finding, the engine builds the
 
 ## Layout
 - **The resizable divider between the garage workspace and the phone (B9 2.3 / A8, P2) was not built.** The fixed layout gives the phone `clamp(420px, 33vw, 540px)` and the workspace the rest. It was checked at the A6 viewports (`scripts/b9-audit.ts`, `results/b9-audit.json`). See DEC-150.
+
+## Repository history
+- `scripts/history-scan.sh` reports one rule only: 10 screenshots between 1.0 and 1.7 MB in the git history (9 from B5–B8, 1 from the B9 checkpoint). They are rendered app screens with no secrets, personal data or audio; the history is kept as it is rather than rewritten. The exposure sweep (`node scripts/exposure-scan.ts`) found no secret in any of the repository's blobs.

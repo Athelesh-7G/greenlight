@@ -6,7 +6,7 @@
 // sizes and the text checks (no buttons printed, the disclaimer, the fingerprint, black on white).
 // Usage: node scripts/b9-print.ts [base]   (default http://127.0.0.1:3100)
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Chrome, sleep, type Page } from './lib/cdp.ts';
@@ -62,9 +62,24 @@ async function printPdf(p: Page, name: string, display: string) {
   const buf = Buffer.from(res.data, 'base64');
   const pdf = path.join(TMP, `${name}.pdf`);
   writeFileSync(pdf, buf);
+  // B10 Phase 8: no stale pages from an earlier, longer render; and no metadata chunks in the committed PNGs
+  for (const f of readdirSync(OUT)) if (f.startsWith(`b9-print-${name}-p`) && f.endsWith('.png')) rmSync(path.join(OUT, f));
   const pngs = execFileSync('swift', ['scripts/lib/pdf-to-png.swift', pdf, path.join(OUT, `b9-print-${name}`), '1000'], { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
+  for (const f of pngs) writeFileSync(f, stripPngMetadata(readFileSync(f)));
   rows.push({ name, display, pages: pngs.length, pdf_bytes: buf.length, pngs, checks });
   ok(Object.values(checks).every(Boolean), `${name} (${display}): ${pngs.length} page(s); ${Object.entries(checks).map(([k, v]) => `${k}=${v}`).join(' ')}`);
+}
+
+/** Drops ancillary metadata chunks (eXIf, tEXt, iTXt, zTXt, tIME) from a PNG; the image data is untouched. */
+function stripPngMetadata(b: Buffer): Buffer {
+  const out: Buffer[] = [b.subarray(0, 8)];
+  for (let o = 8; o + 8 <= b.length; ) {
+    const len = b.readUInt32BE(o);
+    const type = b.toString('latin1', o + 4, o + 8);
+    if (!['eXIf', 'tEXt', 'iTXt', 'zTXt', 'tIME'].includes(type)) out.push(b.subarray(o, o + 12 + len));
+    o += 12 + len;
+  }
+  return Buffer.concat(out);
 }
 
 const chrome = new Chrome(9371);

@@ -45,7 +45,7 @@ if [ -f .env ]; then
   # Values only, never echoed: written to a private temp file used as fixed-string patterns.
   grep -E '^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=' .env \
     | sed -E "s/^[^=]*=//; s/\r$//; s/^[[:space:]]+//; s/[[:space:]]+$//; s/^['\"]//; s/['\"]$//" \
-    | awk 'length($0) >= 8' > "$tmp/values.txt" || true
+    | awk 'length($0) >= 6' > "$tmp/values.txt" || true
   chmod 600 "$tmp/values.txt"
   if [ -s "$tmp/values.txt" ]; then
     hits="$(tr '\n' '\0' < "$tmp/all.txt" | xargs -0 grep -l -a -F -f "$tmp/values.txt" -- 2>/dev/null || true)"
