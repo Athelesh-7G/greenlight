@@ -99,7 +99,7 @@ All optional; the defaults run the keyless Guided demo. [.env.example](.env.exam
 | `GL_MODE` | No | `auto` | `auto` (key = Live, no key = Guided demo), `live` or `sample` | No |
 | `GL_PORT` | No | `3000` | Host port in `docker-compose.yml` (the container listens on 3000) | No |
 | `GL_TRUST_PROXY` | No | `loopback,linklocal,uniquelocal` | Which proxies may set `X-Forwarded-*` (Express "trust proxy" syntax); set it for your host | No |
-| `GL_LIVE_DEMO_URL` | No | empty | An https URL of a hosted Live deployment; when set, the home page links to it | No |
+| `GL_LIVE_DEMO_URL` | No | empty | An https URL of a Live deployment you run yourself; when set, the home page links to it | No |
 | `GL_SAMPLE_ENABLED` | No | empty | `1` adds the Guided demo to a Live server | No |
 | `GL_SAMPLE_AUDIO` | No | `auto` | `auto` plays recorded audio when its file exists locally; `off` never does | No |
 | `GL_SPEND_DAILY_PAISE` | No | `20000` | Server-side daily cap on estimated Live speech spend (paise) | No |
@@ -157,8 +157,8 @@ Greenlight runs as one container and one Node process. Speech recognition and ma
 |---|---|
 | The problem | [The problem](#the-problem) |
 | Users, and how many | [Who it serves](#who-it-serves), [The problem](#the-problem) (sourced figures), [docs/CLAIMS.md](docs/CLAIMS.md) |
-| Dependencies, and what if they get costly or stop | [Technology](#technology) and [Live mode](#live-mode-with-your-own-sarvam-key): Sarvam is isolated behind adapters, Live speech is capped on the server, and the Guided demo runs with no provider at all; [NOTICE](NOTICE) |
-| Launch plan | [Who it serves](#who-it-serves) (pilot target) and the pitch deck ([docs/pitch-deck](docs/pitch-deck)) |
+| Dependencies, and what if they get costly or stop | [Technology](#technology) and [Live mode](#using-your-own-sarvam-key-live-mode): Sarvam is isolated behind adapters, Live speech is capped on the server, and the Guided demo runs with no provider at all; [NOTICE](NOTICE) |
+| Launch plan | [Who it serves](#who-it-serves) (pilot target) |
 | The running app | [Run it in about a minute](#run-it-in-about-a-minute) |
 | Own code | [docs/SUBMISSION-CHECKLIST.md](docs/SUBMISSION-CHECKLIST.md) |
 | Environment variables and keys | [Environment variables](#environment-variables) |

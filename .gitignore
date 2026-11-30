@@ -40,3 +40,6 @@ docs/B*-PLAN.md
 
 # hosting notes with teardown commands (local only)
 docs/HOSTING-NOTES.md
+
+# Local-only copies (not part of the repository), e.g. the pitch deck submitted through the hackathon dashboard
+docs-local/
