@@ -1,15 +1,2128 @@
 {
-  "at": "2026-11-30T09:24:25.566Z",
+  "at": "2026-11-30T09:59:13.971Z",
   "base": "http://127.0.0.1:3100",
-  "old": null,
-  "only": [
-    "highlight"
-  ],
+  "old": "http://127.0.0.1:3109",
+  "only": [],
   "failures": 0,
-  "checks": 7,
-  "walks": [],
-  "scale": [],
+  "checks": 145,
+  "walks": [
+    {
+      "scenario": "S1",
+      "layout": "two-pane",
+      "actions": 24,
+      "checks": 23,
+      "bad": 0
+    },
+    {
+      "scenario": "S2",
+      "layout": "two-pane",
+      "actions": 19,
+      "checks": 18,
+      "bad": 0
+    },
+    {
+      "scenario": "S3",
+      "layout": "two-pane",
+      "actions": 20,
+      "checks": 19,
+      "bad": 0
+    },
+    {
+      "scenario": "S4",
+      "layout": "two-pane",
+      "actions": 16,
+      "checks": 15,
+      "bad": 0
+    },
+    {
+      "scenario": "S1",
+      "layout": "single-pane",
+      "actions": 24,
+      "checks": 23,
+      "bad": 0
+    },
+    {
+      "scenario": "S2",
+      "layout": "single-pane",
+      "actions": 19,
+      "checks": 18,
+      "bad": 0
+    },
+    {
+      "scenario": "S3",
+      "layout": "single-pane",
+      "actions": 20,
+      "checks": 19,
+      "bad": 0
+    },
+    {
+      "scenario": "S4",
+      "layout": "single-pane",
+      "actions": 16,
+      "checks": 15,
+      "bad": 0
+    }
+  ],
+  "scale": [
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "clip",
+      "vp": "1470x730",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 147,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 28,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 23,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "clip",
+      "vp": "1366x650",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 147,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 28,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 23,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "clip",
+      "vp": "1512x790",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 147,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 28,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 23,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "clip",
+      "vp": "1440x700",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 147,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 28,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 23,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "clip",
+      "vp": "1280x600",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 147,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 26,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 21,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "clip",
+      "vp": "1920x950",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 147,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 28,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 23,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "ask",
+      "vp": "1470x730",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 244,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 94,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 20,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "ask",
+      "vp": "1366x650",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 244,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 94,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 20,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "ask",
+      "vp": "1512x790",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 244,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 94,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 20,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "ask",
+      "vp": "1440x700",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 244,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 94,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 20,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "ask",
+      "vp": "1280x600",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 244,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 92,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 18,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "ask",
+      "vp": "1920x950",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 244,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 94,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 20,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "choose",
+      "vp": "1470x730",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 297,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 111,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 17,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "choose",
+      "vp": "1366x650",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 297,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 111,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 17,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "choose",
+      "vp": "1512x790",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 297,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 111,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 17,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "choose",
+      "vp": "1440x700",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 297,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 111,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 17,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "choose",
+      "vp": "1280x600",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 297,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 109,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 16,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "choose",
+      "vp": "1920x950",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 297,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 111,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 17,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "confirm",
+      "vp": "1470x730",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 303,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 49,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 17,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "confirm",
+      "vp": "1366x650",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 303,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 49,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 17,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "confirm",
+      "vp": "1512x790",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 303,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 49,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 17,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "confirm",
+      "vp": "1440x700",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 303,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 49,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 17,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "confirm",
+      "vp": "1280x600",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 303,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 47,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 16,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "confirm",
+      "vp": "1920x950",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 303,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 49,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 17,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "verify",
+      "vp": "1470x730",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 326,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 0,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 16,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "verify",
+      "vp": "1366x650",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 326,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 0,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 16,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "verify",
+      "vp": "1512x790",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 326,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 0,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 16,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "verify",
+      "vp": "1440x700",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 326,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 0,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 16,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "verify",
+      "vp": "1280x600",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 326,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 0,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 14,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "both/both",
+      "step": "verify",
+      "vp": "1920x950",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 326,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 0,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 16,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "en/en",
+      "step": "clip",
+      "vp": "1470x730",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 90,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 20,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 23,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "en/en",
+      "step": "clip",
+      "vp": "1366x650",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 90,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 20,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 23,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "en/en",
+      "step": "ask",
+      "vp": "1470x730",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 169,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 60,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 20,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "en/en",
+      "step": "ask",
+      "vp": "1366x650",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 169,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 60,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 20,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "en/en",
+      "step": "choose",
+      "vp": "1470x730",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 199,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 70,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 17,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "en/en",
+      "step": "choose",
+      "vp": "1366x650",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 199,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 70,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 17,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "en/en",
+      "step": "confirm",
+      "vp": "1470x730",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 205,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 31,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 17,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "en/en",
+      "step": "confirm",
+      "vp": "1366x650",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 205,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 31,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 17,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "en/en",
+      "step": "verify",
+      "vp": "1470x730",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 226,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 0,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 16,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "light",
+      "display": "en/en",
+      "step": "verify",
+      "vp": "1366x650",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 226,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 0,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 16,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "dark",
+      "display": "both/both",
+      "step": "clip",
+      "vp": "1470x730",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 147,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 28,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 23,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "dark",
+      "display": "both/both",
+      "step": "clip",
+      "vp": "1366x650",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 147,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 28,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 23,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "dark",
+      "display": "both/both",
+      "step": "ask",
+      "vp": "1470x730",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 244,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 94,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 20,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "dark",
+      "display": "both/both",
+      "step": "ask",
+      "vp": "1366x650",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 244,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 94,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 20,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "dark",
+      "display": "both/both",
+      "step": "choose",
+      "vp": "1470x730",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 297,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 111,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 17,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "dark",
+      "display": "both/both",
+      "step": "choose",
+      "vp": "1366x650",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 297,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 111,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 17,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "dark",
+      "display": "both/both",
+      "step": "confirm",
+      "vp": "1470x730",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 303,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 49,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 17,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "dark",
+      "display": "both/both",
+      "step": "confirm",
+      "vp": "1366x650",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 303,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 49,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 17,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "dark",
+      "display": "both/both",
+      "step": "verify",
+      "vp": "1470x730",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 326,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 0,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 16,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    },
+    {
+      "theme": "dark",
+      "display": "both/both",
+      "step": "verify",
+      "vp": "1366x650",
+      "pageScroll": 0,
+      "overflowX": 0,
+      "zoom": "0.8",
+      "garage": {
+        "zoom": 0.8,
+        "texts": 326,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "phone": {
+        "zoom": 0.8,
+        "texts": 0,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      },
+      "page": {
+        "zoom": 0.8,
+        "texts": 16,
+        "small": [],
+        "smallCount": 0,
+        "tiny": [],
+        "tinyCount": 0
+      }
+    }
+  ],
   "results": [
+    {
+      "part": "scale",
+      "check": "parity: previous build at 1838x912 vs this build at 1470x730: 2 columns, pane ratio 2.4, garage layout width 1260 vs 1258, modules findings@0+ add@1+ voice@1+ conversation@1 log@1 decision@1 session@1",
+      "pass": true,
+      "detail": {
+        "old": {
+          "pageScroll": 0,
+          "cols": 2,
+          "ratio": 2.4,
+          "layoutW": 1260,
+          "mods": [
+            "findings@0+",
+            "add@1+",
+            "voice@1+",
+            "conversation@1",
+            "log@1",
+            "decision@1",
+            "session@1"
+          ]
+        },
+        "now": {
+          "pageScroll": 0,
+          "cols": 2,
+          "ratio": 2.4,
+          "layoutW": 1258,
+          "mods": [
+            "findings@0+",
+            "add@1+",
+            "voice@1+",
+            "conversation@1",
+            "log@1",
+            "decision@1",
+            "session@1"
+          ]
+        }
+      }
+    },
+    {
+      "part": "scale",
+      "check": "clip @ 1470x730 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "clip @ 1366x650 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "clip @ 1512x790 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "clip @ 1440x700 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "clip @ 1280x600 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "clip @ 1920x950 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "ask @ 1470x730 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "ask @ 1366x650 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "ask @ 1512x790 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "ask @ 1440x700 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "ask @ 1280x600 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "ask @ 1920x950 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "choose @ 1470x730 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "choose @ 1366x650 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "choose @ 1512x790 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "choose @ 1440x700 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "choose @ 1280x600 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "choose @ 1920x950 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "confirm @ 1470x730 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "confirm @ 1366x650 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "confirm @ 1512x790 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "confirm @ 1440x700 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "confirm @ 1280x600 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "confirm @ 1920x950 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "verify @ 1470x730 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "verify @ 1366x650 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "verify @ 1512x790 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "verify @ 1440x700 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "verify @ 1280x600 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "verify @ 1920x950 light both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "clip @ 1470x730 light en/en: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "clip @ 1366x650 light en/en: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "ask @ 1470x730 light en/en: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "ask @ 1366x650 light en/en: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "choose @ 1470x730 light en/en: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "choose @ 1366x650 light en/en: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "confirm @ 1470x730 light en/en: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "confirm @ 1366x650 light en/en: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "verify @ 1470x730 light en/en: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "verify @ 1366x650 light en/en: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "clip @ 1470x730 dark both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "clip @ 1366x650 dark both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "ask @ 1470x730 dark both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "ask @ 1366x650 dark both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "choose @ 1470x730 dark both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "choose @ 1366x650 dark both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "confirm @ 1470x730 dark both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "confirm @ 1366x650 dark both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "verify @ 1470x730 dark both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "verify @ 1366x650 dark both/both: zoom 0.8, page scroll 0, overflow 0; rendered text/targets above the floors (garage 0.8, phone 0.8)",
+      "pass": true
+    },
+    {
+      "part": "scale",
+      "check": "scaled only where intended: /garage at 1470 = 0.8, home = 1, single-pane demo at 900 = 1",
+      "pass": true
+    },
+    {
+      "part": "voicenotes",
+      "check": "1470x730: 5 voice-note cards, no overlap, narrowest title block 443 px",
+      "pass": true,
+      "detail": {
+        "cards": 5,
+        "overlaps": [],
+        "narrowTitle": 443
+      }
+    },
+    {
+      "part": "voicenotes",
+      "check": "1280x600: 5 voice-note cards, no overlap, narrowest title block 330 px",
+      "pass": true,
+      "detail": {
+        "cards": 5,
+        "overlaps": [],
+        "narrowTitle": 330
+      }
+    },
+    {
+      "part": "voicenotes",
+      "check": "1024x760: 5 voice-note cards, no overlap, narrowest title block 614 px",
+      "pass": true,
+      "detail": {
+        "cards": 5,
+        "overlaps": [],
+        "narrowTitle": 614
+      }
+    },
+    {
+      "part": "voicenotes",
+      "check": "900x800: 5 voice-note cards, no overlap, narrowest title block 256 px",
+      "pass": true,
+      "detail": {
+        "cards": 5,
+        "overlaps": [],
+        "narrowTitle": 256
+      }
+    },
+    {
+      "part": "voicenotes",
+      "check": "390x844: 5 voice-note cards, no overlap, narrowest title block 233 px",
+      "pass": true,
+      "detail": {
+        "cards": 5,
+        "overlaps": [],
+        "narrowTitle": 233
+      }
+    },
+    {
+      "part": "english",
+      "check": "garage starts in English with the hint; Tamil only in content ({\"display\":\"en\",\"hint\":true,\"tamil\":0})",
+      "pass": true,
+      "detail": {
+        "display": "en",
+        "hint": true,
+        "tamil": 0
+      }
+    },
+    {
+      "part": "english",
+      "check": "phone starts in English with the hint; Hindi only in Deepak's own lines ({\"display\":\"en\",\"hint\":true,\"hindi\":0})",
+      "pass": true,
+      "detail": {
+        "display": "en",
+        "hint": true,
+        "hindi": 0
+      }
+    },
+    {
+      "part": "english",
+      "check": "the garage choice (தமிழ் + English) is remembered after a reload and the hint is gone ({\"display\":\"both\",\"hint\":false})",
+      "pass": true
+    },
+    {
+      "part": "highlight",
+      "check": "S1 two-pane: walked to the end with real clicks (24 actions, 23 spotlight checks after every action, 0 bad)",
+      "pass": true
+    },
+    {
+      "part": "highlight",
+      "check": "S2 two-pane: walked to the end with real clicks (19 actions, 18 spotlight checks after every action, 0 bad)",
+      "pass": true
+    },
+    {
+      "part": "highlight",
+      "check": "S3 two-pane: walked to the end with real clicks (20 actions, 19 spotlight checks after every action, 0 bad)",
+      "pass": true
+    },
+    {
+      "part": "highlight",
+      "check": "S4 two-pane: walked to the end with real clicks (16 actions, 15 spotlight checks after every action, 0 bad)",
+      "pass": true
+    },
+    {
+      "part": "highlight",
+      "check": "S1 single-pane: walked to the end with real clicks (24 actions, 23 spotlight checks after every action, 0 bad)",
+      "pass": true
+    },
+    {
+      "part": "highlight",
+      "check": "S2 single-pane: walked to the end with real clicks (19 actions, 18 spotlight checks after every action, 0 bad)",
+      "pass": true
+    },
+    {
+      "part": "highlight",
+      "check": "S3 single-pane: walked to the end with real clicks (20 actions, 19 spotlight checks after every action, 0 bad)",
+      "pass": true
+    },
+    {
+      "part": "highlight",
+      "check": "S4 single-pane: walked to the end with real clicks (16 actions, 15 spotlight checks after every action, 0 bad)",
+      "pass": true
+    },
     {
       "part": "highlight",
       "check": "start then pause: Hear Selvam stays lit while playing, then Send is lit (play-clip -> playing(playing) play-clip -> paused(paused) use-clip)",
@@ -36,6 +2149,570 @@
       "pass": true
     },
     {
+      "part": "verify",
+      "check": "two-pane guided: the 'Verify the record' tab opens the demo's Verify module with this record: VALID, then INVALID after tamper (/sample/verify?from=sample&t=17960323652)",
+      "pass": true
+    },
+    {
+      "part": "verify",
+      "check": "two-pane guided: phone receipt 'Verify this record' opens the demo's Verify module with this record: VALID, then INVALID after tamper (/sample/verify?from=sample&t=17960323675)",
+      "pass": true
+    },
+    {
+      "part": "verify",
+      "check": "two-pane guided: the fingerprint's 'Check it at /verify' opens the demo's Verify module with this record: VALID, fingerprint matches, then INVALID after tamper (/sample/verify?from=sample&t=17960323705)",
+      "pass": true
+    },
+    {
+      "part": "verify",
+      "check": "two-pane guided: 'Open in a new tab' opens the standalone /verify with the record (http://127.0.0.1:3100/verify?from=sample)",
+      "pass": true
+    },
+    {
+      "part": "verify",
+      "check": "two-pane guided: no console errors and no blocked-frame errors (0)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "verify",
+      "check": "two-pane explore: the 'Verify the record' tab opens the demo's Verify module with this record: VALID, then INVALID after tamper (/sample/verify?from=sample&t=17960324226)",
+      "pass": true
+    },
+    {
+      "part": "verify",
+      "check": "two-pane explore: phone receipt 'Verify this record' opens the demo's Verify module with this record: VALID, then INVALID after tamper (/sample/verify?from=sample&t=17960324249)",
+      "pass": true
+    },
+    {
+      "part": "verify",
+      "check": "two-pane explore: the fingerprint's 'Check it at /verify' opens the demo's Verify module with this record: VALID, fingerprint matches, then INVALID after tamper (/sample/verify?from=sample&t=17960324280)",
+      "pass": true
+    },
+    {
+      "part": "verify",
+      "check": "two-pane explore: 'Open in a new tab' opens the standalone /verify with the record (http://127.0.0.1:3100/verify?from=sample)",
+      "pass": true
+    },
+    {
+      "part": "verify",
+      "check": "two-pane explore: no console errors and no blocked-frame errors (0)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "verify",
+      "check": "single-pane guided: the 'Verify the record' tab opens the demo's Verify module with this record: VALID, then INVALID after tamper (/sample/verify?from=sample&t=17960324800)",
+      "pass": true
+    },
+    {
+      "part": "verify",
+      "check": "single-pane guided: phone receipt 'Verify this record' opens the demo's Verify module with this record: VALID, then INVALID after tamper (/sample/verify?from=sample&t=17960324823)",
+      "pass": true
+    },
+    {
+      "part": "verify",
+      "check": "single-pane guided: the fingerprint's 'Check it at /verify' opens the demo's Verify module with this record: VALID, fingerprint matches, then INVALID after tamper (/sample/verify?from=sample&t=17960324854)",
+      "pass": true
+    },
+    {
+      "part": "verify",
+      "check": "single-pane guided: 'Open in a new tab' opens the standalone /verify with the record (http://127.0.0.1:3100/verify?from=sample)",
+      "pass": true
+    },
+    {
+      "part": "verify",
+      "check": "single-pane guided: no console errors and no blocked-frame errors (0)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "verify",
+      "check": "single-pane explore: the 'Verify the record' tab opens the demo's Verify module with this record: VALID, then INVALID after tamper (/sample/verify?from=sample&t=17960325382)",
+      "pass": true
+    },
+    {
+      "part": "verify",
+      "check": "single-pane explore: phone receipt 'Verify this record' opens the demo's Verify module with this record: VALID, then INVALID after tamper (/sample/verify?from=sample&t=17960325405)",
+      "pass": true
+    },
+    {
+      "part": "verify",
+      "check": "single-pane explore: the fingerprint's 'Check it at /verify' opens the demo's Verify module with this record: VALID, fingerprint matches, then INVALID after tamper (/sample/verify?from=sample&t=17960325436)",
+      "pass": true
+    },
+    {
+      "part": "verify",
+      "check": "single-pane explore: 'Open in a new tab' opens the standalone /verify with the record (http://127.0.0.1:3100/verify?from=sample)",
+      "pass": true
+    },
+    {
+      "part": "verify",
+      "check": "single-pane explore: no console errors and no blocked-frame errors (0)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "price",
+      "check": "two-pane guided: the phone moved to the re-confirm screen by itself with the banner ({\"step\":\"choose\",\"banner\":true,\"inView\":true,\"cue\":true}); the garage says it is waiting for Deepak",
+      "pass": true,
+      "detail": {
+        "phone": {
+          "step": "choose",
+          "banner": true,
+          "inView": true,
+          "cue": true
+        },
+        "garage": {
+          "waiting": true,
+          "showPhone": false
+        }
+      }
+    },
+    {
+      "part": "price",
+      "check": "two-pane guided: the re-confirm banner is in view on the phone",
+      "pass": true
+    },
+    {
+      "part": "price",
+      "check": "two-pane guided: the coach explains the change and leaves the confirm to Deepak's own tap (confirm, real tap only: true)",
+      "pass": true
+    },
+    {
+      "part": "price",
+      "check": "two-pane guided: the changed item needs a new confirmation (selection CONFIRMED)",
+      "pass": true
+    },
+    {
+      "part": "price",
+      "check": "two-pane explore: the phone moved to the re-confirm screen by itself with the banner ({\"step\":\"choose\",\"banner\":true,\"inView\":true,\"cue\":true}); the garage says it is waiting for Deepak",
+      "pass": true,
+      "detail": {
+        "phone": {
+          "step": "choose",
+          "banner": true,
+          "inView": true,
+          "cue": true
+        },
+        "garage": {
+          "waiting": true,
+          "showPhone": false
+        }
+      }
+    },
+    {
+      "part": "price",
+      "check": "two-pane explore: the re-confirm banner is in view on the phone",
+      "pass": true
+    },
+    {
+      "part": "price",
+      "check": "two-pane explore: the changed item needs a new confirmation (selection CONFIRMED)",
+      "pass": true
+    },
+    {
+      "part": "price",
+      "check": "single-pane guided: the phone moved to the re-confirm screen by itself with the banner ({\"step\":\"choose\",\"banner\":true,\"inView\":false,\"cue\":true}); the garage says it is waiting for Deepak",
+      "pass": true,
+      "detail": {
+        "phone": {
+          "step": "choose",
+          "banner": true,
+          "inView": false,
+          "cue": true
+        },
+        "garage": {
+          "waiting": true,
+          "showPhone": true
+        }
+      }
+    },
+    {
+      "part": "price",
+      "check": "single-pane guided: the phone tab is marked (or shown) and the garage offers 'Show on Deepak's phone'",
+      "pass": true,
+      "detail": {
+        "tabBadge": true,
+        "garage": {
+          "waiting": true,
+          "showPhone": true
+        }
+      }
+    },
+    {
+      "part": "price",
+      "check": "single-pane guided: the single-pane view already shows Deepak's phone (the coach switched it)",
+      "pass": true
+    },
+    {
+      "part": "price",
+      "check": "single-pane guided: the coach explains the change and leaves the confirm to Deepak's own tap (confirm, real tap only: true)",
+      "pass": true
+    },
+    {
+      "part": "price",
+      "check": "single-pane guided: the changed item needs a new confirmation (selection CONFIRMED)",
+      "pass": true
+    },
+    {
+      "part": "price",
+      "check": "single-pane explore: the phone moved to the re-confirm screen by itself with the banner ({\"step\":\"choose\",\"banner\":true,\"inView\":true,\"cue\":true}); the garage says it is waiting for Deepak",
+      "pass": true,
+      "detail": {
+        "phone": {
+          "step": "choose",
+          "banner": true,
+          "inView": true,
+          "cue": true
+        },
+        "garage": {
+          "waiting": true,
+          "showPhone": true
+        }
+      }
+    },
+    {
+      "part": "price",
+      "check": "single-pane explore: the phone tab is marked (or shown) and the garage offers 'Show on Deepak's phone'",
+      "pass": true,
+      "detail": {
+        "tabBadge": true,
+        "garage": {
+          "waiting": true,
+          "showPhone": true
+        }
+      }
+    },
+    {
+      "part": "price",
+      "check": "single-pane explore: 'Show on Deepak's phone' switches the single-pane view to the phone (customer)",
+      "pass": true
+    },
+    {
+      "part": "price",
+      "check": "single-pane explore: the changed item needs a new confirmation (selection CONFIRMED)",
+      "pass": true
+    },
+    {
+      "part": "theme",
+      "check": "nothing stored, light OS: light on home and in the demo page and every pane; selected control system",
+      "pass": true,
+      "detail": {
+        "home": "light",
+        "panes": [
+          "light",
+          "light",
+          "light"
+        ],
+        "sel": "system"
+      }
+    },
+    {
+      "part": "theme",
+      "check": "nothing stored, light OS: a live OS change is followed everywhere while on System (dark,dark,dark)",
+      "pass": true
+    },
+    {
+      "part": "theme",
+      "check": "nothing stored, dark OS: dark on home and in the demo page and every pane; selected control system",
+      "pass": true,
+      "detail": {
+        "home": "dark",
+        "panes": [
+          "dark",
+          "dark",
+          "dark"
+        ],
+        "sel": "system"
+      }
+    },
+    {
+      "part": "theme",
+      "check": "nothing stored, dark OS: a live OS change is followed everywhere while on System (light,light,light)",
+      "pass": true
+    },
+    {
+      "part": "theme",
+      "check": "explicit Light, dark OS: light on home and in the demo page and every pane; selected control light",
+      "pass": true,
+      "detail": {
+        "home": "light",
+        "panes": [
+          "light",
+          "light",
+          "light"
+        ],
+        "sel": "light"
+      }
+    },
+    {
+      "part": "theme",
+      "check": "explicit Dark, light OS: dark on home and in the demo page and every pane; selected control dark",
+      "pass": true,
+      "detail": {
+        "home": "dark",
+        "panes": [
+          "dark",
+          "dark",
+          "dark"
+        ],
+        "sel": "dark"
+      }
+    },
+    {
+      "part": "home",
+      "check": "1470x730 light: no evidence, problem or steps text intersects the hero visual (visual bottom 761, evidence top 849)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "home",
+      "check": "1470x730 light: 'View the code on GitHub' under the CTAs, left edges aligned (169 vs 169), new tab, noopener noreferrer; no 'Live demo' without GL_LIVE_DEMO_URL",
+      "pass": true,
+      "detail": {
+        "left": 169,
+        "ctaLeft": 169,
+        "href": "https://github.com/Athelesh-7G/greenlight",
+        "target": "_blank",
+        "rel": "noopener noreferrer"
+      }
+    },
+    {
+      "part": "home",
+      "check": "1366x650 light: no evidence, problem or steps text intersects the hero visual (visual bottom 761, evidence top 849)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "home",
+      "check": "1366x650 light: 'View the code on GitHub' under the CTAs, left edges aligned (117 vs 117), new tab, noopener noreferrer; no 'Live demo' without GL_LIVE_DEMO_URL",
+      "pass": true,
+      "detail": {
+        "left": 117,
+        "ctaLeft": 117,
+        "href": "https://github.com/Athelesh-7G/greenlight",
+        "target": "_blank",
+        "rel": "noopener noreferrer"
+      }
+    },
+    {
+      "part": "home",
+      "check": "1176x590 light: no evidence, problem or steps text intersects the hero visual (visual bottom 761, evidence top 849)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "home",
+      "check": "1176x590 light: 'View the code on GitHub' under the CTAs, left edges aligned (24 vs 24), new tab, noopener noreferrer; no 'Live demo' without GL_LIVE_DEMO_URL",
+      "pass": true,
+      "detail": {
+        "left": 24,
+        "ctaLeft": 24,
+        "href": "https://github.com/Athelesh-7G/greenlight",
+        "target": "_blank",
+        "rel": "noopener noreferrer"
+      }
+    },
+    {
+      "part": "home",
+      "check": "1920x950 light: no evidence, problem or steps text intersects the hero visual (visual bottom 761, evidence top 849)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "home",
+      "check": "1920x950 light: 'View the code on GitHub' under the CTAs, left edges aligned (394 vs 394), new tab, noopener noreferrer; no 'Live demo' without GL_LIVE_DEMO_URL",
+      "pass": true,
+      "detail": {
+        "left": 394,
+        "ctaLeft": 394,
+        "href": "https://github.com/Athelesh-7G/greenlight",
+        "target": "_blank",
+        "rel": "noopener noreferrer"
+      }
+    },
+    {
+      "part": "home",
+      "check": "1024x768 light: no evidence, problem or steps text intersects the hero visual (visual bottom 1188, evidence top 1276)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "home",
+      "check": "1024x768 light: 'View the code on GitHub' under the CTAs, left edges aligned (24 vs 24), new tab, noopener noreferrer; no 'Live demo' without GL_LIVE_DEMO_URL",
+      "pass": true,
+      "detail": {
+        "left": 24,
+        "ctaLeft": 24,
+        "href": "https://github.com/Athelesh-7G/greenlight",
+        "target": "_blank",
+        "rel": "noopener noreferrer"
+      }
+    },
+    {
+      "part": "home",
+      "check": "768x1024 light: no evidence, problem or steps text intersects the hero visual (visual bottom 1258, evidence top 1346)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "home",
+      "check": "768x1024 light: 'View the code on GitHub' under the CTAs, left edges aligned (24 vs 24), new tab, noopener noreferrer; no 'Live demo' without GL_LIVE_DEMO_URL",
+      "pass": true,
+      "detail": {
+        "left": 24,
+        "ctaLeft": 24,
+        "href": "https://github.com/Athelesh-7G/greenlight",
+        "target": "_blank",
+        "rel": "noopener noreferrer"
+      }
+    },
+    {
+      "part": "home",
+      "check": "390x844 light: no evidence, problem or steps text intersects the hero visual (visual bottom 1762, evidence top 1850)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "home",
+      "check": "390x844 light: 'View the code on GitHub' under the CTAs, left edges aligned (12 vs 12), new tab, noopener noreferrer; no 'Live demo' without GL_LIVE_DEMO_URL",
+      "pass": true,
+      "detail": {
+        "left": 12,
+        "ctaLeft": 12,
+        "href": "https://github.com/Athelesh-7G/greenlight",
+        "target": "_blank",
+        "rel": "noopener noreferrer"
+      }
+    },
+    {
+      "part": "home",
+      "check": "1470x730 dark: no evidence, problem or steps text intersects the hero visual (visual bottom 761, evidence top 849)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "home",
+      "check": "1470x730 dark: 'View the code on GitHub' under the CTAs, left edges aligned (169 vs 169), new tab, noopener noreferrer; no 'Live demo' without GL_LIVE_DEMO_URL",
+      "pass": true,
+      "detail": {
+        "left": 169,
+        "ctaLeft": 169,
+        "href": "https://github.com/Athelesh-7G/greenlight",
+        "target": "_blank",
+        "rel": "noopener noreferrer"
+      }
+    },
+    {
+      "part": "home",
+      "check": "1366x650 dark: no evidence, problem or steps text intersects the hero visual (visual bottom 761, evidence top 849)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "home",
+      "check": "1366x650 dark: 'View the code on GitHub' under the CTAs, left edges aligned (117 vs 117), new tab, noopener noreferrer; no 'Live demo' without GL_LIVE_DEMO_URL",
+      "pass": true,
+      "detail": {
+        "left": 117,
+        "ctaLeft": 117,
+        "href": "https://github.com/Athelesh-7G/greenlight",
+        "target": "_blank",
+        "rel": "noopener noreferrer"
+      }
+    },
+    {
+      "part": "home",
+      "check": "1176x590 dark: no evidence, problem or steps text intersects the hero visual (visual bottom 761, evidence top 849)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "home",
+      "check": "1176x590 dark: 'View the code on GitHub' under the CTAs, left edges aligned (24 vs 24), new tab, noopener noreferrer; no 'Live demo' without GL_LIVE_DEMO_URL",
+      "pass": true,
+      "detail": {
+        "left": 24,
+        "ctaLeft": 24,
+        "href": "https://github.com/Athelesh-7G/greenlight",
+        "target": "_blank",
+        "rel": "noopener noreferrer"
+      }
+    },
+    {
+      "part": "home",
+      "check": "1920x950 dark: no evidence, problem or steps text intersects the hero visual (visual bottom 761, evidence top 849)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "home",
+      "check": "1920x950 dark: 'View the code on GitHub' under the CTAs, left edges aligned (394 vs 394), new tab, noopener noreferrer; no 'Live demo' without GL_LIVE_DEMO_URL",
+      "pass": true,
+      "detail": {
+        "left": 394,
+        "ctaLeft": 394,
+        "href": "https://github.com/Athelesh-7G/greenlight",
+        "target": "_blank",
+        "rel": "noopener noreferrer"
+      }
+    },
+    {
+      "part": "home",
+      "check": "1024x768 dark: no evidence, problem or steps text intersects the hero visual (visual bottom 1188, evidence top 1276)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "home",
+      "check": "1024x768 dark: 'View the code on GitHub' under the CTAs, left edges aligned (24 vs 24), new tab, noopener noreferrer; no 'Live demo' without GL_LIVE_DEMO_URL",
+      "pass": true,
+      "detail": {
+        "left": 24,
+        "ctaLeft": 24,
+        "href": "https://github.com/Athelesh-7G/greenlight",
+        "target": "_blank",
+        "rel": "noopener noreferrer"
+      }
+    },
+    {
+      "part": "home",
+      "check": "768x1024 dark: no evidence, problem or steps text intersects the hero visual (visual bottom 1258, evidence top 1346)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "home",
+      "check": "768x1024 dark: 'View the code on GitHub' under the CTAs, left edges aligned (24 vs 24), new tab, noopener noreferrer; no 'Live demo' without GL_LIVE_DEMO_URL",
+      "pass": true,
+      "detail": {
+        "left": 24,
+        "ctaLeft": 24,
+        "href": "https://github.com/Athelesh-7G/greenlight",
+        "target": "_blank",
+        "rel": "noopener noreferrer"
+      }
+    },
+    {
+      "part": "home",
+      "check": "390x844 dark: no evidence, problem or steps text intersects the hero visual (visual bottom 1762, evidence top 1850)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "home",
+      "check": "390x844 dark: 'View the code on GitHub' under the CTAs, left edges aligned (12 vs 12), new tab, noopener noreferrer; no 'Live demo' without GL_LIVE_DEMO_URL",
+      "pass": true,
+      "detail": {
+        "left": 12,
+        "ctaLeft": 12,
+        "href": "https://github.com/Athelesh-7G/greenlight",
+        "target": "_blank",
+        "rel": "noopener noreferrer"
+      }
+    },
+    {
       "part": "outbound",
       "check": "zero off-origin requests in the browser (0)",
       "pass": true,
@@ -47,7 +2724,7 @@
       "pass": true,
       "detail": {
         "status": "ok",
-        "time": "2026-11-30T09:24:25.565Z",
+        "time": "2026-11-30T09:59:13.970Z",
         "mode": "sample",
         "outbound_requests_blocked": 0
       }

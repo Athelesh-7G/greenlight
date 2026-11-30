@@ -510,7 +510,9 @@ await part('price', async () => {
       ok(P, phone?.step === 'choose' && phone.banner && garage?.waiting === true, `${layout} ${mode}: the phone moved to the re-confirm screen by itself with the banner (${JSON.stringify(phone)}); the garage says it is waiting for Deepak`, { phone, garage });
       if (v.w < 1024) {
         ok(P, tabBadge && garage?.showPhone === true, `${layout} ${mode}: the phone tab is marked (or shown) and the garage offers 'Show on Deepak's phone'`, { tabBadge, garage });
-        if (garage?.showPhone) {
+        const shownTab = await p.eval<string | null>(`document.querySelector('.gd')?.getAttribute('data-tab') ?? null`);
+        if (shownTab === 'customer') ok(P, true, `${layout} ${mode}: the single-pane view already shows Deepak's phone (the coach switched it)`);
+        else if (garage?.showPhone) {
           await tap(p, 'garage', '[data-action="show-phone"]');
           await sleep(600);
           const t = await p.eval<string | null>(`document.querySelector('.gd')?.getAttribute('data-tab') ?? null`);
