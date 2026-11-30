@@ -1,0 +1,39 @@
+# Submission checklist (Round 2: India Runs on Voice, Build for Bharat)
+
+Each dashboard rule, the evidence that it is met, and the command to re-check it. The deadline is Mon 30 Nov 2026, 11:59 pm IST (the dashboard governs).
+
+| Rule | Status | Evidence | Re-check |
+|---|---|---|---|
+| Public GitHub repository | Met | https://github.com/Athelesh-7G/greenlight (branch `main`) | `git ls-remote https://github.com/Athelesh-7G/greenlight.git main` |
+| `docker-compose.yml` maps a port that shows the app (3000:3000) | Met | `ports: "${GL_PORT:-3000}:3000"`. With no variables set, `docker compose config` prints `published: "3000"`, `target: 3000` | `docker compose config` (no `.env`, no `GL_PORT`) |
+| The app starts and shows its main screen without secret keys | Met | AT-3 tests; keyless check on a fresh clone of HEAD; fresh-clone check of the pushed commit (guided demo end to end, 0 outbound requests) | `npm test`; `bash scripts/keyless-check.sh`; `bash scripts/fresh-clone-check.sh https://github.com/Athelesh-7G/greenlight.git <commit>` |
+| `.env.example` present; no `.env` needed | Met | every value in `.env.example` is optional; the key and the passcode are empty, and known placeholder values are treated as unset (`server/config.test.ts`) | `git ls-files .env.example`; `git ls-files .env` prints nothing |
+| No secrets in the repository | Met | Secret scan of every tracked file, and a scan of the whole git history | `bash scripts/secret-scan.sh`; `bash scripts/history-scan.sh` |
+| About 300+ lines of own code | Met | See "Own code" below | The command below |
+| YouTube demo video, 3 minutes or less | **Maintainer to add** | Link: _maintainer to add_. It shows the full voice loop in Live mode (Hindi audio) and one short clip of Wispr Flow in use (DEC-01) | — |
+| Pitch deck (PDF): problem, users and how many, dependencies and what if they get costly or stop, launch plan | **Maintainer to add** | File/link: _maintainer to add_ | — |
+| Optional live link | **Maintainer to add (optional)** | No hosted deployment exists today. If one is added, set `GL_LIVE_DEMO_URL` (an https URL) and the home page shows "Open live workspace" | — |
+| Keep everything public until 2 Dec 2026 | Maintainer | — | — |
+
+## Own code
+
+Counted from tracked files only, with blank lines and comments included. Excluded:
+- tests (counted separately), `node_modules`, `package-lock.json`;
+- fonts (installed from npm, not tracked), the generated `client/dist`;
+- the recorded fixtures in `samples/`, documents in `docs/`, and images.
+
+```bash
+# own code (non-test)
+git ls-files -- '*.ts' '*.tsx' '*.css' '*.sh' '*.swift' 'client/public/*.js' | grep -vE '\.test\.tsx?$|^samples/|^docs/' | xargs wc -l | tail -1
+# tests
+git ls-files -- '*.test.ts' '*.test.tsx' | xargs wc -l | tail -1
+```
+
+Result at the final B9 commit: _filled in by the release step (see the B9 report and `docs/PROGRESS.md`)_.
+
+## Before submitting
+
+1. `npm run check` is green.
+2. `bash scripts/fresh-clone-check.sh https://github.com/Athelesh-7G/greenlight.git <final commit>` passes.
+3. In the dashboard, the repository URL is `https://github.com/Athelesh-7G/greenlight`.
+4. Add the video link, the deck and (if any) the live link above.

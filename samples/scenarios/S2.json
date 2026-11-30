@@ -23,16 +23,19 @@
     {
       "line_id": "question",
       "text_hi": "क्या मैं अभी सिर्फ़ हेडलाइट बदलवा सकता हूँ? बैटरी बाद में करवा लूँ?",
+      "text_en": "Can I get just the headlight changed now and do the battery later?",
       "clip_id": "s2-question"
     },
     {
       "line_id": "budget",
       "text_hi": "मेरे पास सत्रह सौ रुपये हैं।",
+      "text_en": "I have seventeen hundred rupees.",
       "clip_id": "s2-budget"
     },
     {
       "line_id": "selection",
       "text_hi": "बैटरी कर दो, हेडलाइट बाद में।",
+      "text_en": "Do the battery; the headlight later.",
       "clip_id": "s2-selection"
     }
   ],

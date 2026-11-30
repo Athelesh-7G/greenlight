@@ -44,27 +44,42 @@ function Name({ line, primary, twin, extra }: { line: Pick<ReceiptLine, 'names'>
   );
 }
 
+/** B9: a chip's English (twin) beside its Hindi in the bilingual display, on the same line. */
+function Tw({ twin, primary, text }: { twin: Lang | null; primary: Lang; text: string }) {
+  if (!twin || twin === primary) return null;
+  return (
+    <span className="twin-inline" lang={twin}>
+      {' · '}
+      {text}
+    </span>
+  );
+}
+
 function Line({ l, primary, twin, extra }: { l: ReceiptLine; primary: Lang; twin: Lang | null; extra: Lang | null }) {
   const w = RECEIPT_TEXT[primary];
+  const tw = RECEIPT_TEXT[twin ?? primary];
   return (
     <li className="item-row receipt-line">
       <div>
         <Name line={l} primary={primary} twin={twin} extra={extra} />
         <div className="chips">
           <span className="chip">
-            {l.price_source === 'rate_card' ? w.rate_card : w.mechanic_typed} · v{l.version}
+            {l.price_source === 'rate_card' ? w.rate_card : w.mechanic_typed}
+            <Tw twin={twin} primary={primary} text={l.price_source === 'rate_card' ? tw.rate_card : tw.mechanic_typed} /> · v{l.version}
             {l.qty > 1 ? ` · ${l.qty} × ${formatRupees(l.unit_price_paise)}` : ''}
           </span>
           {l.urgency && (
             <span className={`chip${l.urgency === 'urgent' ? ' chip-urgent' : ''}`}>
               {l.urgency === 'urgent' && <Icon name="flag" size={16} />}
               {l.urgency === 'urgent' ? w.urgent : w.can_wait}
+              <Tw twin={twin} primary={primary} text={l.urgency === 'urgent' ? tw.urgent : tw.can_wait} />
             </span>
           )}
           {l.confirmed_at && (
             <span className="chip chip-confirmed">
               <Icon name="check" size={16} />
               {w.confirmed_at(istTime(l.confirmed_at))}
+              <Tw twin={twin} primary={primary} text={tw.confirmed_at(istTime(l.confirmed_at))} />
             </span>
           )}
         </div>
@@ -230,7 +245,14 @@ export function ReceiptView({ receipt: r, primary, twin = null, extraName = null
         {r.budget && (
           <p className={`status ${r.budget.fits ? 'status-neutral' : 'status-pending'}`}>
             <Icon name={r.budget.fits ? 'info' : 'alert'} size={18} className="status-icon" />
-            <span lang={primary}>{(r.budget.fits ? w.budget_fits : w.budget_over)(formatRupees(r.budget.budget_paise))}</span>
+            <span>
+              <span lang={primary}>{(r.budget.fits ? w.budget_fits : w.budget_over)(formatRupees(r.budget.budget_paise))}</span>
+              {twin && twin !== primary && (
+                <span className="twin" lang={twin}>
+                  {(r.budget.fits ? RECEIPT_TEXT[twin].budget_fits : RECEIPT_TEXT[twin].budget_over)(formatRupees(r.budget.budget_paise))}
+                </span>
+              )}
+            </span>
           </p>
         )}
       </section>
@@ -375,10 +397,10 @@ export function ReceiptView({ receipt: r, primary, twin = null, extraName = null
           <summary>
             <T k="technical" primary={primary} twin={twin} />
           </summary>
-          <TechDetails r={r} primary={primary} />
+          <TechDetails r={r} primary={primary} twin={twin} />
         </details>
         <div className="print-only">
-          <TechDetails r={r} primary={primary} />
+          <TechDetails r={r} primary={primary} twin={twin} />
         </div>
       </section>
 
@@ -395,26 +417,30 @@ export function ReceiptView({ receipt: r, primary, twin = null, extraName = null
   );
 }
 
-function TechDetails({ r, primary }: { r: Receipt; primary: Lang }) {
-  const w = RECEIPT_TEXT[primary];
+function TechDetails({ r, primary, twin }: { r: Receipt; primary: Lang; twin: Lang | null }) {
   const v = r.verification;
+  const L = ({ k }: { k: 't_code' | 't_entries' | 't_head' | 't_genesis' | 't_method' }) => (
+    <dt>
+      <T k={k} primary={primary} twin={twin} />
+    </dt>
+  );
   return (
     <dl className="tech">
-      <dt>{w.t_code}</dt>
+      <L k="t_code" />
       <dd>
         <code>{v.record_code}</code>
       </dd>
-      <dt>{w.t_entries}</dt>
+      <L k="t_entries" />
       <dd>{v.ledger_length}</dd>
-      <dt>{w.t_head}</dt>
+      <L k="t_head" />
       <dd>
         <code className="hash">{v.head_hash}</code>
       </dd>
-      <dt>{w.t_genesis}</dt>
+      <L k="t_genesis" />
       <dd>
         <code className="hash">{v.genesis_hash}</code>
       </dd>
-      <dt>{w.t_method}</dt>
+      <L k="t_method" />
       <dd>
         <code>{v.algorithm}</code>
       </dd>

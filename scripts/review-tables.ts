@@ -6,6 +6,7 @@
 // Run: npm run review-tables
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { DISCLAIMER, PRIVACY_NOTICE, RECEIPT_TEXT } from '../src/render/receipt.ts';
 
 type Row = { key: string; native: string; en: string };
 const esc = (s: string) => s.replace(/\|/g, '\\|').replace(/\n/g, ' ');
@@ -69,12 +70,32 @@ const HI_ORDER: Array<[string, RegExp]> = [
   ['Review and confirm', /^(reviewTitle|total|change|confirmWord|preparing\w*|priceChanged)$/],
   ['After confirming, receipt and errors', /^.*$/],
 ];
+/** B9: the receipt's wording (src/render/receipt.ts) in hi or ta; template functions are shown with {a}/{b} slots. */
+function receiptRows(lang: 'hi' | 'ta'): Row[] {
+  const rows: Row[] = [];
+  const en = RECEIPT_TEXT.en as unknown as Record<string, unknown>;
+  const nat = RECEIPT_TEXT[lang] as unknown as Record<string, unknown>;
+  const show = (v: unknown) => (typeof v === 'function' ? String((v as (a: string, b: string) => string)('{a}', '{b}')) : String(v ?? ''));
+  for (const k of Object.keys(en)) if (show(nat[k]).trim()) rows.push({ key: `receipt.${k}`, native: show(nat[k]), en: show(en[k]) });
+  rows.push({ key: 'receipt.DISCLAIMER', native: DISCLAIMER[lang], en: DISCLAIMER.en });
+  rows.push({ key: 'receipt.PRIVACY_NOTICE', native: PRIVACY_NOTICE[lang], en: PRIVACY_NOTICE.en });
+  return rows;
+}
+/** B9: Deepak's scripted lines in the scenarios, with the hand-written English shown under them. */
+function scenarioLines(): Row[] {
+  const rows: Row[] = [];
+  for (const f of readdirSync('samples/scenarios').filter((x) => x.endsWith('.json')).sort()) {
+    const sc = JSON.parse(readFileSync(path.join('samples/scenarios', f), 'utf8')) as { id: string; customer_lines: Array<{ line_id: string; text_hi: string; text_en?: string }> };
+    for (const l of sc.customer_lines) rows.push({ key: `${sc.id}.${l.line_id}`, native: l.text_hi, en: l.text_en ?? '' });
+  }
+  return rows;
+}
 const hiAll = parseTable('client/src/customer/strings.ts', 'hi').flatMap((s) => s.rows);
 const hiSections = HI_ORDER.map(([section]) => ({ section, rows: [] as Row[] }));
 for (const r of hiAll) hiSections[HI_ORDER.findIndex(([, re]) => re.test(r.key))]!.rows.push(r);
 const hiInline = inlinePairs('hi', ['client/src/customer/strings.ts']);
-write('docs/HINDI-REVIEW.md', 'Hindi strings for native-speaker review (Deepak\'s phone)', 'Every fixed Hindi string the customer can see, with its English twin. Content from the server templates (read-back, review line, confirmation) is reviewed in `src/render/` separately; recorded Sarvam outputs are not edited by hand.', [...hiSections.filter((s) => s.rows.length > 0), ...(hiInline.length ? [{ section: 'Inline pairs in components', rows: hiInline }] : [])], 'Hindi');
+write('docs/HINDI-REVIEW.md', 'Hindi strings for native-speaker review (Deepak\'s phone)', 'Every fixed Hindi string the customer can see, with its English twin. Content from the server templates (read-back, review line, confirmation) is reviewed in `src/render/` separately; recorded Sarvam outputs are not edited by hand.', [...hiSections.filter((s) => s.rows.length > 0), { section: 'Receipt (src/render/receipt.ts)', rows: receiptRows('hi') }, { section: "Deepak's scripted lines (samples/scenarios)", rows: scenarioLines() }, ...(hiInline.length ? [{ section: 'Inline pairs in components', rows: hiInline }] : [])], 'Hindi');
 
 const taSections = parseTable('client/src/garage/strings.ts', 'ta');
 const taInline = inlinePairs('ta', ['client/src/garage/strings.ts']);
-write('docs/TAMIL-REVIEW.md', 'Tamil strings for native-speaker review (Selvam\'s workspace)', 'Every fixed Tamil string the mechanic can see, with its English twin, in the order of the workspace. Written in B8/B9; none has been reviewed yet.', [...taSections, ...(taInline.length ? [{ section: 'Inline pairs in components', rows: taInline }] : [])], 'Tamil');
+write('docs/TAMIL-REVIEW.md', 'Tamil strings for native-speaker review (Selvam\'s workspace)', 'Every fixed Tamil string the mechanic can see, with its English twin, in the order of the workspace. Written in B8/B9; none has been reviewed yet.', [...taSections, { section: 'Receipt (src/render/receipt.ts; the garage receipt)', rows: receiptRows('ta') }, ...(taInline.length ? [{ section: 'Inline pairs in components', rows: taInline }] : [])], 'Tamil');

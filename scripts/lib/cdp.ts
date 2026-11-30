@@ -45,7 +45,18 @@ export class Chrome {
   send(method: string, params: Json = {}, sessionId?: string): Promise<Json> {
     const id = this.next++;
     this.ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
-    return new Promise((resolve, reject) => this.pending.set(id, (v) => (v['__error'] ? reject(new Error(`${method}: ${JSON.stringify(v['__error'])}`)) : resolve(v))));
+    // A protocol call that never answers (e.g. an evaluation in a frame that went away) fails after 90 s instead of
+    // hanging the whole check.
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        if (this.pending.delete(id)) reject(new Error(`${method}: no answer within 90 s`));
+      }, 90_000);
+      this.pending.set(id, (v) => {
+        clearTimeout(timer);
+        if (v['__error']) reject(new Error(`${method}: ${JSON.stringify(v['__error'])}`));
+        else resolve(v);
+      });
+    });
   }
   /** A fresh browser context (its own cookie jar), like a new incognito window. */
   async page(name: string): Promise<Page> {
@@ -76,6 +87,10 @@ export class Page {
   }
   cmd(method: string, params: Json = {}) {
     return this.c.send(method, params, this.session);
+  }
+  /** Disposes this page's browser context (its own cookies and storage) and the page with it. */
+  async close() {
+    await this.c.send('Target.disposeBrowserContext', { browserContextId: this.context });
   }
   async size(width: number, height: number) {
     await this.cmd('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 800 });

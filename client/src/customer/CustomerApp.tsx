@@ -154,6 +154,7 @@ const LINES_HINT: Record<SpeakStage, StringKey> = { ask: 'sampleLinesAsk', budge
 const STAGE_HINT: Record<SpeakStage, StringKey> = { ask: 'askHint', budget: 'budgetSpeakHint', choose: 'chooseSpeakHint' };
 
 export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null, stage = 'ask' }: { locale: UiLocale; onSelection: (ids: string[], deferred: string[]) => void; onBudget: (paise: number) => Promise<void>; sampleLines?: ScenarioSummary['customer_lines'] | null; stage?: SpeakStage }) {
+  const showLineEn = useShowEn();
   const [heard, setHeard] = useState<{ text: string; draft: string | null; intent: Intent; prov?: ProvenanceView[] } | null>(null);
   const [busy, setBusy] = useState<StringKey | null>(null);
   const [message, setMessage] = useState<StringKey | null>(null);
@@ -260,6 +261,11 @@ export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null, 
                   <span lang="hi" className="voice-line-hi">
                     {l.text_hi}
                   </span>
+                  {showLineEn && l.text_en && (
+                    <span lang="en" className="voice-line-en">
+                      {l.text_en}
+                    </span>
+                  )}
                 </span>
               </button>
               <span className="voice-line-extra">

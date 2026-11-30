@@ -263,6 +263,9 @@ a.button:active {
 }
 .ds-theme.compact button {
   padding: 0 9px;
+  min-height: 40px;
+  min-width: 40px;
+  justify-content: center;
 }
 
 /* ---------- Progress rail ---------- */
@@ -808,7 +811,8 @@ details > summary {
   }
   .ds-theme.compact button {
     padding: 0 7px;
-    min-height: 34px;
+    min-height: 40px;
+    min-width: 40px;
   }
 }
 /* English twins inside filled buttons use the button's own text colour (contrast). */

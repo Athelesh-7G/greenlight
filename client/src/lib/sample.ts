@@ -27,7 +27,7 @@ export interface ScenarioSummary {
   readonly findings: ClipStatus & { readonly text_ta: string | null };
   readonly answer: (ClipStatus & { readonly kind: 'clip'; readonly text_ta: string | null }) | { readonly kind: 'typed'; readonly text_id: string } | null;
   readonly texts: readonly { readonly text_id: string; readonly label: string; readonly text_ta: string }[];
-  readonly customer_lines: readonly (ClipStatus & { readonly line_id: 'question' | 'budget' | 'selection'; readonly text_hi: string; readonly selection_note?: string | null })[];
+  readonly customer_lines: readonly (ClipStatus & { readonly line_id: 'question' | 'budget' | 'selection'; readonly text_hi: string; readonly text_en?: string | null; readonly selection_note?: string | null })[];
   readonly price_edit: { readonly key: string; readonly to_paise: number } | null;
 }
 

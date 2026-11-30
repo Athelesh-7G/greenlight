@@ -786,6 +786,11 @@ function VoiceNotes({ scenario, canReply }: { scenario: ScenarioSummary; canRepl
             <span lang="hi" className="vn-text-hi">
               {l.text_hi}
             </span>
+            {l.text_en && (
+              <span lang="en" className="vn-text-en">
+                {l.text_en}
+              </span>
+            )}
           </span>
           <span className="vn-actions">
             <InfoTip label={s('provInfo')}>
@@ -1143,7 +1148,10 @@ export function QuestionCard({ caseId, q, onError, sample = null, primary = fals
             <span className="label">
               <GT k="yourAnswer" inline />
             </span>
-            <p lang="ta">{preview.text}</p>
+            {/* B9: Selvam's own words under review (like the transcript field); the English gloss comes with the sent answer. */}
+            <p lang="ta" data-bilingual-exempt="own-words">
+              {preview.text}
+            </p>
           </div>
           <div className="tamil-check">
             <span className="label">

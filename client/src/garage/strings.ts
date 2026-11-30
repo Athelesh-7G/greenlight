@@ -210,7 +210,7 @@ const S = {
   errSpeech: { ta: 'பேச்சுச் சேவை பதில் தரவில்லை. மீண்டும் முயலுங்கள், அல்லது தட்டச்சு செய்யுங்கள்.', en: 'The speech service did not answer. Retry, or type instead.' },
   errOffline: { ta: 'இணைப்பு இல்லை. மீண்டும் முயலுங்கள், அல்லது தட்டச்சு செய்யுங்கள்.', en: 'No connection. Retry, or type instead.' },
   // B9 (needs native review)
-  clipSecs: { ta: '{secs} வி', en: '{secs} s' },
+  clipSecs: { ta: '{secs} வி', en: '{secs} sec' },
   voiceNotes: { ta: 'குரல் குறிப்புகள்', en: 'Voice notes' },
   voiceNotesCaption: { ta: 'இந்த வழக்கில் கேட்கக்கூடிய ஒவ்வொரு குரலும், யார் பேசுகிறார்கள் என்பதுடன்.', en: 'Every voice you can hear in this case, and who is speaking.' },
   vnFindings: { ta: 'செல்வம்: அவர் கண்டது', en: 'Selvam: what he found' },

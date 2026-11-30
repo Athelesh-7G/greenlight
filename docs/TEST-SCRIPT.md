@@ -193,3 +193,46 @@ Use the keyless copy: http://localhost:3001 on the Mac and `http://<Mac LAN IP>:
 
 Clean up when done: `docker compose -p gl-sample down -v` (only if you want to remove the copy).
 
+
+## 12. B9 final pass: Mac Brave at 100% zoom and iPhone Safari, light and dark (about 25 minutes)
+
+Use the manual-test copy on port 3001 (keyless guided demo). Mac: http://localhost:3001/. iPhone, same Wi-Fi: http://<Mac LAN IP>:3001/ (printed by the release step).
+
+**Mac Brave.** Window about 1470 px wide, zoom 100% (Cmd-0), bookmarks bar on, as a judge would have it.
+
+1. **First visit is Light.** Open a private window, then http://localhost:3001/. The page is light even if macOS is in dark mode. The theme control is in the top bar.
+2. **Home.** One hero: the eyebrow, the H1 "India runs on two wheels. Repair conversations need to work both ways.", the problem line, three beneficiaries, **Explore the demo** and **See how it works**. The laptop + phone visual sits beside the text in the first screen. Below it:
+   - the evidence strip shows two figures, each with a scope line and a source;
+   - the language scope has a **Roadmap** tag;
+   - "How it works" has exactly four equal cards in one row;
+   - the footer credit reads "Voice-directed development with Wispr Flow.";
+   - there is no "limitations" link.
+3. **Start S1.** Explore the demo → S1. Check:
+   - no page scrollbar;
+   - the top bar (scenario name, How the demo works, Leave, theme) is slim;
+   - one coach bar;
+   - the workspace shows two columns, and "Type instead" and "Add a repair item" are visible without scrolling;
+   - Deepak's phone is readable without zooming.
+4. **Display worst case.** In the workspace summary bar choose **தமிழ் + English**; on the phone choose **हिंदी + EN**. Nothing is cut off, and each column scrolls on its own.
+5. **Walk the nine steps** with **Show me** and your own clicks.
+   - Use "Do this step for me" only for the voice note, the question line, the answer clip, the receipt and verify.
+   - At step 7 the coach says only Deepak's tap confirms. Press **Confirm** yourself.
+   - On each customer line card, the Hindi has English beneath it. The device-voice button appears only if the Mac reports a local Hindi voice.
+   - The direction lines read "Deepak asked in Hindi → …" and "You answered in Tamil → …".
+6. **Receipt.** On the phone open the receipt. Check:
+   - "Record sealed", "Approved by the customer's own confirm tap", a fingerprint with Copy and "Check it at /verify", and "Not a bill or a contract";
+   - "Print or save as PDF": the preview is black on white, even in Dark.
+7. **Verify.** Step 9: VALID, then "Try tampering": INVALID. Open http://localhost:3001/verify?code=<the fingerprint> in a new tab and load the record file (Download record) → "The fingerprint matches the one on the receipt."
+8. **Explore mode.** Switch to Explore. Every module is open with a one-line caption, and Voice notes lists every voice in the case, with "Hear Selvam" and its duration where audio exists.
+9. **Dark.** Choose Dark in the top bar. The page, both panes and the verify card turn dark together. Reload, Leave and come back, browser Back and Forward: still dark everywhere, never mixed. Choose Light again.
+10. **/diag.** http://localhost:3001/diag shows the version, Guided demo mode, key set: no, passcode set: no, the library counts, storage writable, and outbound requests blocked: 0.
+11. **Keyless /garage.** http://localhost:3001/garage shows a calm "The live workspace needs a speech key" with Explore the demo.
+
+**iPhone Safari** (light, then dark via Settings or the theme menu):
+
+12. Open the LAN URL. The home page has no sideways scroll, and the hero, the four steps and the footer read well.
+13. Explore the demo → S2. The demo shows one pane at a time with a pane switch. Walk to Confirm and tap it yourself. Text is at least 16 px with Hindi larger, and no label is cut off.
+14. Open the receipt: the fingerprint is visible and Copy works. Open /verify from the receipt.
+15. Switch the theme in the menu: the whole demo follows. Reload: it stays.
+
+Note anything that is clipped, overlapping, untranslated (Hindi or Tamil with no English in the "+ English" displays), or hard to tap.

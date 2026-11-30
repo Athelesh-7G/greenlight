@@ -24,16 +24,19 @@
     {
       "line_id": "question",
       "text_hi": "ब्रेक अभी बदलना ज़रूरी है क्या? और हॉर्न बाद में बदल सकते हैं?",
+      "text_en": "Does the brake need changing now? And can the horn wait?",
       "clip_id": "s1-question"
     },
     {
       "line_id": "budget",
       "text_hi": "मेरे पास सात सौ रुपये हैं।",
+      "text_en": "I have seven hundred rupees.",
       "clip_id": "s1-budget"
     },
     {
       "line_id": "selection",
       "text_hi": "ब्रेक और चेन कर दो, हॉर्न बाद में।",
+      "text_en": "Do the brake and the chain; the horn later.",
       "clip_id": "s1-selection"
     }
   ],

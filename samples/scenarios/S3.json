@@ -23,16 +23,19 @@
     {
       "line_id": "question",
       "text_hi": "क्लच केबल के साथ एक महीना और चला सकता हूँ क्या?",
+      "text_en": "Can I ride another month with the clutch cable?",
       "clip_id": "s3-question"
     },
     {
       "line_id": "budget",
       "text_hi": "मेरे पास दो हज़ार रुपये हैं।",
+      "text_en": "I have two thousand rupees.",
       "clip_id": "s3-budget"
     },
     {
       "line_id": "selection",
       "text_hi": "टायर बदल दो, क्लच केबल बाद में।",
+      "text_en": "Change the tyre; the clutch cable later.",
       "clip_id": "s3-selection"
     }
   ],

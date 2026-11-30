@@ -1,4 +1,48 @@
 # Known limits
 
+What Greenlight does not do, or does not do well yet. Each limit is stated as plainly as we can. Where the limit is visible in the repository, the file or check that shows it is named.
+
+## The record
+- **Tail truncation cannot be detected on its own.** The record is a hash chain. A changed, moved, added or removed *middle* entry fails `/verify`. Removing the *newest* entries leaves a shorter chain that is still valid. It can be detected only against an external reference: the fingerprint (record code) shown on the receipt at the time, which `/verify?code=` compares.
+- **The record does not prove identity.** It shows that the confirm tap came through the customer's link (an HttpOnly cookie session), not who held the phone.
+- **It is not a bill, a contract or proof of payment.** It records what was explained and approved.
+- **Anyone with full file access could rewrite the whole chain.** The chain shows tampering, it does not prevent it. The only defence against a rewrite is a fingerprint someone kept from before.
+
+## Speech recognition and translation
+- **Mayura (translation) is not deterministic and can be wrong in ways the meaning check misses.** The recorded library keeps real cases. The automatic check is a list of known patterns, not an understanding of meaning; on these it did not warn, or not for this reason:
+  - S3 clutch reason: "tight" (இறுக்கமா) became "crack".
+  - S4 brake reason: "worn" (தேஞ்சிருக்கு) became "brake applied".
+  - S3 spark-plug reason: the translated reason is muddled.
+- **Cases the check does catch.** S2's answer: the negation "don't postpone" came out as "push मत करो". The meaning check flags it, and Selvam has to translate again, reword, or send anyway; an override is recorded. GATE keeps a real inversion ("already" for "now") from the B4 evaluation.
+- **Saaras (speech-to-text) mishears.** Recorded examples:
+  - S3: "ஓட்டலாம்" (can ride) was heard as "hotel".
+  - S2: "Battery" was dropped.
+  - S1's synthetic customer question: "अभी" (now) was heard as "कभी" in 6 of 6 attempts on the first generation.
+  Every transcript is shown to its speaker for correction before it is used (Selvam reviews Tamil; Deepak checks "What I heard").
+- **No accuracy claim is made** for any model or language.
+- **The mechanic's language is configured (Tamil), not detected.** The customer's language is detected, and unsupported languages are refused.
+- **Selvam's own answer preview has no English gloss** before it is sent (DEC-149). English glosses are made for sent content only, to avoid a translation call per draft.
+
+## The keyless demo (guided demo, "Interactive Replay")
+- **It replays recorded provider outputs.** Transcripts, translations, read-backs and glosses were recorded once from Sarvam and are replayed by exact match. Greenlight's own logic runs live: extraction, prices, budget, selections, versions, the confirm tap, the meaning check, the ledger, the receipt and /verify. New text or a new recording cannot be translated without a key; the app says so.
+- **Hindi audio is not bundled in the public clone.** Sarvam's terms do not allow distributing generated audio on its own (docs/ASSETS.md). Deepak's lines are text cards (with English). An optional on-device voice appears only when the device reports a local Hindi voice. The full voice loop with Hindi audio is in the demo video, recorded in Live mode.
+- **Deepak's lines are synthetic customer speech**, never a real customer recording. Selvam's voice notes are the maintainer's own voice.
+
+## Language and text
+- **Tested today:** a Tamil/Tanglish mechanic and a Hindi customer, with English as a companion. Other pairings are available in code but untested. No language pair has had a native-speaker review.
+- **Strings pending native review.** Every Hindi and Tamil interface string is a draft: see `docs/HINDI-REVIEW.md` and `docs/TAMIL-REVIEW.md` (`npm run review-tables`). Customer lines and their English are drafts too. The meaning-check word lists are drafts pending a native-speaker review.
+- **Rules, not an LLM, turn speech into items.** Parts not on the rate card must be mapped or dismissed by the mechanic; free-text custom items are not supported. Rate-card prices are illustrative (DEC-32).
+
+## Running it
+- **Single process, single instance.** The per-case write queue is in memory. Running two containers on one data volume is not supported.
+- **No hosted deployment.** The app runs locally with Docker. A Live deployment link appears on the home page only if `GL_LIVE_DEMO_URL` is set; none is configured.
+- **amd64 was verified only under emulation.** The image was built for linux/amd64 with buildx on Apple silicon (B6); it has not been run on native amd64 hardware. arm64 is the platform it was developed and checked on.
+- **A phone microphone needs HTTPS** (Live mode only). `npm run tunnel` gives a Cloudflare quick tunnel. Behind it, live updates use 2-second polling because the tunnel buffers server-sent events.
+- **Retention:** cases are deleted after `GL_RETENTION_DAYS` (default 7) or when the mechanic deletes them. Audio is never stored. A speech-usage log with estimates only (no case data) is kept for the spend caps.
+- **Spend caps pause Live speech** when reached. The app then says only "Live speech is paused on this server"; spend is never shown in the app.
+
 ## The engine's edit fold and the finding link (B8, DEC-141)
 When Selvam edits an item that he accepted from a finding, the engine builds the new item version without the `finding_id` link. Greenlight's view layer (`server/views.ts`, `findingsFor`) therefore also treats every finding named in a recorded `ITEM_PROPOSED` entry as accepted. This view-level fix stays. The engine was **not** changed (its diff against B7 and B8 is empty). Changing the fold itself would be an engine change and needs the maintainer's decision.
+
+## Layout
+- **The resizable divider between the garage workspace and the phone (B9 2.3 / A8, P2) was not built.** The fixed layout gives the phone `clamp(420px, 33vw, 540px)` and the workspace the rest. It was checked at the A6 viewports (`scripts/b9-audit.ts`, `results/b9-audit.json`). See DEC-150.

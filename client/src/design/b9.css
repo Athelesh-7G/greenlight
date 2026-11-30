@@ -15,17 +15,24 @@ h1 .tx-both .tx-en {
 
 /* ---------- guided demo: top bar <= 44, one coach bar, panes fill the rest ---------- */
 .gd > .appbar .appbar-inner {
-  min-height: 44px;
-  padding-top: 2px;
-  padding-bottom: 2px;
+  min-height: 43px;
+  padding-top: 1px;
+  padding-bottom: 1px;
   gap: var(--s3);
 }
+/* B9 audit: every top-bar control is a 40 px target and the bar stays <= 44 px (no segmented frame here) */
 .gd > .appbar button.small,
-.gd > .appbar .ds-segmented-sm button {
-  min-height: 36px;
+.gd > .appbar .ds-segmented-sm button,
+.gd > .appbar .theme-menu-button {
+  min-height: 40px;
+}
+.gd > .appbar .ds-segmented {
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 .gd > .appbar .appbar-brand {
-  min-height: 36px;
+  min-height: 40px;
 }
 .gd-title {
   font-weight: 650;
@@ -1126,4 +1133,24 @@ html[data-embedded] .ws-full {
 .receipt-sealed p.receipt-sealed-note {
   display: grid;
   gap: 2px;
+}
+/* Deepak's scripted lines: the scenario's own English under the Hindi (display only; never in the ledger) */
+.voice-line-en,
+.vn-text-en {
+  display: block;
+  color: var(--ink-2);
+  font-size: 15px;
+  font-weight: 400;
+}
+.bi-root[data-display='en'] .voice-line-hi {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.twin-inline {
+  font-size: max(15px, 0.9em);
+  color: inherit;
+}
+.tech dt .twin {
+  display: block;
+  font-size: 15px;
 }

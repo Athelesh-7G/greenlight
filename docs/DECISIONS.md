@@ -382,3 +382,47 @@ DEC-147 | 2026-11-30 | permanent | ACTIVE | GET /api/diag and the /diag page.
   - Reports app version, Node version, mode, speech key set and garage passcode set (yes/no only), live and guided-demo availability, recorded-library counts (with how many audio files are present on this server), storage health (data folder writable, case count, intact vs read-only recovery) and outbound requests blocked.
   - Never a key, passcode, spend figure, case id or path (tested with and without a key). | B9 Phase 8. | PLAN 7, 9.6
 DEC-148 | 2026-11-30 | permanent | ACTIVE | Print is always light: the dark token block applies to `@media screen` only and print forces `color-scheme: light`, because theme.ts sets color-scheme inline. `scripts/b9-print.ts` walks S1 to the receipt and prints it to PDF in each display choice plus the /verify receipt, from a dark screen theme. It rasterises every page (PDFKit, `scripts/lib/pdf-to-png.swift`, macOS) to `docs/screens/b9-print-*.png` and checks: no visible buttons or actions, the disclaimer, the fingerprint, white background, no dark surface, no light text. Results go to `results/b9-print.json`. | B9 Phase 8 (the first run showed dark surfaces in print from a dark screen). | PLAN 10.3
+DEC-149 | 2026-11-30 | permanent | ACTIVE | B9 bilingual invariant: what is exempt.
+  - In हिंदी + English every visible Devanagari text node must have English in the same component; the same holds for Tamil in the garage's தமிழ் + English (`scripts/b9-audit.ts`, MutationObserver over S1–S4, GATE and injected request failures).
+  - Exempt by design: provenance info tips, meaning-check detail lines, the display toggle itself, code/hash values, form-field values, closed `<details>` content, and Selvam's own answer text in the preview before sending (`data-bilingual-exempt="own-words"`). Like the transcript field, it is his own words under review; its English gloss comes with the sent answer, which avoids a translation call per draft.
+  - Fixes made from the first run (unique violations):
+    - Deepak's 15 scripted line cards had no English: scenario `text_en` was added (hand-written, display only, never in the ledger; needs native review) and is shown on the phone and in Voice notes.
+    - Receipt chips (rate card / mechanic typed / urgent / can wait / confirmed at), the budget line and the five Technical-details labels gained their English twin.
+    - The voice-note duration's English "s" became "sec". | B9 Phase 4.2 / 9. | PLAN 8
+DEC-150 | 2026-11-30 | permanent | ACTIVE | The resizable divider (B9 2.3 / A8, P2) was not built. The fixed layout is checked at every A6 viewport: phone `clamp(420px, 33vw, 540px)`, the workspace takes the rest and switches to two columns when its own width is ≥ 860 px. Building and testing a keyboard-accessible separator would have taken release time. | A8: P2 only after P0/P1; final-day time. | B9 2.3
+DEC-151 | 2026-11-30 | permanent | ACTIVE | B9 copy mapping (garage, English; every Tamil counterpart is a draft that needs native review, `docs/TAMIL-REVIEW.md`).
+  - Before → after:
+    - "Tell me what you found" → "What the mechanic found"
+    - "Record in Tamil" → "Speak in Tamil"
+    - "Use Selvam's recorded clip" → "Send Selvam's voice note"
+    - "Use Selvam's recorded answer" → "Send Selvam's voice reply"
+    - "Recorded Tamil audio" → "Selvam's voice note"
+    - "Play the Tamil recording" → "Hear Selvam"
+    - "Items for {name}" → "Repair items for {name}"
+    - "Add an item by tap" → "Add a repair item"
+    - "Questions from {name}" → "{name}'s questions"
+    - "What {name} sees on the phone" → "What {name} sees"
+    - "Conversation record" → "Conversation log"
+  - New keys: voiceNotes, voiceNotesCaption, vnFindings, vnReply, vnSend, vnAfterQuestion, vnCustomer, vnCustomerQuestion, vnCustomerBudget, vnCustomerSelection, addCaption, convCaption, sessionCaption, decisionCaption, logCaption, collapse, expand, allItems, provInfo, questionDir, answerDir, clipSecs, liveNeedsKeyTitle, liveNeedsKeyBody.
+  - Customer: dirAsked, dirAnswered, lineYourQuestion, lineBudget, lineChoice, lineSay, lineHearing, provInfo; receipt (DEC-145).
+  - Coach instructions are short and garage-realistic (`client/src/sample/walkthrough.ts`).
+  - "Guided demo" wording appears only inside /sample and the demo; the home CTA is "Explore the demo". | B9 Phase 5. | PLAN 8
+DEC-152 | 2026-11-30 | permanent | ACTIVE | Workspace module colour map. Colour is never the only cue: each module also has an icon, a title and a one-line caption.
+  - Findings: amber.
+  - Add a repair item and Voice notes: violet (new tokens `--mod-violet*`).
+  - Conversation and the conversation log: blue.
+  - Customer & session: teal (new tokens `--mod-teal*`).
+  - Decision summary: green only when something is confirmed, otherwise neutral; green stays reserved for confirm, success and valid.
+  - Every module is open by default, and a collapse choice is remembered per device (`gl-ws-collapsed-<id>`). | B9 Phase 3.1. | PLAN 8
+DEC-153 | 2026-11-30 | permanent | ACTIVE | `scripts/b9-audit.ts` method.
+  - Viewports: the A6 desktop list, 768, and 320/360/375/390/430.
+  - Pass criteria:
+    - axe: 0 serious or critical issues.
+    - No horizontal overflow, and no clipped Hindi/Tamil (overflow hidden/clip or an ellipsis cutting native-script text; sr-only 1 px boxes and closed `<details>` count as hidden).
+    - Targets: 40 px general and mechanic, 48 px customer; links inside running text are exempt (WCAG 2.5.8).
+    - Visible :focus-visible ring on 13–14 Tab stops per route.
+    - Demo: top bar ≤ 44, coach ≤ 64, no page scroll; the step's target visible on arrival or after "Show me". A pane reload (used to switch display preferences) drops the spotlight class, so the audit presses Show me when no spotlight is present.
+  - Fixes from the first run:
+    - The compact theme buttons (34×36) and the demo top-bar controls are now 40 px.
+    - The demo top bar measures 44 px: its segmented control has no frame there.
+    - CDP calls time out after 90 s, so a stuck evaluation fails the check instead of hanging it. | B9 Phase 9. | -

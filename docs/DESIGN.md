@@ -130,3 +130,20 @@ They come from the `@fontsource-variable/*` packages (OFL-1.1, no install script
 ## Do / don't
 - **Do:** use tokens, never hex values, in component CSS. Pair every state colour with a shape or icon and words. Keep Hindi and Tamil at full size with English beneath. Label every machine output (machine-translated, recorded or live).
 - **Don't:** use green for anything but confirm, success or valid. Hide decisions or prices behind a click. Animate without purpose. Add remote assets. Show spend or credit numbers anywhere.
+
+## B9 additions
+
+- **One global theme, Light by default.**
+  - The key `gl-theme` holds light, dark or system; when nothing is stored the theme is light.
+  - The resolved theme is always set on `<html data-theme>`, with `color-scheme`, before the first paint (`/theme-init.js`).
+  - Framed demo panes have no theme control; they follow the parent through the storage event (`installThemeSync`).
+  - The dark tokens apply on screen only, so print is always light (DEC-148).
+- **Guided demo chrome:** a top bar of 44 px or less and one coach bar of 64 px or less. Panes take the rest, and the phone column is `clamp(420px, 33vw, 540px)`. Every top-bar control is 40 px. Measured values are in `results/b9-audit.json`.
+- **Workspace modules** (`.ws-mod`) have a coloured head with an icon, a title and a one-line caption.
+  - Accents: Findings amber, Add a repair item and Voice notes violet, Conversation and Log blue, Customer & session teal, Decision green only when confirmed (DEC-152).
+  - Tokens: `--mod-violet`, `--mod-violet-ink`, `--mod-violet-tint`, `--mod-teal`, `--mod-teal-ink`, `--mod-teal-tint` (light and dark).
+  - When the workspace itself is at least 860 px wide, it shows two columns that scroll independently, with scroll-shadow cues.
+- **Bilingual minimums:** Tamil/Hindi primary text is 17–18 px and English companions at least 15 px. Short labels may share one line ("தமிழ் · English"); everything else stacks. Density comes from removing chrome, never from shrinking type (A7).
+- **Info tips (ⓘ):** provenance sits behind one tap. Targets are 40 px (mechanic) and 48 px (customer), and a closed tip has no box.
+- **Receipt "Record sealed" band:** confirm-green left edge, the fingerprint in monospace, and Copy and Verify buttons of 48 px. In print it is black on white (`client/src/design/b9.css`).
+- All B9 styles are in `client/src/design/b9.css`, loaded after `hero.css`.
