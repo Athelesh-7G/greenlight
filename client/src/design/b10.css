@@ -1,0 +1,74 @@
+/* B10 (Phase 1, DEC-154): workspace density. client/src/lib/workspace-scale.ts sets `zoom` (WORKSPACE_SCALE) and
+   --ws-scale on the top document of the two-pane demo (>= 1024 px) and the standalone garage (>= 1100 px), and marks
+   every scaled document, including the framed panes, with html[data-ws-scaled].
+   Under CSS zoom, vh/dvh/vw still measure the real viewport, so the few viewport-sized boxes divide by the scale. */
+
+.gd {
+  height: calc(100vh / var(--ws-scale, 1));
+  height: calc(100dvh / var(--ws-scale, 1));
+}
+.gd-panes {
+  grid-template-columns: minmax(0, 1fr) clamp(420px, calc(33vw / var(--ws-scale, 1)), 540px);
+}
+.gd-drawer {
+  max-height: calc(100dvh / var(--ws-scale, 1) - 140px);
+}
+.ws-full {
+  height: calc(100vh / var(--ws-scale, 1) - var(--appbar-h, 0px));
+  height: calc(100dvh / var(--ws-scale, 1) - var(--appbar-h, 0px));
+}
+
+/* Floors in rendered pixels while scaled (maintainer's choice, DEC-154): English >= 12, Tamil/Hindi >= 13.5,
+   targets >= 36 in the garage (and the demo bars) and >= 40 on the phone. At 0.8: 15 px text, 17 px native-script
+   text, 45 px and 50 px controls in CSS pixels. */
+html[data-ws-scaled] {
+  --fs-xs: 0.9375rem;
+}
+html[data-ws-scaled] :is(button, a.button, [role='tab'], [role='radio'], summary, select, input:not([type='checkbox']):not([type='radio']):not([type='hidden']), label.check) {
+  min-height: 45px;
+}
+html[data-ws-scaled] :is(button, a.button, summary)[class*='icon'],
+html[data-ws-scaled] .infotip > summary,
+html[data-ws-scaled] .ds-theme button,
+html[data-ws-scaled] .coach-restart {
+  min-width: 45px;
+}
+html[data-ws-scaled] [data-side='customer'] :is(button, a.button, [role='tab'], [role='radio'], summary, select, input:not([type='checkbox']):not([type='radio']):not([type='hidden']), label.check) {
+  min-height: 50px;
+}
+html[data-ws-scaled] [data-side='customer'] .infotip > summary {
+  min-width: 50px;
+}
+/* the demo's top bar keeps its compact height budget in rendered pixels (44 CSS px before; now <= 50 CSS = 40 rendered) */
+html[data-ws-scaled] .gd > .appbar .appbar-inner {
+  min-height: 48px;
+}
+
+/* Voice notes (B10 Phase 1): flex-wrap instead of a 3-column grid. The title block keeps at least ~16 characters of
+   width; when the actions do not fit beside it they wrap onto their own line, so title, duration and buttons never
+   overlap at any pane width or scale (layout test: scripts/b10-audit.ts, part "voicenotes"). */
+.vn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.vn > .vn-icon {
+  flex: 0 0 auto;
+}
+.vn > .vn-main {
+  flex: 1 1 14rem;
+  min-width: min(14rem, 100%);
+}
+.vn > .vn-actions {
+  flex: 0 1 auto;
+  margin-left: auto;
+  max-width: 100%;
+}
+.vn-actions > * {
+  max-width: 100%;
+}
+.vn-actions button,
+.vn-actions .button {
+  white-space: normal;
+  text-align: left;
+}

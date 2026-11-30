@@ -7,16 +7,19 @@ import './design/sample.css';
 import './design/b8.css';
 import './design/hero.css';
 import './design/b9.css';
+import './design/b10.css';
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
 import { installThemeSync } from './lib/theme.ts';
+import { installWorkspaceScale } from './lib/workspace-scale.ts';
 
 // B8: the two guided-demo panes are framed apps; their own app bar scrolls with the pane (the demo has its own bar).
 if (/^\/sample\/(garage|customer)/.test(window.location.pathname)) document.documentElement.dataset['embedded'] = 'yes';
 
 installThemeSync();
+installWorkspaceScale();
 
 const rootEl = document.getElementById('root');
 if (!rootEl) throw new Error('#root missing');
