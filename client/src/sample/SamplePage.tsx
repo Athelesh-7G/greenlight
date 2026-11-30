@@ -134,6 +134,27 @@ function firstVisible(doc: Document | null | undefined, sel: string): HTMLElemen
   for (const el of Array.from(doc?.querySelectorAll(sel) ?? [])) if (isVisible(el)) return el as HTMLElement;
   return null;
 }
+/** B10 Phase 3: a spotlight target must be visible and usable: never a disabled control (or a wrapper whose only
+ * control is disabled), never inside a closed <details>. */
+function isUsable(el: HTMLElement): boolean {
+  if (!isVisible(el)) return false;
+  if (el.matches(':disabled, [aria-disabled="true"]')) return false;
+  const controls = el.matches('button, input, select, textarea, a[href]') ? [] : Array.from(el.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href]'));
+  if (controls.length > 0 && controls.every((c) => c.matches(':disabled, [aria-disabled="true"]'))) return false;
+  const det = el.closest('details');
+  return !det || det.open || !!el.closest('summary');
+}
+/** The findings voice note's player state (AudioButton exposes data-audio-state). */
+function clipAudioOf(doc: Document | null | undefined): 'none' | 'playing' | 'stopped' {
+  const st = doc?.querySelector('[data-composer="findings"] [data-guide-target="play-clip"] [data-audio-state]')?.getAttribute('data-audio-state');
+  if (st === 'starting' || st === 'playing') return 'playing';
+  if (st === 'paused' || st === 'ended') return 'stopped';
+  return 'none';
+}
+function firstUsable(doc: Document | null | undefined, sel: string): HTMLElement | null {
+  for (const el of Array.from(doc?.querySelectorAll<HTMLElement>(sel) ?? [])) if (isUsable(el)) return el;
+  return null;
+}
 
 export function SampleRun({ caseId }: { caseId: string }) {
   const [mv, setMv] = useState<MechanicView | null>(null);
@@ -171,7 +192,9 @@ export function SampleRun({ caseId }: { caseId: string }) {
   const docOf = useCallback((p: PaneId): Document | null => ((p === 'garage' ? garage : p === 'customer' ? customer : verify).current?.contentDocument ?? null), []);
 
   // What the panes show right now (read from their DOM). Observations of the receipt and /verify verdicts stick.
-  useEvery(600, () => {
+  // B10 Phase 3: read on a timer AND immediately on every audio event, click, disclosure toggle and resize in a pane,
+  // so the spotlight follows the real next action without waiting for the next tick.
+  const readPanes = () => {
     const g = docOf('garage');
     const c = docOf('customer');
     const v = verifyOpen ? docOf('verify') : null;
@@ -186,6 +209,7 @@ export function SampleRun({ caseId }: { caseId: string }) {
         customerPicked: c?.querySelectorAll('[data-guide-target="choose-items"] input[type="checkbox"]:checked').length ?? 0,
         garageDraft: g?.querySelector('[data-composer="findings"] .review-transcript') ? 'findings' : g?.querySelector('[data-composer="answer"] .review-transcript') ? 'answer' : null,
         answerPreview: g?.querySelector('[data-gate="warn"]') ? 'warn' : g?.querySelector('[data-gate="pass"]') ? 'pass' : null,
+        clipAudio: clipAudioOf(g),
         verifyOpen,
         receiptSeen: prev.receiptSeen || screen === 'receipt',
         verifyValidSeen: prev.verifyValidSeen || valid,
@@ -193,7 +217,28 @@ export function SampleRun({ caseId }: { caseId: string }) {
       };
       return JSON.stringify(next) === JSON.stringify(prev) ? prev : next;
     });
+  };
+  useEvery(600, readPanes);
+  const readRef = useRef(readPanes);
+  readRef.current = readPanes;
+  const rescroll = useRef(false);
+  useEvery(1000, () => {
+    for (const p of ['garage', 'customer', 'verify'] as const) {
+      const d = docOf(p) as (Document & { __glWired?: boolean }) | null;
+      if (!d || d.__glWired) continue;
+      d.__glWired = true;
+      const now = () => window.setTimeout(() => readRef.current(), 0);
+      for (const ev of ['play', 'playing', 'pause', 'ended', 'seeked', 'click', 'toggle', 'input', 'change']) d.addEventListener(ev, now, true);
+    }
   });
+  useEffect(() => {
+    const onResize = () => {
+      rescroll.current = true;
+      readRef.current();
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   const facts: Facts | null = mv ? { ...viewFacts(mv, cv, scenario), p: pane } : null;
   const g: Guide | null = facts ? guide(facts) : null;
@@ -208,8 +253,17 @@ export function SampleRun({ caseId }: { caseId: string }) {
       if (!gd.pane) return false;
       const doc = docOf(gd.pane);
       let el: HTMLElement | null = null;
-      for (const t of gd.targets) if ((el = firstVisible(doc, `[data-guide-target="${t}"]`))) break;
-      if (!el && gd.tab) el = firstVisible(doc, `[data-guide-target="tab-${gd.tab}"]`);
+      // B10 Phase 3: the first USABLE target (visible, enabled, not inside a closed disclosure), most specific first.
+      for (const t of gd.targets) if ((el = firstUsable(doc, `[data-guide-target="${t}"]`))) break;
+      if (!el && gd.tab) {
+        // the step's module may be collapsed (remembered per device): open it; the target renders on the next pass
+        const toggle = doc?.querySelector<HTMLButtonElement>(`[data-module="${gd.tab}"] .ws-mod-toggle[aria-expanded="false"]`);
+        if (toggle) {
+          toggle.click();
+          return false;
+        }
+        el = firstUsable(doc, `[data-guide-target="tab-${gd.tab}"]`);
+      }
       if (!el) return false;
       el.classList.add('guide-spot');
       el.scrollIntoView({ block: 'center', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -221,6 +275,13 @@ export function SampleRun({ caseId }: { caseId: string }) {
     },
     [docOf],
   );
+
+  useEffect(() => {
+    if (mode !== 'guided' || !g || spotted.current === guideKey) return;
+    if (g.pane === 'garage' || g.pane === 'customer') setTab(g.pane);
+    if (spotlight(g, true)) spotted.current = guideKey;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guideKey, mode]);
 
   // Guided mode: when the real next action changes, move attention to it (once per change), and switch the visible
   // pane on narrow screens. Explore mode clears every spotlight.
@@ -236,6 +297,13 @@ export function SampleRun({ caseId }: { caseId: string }) {
       if (g.pane === 'garage' || g.pane === 'customer') setTab(g.pane);
       if (g.pane === 'customer' && verifyOpen && g.step !== 'verify') setVerifyOpen(false);
       if (spotlight(g, true)) spotted.current = guideKey;
+    } else {
+      // B10 Phase 3: the lit control must still be usable; after a resize it is brought back into view (no focus move)
+      const lit = g.pane ? docOf(g.pane)?.querySelector<HTMLElement>('.guide-spot') : null;
+      if (!lit || !isUsable(lit) || rescroll.current) {
+        rescroll.current = false;
+        spotlight(g, false);
+      }
     }
     // "Do this step for me" is enabled only when its exact control exists and is enabled (preconditions met).
     const press = g.doForMe ? DO_FOR_ME_PRESS[g.doForMe] : null;
@@ -258,7 +326,8 @@ export function SampleRun({ caseId }: { caseId: string }) {
         return;
       }
       const press = DO_FOR_ME_PRESS[id];
-      const el = press.pane && press.selector ? firstVisible(docOf(press.pane), press.selector) : null;
+      if (g) spotlight(g, false); // the same resolver as "Show me": switch pane, open the module, scroll into view
+      const el = press.pane && press.selector ? firstUsable(docOf(press.pane), press.selector) : null;
       if (!el) return setNote('That control is not on screen yet.');
       el.click();
     } finally {

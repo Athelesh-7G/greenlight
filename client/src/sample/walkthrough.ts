@@ -53,6 +53,8 @@ export interface PaneFacts {
   readonly customerPicked: number;
   readonly garageDraft: 'findings' | 'answer' | null;
   readonly answerPreview: 'pass' | 'warn' | null;
+  /** B10 (AD1): Selvam's findings voice note: never played, playing now, or started and then paused or ended. */
+  readonly clipAudio?: 'none' | 'playing' | 'stopped';
   readonly verifyOpen: boolean;
   /** Seen at least once in this walkthrough (sticky observations of the real /verify page). */
   readonly receiptSeen: boolean;
@@ -125,6 +127,10 @@ export function guide(f: Facts): Guide {
   switch (step) {
     case 'clip':
       if (p.garageDraft === 'findings') return g('clip', 'garage', ['transcript-findings', 'use-transcript'], 'Check what Selvam said in Tamil, correct it if needed, then press "Use this transcript".', { tab: 'findings' });
+      // B10 (AD1): while the note plays, "Hear Selvam" stays lit; once it was paused or has ended, the next action is
+      // "Send Selvam's voice note". Never played: "Hear Selvam" first (Send is still clickable and "Do this step" works).
+      if (p.clipAudio === 'playing') return g('clip', 'garage', ['play-clip', 'use-clip'], "Selvam has checked the scooter. Listen to his voice note, then send it.", { tab: 'findings', doForMe: 'use-mechanic-clip' });
+      if (p.clipAudio === 'stopped') return g('clip', 'garage', ['use-clip', 'record-findings'], "Now send Selvam's voice note. The transcript waits for his review.", { tab: 'findings', doForMe: 'use-mechanic-clip' });
       return g('clip', 'garage', ['play-clip', 'use-clip', 'record-findings'], "Selvam has checked the scooter. Hear his voice note, then send it.", { tab: 'findings', doForMe: 'use-mechanic-clip' });
     case 'findings':
       return g('findings', 'garage', ['finding'], `Each card shows the part, Selvam's own words, his urgency and the price. Accept or dismiss each (${m.pendingFindings} left).`, { tab: 'findings' });

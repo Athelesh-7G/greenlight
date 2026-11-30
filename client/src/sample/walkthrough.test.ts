@@ -106,3 +106,24 @@ describe('Walkthrough progress is derived from real state (no click counter)', (
     expect(STEPS.map((s) => s.id)).toEqual(['clip', 'findings', 'send', 'ask', 'answer', 'choose', 'confirm', 'receipt', 'verify']);
   });
 });
+
+describe('B10 AD1: the clip step follows the voice note playback', () => {
+  it('never played: "Hear Selvam" first, Send still offered and "Do this step for me" available', () => {
+    const gd = guide(with_({ p: { clipAudio: 'none' } }));
+    expect(gd.targets[0]).toBe('play-clip');
+    expect(gd.targets).toContain('use-clip');
+    expect(gd.doForMe).toBe('use-mechanic-clip');
+  });
+  it('while playing: "Hear Selvam" stays lit', () => {
+    expect(guide(with_({ p: { clipAudio: 'playing' } })).targets[0]).toBe('play-clip');
+  });
+  it('paused or ended after starting: the next action is "Send Selvam\'s voice note"', () => {
+    const gd = guide(with_({ p: { clipAudio: 'stopped' } }));
+    expect(gd.targets[0]).toBe('use-clip');
+    expect(gd.targets).not.toContain('play-clip');
+    expect(gd.doForMe).toBe('use-mechanic-clip');
+  });
+  it('Send pressed (even while still playing): the transcript review is next, whatever the audio does', () => {
+    for (const a of ['none', 'playing', 'stopped'] as const) expect(guide(with_({ p: { garageDraft: 'findings', clipAudio: a } })).targets[0]).toBe('transcript-findings');
+  });
+});
