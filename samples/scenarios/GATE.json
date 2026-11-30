@@ -10,7 +10,8 @@
   "findings_clip": {
     "clip_id": "a1-findings",
     "file": "samples/a1_mechanic_ta.m4a",
-    "voice": "maintainer"
+    "voice": "maintainer",
+    "text_en": "Brother, the front brake pad is badly worn; it must be changed urgently. The chain is loose; changing the chain set would be best. The horn is not working; we can see to it later."
   },
   "answer": {
     "text_id": "gate-answer"
@@ -39,7 +40,8 @@
     {
       "text_id": "gate-answer",
       "text_ta": "பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பார்த்துக்கலாம்.",
-      "label": "Selvam's typed answer (the recorded translation inverted it)"
+      "label": "Selvam's typed answer (the recorded translation inverted it)",
+      "text_en": "Change the brake now. The horn can be looked at later."
     },
     {
       "text_id": "gate-rephrase",

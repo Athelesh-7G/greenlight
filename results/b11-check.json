@@ -1,0 +1,308 @@
+{
+  "at": "2026-11-30T13:38:23.100Z",
+  "base": "http://127.0.0.1:3100",
+  "failures": 0,
+  "checks": 55,
+  "results": [
+    {
+      "check": "light: no arrow on steps 1-6",
+      "pass": true
+    },
+    {
+      "check": "light step 7: the green Confirm is lit with the arrow, the phone is on Review, no shortcut ({\"s\":{\"pane\":\"=\\\"Deep\",\"target\":\"confirm\",\"arrow\":true,\"tag\":\"Next: tap here\",\"deemph\":1},\"screen\":\"review\",\"dfm\":null})",
+      "pass": true
+    },
+    {
+      "check": "light step 7: the pane is marked so its other primary buttons step back",
+      "pass": true
+    },
+    {
+      "check": "light: after the confirm all five phone circles are ticked ({\"done\":5,\"current\":null})",
+      "pass": true
+    },
+    {
+      "check": "light step 8: open the record is next (receipt, open-receipt)",
+      "pass": true
+    },
+    {
+      "check": "light step 8: the brake pad's Edit is lit with the arrow; \"Skip to the receipt\" is offered ({\"pane\":\"=\\\"Selv\",\"target\":\"edit-item-brake_pad_set\",\"arrow\":true,\"tag\":\"Next: tap here\",\"deemph\":1})",
+      "pass": true
+    },
+    {
+      "check": "light step 8: the price field is lit with the arrow and \"Try ₹400 or ₹500, or any price\" ({\"pane\":\"=\\\"Selv\",\"target\":\"price-input\",\"arrow\":true,\"tag\":\"Try ₹400 or ₹500, or any price\",\"deemph\":1})",
+      "pass": true
+    },
+    {
+      "check": "light step 8: after typing a price, Save is lit with the arrow ({\"pane\":\"=\\\"Selv\",\"target\":\"apply-change\",\"arrow\":true,\"tag\":\"Save the new price\",\"deemph\":1})",
+      "pass": true
+    },
+    {
+      "check": "light: after the price change the phone stepper is back at Review, Confirmed pending ({\"done\":3,\"current\":\"4 देखिए Review\"})",
+      "pass": true
+    },
+    {
+      "check": "light step 8: the new Confirm is lit with the arrow; no shortcut ({\"pane\":\"=\\\"Deep\",\"target\":\"confirm\",\"arrow\":true,\"tag\":\"Next: tap here\",\"deemph\":1})",
+      "pass": true
+    },
+    {
+      "check": "light: after the new confirm all five circles are ticked again ({\"done\":5,\"current\":null})",
+      "pass": true
+    },
+    {
+      "check": "light: any price completes the sub-step (₹500 brake + ₹120 chain = ₹620 authorised: 62000)",
+      "pass": true
+    },
+    {
+      "check": "light: steps 7 and 8 ticked, Verify next ({\"clip\":\"yes\",\"findings\":\"yes\",\"send\":\"yes\",\"ask\":\"yes\",\"answer\":\"yes\",\"choose\":\"yes\",\"confirm\":\"yes\",\"receipt\":\"yes\",\"verify\":\"no\"})",
+      "pass": true
+    },
+    {
+      "check": "light: all nine coach circles ticked from real state",
+      "pass": true
+    },
+    {
+      "check": "dark: no arrow on steps 1-6",
+      "pass": true
+    },
+    {
+      "check": "dark step 7: the green Confirm is lit with the arrow, the phone is on Review, no shortcut ({\"s\":{\"pane\":\"=\\\"Deep\",\"target\":\"confirm\",\"arrow\":true,\"tag\":\"Next: tap here\",\"deemph\":1},\"screen\":\"review\",\"dfm\":null})",
+      "pass": true
+    },
+    {
+      "check": "dark step 7: the pane is marked so its other primary buttons step back",
+      "pass": true
+    },
+    {
+      "check": "dark: after the confirm all five phone circles are ticked ({\"done\":5,\"current\":null})",
+      "pass": true
+    },
+    {
+      "check": "dark step 8: open the record is next (receipt, open-receipt)",
+      "pass": true
+    },
+    {
+      "check": "dark step 8: the brake pad's Edit is lit with the arrow; \"Skip to the receipt\" is offered ({\"pane\":\"=\\\"Selv\",\"target\":\"edit-item-brake_pad_set\",\"arrow\":true,\"tag\":\"Next: tap here\",\"deemph\":1})",
+      "pass": true
+    },
+    {
+      "check": "dark step 8: the price field is lit with the arrow and \"Try ₹400 or ₹500, or any price\" ({\"pane\":\"=\\\"Selv\",\"target\":\"price-input\",\"arrow\":true,\"tag\":\"Try ₹400 or ₹500, or any price\",\"deemph\":1})",
+      "pass": true
+    },
+    {
+      "check": "dark step 8: after typing a price, Save is lit with the arrow ({\"pane\":\"=\\\"Selv\",\"target\":\"apply-change\",\"arrow\":true,\"tag\":\"Save the new price\",\"deemph\":1})",
+      "pass": true
+    },
+    {
+      "check": "dark: after the price change the phone stepper is back at Review, Confirmed pending ({\"done\":3,\"current\":\"4 देखिए Review\"})",
+      "pass": true
+    },
+    {
+      "check": "dark step 8: the new Confirm is lit with the arrow; no shortcut ({\"pane\":\"=\\\"Deep\",\"target\":\"confirm\",\"arrow\":true,\"tag\":\"Next: tap here\",\"deemph\":1})",
+      "pass": true
+    },
+    {
+      "check": "dark: after the new confirm all five circles are ticked again ({\"done\":5,\"current\":null})",
+      "pass": true
+    },
+    {
+      "check": "dark: any price completes the sub-step (₹500 brake + ₹120 chain = ₹620 authorised: 62000)",
+      "pass": true
+    },
+    {
+      "check": "dark: steps 7 and 8 ticked, Verify next ({\"clip\":\"yes\",\"findings\":\"yes\",\"send\":\"yes\",\"ask\":\"yes\",\"answer\":\"yes\",\"choose\":\"yes\",\"confirm\":\"yes\",\"receipt\":\"yes\",\"verify\":\"no\"})",
+      "pass": true
+    },
+    {
+      "check": "dark: all nine coach circles ticked from real state",
+      "pass": true
+    },
+    {
+      "check": "S2: \"Skip to the receipt\" completes step 8 without a price change",
+      "pass": true
+    },
+    {
+      "check": "S1 en: English gloss under the transcript shown, labelled",
+      "pass": true,
+      "detail": {
+        "gloss": true,
+        "label": "English gloss (for your understanding; not part of the record)"
+      }
+    },
+    {
+      "check": "S1 en: the garage action reads \"Accept the transcript\" (distinct from the phone's \"Ask Selvam this question\")",
+      "pass": true,
+      "detail": "Accept the transcript"
+    },
+    {
+      "check": "S2 en: English gloss under the transcript shown, labelled",
+      "pass": true,
+      "detail": {
+        "gloss": true,
+        "label": "English gloss (for your understanding; not part of the record)"
+      }
+    },
+    {
+      "check": "S2 en: the garage action reads \"Accept the transcript\" (distinct from the phone's \"Ask Selvam this question\")",
+      "pass": true,
+      "detail": "Accept the transcript"
+    },
+    {
+      "check": "S3 en: English gloss under the transcript shown, labelled",
+      "pass": true,
+      "detail": {
+        "gloss": true,
+        "label": "English gloss (for your understanding; not part of the record)"
+      }
+    },
+    {
+      "check": "S3 en: the garage action reads \"Accept the transcript\" (distinct from the phone's \"Ask Selvam this question\")",
+      "pass": true,
+      "detail": "Accept the transcript"
+    },
+    {
+      "check": "S4 en: English gloss under the transcript shown, labelled",
+      "pass": true,
+      "detail": {
+        "gloss": true,
+        "label": "English gloss (for your understanding; not part of the record)"
+      }
+    },
+    {
+      "check": "S4 en: the garage action reads \"Accept the transcript\" (distinct from the phone's \"Ask Selvam this question\")",
+      "pass": true,
+      "detail": "Accept the transcript"
+    },
+    {
+      "check": "S1 both: English gloss under the transcript shown, labelled",
+      "pass": true,
+      "detail": {
+        "gloss": true,
+        "label": "English gloss (for your understanding; not part of the record)"
+      }
+    },
+    {
+      "check": "S1 both: the garage action reads \"Accept the transcript\" (distinct from the phone's \"Ask Selvam this question\")",
+      "pass": true,
+      "detail": "எழுத்து வடிவை ஏற்று\nAccept the transcript"
+    },
+    {
+      "check": "S2 both: English gloss under the transcript shown, labelled",
+      "pass": true,
+      "detail": {
+        "gloss": true,
+        "label": "English gloss (for your understanding; not part of the record)"
+      }
+    },
+    {
+      "check": "S2 both: the garage action reads \"Accept the transcript\" (distinct from the phone's \"Ask Selvam this question\")",
+      "pass": true,
+      "detail": "எழுத்து வடிவை ஏற்று\nAccept the transcript"
+    },
+    {
+      "check": "S3 both: English gloss under the transcript shown, labelled",
+      "pass": true,
+      "detail": {
+        "gloss": true,
+        "label": "English gloss (for your understanding; not part of the record)"
+      }
+    },
+    {
+      "check": "S3 both: the garage action reads \"Accept the transcript\" (distinct from the phone's \"Ask Selvam this question\")",
+      "pass": true,
+      "detail": "எழுத்து வடிவை ஏற்று\nAccept the transcript"
+    },
+    {
+      "check": "S4 both: English gloss under the transcript shown, labelled",
+      "pass": true,
+      "detail": {
+        "gloss": true,
+        "label": "English gloss (for your understanding; not part of the record)"
+      }
+    },
+    {
+      "check": "S4 both: the garage action reads \"Accept the transcript\" (distinct from the phone's \"Ask Selvam this question\")",
+      "pass": true,
+      "detail": "எழுத்து வடிவை ஏற்று\nAccept the transcript"
+    },
+    {
+      "check": "S1 native: English gloss under the transcript not shown (Tamil only)",
+      "pass": true,
+      "detail": {
+        "gloss": false,
+        "label": null
+      }
+    },
+    {
+      "check": "S1 native: the garage action reads \"Accept the transcript\" (distinct from the phone's \"Ask Selvam this question\")",
+      "pass": true,
+      "detail": "எழுத்து வடிவை ஏற்று"
+    },
+    {
+      "check": "S2 native: English gloss under the transcript not shown (Tamil only)",
+      "pass": true,
+      "detail": {
+        "gloss": false,
+        "label": null
+      }
+    },
+    {
+      "check": "S2 native: the garage action reads \"Accept the transcript\" (distinct from the phone's \"Ask Selvam this question\")",
+      "pass": true,
+      "detail": "எழுத்து வடிவை ஏற்று"
+    },
+    {
+      "check": "S3 native: English gloss under the transcript not shown (Tamil only)",
+      "pass": true,
+      "detail": {
+        "gloss": false,
+        "label": null
+      }
+    },
+    {
+      "check": "S3 native: the garage action reads \"Accept the transcript\" (distinct from the phone's \"Ask Selvam this question\")",
+      "pass": true,
+      "detail": "எழுத்து வடிவை ஏற்று"
+    },
+    {
+      "check": "S4 native: English gloss under the transcript not shown (Tamil only)",
+      "pass": true,
+      "detail": {
+        "gloss": false,
+        "label": null
+      }
+    },
+    {
+      "check": "S4 native: the garage action reads \"Accept the transcript\" (distinct from the phone's \"Ask Selvam this question\")",
+      "pass": true,
+      "detail": "எழுத்து வடிவை ஏற்று"
+    },
+    {
+      "check": "light: the question card says \"Ask Selvam this question\" and is lit with the \"Next: tap here\" tag (no arrow before step 7)",
+      "pass": true,
+      "detail": {
+        "cta": "सेल्वम से यह सवाल पूछेंAsk Selvam this question",
+        "s": {
+          "pane": "=\"Deep",
+          "target": "sample-line-question",
+          "arrow": false,
+          "tag": "Next: tap here",
+          "deemph": 1
+        }
+      }
+    },
+    {
+      "check": "dark: the question card says \"Ask Selvam this question\" and is lit with the \"Next: tap here\" tag (no arrow before step 7)",
+      "pass": true,
+      "detail": {
+        "cta": "सेल्वम से यह सवाल पूछेंAsk Selvam this question",
+        "s": {
+          "pane": "=\"Deep",
+          "target": "sample-line-question",
+          "arrow": false,
+          "tag": "Next: tap here",
+          "deemph": 1
+        }
+      }
+    }
+  ]
+}

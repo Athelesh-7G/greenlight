@@ -263,7 +263,7 @@ try {
   await garage.type('.review-transcript textarea', 'அண்ணா, front brake pad ரொம்ப தேஞ்சிருக்கு. இதை urgent மாற்றணும். chain loose-ஆக இருக்கு. chain set மாற்றினா ரொம்ப நல்லது. horn work ஆகல. அதை அப்புறம் பார்த்துக்கலாம்.');
   await capture(garage, 'garage-transcript', 390, 844);
   await garage.size(1440, 900);
-  await garage.click('button.primary', 'Use this transcript');
+  await garage.click('button.primary', 'Accept the transcript');
   await garage.waitText('Decide each finding');
   await capture(garage, 'garage-findings', 1440, 900);
   await capture(garage, 'garage-findings', 390, 844);

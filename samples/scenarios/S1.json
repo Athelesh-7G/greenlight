@@ -10,14 +10,16 @@
   "findings_clip": {
     "clip_id": "a1-findings",
     "file": "samples/a1_mechanic_ta.m4a",
-    "voice": "maintainer"
+    "voice": "maintainer",
+    "text_en": "Brother, the front brake pad is badly worn; it must be changed urgently. The chain is loose; changing the chain set would be best. The horn is not working; we can see to it later."
   },
   "answer": {
     "clip": {
       "clip_id": "s1-answer",
       "file": "samples/a3_mechanic_ta.m4a",
       "voice": "maintainer",
-      "text_ta": "பிரேக்கை உடனே மாத்தணும். ஹாரன் பிறகு பார்க்கலாம்."
+      "text_ta": "பிரேக்கை உடனே மாத்தணும். ஹாரன் பிறகு பார்க்கலாம்.",
+      "text_en": "The brake must be changed right away. The horn can be looked at later."
     }
   },
   "customer_lines": [

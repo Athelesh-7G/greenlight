@@ -10,7 +10,8 @@
   "findings_clip": {
     "clip_id": "s4-findings",
     "file": "samples/s4_mechanic_ta.m4a",
-    "voice": "maintainer"
+    "voice": "maintainer",
+    "text_en": "Sir, the brake pad is worn. No, no, it is the front brake pad. That is urgent. There is also a small oil leak; we need to see what it is."
   },
   "answer": null,
   "customer_lines": [

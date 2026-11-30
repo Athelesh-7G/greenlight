@@ -27,7 +27,7 @@ const story: Facts[] = [
   with_({ m: { turns: 1, sent: 3, questions: 1, selection: 'ACTIVE' }, c: { items: 3, budgetSet: true, selection: 'ACTIVE', selectionTotal: '₹570' }, p: { customerScreen: 'review' } }),
   with_({ m: { turns: 1, sent: 3, questions: 1, selection: 'CONFIRMED', hasReceipt: true, priceEditDone: false }, c: { items: 3, selection: 'CONFIRMED' }, p: { customerScreen: 'done' }, s: { priceEdit: { key: 'brake_pad_set', rupees: 480 } } }),
   with_({ m: { turns: 1, sent: 3, questions: 1, selection: 'CONFIRMED', hasReceipt: true }, c: { items: 3, selection: 'CONFIRMED' }, p: { customerScreen: 'done' } }),
-  with_({ m: { turns: 1, sent: 3, questions: 1, selection: 'CONFIRMED', hasReceipt: true }, c: { items: 3, selection: 'CONFIRMED' }, p: { customerScreen: 'receipt', receiptSeen: true, verifyOpen: true, verifyValidSeen: true } }),
+  with_({ m: { turns: 1, sent: 3, questions: 1, selection: 'CONFIRMED', hasReceipt: true }, c: { items: 3, selection: 'CONFIRMED' }, p: { customerScreen: 'receipt', receiptSeen: true, verifyOpen: true, verifyValidSeen: true, priceSkip: true } }),
 ];
 
 describe('A1: "Do this step for me" is a closed whitelist', () => {
@@ -63,7 +63,9 @@ describe('A1: "Do this step for me" is a closed whitelist', () => {
     expect(gd.step).toBe('confirm');
     expect(gd.realTapOnly).toBe(true);
     expect(gd.doForMe).toBeNull();
-    expect(gd.targets).toEqual(['confirm', 'selection-snapshot']);
+    // B11: the green Confirm, with the arrow (confirmation-stage target)
+    expect(gd.targets).toEqual(['confirm']);
+    expect(gd.arrow).toBe(true);
     expect(gd.instruction).toContain('₹570');
   });
 });
@@ -71,7 +73,8 @@ describe('A1: "Do this step for me" is a closed whitelist', () => {
 describe('Walkthrough progress is derived from real state (no click counter)', () => {
   it('the story moves through every step in order', () => {
     const steps = story.map((f) => currentStep(f));
-    expect(steps).toEqual(['clip', 'clip', 'findings', 'send', 'ask', 'ask', 'answer', 'answer', 'choose', 'choose', 'choose', 'confirm', 'confirm', 'receipt', 'verify']);
+    // B11: after the first confirm (hasReceipt) step 8 holds the record and the optional price change
+    expect(steps).toEqual(['clip', 'clip', 'findings', 'send', 'ask', 'ask', 'answer', 'answer', 'choose', 'choose', 'choose', 'confirm', 'receipt', 'receipt', 'verify']);
   });
   it('no step completes without its underlying action', () => {
     // A transcript draft on screen is not a saved transcript.
@@ -89,11 +92,16 @@ describe('Walkthrough progress is derived from real state (no click counter)', (
     expect(completion(with_({ m: { turns: 1, sent: 2, questions: 1 }, c: { budgetSet: true } })).choose).toBe(false);
     // An ACTIVE selection is not a confirmation; neither is a stale one.
     expect(completion(with_({ m: { turns: 1, sent: 2, questions: 1, selection: 'ACTIVE' }, c: { selection: 'ACTIVE' } })).confirm).toBe(false);
-    expect(completion(with_({ m: { turns: 1, sent: 2, questions: 1, selection: 'CONFIRMED', reauth: true, hasReceipt: true }, c: { selection: 'STALE' } })).confirm).toBe(false);
-    // A pending price edit keeps the confirm step open (S1's re-confirmation).
-    expect(completion(with_({ m: { turns: 1, sent: 2, questions: 1, selection: 'CONFIRMED', hasReceipt: true, priceEditDone: false }, c: { selection: 'CONFIRMED' } })).confirm).toBe(false);
+    // B11: a voided approval (price change) keeps step 8 open until Deepak confirms again
+    expect(completion(with_({ m: { turns: 1, sent: 2, questions: 1, selection: 'CONFIRMED', reauth: true, hasReceipt: true }, c: { selection: 'STALE' }, p: { receiptSeen: true, voidSeen: true } })).receipt).toBe(false);
+    // B11: the record step stays open until the optional price change is re-confirmed or skipped
+    const rec = with_({ m: { turns: 1, sent: 2, questions: 1, selection: 'CONFIRMED', hasReceipt: true }, c: { selection: 'CONFIRMED' }, p: { receiptSeen: true } });
+    expect(completion(rec).receipt).toBe(false);
+    expect(completion({ ...rec, m: { ...rec.m, reauth: true }, p: { ...rec.p, voidSeen: true } }).receipt).toBe(false);
+    expect(completion({ ...rec, p: { ...rec.p, voidSeen: true } }).receipt).toBe(true);
+    expect(completion({ ...rec, p: { ...rec.p, priceSkip: true } }).receipt).toBe(true);
     // /verify: VALID alone is not the tamper demonstration.
-    const v = with_({ m: { turns: 1, sent: 2, questions: 1, selection: 'CONFIRMED', hasReceipt: true }, c: { selection: 'CONFIRMED' }, p: { receiptSeen: true, verifyOpen: true, verifyValidSeen: true } });
+    const v = with_({ m: { turns: 1, sent: 2, questions: 1, selection: 'CONFIRMED', hasReceipt: true }, c: { selection: 'CONFIRMED' }, p: { receiptSeen: true, verifyOpen: true, verifyValidSeen: true, priceSkip: true } });
     expect(completion(v).verify).toBe(false);
     expect(completion({ ...v, p: { ...v.p, verifyInvalidSeen: true } }).verify).toBe(true);
   });
@@ -125,5 +133,40 @@ describe('B10 AD1: the clip step follows the voice note playback', () => {
   });
   it('Send pressed (even while still playing): the transcript review is next, whatever the audio does', () => {
     for (const a of ['none', 'playing', 'stopped'] as const) expect(guide(with_({ p: { garageDraft: 'findings', clipAudio: a } })).targets[0]).toBe('transcript-findings');
+  });
+});
+
+describe('B11: the final stretch (steps 7-9)', () => {
+  const base7 = with_({ m: { turns: 1, sent: 3, questions: 1, selection: 'CONFIRMED', hasReceipt: true, editKey: 'brake_pad_set' }, c: { items: 3, selection: 'CONFIRMED' } });
+  it('after the confirm: open the record (the only shortcut), then the optional price change with Edit, price, Save, and a skip', () => {
+    let gd = guide({ ...base7, p: { ...base7.p, customerScreen: 'done' } });
+    expect(gd.step).toBe('receipt');
+    expect(gd.doForMe).toBe('open-receipt');
+    expect(gd.arrow).toBe(false);
+    gd = guide({ ...base7, p: { ...base7.p, receiptSeen: true } });
+    expect(gd.targets).toEqual(['edit-item-brake_pad_set']);
+    expect(gd.arrow && gd.skip).toBe(true);
+    expect(gd.doForMe).toBeNull();
+    gd = guide({ ...base7, p: { ...base7.p, receiptSeen: true, priceEditorOpen: true } });
+    expect(gd.targets).toEqual(['price-input']);
+    expect(gd.tag).toBe('Try ₹400 or ₹500, or any price');
+    gd = guide({ ...base7, p: { ...base7.p, receiptSeen: true, priceEditorOpen: true, priceDirty: true } });
+    expect(gd.targets).toEqual(['apply-change']);
+    expect(gd.doForMe).toBeNull();
+  });
+  it('after any price change the new confirm is Deepak\'s own tap (arrow, real tap only, no shortcut)', () => {
+    const changed = { ...base7, m: { ...base7.m, reauth: true, selection: 'ACTIVE' as const }, c: { ...base7.c, selection: 'ACTIVE' as const }, p: { ...base7.p, receiptSeen: true, voidSeen: true, customerScreen: 'review' as const } };
+    const gd = guide(changed);
+    expect(gd.step).toBe('receipt');
+    expect(gd.targets).toEqual(['confirm']);
+    expect(gd.arrow && gd.realTapOnly).toBe(true);
+    expect(gd.doForMe).toBeNull();
+  });
+  it('the arrow appears only on confirmation-stage targets', () => {
+    for (const f of story) {
+      const gd = guide(f);
+      if (gd.arrow) expect(gd.targets.every((t) => /^(confirm|apply-change|price-input|edit-item-.+)$/.test(t))).toBe(true);
+      if (!['confirm', 'receipt'].includes(gd.step ?? '')) expect(gd.arrow).toBe(false);
+    }
   });
 });

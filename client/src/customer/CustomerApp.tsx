@@ -49,6 +49,11 @@ const audioLabels = (_locale: UiLocale, listenKey: StringKey = 'listen') => ({
 const STEPS = ['stepFindings', 'stepAsk', 'stepChoose', 'stepReview', 'stepDone'] as const;
 /** B5: where the customer is (Findings > Ask > Choose > Review > Confirmed). */
 export function stepIndex(step: Step, view: CustomerView): number {
+  // B11: after the confirm every circle is ticked (5 = all done); a price change that voids an approval goes back
+  // to Review with Confirmed pending until Deepak's new tap
+  const reauth = view.items.some((i) => i.state === 'REAUTH_REQUIRED');
+  if (reauth) return 3;
+  if (view.selection?.status === 'CONFIRMED') return 5;
   if (step === 'done' || step === 'receipt') return 4;
   if (step === 'review') return 3;
   if (step === 'choose' || step === 'budget') return 2;
@@ -150,6 +155,7 @@ export type SpeakStage = 'ask' | 'budget' | 'choose';
 /** B8: only the recorded line that fits the current screen (question at Ask, budget at Budget, selection at Choose). */
 export const LINE_FOR_STAGE: Record<SpeakStage, 'question' | 'budget' | 'selection'> = { ask: 'question', budget: 'budget', choose: 'selection' };
 const LINE_LABEL: Record<'question' | 'budget' | 'selection', StringKey> = { question: 'lineYourQuestion', budget: 'lineYourBudget', selection: 'lineYourChoice' };
+const LINE_CTA: Record<'question' | 'budget' | 'selection', StringKey> = { question: 'lineAskCta', budget: 'lineBudgetCta', selection: 'lineChoiceCta' };
 const LINES_HINT: Record<SpeakStage, StringKey> = { ask: 'sampleLinesAsk', budget: 'sampleLinesBudget', choose: 'sampleLinesChoose' };
 const STAGE_HINT: Record<SpeakStage, StringKey> = { ask: 'askHint', budget: 'budgetSpeakHint', choose: 'chooseSpeakHint' };
 
@@ -266,6 +272,10 @@ export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null, 
                       {l.text_en}
                     </span>
                   )}
+                  <span className="voice-line-cta" data-line-cta={l.line_id}>
+                    <Icon name="arrow-right" size={16} />
+                    <T k={LINE_CTA[l.line_id]} inline />
+                  </span>
                 </span>
               </button>
               <span className="voice-line-extra">

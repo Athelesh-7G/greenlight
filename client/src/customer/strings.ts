@@ -103,6 +103,10 @@ const S = {
   lineYourChoice: { hi: 'आपकी पसंद', en: 'Your choice' },
   lineSay: { hi: 'यह कहिए', en: 'Say this' },
   lineHearing: { hi: 'सुन रहे हैं…', en: 'Listening…' },
+  // B11 1.3: each recorded line card reads as an action (needs native review)
+  lineAskCta: { hi: 'सेल्वम से यह सवाल पूछें', en: 'Ask Selvam this question' },
+  lineBudgetCta: { hi: 'इसे मेरा बजट रखें', en: 'Set this as my budget' },
+  lineChoiceCta: { hi: 'ये काम चुनें', en: 'Choose these repairs' },
   provInfo: { hi: 'यह कहाँ से आया', en: 'Where this comes from' },
   // B8 (needs native-speaker review, DEC-134)
   cancel: { hi: 'रद्द कीजिए', en: 'Cancel' },

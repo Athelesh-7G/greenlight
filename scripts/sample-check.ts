@@ -111,10 +111,13 @@ try {
   const ch = await coach(p);
   ok(ch.realTap && ch.doForMe === null, 'S1 confirm step: real tap only, no walkthrough shortcut');
   await shot(p, 's1-review-1440', ['page', 'customer']);
-  ok((await walk(p, S1, 'receipt')) === 'receipt', 'S1: confirmed by the real tap, price changed, re-confirmed by the real tap');
+  // B11: step 7 is the first confirm; step 8 opens the record, then the optional price change and the new confirm
+  ok((await walk(p, S1, 'receipt')) === 'receipt', 'S1: confirmed by the real tap');
+  ok((await view(p, caseS1)).total === 57000, 'after the first confirm tap: authorised ₹570');
+  ok((await walk(p, S1, 'verify')) === 'verify', 'S1: record opened, brake price changed in the garage, re-confirmed by the real tap');
   ok((await view(p, caseS1)).total === 60000, 'after the brake price change and the second confirm tap: authorised ₹600');
   await shot(p, 's1-confirmed-1440', ['page', 'garage', 'customer']);
-  await doForMe(p, 'open-receipt');
+  await tap(p, 'customer', '[data-action="topbar-receipt"], [data-action="open-receipt"]');
   await p.waitFor(inPane('customer', `!!d.querySelector('.receipt')`) + ' === true', 15000);
   ct = await paneText(p, 'customer');
   ok(ct.includes('Computed by Greenlight') && /600/.test(ct), 'phone: Decision Receipt (computed) shows 600');

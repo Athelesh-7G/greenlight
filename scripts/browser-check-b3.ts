@@ -210,7 +210,7 @@ try {
   await garage.waitText('Check and correct the Tamil transcript', 30_000);
   const transcript = await garage.eval<string>(`document.querySelector('.review-transcript textarea').value`);
   ok(/brake|பிரேக்/i.test(transcript), `garage: real STT transcript from the fake mic: ${transcript}`);
-  await garage.click('button.primary', 'Use this transcript');
+  await garage.click('button.primary', 'Accept the transcript');
   await garage.waitText('Decide each finding');
   const findingsText = await garage.eval<string>(`[...document.querySelectorAll('.finding strong')].map((e) => e.textContent).join(' | ')`);
   ok(findingsText.includes('Brake pad set'), `garage: findings proposed: ${findingsText}`);

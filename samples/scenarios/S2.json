@@ -10,13 +10,15 @@
   "findings_clip": {
     "clip_id": "s2-findings",
     "file": "samples/s2_mechanic_ta.m4a",
-    "voice": "maintainer"
+    "voice": "maintainer",
+    "text_en": "Sir, the battery is very weak; it does not self-start in the morning. We can replace it today. The headlight bulb is also dim, which makes night riding hard; replacing it too would be good."
   },
   "answer": {
     "clip": {
       "clip_id": "s2-answer",
       "file": "samples/s2_answer_ta.m4a",
-      "voice": "maintainer"
+      "voice": "maintainer",
+      "text_en": "Do not postpone it; the vehicle will stop midway. The headlight bulb can be changed next week."
     }
   },
   "customer_lines": [

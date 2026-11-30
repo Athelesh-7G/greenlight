@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { UiLocale } from '../lib/locale.ts';
 import { Banners } from './Banners.tsx';
 import { ConfirmButton } from './ConfirmButton.tsx';
-import { autoStep, ReviewScreen } from './CustomerApp.tsx';
+import { autoStep, ReviewScreen, stepIndex } from './CustomerApp.tsx';
 import { DisplayProvider, DisplayToggle, type DisplayPref } from '../ui/bilingual.tsx';
 import { reviewView } from './fixtures.ts';
 
@@ -150,5 +150,18 @@ describe('Review screen states (B3 fixes 4, 5, 8)', () => {
     render(<ReviewScreen view={reviewView()} locale="en" connection="live" busy={false} onConfirm={vi.fn()} onChange={() => undefined} />);
     expect(await screen.findByRole('button', { name: /Retry/ })).toBeTruthy();
     expect(screen.getByText('Audio could not be loaded.')).toBeTruthy();
+  });
+});
+
+describe('B11 phone stepper (Findings, Ask, Choose, Review, Confirmed)', () => {
+  const v = reviewView();
+  it('after the confirm all five circles are ticked; a voided approval goes back to Review with Confirmed pending', () => {
+    const confirmed = { ...v, selection: v.selection ? { ...v.selection, status: 'CONFIRMED' as const } : v.selection, items: v.items.map((i) => ({ ...i, state: 'APPROVED' as const })) };
+    expect(stepIndex('done', confirmed)).toBe(5);
+    expect(stepIndex('items', confirmed)).toBe(5);
+    const reauth = { ...confirmed, items: confirmed.items.map((i, n) => (n === 0 ? { ...i, state: 'REAUTH_REQUIRED' as const } : i)) };
+    expect(stepIndex('choose', reauth)).toBe(3);
+    expect(stepIndex('review', reauth)).toBe(3);
+    expect(stepIndex('review', v)).toBe(3);
   });
 });

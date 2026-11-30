@@ -39,6 +39,8 @@ export interface MechanicFacts {
   readonly reauth: boolean;
   /** The scenario's price edit has been applied (or the scenario has none). */
   readonly priceEditDone: boolean;
+  /** B11: the item the optional price-change sub-step points at (the scenario's edit key, else the first approved item). */
+  readonly editKey?: string | null;
 }
 export interface CustomerFacts {
   readonly items: number;
@@ -55,6 +57,14 @@ export interface PaneFacts {
   readonly answerPreview: 'pass' | 'warn' | null;
   /** B10 (AD1): Selvam's findings voice note: never played, playing now, or started and then paused or ended. */
   readonly clipAudio?: 'none' | 'playing' | 'stopped';
+  /** B11: sticky: an approval was voided by a mechanic edit at some point (any price, not only the scenario's). */
+  readonly voidSeen?: boolean;
+  /** B11: the user chose "Skip to the receipt" on the optional price-change sub-step. */
+  readonly priceSkip?: boolean;
+  /** B11: the open price field differs from the item's current price (the Save button is next). */
+  readonly priceDirty?: boolean;
+  /** B11: the price editor is open in the garage. */
+  readonly priceEditorOpen?: boolean;
   readonly verifyOpen: boolean;
   /** Seen at least once in this walkthrough (sticky observations of the real /verify page). */
   readonly receiptSeen: boolean;
@@ -94,8 +104,10 @@ export function completion(f: Facts): Record<StepId, boolean> {
   const ask = send && m.questions > 0;
   const answer = ask && (!s.hasAnswer || m.unanswered === 0);
   const choose = answer && (c.selection !== null || m.hasReceipt);
-  const confirm = choose && m.selection === 'CONFIRMED' && !m.reauth && m.priceEditDone;
-  const receipt = confirm && p.receiptSeen;
+  // B11: step 7 is Deepak's first confirm; step 8 is the record: open it, then the optional price change (any price
+  // that voids the approval, followed by Deepak's new confirm), or "Skip to the receipt"
+  const confirm = choose && m.hasReceipt;
+  const receipt = confirm && p.receiptSeen && !m.reauth && m.selection === 'CONFIRMED' && (!!p.voidSeen || !!p.priceSkip);
   const verify = receipt && p.verifyValidSeen && p.verifyInvalidSeen;
   return { clip, findings, send, ask, answer, choose, confirm, receipt, verify };
 }
@@ -116,9 +128,15 @@ export interface Guide {
   readonly doForMe: DoForMeId | null;
   /** The approval step: no walkthrough control may act; only the real tap. */
   readonly realTapOnly: boolean;
+  /** B11: an animated arrow points at the target (confirmation-stage targets only: Confirm, Edit, price, Save, re-Confirm). */
+  readonly arrow: boolean;
+  /** B11: the tag on the target ("Next: tap here" when null). */
+  readonly tag: string | null;
+  /** B11: the optional price-change sub-step offers "Skip to the receipt". */
+  readonly skip: boolean;
 }
 
-const g = (step: StepId, pane: PaneId | null, targets: readonly string[], instruction: string, extra: Partial<Pick<Guide, 'tab' | 'doForMe' | 'realTapOnly'>> = {}): Guide => ({ step, pane, targets, instruction, tab: extra.tab ?? null, doForMe: extra.doForMe ?? null, realTapOnly: extra.realTapOnly ?? false });
+const g = (step: StepId, pane: PaneId | null, targets: readonly string[], instruction: string, extra: Partial<Pick<Guide, 'tab' | 'doForMe' | 'realTapOnly' | 'arrow' | 'tag' | 'skip'>> = {}): Guide => ({ step, pane, targets, instruction, tab: extra.tab ?? null, doForMe: extra.doForMe ?? null, realTapOnly: extra.realTapOnly ?? false, arrow: extra.arrow ?? false, tag: extra.tag ?? null, skip: extra.skip ?? false });
 
 /** The current real next action: where it is, what to press, and whether a whitelisted shortcut exists. */
 export function guide(f: Facts): Guide {
@@ -126,7 +144,7 @@ export function guide(f: Facts): Guide {
   const step = currentStep(f);
   switch (step) {
     case 'clip':
-      if (p.garageDraft === 'findings') return g('clip', 'garage', ['transcript-findings', 'use-transcript'], 'Check what Selvam said in Tamil, correct it if needed, then press "Use this transcript".', { tab: 'findings' });
+      if (p.garageDraft === 'findings') return g('clip', 'garage', ['transcript-findings', 'use-transcript'], 'Check what Selvam said in Tamil, correct it if needed, then press "Accept the transcript".', { tab: 'findings' });
       // B10 (AD1): while the note plays, "Hear Selvam" stays lit; once it was paused or has ended, the next action is
       // "Send Selvam's voice note". Never played: "Hear Selvam" first (Send is still clickable and "Do this step" works).
       if (p.clipAudio === 'playing') return g('clip', 'garage', ['play-clip', 'use-clip'], "Selvam has checked the scooter. Listen to his voice note, then send it.", { tab: 'findings', doForMe: 'use-mechanic-clip' });
@@ -158,22 +176,32 @@ export function guide(f: Facts): Guide {
       return g('choose', 'customer', ['choose', 'budget-options'], 'Choose the work within the budget.');
     }
     case 'confirm': {
-      if (m.hasReceipt && s.priceEdit && !m.priceEditDone) {
-        return g('confirm', 'garage', ['apply-change', 'price-input', `edit-item-${s.priceEdit.key}`], `Selvam changes a price after the approval: edit the ${s.priceEdit.key.replace(/_/g, ' ')} to ₹${s.priceEdit.rupees}. Deepak must confirm that item again.`, { tab: 'findings' });
-      }
+      // B11: Deepak's first confirm. The phone is on Review (the active selection forces it there); only his tap counts.
       if (c.selection === 'ACTIVE' && p.customerScreen === 'review')
-        return g('confirm', 'customer', ['confirm', 'selection-snapshot'], `This is exactly what Deepak approves${c.selectionTotal ? `: these items for ${c.selectionTotal}` : ''}. Only his own tap on the green button confirms; the walkthrough cannot.`, { realTapOnly: true });
-      if (m.reauth || c.selection === 'STALE') return g('confirm', 'customer', ['review', 'choose', 'choose-items'], 'Selvam changed a price, so the earlier approval no longer counts: Deepak reviews the new total and confirms again with his own tap.', { realTapOnly: true });
+        return g('confirm', 'customer', ['confirm'], `This is exactly what Deepak approves${c.selectionTotal ? `: these items for ${c.selectionTotal}` : ''}. Only his own tap on the green Confirm button approves; the walkthrough cannot.`, { realTapOnly: true, arrow: true });
       return g('confirm', 'customer', ['review', 'choose'], 'Review the selection, then confirm with the real tap.', { realTapOnly: true });
     }
-    case 'receipt':
-      return g('receipt', 'customer', ['open-receipt', 'receipt'], 'Open the record: what Deepak approved, at which versions, and the total.', { doForMe: 'open-receipt' });
+    case 'receipt': {
+      // B11: the record, then the optional price change and Deepak's new confirm
+      if (m.reauth || c.selection === 'STALE' || (c.selection === 'ACTIVE' && m.hasReceipt)) {
+        if (c.selection === 'ACTIVE' && p.customerScreen === 'review')
+          return g('receipt', 'customer', ['confirm'], 'The price changed, so the earlier approval no longer counts. Deepak confirms the new total with his own tap.', { realTapOnly: true, arrow: true });
+        return g('receipt', 'customer', ['review', 'choose-items', 'choose'], 'The price changed: Deepak reviews the new total before he can confirm again.', { realTapOnly: true });
+      }
+      if (!p.receiptSeen) return g('receipt', 'customer', ['open-receipt', 'receipt'], "Deepak's approval is sealed. Open the record: what he approved, at which versions, and the total.", { doForMe: 'open-receipt' });
+      const key = m.editKey ?? s.priceEdit?.key ?? 'brake_pad_set';
+      if (p.priceEditorOpen) {
+        if (p.priceDirty) return g('receipt', 'garage', ['apply-change'], 'Save the new price. Deepak will have to confirm again.', { tab: 'findings', arrow: true, tag: 'Save the new price', skip: true });
+        return g('receipt', 'garage', ['price-input'], 'Type a new price for this item.', { tab: 'findings', arrow: true, tag: 'Try ₹400 or ₹500, or any price', skip: true });
+      }
+      return g('receipt', 'garage', [`edit-item-${key}`], 'Optional: Selvam can change a price after the approval; Deepak must then confirm again. Tap Edit, or skip to the receipt.', { tab: 'findings', arrow: true, skip: true });
+    }
     case 'verify':
       if (!p.verifyOpen) return g('verify', 'verify', [], 'Check the record. It runs in this browser; nothing is uploaded.', { doForMe: 'open-verify' });
       if (!p.verifyValidSeen) return g('verify', 'verify', ['verdict'], 'Checking the record…');
       if (!p.verifyInvalidSeen) return g('verify', 'verify', ['tamper', 'verdict'], 'The record is VALID. Now change one price in a copy and check again.', { doForMe: 'tamper-copy' });
       return g('verify', 'verify', ['verdict'], 'INVALID: one changed price breaks the chain.');
     default:
-      return { step: null, pane: null, targets: [], tab: null, instruction: 'Done. The consent logic ran live in this container; only the speech results were replayed. Try another scenario or explore.', doForMe: null, realTapOnly: false };
+      return { step: null, pane: null, targets: [], tab: null, instruction: 'Done. The consent logic ran live in this container; only the speech results were replayed. Try another scenario or explore.', doForMe: null, realTapOnly: false, arrow: false, tag: null, skip: false };
   }
 }

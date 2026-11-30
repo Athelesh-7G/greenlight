@@ -124,6 +124,7 @@ function viewFacts(mv: MechanicView, cv: CustomerView | null, scenario: Scenario
       selection: mv.selection?.status ?? null,
       reauth: mv.items.some((i) => i.state === 'REAUTH_REQUIRED'),
       priceEditDone: !pe || mv.items.some((i) => i.key === pe.key && i.unit_price_paise === pe.to_paise),
+      editKey: pe?.key ?? mv.items.find((i) => i.state === 'APPROVED')?.key ?? null,
     },
     c: { items: cv?.items.length ?? 0, budgetSet: cv?.budget_paise != null, selection: cv?.selection?.status ?? null, selectionTotal: cv?.selection ? cv.selection.total_display : null },
     s: { hasAnswer: scenario?.answer != null, answerIsClip: scenario?.answer?.kind === 'clip', priceEdit: pe ? { key: pe.key, rupees: pe.to_paise / 100 } : null },
@@ -170,10 +171,13 @@ export function SampleRun({ caseId }: { caseId: string }) {
   const [mv, setMv] = useState<MechanicView | null>(null);
   const [cv, setCv] = useState<CustomerView | null>(null);
   const [gone, setGone] = useState(false);
+  // (mvRef, read by the pane reader, is kept current below)
   const [mode, setMode] = useState<Mode>('guided');
   const [tab, setTab] = useState<'garage' | 'customer'>('garage');
   const [verifyOpen, setVerifyOpen] = useState(false);
   const [verifySrc, setVerifySrc] = useState<string | null>(null);
+  const mvRef = useRef<MechanicView | null>(null);
+  const priceSkipRef = useRef(false);
   const [pane, setPane] = useState<PaneFacts>({ customerScreen: null, customerHeard: null, customerPicked: 0, garageDraft: null, answerPreview: null, verifyOpen: false, receiptSeen: false, verifyValidSeen: false, verifyInvalidSeen: false });
   const [whatsReal, setWhatsReal] = useState(false);
   const [running, setRunning] = useState(false);
@@ -220,6 +224,10 @@ export function SampleRun({ caseId }: { caseId: string }) {
         garageDraft: g?.querySelector('[data-composer="findings"] .review-transcript') ? 'findings' : g?.querySelector('[data-composer="answer"] .review-transcript') ? 'answer' : null,
         answerPreview: g?.querySelector('[data-gate="warn"]') ? 'warn' : g?.querySelector('[data-gate="pass"]') ? 'pass' : null,
         clipAudio: clipAudioOf(g),
+        voidSeen: !!prev.voidSeen || !!mvRef.current?.items.some((i) => i.state === 'REAUTH_REQUIRED'),
+        priceSkip: priceSkipRef.current,
+        priceEditorOpen: !!g?.querySelector('[data-field="price"]'),
+        priceDirty: (() => { const inp = g?.querySelector<HTMLInputElement>('[data-field="price"]'); return !!inp && inp.value.trim() !== '' && inp.value !== inp.getAttribute('data-initial'); })(),
         verifyOpen,
         receiptSeen: prev.receiptSeen || screen === 'receipt',
         verifyValidSeen: prev.verifyValidSeen || valid,
@@ -229,6 +237,7 @@ export function SampleRun({ caseId }: { caseId: string }) {
     });
   };
   useEvery(600, readPanes);
+  mvRef.current = mv;
   const readRef = useRef(readPanes);
   readRef.current = readPanes;
   const rescroll = useRef(false);
@@ -254,12 +263,19 @@ export function SampleRun({ caseId }: { caseId: string }) {
   const g: Guide | null = facts ? guide(facts) : null;
   const done = facts ? completion(facts) : null;
   const stepIndex = g?.step ? STEPS.findIndex((s) => s.id === g.step) : STEPS.length;
-  const guideKey = g ? `${g.step}|${g.pane}|${g.targets.join(',')}` : '';
+  const guideKey = g ? `${g.step}|${g.pane}|${g.targets.join(',')}|${g.tag ?? ''}` : '';
 
   /** Spotlight the first visible target in the guide's pane (or the tab that holds it); focus and scroll it. */
   const spotlight = useCallback(
     (gd: Guide, focus: boolean): boolean => {
-      for (const p of ['garage', 'customer', 'verify'] as const) docOf(p)?.querySelectorAll('.guide-spot').forEach((el) => el.classList.remove('guide-spot'));
+      for (const p of ['garage', 'customer', 'verify'] as const) {
+        const d = docOf(p);
+        d?.querySelectorAll('.guide-spot').forEach((el) => {
+          el.classList.remove('guide-spot', 'guide-arrow');
+          el.removeAttribute('data-guide-tag');
+        });
+        if (d?.documentElement) delete d.documentElement.dataset['coachActive'];
+      }
       if (!gd.pane) return false;
       const doc = docOf(gd.pane);
       let el: HTMLElement | null = null;
@@ -276,6 +292,11 @@ export function SampleRun({ caseId }: { caseId: string }) {
       }
       if (!el) return false;
       el.classList.add('guide-spot');
+      // B11 1.2/1.3: one dedicated coach style; the arrow only on confirmation-stage targets; a tag says what to do;
+      // the pane's other primary buttons step back while a target is lit (look only: behaviour and tab order unchanged)
+      if (gd.arrow) el.classList.add('guide-arrow');
+      el.setAttribute('data-guide-tag', gd.tag ?? 'Next: tap here');
+      if (el.ownerDocument.documentElement) el.ownerDocument.documentElement.dataset['coachActive'] = 'yes';
       // B10 Phase 3: a target taller than most of its scroll area is aligned to its top (centring would hide its
       // heading and first control); anything smaller is centred
       const view = scrollParentHeight(el);
@@ -296,13 +317,30 @@ export function SampleRun({ caseId }: { caseId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guideKey, mode]);
 
+  // B11 1.2 d: on the confirmation-stage sub-steps the instruction stands out for about 4 s, then the compact bar
+  const [prominent, setProminent] = useState(false);
+  useEffect(() => {
+    if (!g?.arrow || mode !== 'guided') return setProminent(false);
+    setProminent(true);
+    const t = window.setTimeout(() => setProminent(false), 4000);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guideKey, mode]);
+
   // Guided mode: when the real next action changes, move attention to it (once per change), and switch the visible
   // pane on narrow screens. Explore mode clears every spotlight.
   useEvery(700, () => {
     if (!g) return;
     if (mode === 'explore') {
       // Always clear: switching mode resets spotted.current before this runs, so a spotlight could otherwise stay.
-      for (const p of ['garage', 'customer', 'verify'] as const) docOf(p)?.querySelectorAll('.guide-spot').forEach((el) => el.classList.remove('guide-spot'));
+      for (const p of ['garage', 'customer', 'verify'] as const) {
+        const d = docOf(p);
+        d?.querySelectorAll('.guide-spot').forEach((el) => {
+          el.classList.remove('guide-spot', 'guide-arrow');
+          el.removeAttribute('data-guide-tag');
+        });
+        if (d?.documentElement) delete d.documentElement.dataset['coachActive'];
+      }
       spotted.current = '';
       return;
     }
@@ -462,7 +500,7 @@ export function SampleRun({ caseId }: { caseId: string }) {
           </ol>
           <div className="coach-now">
             {mode === 'guided' ? (
-              <p className="coach-instruction" aria-live="polite" data-coach-instruction>
+              <p className={`coach-instruction${prominent ? ' coach-prominent' : ''}`} aria-live="polite" data-coach-instruction data-prominent={prominent ? 'yes' : undefined}>
                 {where && (
                   <span className={`coach-where coach-where-${where.side}`} data-pane={g?.pane}>
                     {where.side === 'left' && <Icon name="arrow-left" size={14} />}
@@ -473,6 +511,22 @@ export function SampleRun({ caseId }: { caseId: string }) {
                 )}
                 {current ? <strong>{current.title}. </strong> : <strong>All nine steps are done. </strong>}
                 {g?.instruction ?? 'Loading the case…'}
+                {g?.skip && (
+                  <>
+                    {' '}
+                    <button
+                      type="button"
+                      className="link coach-skip"
+                      data-action="skip-price-change"
+                      onClick={() => {
+                        priceSkipRef.current = true;
+                        readRef.current();
+                      }}
+                    >
+                      Skip to the receipt
+                    </button>
+                  </>
+                )}
               </p>
             ) : (
               <p className="coach-instruction coach-explore" data-coach-instruction>

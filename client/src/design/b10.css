@@ -190,3 +190,155 @@ html[data-ws-scaled] .gd > .appbar .appbar-inner {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* B11 1.4: English gloss under Selvam's own Tamil (transcript review, answer preview) */
+.transcript-gloss {
+  margin-top: var(--s2);
+}
+.transcript-gloss .gloss-label {
+  display: block;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+/* B11 1.3: the recorded line card reads as an action */
+.voice-line-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 650;
+  font-size: max(15px, 0.95em);
+  align-self: flex-start;
+}
+.voice-line-cta .tx-en,
+.voice-line-cta .twin {
+  color: inherit;
+}
+
+/* ===== B11 1.3: the coach highlight. One dedicated colour (--coach) used nowhere else; identical in the garage and
+   the phone, light and dark: a ring with offset and a soft glow, plus a tag on the target. ===== */
+.guide-spot {
+  outline: 3px solid var(--coach) !important;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 9px color-mix(in srgb, var(--coach) 24%, transparent) !important;
+  position: relative;
+  scroll-margin-top: 48px;
+}
+@keyframes guide-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 9px color-mix(in srgb, var(--coach) 24%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--coach) 12%, transparent);
+  }
+}
+.guide-spot[data-guide-tag]::before {
+  content: attr(data-guide-tag);
+  position: absolute;
+  z-index: 5;
+  top: -14px;
+  left: 10px;
+  transform: translateY(-100%);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--coach);
+  color: var(--coach-ink);
+  font: 700 14px/1.3 var(--font-sans, inherit);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.18);
+}
+/* the arrow: only on the confirmation-stage targets (Confirm, Edit, price, Save, re-Confirm) */
+.guide-spot.guide-arrow::after {
+  content: '';
+  position: absolute;
+  z-index: 5;
+  right: -6px;
+  top: 50%;
+  width: 0;
+  height: 0;
+  border-top: 12px solid transparent;
+  border-bottom: 12px solid transparent;
+  border-right: 18px solid var(--coach);
+  transform: translate(100%, -50%);
+  pointer-events: none;
+  animation: guide-arrow 0.9s ease-in-out infinite alternate;
+}
+@keyframes guide-arrow {
+  from {
+    transform: translate(100%, -50%);
+  }
+  to {
+    transform: translate(calc(100% + 8px), -50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide-spot.guide-arrow::after {
+    animation: none;
+  }
+}
+/* while a target is lit in a pane, the pane's other primary buttons step back (look only; still usable) */
+html[data-coach-active] .page button.primary:not(.guide-spot):not(.confirm):not(.guide-spot *),
+html[data-coach-active] .page a.button.primary:not(.guide-spot):not(.guide-spot *) {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border-color: var(--border-strong) !important;
+  box-shadow: none !important;
+}
+html[data-coach-active] .page button.primary:not(.guide-spot):not(.confirm):not(.guide-spot *) .twin,
+html[data-coach-active] .page button.primary:not(.guide-spot):not(.confirm):not(.guide-spot *) .tx-en {
+  color: var(--ink-2) !important;
+}
+/* B11 1.2 d: the instruction stands out briefly on the confirmation-stage sub-steps */
+.coach-instruction.coach-prominent {
+  font-size: 1.05em;
+  font-weight: 650;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--coach) 12%, transparent);
+  box-shadow: inset 3px 0 0 var(--coach);
+  transition: background 0.3s, box-shadow 0.3s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .coach-instruction.coach-prominent {
+    transition: none;
+  }
+}
+.coach-skip {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 650;
+  text-decoration: underline;
+  min-height: 40px;
+  padding: 0 4px;
+  background: none;
+  border: 0;
+  color: var(--coach);
+}
+/* full-width targets (the phone's Confirm): the arrow points down from above instead of from the right edge */
+.guide-spot.guide-arrow.confirm::after,
+button.confirm.guide-spot.guide-arrow::after {
+  right: auto;
+  left: 50%;
+  top: -6px;
+  border-top: 18px solid var(--coach);
+  border-bottom: 0;
+  border-left: 12px solid transparent;
+  border-right: 12px solid transparent;
+  transform: translate(-50%, -100%);
+  animation-name: guide-arrow-down;
+}
+@keyframes guide-arrow-down {
+  from {
+    transform: translate(-50%, -100%);
+  }
+  to {
+    transform: translate(-50%, calc(-100% - 8px));
+  }
+}

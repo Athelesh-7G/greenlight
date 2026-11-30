@@ -126,19 +126,7 @@ export async function act(p: Page, policy: WalkPolicy): Promise<string | null> {
       await sleep(600);
       return c.step;
     case 'confirm': {
-      const pe = policy.priceEdit;
-      const v = await p.eval<{ receipt: boolean; edited: boolean }>(`(async () => { const id = location.pathname.split('/').pop(); const m = (await (await fetch('/api/cases/' + id)).json()).view; return { receipt: m.has_receipt, edited: ${pe ? `m.items.some((i) => i.key === '${pe.key}' && i.unit_price_paise === ${pe.rupees * 100})` : 'true'} }; })()`);
-      if (pe && v.receipt && !v.edited) {
-        if (await paneHas(p, 'garage', '[data-field="price"]')) {
-          await typeInto(p, 'garage', '[data-field="price"]', String(pe.rupees));
-          await tap(p, 'garage', '[data-action="apply-change"]');
-        } else {
-          if (!(await paneHas(p, 'garage', `[data-action="edit-item"][data-key="${pe.key}"]`)) && (await paneHas(p, 'garage', '[data-guide-target="tab-findings"]'))) await tap(p, 'garage', '[data-guide-target="tab-findings"]');
-          await tap(p, 'garage', `[data-action="edit-item"][data-key="${pe.key}"]`);
-        }
-        await sleep(1200);
-        return c.step;
-      }
+      // B11: step 7 is Deepak's first confirm (the real tap); the price change moved into step 8
       if (screen === 'review') {
         await p.waitFor(inPane('customer', `!!d.querySelector('button.confirm[data-selection]:not([disabled])')`) + ' === true', 15000);
         await tap(p, 'customer', 'button.confirm[data-selection]', 'the real Confirm tap');
@@ -150,9 +138,41 @@ export async function act(p: Page, policy: WalkPolicy): Promise<string | null> {
       await sleep(1200);
       return c.step;
     }
-    case 'receipt':
-      await doForMe(p, 'open-receipt');
+    case 'receipt': {
+      // B11: open the record; then the optional price change (real clicks) and Deepak's new confirm, or skip it
+      if (c.doForMe === 'open-receipt') {
+        await doForMe(p, 'open-receipt');
+        return c.step;
+      }
+      const pe = policy.priceEdit;
+      const reauth = await p.eval<boolean>(`(async () => { const id = location.pathname.split('/').pop(); const m = (await (await fetch('/api/cases/' + id)).json()).view; return m.items.some((i) => i.state === 'REAUTH_REQUIRED') || m.selection?.status === 'ACTIVE'; })()`);
+      if (reauth) {
+        if (screen === 'review') {
+          await p.waitFor(inPane('customer', `!!d.querySelector('button.confirm[data-selection]:not([disabled])')`) + ' === true', 15000);
+          await tap(p, 'customer', 'button.confirm[data-selection]', 'the real re-Confirm tap');
+        } else if (screen === 'choose') {
+          const checked = await p.eval<number>(inPane('customer', `d.querySelectorAll('[data-guide-target="choose-items"] input:checked').length`));
+          if (checked === 0) await tap(p, 'customer', '[data-guide-target="choose-items"] li:nth-child(1) input[type=checkbox]');
+          await tap(p, 'customer', '[data-action="review"]');
+        } else await tap(p, 'customer', '[data-action="choose"]');
+        await sleep(1200);
+        return c.step;
+      }
+      if (!pe) {
+        await tap(p, null, '[data-action="skip-price-change"]', 'Skip to the receipt');
+        await sleep(800);
+        return c.step;
+      }
+      if (await paneHas(p, 'garage', '[data-field="price"]')) {
+        await typeInto(p, 'garage', '[data-field="price"]', String(pe.rupees));
+        await tap(p, 'garage', '[data-action="apply-change"]');
+      } else {
+        if (!(await paneHas(p, 'garage', `[data-action="edit-item"][data-key="${pe.key}"]`)) && (await paneHas(p, 'garage', '[data-guide-target="tab-findings"]'))) await tap(p, 'garage', '[data-guide-target="tab-findings"]');
+        await tap(p, 'garage', `[data-action="edit-item"][data-key="${pe.key}"]`);
+      }
+      await sleep(1200);
       return c.step;
+    }
     case 'verify':
       if (c.doForMe === 'open-verify') await doForMe(p, 'open-verify');
       else if (c.doForMe === 'tamper-copy') await doForMe(p, 'tamper-copy');

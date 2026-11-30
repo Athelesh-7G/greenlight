@@ -28,6 +28,16 @@ import { G, type GKey } from './strings.ts';
 import { InfoTip } from '../ui/InfoTip.tsx';
 
 /** B6: what a sample scenario offers to a composer: a recorded clip and/or scenario texts (for example GATE's answer). */
+/** B11 1.4: an English gloss for the mechanic's own Tamil, for understanding only (never sent, never in the record). */
+function TranscriptGloss({ text }: { text: string }) {
+  return (
+    <div className="gloss-en transcript-gloss" data-transcript-gloss>
+      <p lang="en">{text}</p>
+      <span className="gloss-label">English gloss (for your understanding; not part of the record)</span>
+    </div>
+  );
+}
+
 interface SampleSource {
   readonly clip: ClipStatus | null;
   readonly texts: ScenarioSummary['texts'];
@@ -337,6 +347,10 @@ function TamilComposer({
 }) {
   const { s } = useG();
   const [draft, setDraft] = useState<{ text: string; original: string | null; id: string | null; prov?: ProvenanceView[]; label?: string } | null>(initialText !== null ? { text: initialText, original: null, id: null } : null);
+  // B11 1.4: the English gloss of a recorded voice note or scenario text (scenario data, maintainer-reviewable; never a
+  // provider call); shown under the transcript in the English and Tamil + English displays, never part of the record
+  const [gloss, setGloss] = useState<string | null>(null);
+  const display = useDisplay();
   const [busy, setBusy] = useState<GKey | null>(null);
   const [error, setError] = useState<Msg | null>(null);
   const [last, setLast] = useState<Recording | null>(null);
@@ -358,6 +372,7 @@ function TamilComposer({
   // B6 Sample mode: the recorded clip goes through the same upload path when its file is here; otherwise the same
   // transcription path looks its recorded transcript up by the clip's audio hash.
   const useClip = async (clip: ClipStatus) => {
+    setGloss((clip as ClipStatus & { text_en?: string | null }).text_en ?? null);
     const rec = await clipRecording(clip);
     if (rec) return upload(rec);
     setBusy('readingClip');
@@ -369,11 +384,15 @@ function TamilComposer({
     else setError({ text: r.message });
   };
   const useText = async (t: ScenarioSummary['texts'][number]) => {
+    setGloss(t.text_en ?? null);
     const r = await api<{ text: string }>('POST', `/api/cases/${caseId}/sample/text`, { text_id: t.text_id });
     if (r.ok) setDraft({ text: r.data.text, original: null, id: null, label: t.label });
     else setError({ text: r.message });
   };
-  const rec = useRecorder((r) => void upload(r));
+  const rec = useRecorder((r) => {
+    setGloss(null);
+    void upload(r);
+  });
   const recording = rec.state.kind === 'recording';
   const elapsed = rec.state.kind === 'recording' ? rec.state.elapsedMs : 0;
   const hasSample = !!sample && (sample.clip?.recorded || sample.texts.length > 0);
@@ -410,7 +429,10 @@ function TamilComposer({
               cancelLabel={<GT k="cancel" inline />}
               guide={`record-${purpose}`}
             />
-            <button type="button" className="secondary small type-instead" onClick={() => setDraft({ text: '', original: null, id: null })} data-action="type-instead" data-guide-target={`type-${purpose}`}>
+            <button type="button" className="secondary small type-instead" onClick={() => {
+                setGloss(null);
+                setDraft({ text: '', original: null, id: null });
+              }} data-action="type-instead" data-guide-target={`type-${purpose}`}>
               <Icon name="edit" size={16} />
               <GT k="typeInstead" inline />
             </button>
@@ -457,6 +479,7 @@ function TamilComposer({
           )}
           {draft.label && <p className="hint">{draft.label}</p>}
           <TranscriptBox label={<GT k={draft.original === null ? 'typeLabel' : 'checkLabel'} />} lang="ta" value={draft.text} onChange={(text) => setDraft({ ...draft, text })} heard={draft.original} autoFocus={initialText !== null} />
+          {gloss && display.pref !== 'native' && <TranscriptGloss text={gloss} />}
           <div className="actions">
             <Button
               variant="primary"
@@ -739,6 +762,7 @@ const secs = (ms: number | null) => (ms ? Math.max(1, Math.round(ms / 1000)) : n
  * action it feeds. "Send this voice note" asks the composer to run its own normal path (the same code as its button). */
 function VoiceNotes({ scenario, canReply }: { scenario: ScenarioSummary; canReply: boolean }) {
   const { s } = useG();
+  const display = useDisplay();
   const feed = (purpose: 'findings' | 'answer') => window.dispatchEvent(new CustomEvent('gl-voice-note', { detail: purpose }));
   const rows: Array<{ id: string; who: GKey; clip: ClipStatus | null; action: (() => void) | null; actionNote: GKey | null }> = [];
   if (scenario.findings.recorded) rows.push({ id: 'findings', who: 'vnFindings', clip: scenario.findings, action: () => feed('findings'), actionNote: null });
@@ -759,6 +783,11 @@ function VoiceNotes({ scenario, canReply }: { scenario: ScenarioSummary; canRepl
                 <GT k="maintainerVoice" />
               </InfoTip>
             </span>
+            {display.pref !== 'native' && (r.clip as (ClipStatus & { text_en?: string | null }) | null)?.text_en && (
+              <span lang="en" className="vn-text-en" data-voice-note-gloss>
+                {(r.clip as ClipStatus & { text_en?: string | null }).text_en}
+              </span>
+            )}
           </span>
           <span className="vn-actions">
             {r.clip?.audio_available && <ClipPlayback clip={r.clip} compact />}
@@ -1016,11 +1045,11 @@ function ItemCard({ caseId, item, inSelection, onError }: { caseId: string; item
               </span>
             </p>
           )}
-          <label className="field">
+          <label className="field" data-guide-target="price-input">
             <span>
               <GT k="unitPrice" inline />
             </span>
-            <input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9.]/g, ''))} data-field="price" data-guide-target="price-input" />
+            <input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9.]/g, ''))} data-field="price" data-initial={String(item.unit_price_paise / 100)} />
           </label>
           <div className="field">
             <span>
@@ -1081,8 +1110,11 @@ interface AnswerPreview {
 }
 
 export function QuestionCard({ caseId, q, onError, sample = null, primary = false }: { caseId: string; q: MechanicQuestionView; customer?: string; onError: (s: string | null) => void; sample?: SampleSource | null; primary?: boolean }) {
+  const display = useDisplay();
   const cmd = useCmd();
   const [preview, setPreview] = useState<AnswerPreview | null>(null);
+  // B11 1.4: the scenario's English gloss of the reply (the recorded voice reply, or the typed scenario text)
+  const previewGloss = preview ? ((sample?.clip as (ClipStatus & { text_en?: string | null }) | null)?.text_en ?? sample?.texts.find((t) => t.text_ta.trim() === preview.text.trim())?.text_en ?? null) : null;
   const [override, setOverride] = useState(false);
   const [sending, setSending] = useState(false);
   const [again, setAgain] = useState(false);
@@ -1153,6 +1185,7 @@ export function QuestionCard({ caseId, q, onError, sample = null, primary = fals
             <p lang="ta" data-bilingual-exempt="own-words">
               {preview.text}
             </p>
+            {previewGloss && display.pref !== 'native' && <TranscriptGloss text={previewGloss} />}
           </div>
           <div className="tamil-check">
             <span className="label">

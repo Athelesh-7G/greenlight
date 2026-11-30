@@ -10,13 +10,15 @@
   "findings_clip": {
     "clip_id": "s3-findings",
     "file": "samples/s3_mechanic_ta.m4a",
-    "voice": "maintainer"
+    "voice": "maintainer",
+    "text_en": "Brother, the front tyre is badly worn and will slip in the rain; it must be changed now. The clutch cable is a little tight; changing it after a month is enough. The spark plug is old too, but it is not needed now."
   },
   "answer": {
     "clip": {
       "clip_id": "s3-answer",
       "file": "samples/s3_answer_ta.m4a",
-      "voice": "maintainer"
+      "voice": "maintainer",
+      "text_en": "For a month there is no problem with the 'hotel' (the speech-to-text heard 'hotel' where he said 'riding'), but change the tyre today; do not put it off."
     }
   },
   "customer_lines": [

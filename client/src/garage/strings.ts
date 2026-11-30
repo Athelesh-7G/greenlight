@@ -49,7 +49,7 @@ const S = {
   clipTextOnly: { ta: 'இந்த நகலில் ஒலி இல்லை; பதிவு செய்த எழுத்து வடிவம் பயன்படுத்தப்படும்', en: 'Audio not in this copy: its recorded transcript is used' },
   typeLabel: { ta: 'தமிழில் (அல்லது Tanglish-ல்) தட்டச்சு செய்யுங்கள்', en: 'Type in Tamil (or Tanglish)' },
   checkLabel: { ta: 'தமிழ் எழுத்து வடிவைச் சரிபார்த்துத் திருத்துங்கள்', en: 'Check and correct the Tamil transcript' },
-  useTranscript: { ta: 'இந்த எழுத்து வடிவைப் பயன்படுத்து', en: 'Use this transcript' },
+  useTranscript: { ta: 'எழுத்து வடிவை ஏற்று', en: 'Accept the transcript' },
   checkTranslation: { ta: 'மொழிபெயர்ப்பைச் சரிபார்', en: 'Check translation' },
   discard: { ta: 'நீக்கு', en: 'Discard' },
   saving: { ta: 'சேமிக்கிறது…', en: 'Saving…' },

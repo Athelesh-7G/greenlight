@@ -18,7 +18,7 @@ import type { Services } from './services.ts';
 export const SAMPLE_TTL_MS = 8 * 3_600_000;
 
 const Voice = z.enum(['maintainer', 'synthetic_mechanic', 'synthetic_customer']);
-const Clip = z.strictObject({ clip_id: z.string().regex(/^[A-Za-z0-9_-]+$/), file: z.string(), voice: Voice, text_ta: z.string().optional(), text_hi: z.string().optional() });
+const Clip = z.strictObject({ clip_id: z.string().regex(/^[A-Za-z0-9_-]+$/), file: z.string(), voice: Voice, text_ta: z.string().optional(), text_hi: z.string().optional(), text_en: z.string().optional() });
 export const ScenarioSchema = z.strictObject({
   id: z.string().regex(/^[A-Z0-9]{1,8}$/),
   order: z.number().int(),
@@ -35,7 +35,7 @@ export const ScenarioSchema = z.strictObject({
   /** The mechanic's spoken answer (a clip) or a typed answer (texts[]). */
   answer: z.union([z.strictObject({ clip: Clip }), z.strictObject({ text_id: z.string() }), z.null()]),
   customer_lines: z.array(z.strictObject({ line_id: z.enum(['question', 'budget', 'selection']), text_hi: z.string(), text_en: z.string().optional(), clip_id: z.string().regex(/^[A-Za-z0-9_-]+$/) })),
-  texts: z.array(z.strictObject({ text_id: z.string().regex(/^[a-z0-9-]+$/), text_ta: z.string(), label: z.string() })),
+  texts: z.array(z.strictObject({ text_id: z.string().regex(/^[a-z0-9-]+$/), text_ta: z.string(), text_en: z.string().optional(), label: z.string() })),
   price_edit: z.strictObject({ key: z.string(), to_paise: z.number().int().positive() }).nullable(),
   /** Findings the recorder dismisses (unknown phrases go to Needs attention; the judge decides). */
   note: z.string().nullable(),
@@ -76,9 +76,9 @@ export function scenarioSummary(sc: Scenario, lib: RecordedLibrary | null) {
     oneline: sc.oneline ?? sc.summary,
     parts: sc.parts ?? [],
     note: sc.note,
-    findings: { ...clipStatus(lib, sc.findings_clip.clip_id), text_ta: sc.findings_clip.text_ta ?? null },
-    answer: sc.answer === null ? null : 'clip' in sc.answer ? { kind: 'clip' as const, ...clipStatus(lib, sc.answer.clip.clip_id), text_ta: sc.answer.clip.text_ta ?? null } : { kind: 'typed' as const, text_id: sc.answer.text_id },
-    texts: sc.texts.map((t) => ({ text_id: t.text_id, label: t.label, text_ta: t.text_ta })),
+    findings: { ...clipStatus(lib, sc.findings_clip.clip_id), text_ta: sc.findings_clip.text_ta ?? null, text_en: sc.findings_clip.text_en ?? null },
+    answer: sc.answer === null ? null : 'clip' in sc.answer ? { kind: 'clip' as const, ...clipStatus(lib, sc.answer.clip.clip_id), text_ta: sc.answer.clip.text_ta ?? null, text_en: sc.answer.clip.text_en ?? null } : { kind: 'typed' as const, text_id: sc.answer.text_id },
+    texts: sc.texts.map((t) => ({ text_id: t.text_id, label: t.label, text_ta: t.text_ta, text_en: t.text_en ?? null })),
     customer_lines: sc.customer_lines.map((l) => ({ line_id: l.line_id, text_hi: l.text_hi, text_en: l.text_en ?? null, ...clipStatus(lib, l.clip_id) })),
     price_edit: sc.price_edit,
   };
