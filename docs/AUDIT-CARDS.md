@@ -21,7 +21,7 @@ The B9 rule: each card or label on a judge-facing screen has one job and says it
 | Disclaimer | Receipt footer | The full disclaimer (tail-truncation limit; not a bill, invoice, contract or proof of payment) | DEC-76 |
 | /verify limits | /verify | Two lists: **Checked** and **Not checked**; with `?code=`, "Expected fingerprint from the receipt" and match / mismatch | DEC-146 |
 | /diag | /diag | Version, mode, key set (yes/no), passcode set (yes/no), library counts, storage health, outbound requests blocked | DEC-147 |
-| Keyless /garage | /garage without a key | "The live workspace needs a speech key" + "The guided demo shows the full flow with no key." + Explore the demo | Calm keyless state (A10) |
+| Keyless /garage | /garage without a key | "The live workspace needs a speech key" + "The demo shows the full flow with no key." + Explore the demo | Calm keyless state (A10) |
 | Home evidence strip | / | Exactly two figures, each with its scope and source (see docs/CLAIMS.md) | A1 |
 | Language scope | / | "Tested today: …" + **Roadmap** tag on the extension sentence | A4 (never "validated") |
 | Footer credit | / | "Voice-directed development with Wispr Flow." | A5 (maintainer's statement) |

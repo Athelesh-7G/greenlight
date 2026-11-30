@@ -225,7 +225,7 @@ Use the manual-test copy on port 3001 (keyless guided demo). Mac: http://localho
 7. **Verify.** Step 9: VALID, then "Try tampering": INVALID. Open http://localhost:3001/verify?code=<the fingerprint> in a new tab and load the record file (Download record) → "The fingerprint matches the one on the receipt."
 8. **Explore mode.** Switch to Explore. Every module is open with a one-line caption, and Voice notes lists every voice in the case, with "Hear Selvam" and its duration where audio exists.
 9. **Dark.** Choose Dark in the top bar. The page, both panes and the verify card turn dark together. Reload, Leave and come back, browser Back and Forward: still dark everywhere, never mixed. Choose Light again.
-10. **/diag.** http://localhost:3001/diag shows the version, Guided demo mode, key set: no, passcode set: no, the library counts, storage writable, and outbound requests blocked: 0.
+10. **/diag.** http://localhost:3001/diag shows the version, Demo mode, key set: no, passcode set: no, the library counts, storage writable, and outbound requests blocked: 0.
 11. **Keyless /garage.** http://localhost:3001/garage shows a calm "The live workspace needs a speech key" with Explore the demo.
 
 **iPhone Safari** (light, then dark via Settings or the theme menu):

@@ -74,11 +74,11 @@ export function Diag() {
                 <tbody>
                   <Row label="Version" value={d.version} />
                   <Row label="Node.js" value={d.node} />
-                  <Row label="Mode" value={d.mode === 'live' ? 'Live speech' : 'Guided demo (recorded results, no provider calls)'} />
+                  <Row label="Mode" value={d.mode === 'live' ? 'Live speech' : 'Demo (recorded results, no provider calls)'} />
                   <Row label="Speech provider key set" value={yn(d.speech_key_set)} good={d.mode === 'live' ? d.speech_key_set : null} />
                   <Row label="Garage passcode set" value={yn(d.garage_passcode_set)} good={d.mode === 'live' ? d.garage_passcode_set : null} />
                   <Row label="Live speech available" value={yn(d.live_available)} />
-                  <Row label="Guided demo available" value={yn(d.guided_demo)} />
+                  <Row label="Demo available" value={yn(d.guided_demo)} />
                   {d.outbound_requests_blocked !== null && <Row label="Outbound requests blocked" value={String(d.outbound_requests_blocked)} good={d.outbound_requests_blocked === 0} />}
                 </tbody>
               </table>
@@ -97,7 +97,7 @@ export function Diag() {
                   </tbody>
                 </table>
               ) : (
-                <p className="hint">Not loaded: the guided demo is off on this server.</p>
+                <p className="hint">Not loaded: the demo is off on this server.</p>
               )}
               <p className="hint">Recorded speech audio is not in the repository; without it the demo shows the text and offers this device's own voice where one is installed locally.</p>
             </section>

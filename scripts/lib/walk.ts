@@ -178,7 +178,10 @@ export async function walk(p: Page, policy: WalkPolicy, until = 'done', max = 12
       if (r === null) return (await coach(p)).step;
     } catch (e) {
       misses += 1;
-      if (misses > 6) throw e;
+      if (misses > 6) {
+        const where = await p.eval<string | null>(inPane('customer', `(d.querySelector('main[data-customer-step]')?.getAttribute('data-customer-step') ?? '?') + ' | ' + [...d.querySelectorAll('main button')].filter((b) => b.getClientRects().length).map((b) => b.getAttribute('data-action') || (b.innerText || '').slice(0, 20)).slice(0, 8).join(', ')`));
+        throw new Error(`${(e as Error).message} (coach step ${c.step}; phone screen ${where})`);
+      }
       await sleep(1200);
     }
   }

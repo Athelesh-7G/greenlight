@@ -31,7 +31,7 @@ describe('B9 /diag', () => {
     await waitFor(() => expect(document.querySelector('[data-diag="storage"]')).toBeTruthy());
     expect(fetch).toHaveBeenCalledWith('/api/diag', expect.anything());
     expect(screen.getByText('0.1.0')).toBeTruthy();
-    expect(screen.getByText(/Guided demo \(recorded results/)).toBeTruthy();
+    expect(screen.getByText(/Demo \(recorded results/)).toBeTruthy();
     const keyRow = screen.getByText('Speech provider key set').closest('tr')!;
     expect(keyRow.textContent).toMatch(/no$/);
     expect(screen.getByText('0 of 30')).toBeTruthy();

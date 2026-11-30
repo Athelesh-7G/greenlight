@@ -1,6 +1,6 @@
 # Progress (Claude Code updates this after every task; keep it short)
 
-Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DECISIONS.md (DEC-01..DEC-144).
+Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DECISIONS.md (DEC-01..DEC-153).
 
 | Step | Status | Notes |
 |---|---|---|
@@ -14,7 +14,7 @@ Plan version in force: v1.3 (+ v1.3.1 amendments). Active decisions: see docs/DE
 | B6b Push, own-voice S1, best-of-6 takes, honest override step, build hardening | done (pushed 5a4161c; GitHub fresh-clone check passed 41/41) | 417 tests in 43 files; sample check 41/41, 0 axe violations, 0 outbound requests; 16 no-cache builds pass (failure not reproduced) |
 | B7 Design foundation (tokens, dark mode, bilingual glosses, identity, home, sample shell) | done (push and fresh-clone check: see the B7 report) | 436 tests in 48 files; contrast 68 pairs AA (0 failures); `scripts/b7-check.ts` 30/30 with 74 axe audits (37 light, 37 dark) and 0 violations, no zoom-out or horizontal scroll at 320/390/1280/1920 px, 0 off-origin requests (534 recorded, 4 same-origin font files), no theme flash; `scripts/offline-scan.ts` passes; sample check 41/41; screens.ts 40 captures axe 0; browser-check (stub providers) 20/20; e2e-local 26/26 |
 | B8 Guided demo walkthrough, garage workspace, home positioning, bilingual completeness, audio | done (push and fresh-clone check: see the B8 report) | 458 tests in 54 files; `scripts/b8-check.ts` 186/186 (walkthrough per step, A1 whitelist, bilingual audit 33 stage/display combinations, layouts 1280x720/1440x800/1920x1080/900x800, 320 px reflow, controls in both themes, local-only voice, targets, keyboard confirm, phone states, home); sample check 42/42; b7-check 30/30; browser-check 20/20 (stub); e2e-local passes; live browser-check-b3 passes (in-process :3104); restart-check passes (isolated gl-restart :3003); screens.ts 40 captures axe 0 |
-| B9 Receipt, /verify, /diag and the full audit | not started | next |
+| B9 Judge-ready experience and release verification | done (see the B9 report for pushed hashes and the fresh-clone result) | Light-by-default global theme; guided demo fits 1470x730 and 1366x650 at 100% (top bar 44, coach ≤ 58); colour-coded workspace modules, Voice notes, Add a repair item; voice-first customer lines with English; home rebuilt (H1 "India runs on two wheels. Repair conversations need to work both ways.", two verified figures, four steps); receipt "Record sealed" + fingerprint, /verify?code=, /diag; print always light (`scripts/b9-print.ts`); `scripts/b9-audit.ts` (routes x themes x viewports, demo matrix, bilingual invariant, theme, 0 outbound); README judge-first, CLAIMS, KNOWN-LIMITS, SUBMISSION-CHECKLIST |
 | B10 Optional photo | not started | |
 | B11 Production | not started | |
 
@@ -112,7 +112,7 @@ Mayura code-mixed is not deterministic (DEC-87): the same text can come back rig
 - Mechanic UI in Tamil (PLAN 8.1) is deferred (DEC-54).
 
 ## Next
-After the push and the fresh-clone check of the pushed repo: B8 (demo video, deck, README/CLAIMS pass) when the user says so.
+B9 is the final build step. Left for the maintainer: the demo video, the deck, the dashboard submission (docs/SUBMISSION-CHECKLIST.md), native-speaker review of docs/HINDI-REVIEW.md and docs/TAMIL-REVIEW.md, and the manual pass in docs/TEST-SCRIPT.md section 12.
 
 Earlier: B6 (Sample mode, hosting) when the user says so. Pending from the user: look at the screens on a real phone and laptop (TEST-SCRIPT section 0-7), one tunnel run of the browser check if wanted, and native checks.
 

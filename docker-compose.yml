@@ -1,5 +1,7 @@
-# Starts with no .env and no keys: the app runs in Sample mode (recorded Sarvam results) and Live mode shows
-# "Speech provider key not set". Port: GL_PORT (default 3000) on the host maps to 3000 in the container.
+# Starts with no .env, no key and no passcode: open http://localhost:3000 and press "Explore the demo" (the guided
+# demo replays recorded Sarvam results; Greenlight's own logic runs live). Live speech shows "Speech provider key not
+# set" until you add your own key (see .env.example). Port: GL_PORT (default 3000) on the host maps to 3000 in the
+# container.
 # Exactly one instance (the per-case write queue is in-process). Do not scale this service.
 services:
   greenlight:

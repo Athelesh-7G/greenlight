@@ -233,7 +233,7 @@ const S = {
   questionDir: { ta: '{nameTa} இந்தியில் கேட்டது → உங்களுக்குத் தமிழில்', en: '{name} asked in Hindi → shown to you in Tamil' },
   answerDir: { ta: 'நீங்கள் தமிழில் சொன்னது → {nameTa}-க்கு இந்தியில்', en: 'You answered in Tamil → {name} reads it in Hindi' },
   liveNeedsKeyTitle: { ta: 'நேரடிப் பணியிடத்திற்குப் பேச்சுச் சேவை key தேவை', en: 'The live workspace needs a speech key' },
-  liveNeedsKeyBody: { ta: 'வழிகாட்டப்பட்ட டெமோ முழு ஓட்டத்தையும் key இல்லாமல் காட்டுகிறது.', en: 'The guided demo shows the full flow with no key.' },
+  liveNeedsKeyBody: { ta: 'டெமோ முழு ஓட்டத்தையும் key இல்லாமல் காட்டுகிறது.', en: 'The demo shows the full flow with no key.' },
 } as const satisfies Record<string, Pair>;
 
 export type GKey = keyof typeof S;

@@ -227,7 +227,8 @@ export function SampleRun({ caseId }: { caseId: string }) {
   useEvery(700, () => {
     if (!g) return;
     if (mode === 'explore') {
-      if (spotted.current) for (const p of ['garage', 'customer', 'verify'] as const) docOf(p)?.querySelectorAll('.guide-spot').forEach((el) => el.classList.remove('guide-spot'));
+      // Always clear: switching mode resets spotted.current before this runs, so a spotlight could otherwise stay.
+      for (const p of ['garage', 'customer', 'verify'] as const) docOf(p)?.querySelectorAll('.guide-spot').forEach((el) => el.classList.remove('guide-spot'));
       spotted.current = '';
       return;
     }

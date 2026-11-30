@@ -63,6 +63,8 @@ async function part(name: string, fn: () => Promise<void>) {
   if (!run(name)) return;
   const t0 = Date.now();
   try {
+    chrome.close();
+    chrome = await freshChrome();
     await fn();
   } catch (e) {
     ok(name, false, `part stopped: ${(e as Error).message.slice(0, 600)}`);
@@ -70,15 +72,22 @@ async function part(name: string, fn: () => Promise<void>) {
   console.log(`---- ${name}: ${Math.round((Date.now() - t0) / 1000)} s`);
 }
 
-const chrome = new Chrome(9395);
-await chrome.connect();
+// Each part gets its own fresh browser (a long shared run once stalled a pane's updates; parts are independent).
+let chromePort = 9395;
 const offOrigin: string[] = [];
-chrome.listeners.push((method, params) => {
-  if (method !== 'Network.requestWillBeSent') return;
-  const url = String((params['request'] as { url?: string } | undefined)?.url ?? '');
-  if (/^(data|blob|about|chrome-extension):/.test(url)) return;
-  if (!url.startsWith(ORIGIN)) offOrigin.push(url);
-});
+async function freshChrome(): Promise<Chrome> {
+  const c = new Chrome(chromePort);
+  chromePort += 1;
+  await c.connect();
+  c.listeners.push((method, params) => {
+    if (method !== 'Network.requestWillBeSent') return;
+    const url = String((params['request'] as { url?: string } | undefined)?.url ?? '');
+    if (/^(data|blob|about|chrome-extension):/.test(url)) return;
+    if (!url.startsWith(ORIGIN)) offOrigin.push(url);
+  });
+  return c;
+}
+let chrome = await freshChrome();
 
 /** A fresh browser context. `theme` stores an explicit choice before the first paint (null = nothing stored). */
 async function newPage(name: string, v: Vp, theme: Theme | 'system' | null, os: Theme = 'light'): Promise<Page> {
@@ -226,11 +235,12 @@ async function startScenario(p: Page, id: string): Promise<string> {
   await sleep(1200);
   return p.eval<string>(`location.pathname.split('/').pop()`);
 }
-/** Display preferences per side (0 both, 1 native, 2 English), stored for the panes and applied by a pane reload. */
+/** Display preferences per side, set the way a judge does it: the real toggles in each pane (no reload). */
 async function setPrefs(p: Page, garage: 'both' | 'native' | 'en', phone: 'both' | 'native' | 'en') {
-  await p.eval(`(localStorage.setItem('gl_display_mechanic', '${garage}'), localStorage.setItem('gl_display_customer', '${phone}'), document.querySelectorAll('iframe').forEach((f) => f.contentWindow && f.contentWindow.location.reload()), true)`);
-  await p.waitFor(inPane('garage', `!!d.querySelector('[data-composer], .ws-bar')`) + ' === true', 20000);
-  await sleep(1500);
+  const idx = { both: 1, native: 2, en: 3 } as const;
+  await tap(p, 'garage', `[aria-label="Display language"] button[role="radio"]:nth-child(${idx[garage]})`, `garage display ${garage}`);
+  await tap(p, 'customer', `[aria-label="Screen language"] button[role="radio"]:nth-child(${idx[phone]})`, `phone display ${phone}`);
+  await sleep(700);
 }
 const CHROME_PROBE = `(() => {
   const h = (s) => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().height) : -1; };
@@ -246,7 +256,7 @@ const TARGET_PROBE = `(() => {
     const fr = f.getBoundingClientRect(); const r = el.getBoundingClientRect();
     const inFrame = r.top >= -1 && r.bottom <= f.clientHeight + 1 && r.height > 0;
     const frameOnScreen = fr.top >= -1 && fr.bottom <= innerHeight + 1 && fr.width > 0;
-    return { found: true, visible: inFrame && frameOnScreen, target: el.getAttribute('data-guide-target') };
+    return { found: true, visible: inFrame && frameOnScreen, target: el.getAttribute('data-guide-target'), detail: sel.slice(13, 19) + ' top=' + Math.round(r.top) + ' bottom=' + Math.round(r.bottom) + ' fh=' + f.clientHeight + ' fr=' + Math.round(fr.top) + '-' + Math.round(fr.bottom) + ' ih=' + innerHeight };
   }
   return { found: false, visible: false, target: null };
 })()`;
@@ -254,13 +264,18 @@ const PHONE_PRIMARY = inPane('customer', `(() => { const f = document.querySelec
 
 async function measureDemo(p: Page, step: string, v: Vp, theme: Theme, combo: string, shotName: string | null): Promise<DemoRow> {
   const c = await p.eval<{ topbar: number; coach: number; pane: number; pageScroll: number; overflowX: number }>(CHROME_PROBE);
-  let t = await p.eval<{ found: boolean; visible: boolean; target: string | null }>(TARGET_PROBE);
+  let t = await p.eval<{ found: boolean; visible: boolean; target: string | null; detail?: string }>(TARGET_PROBE);
   let afterShowMe: boolean | null = null;
   if (!t.found || !t.visible) {
     if (await p.eval<boolean>(`!!document.querySelector('[data-action="show-me"]:not([disabled])')`)) {
       await tap(p, null, '[data-action="show-me"]');
-      await sleep(900);
-      afterShowMe = (await p.eval<{ visible: boolean }>(TARGET_PROBE)).visible;
+      // "Show me" scrolls smoothly (long distances take over a second): poll up to 3 s
+      for (let i = 0; i < 15 && !afterShowMe; i += 1) {
+        await sleep(200);
+        const t2 = await p.eval<{ visible: boolean; detail?: string }>(TARGET_PROBE);
+        afterShowMe = t2.visible;
+        if (i === 14 && !afterShowMe) console.log(`     target still hidden after Show me: ${t.target} ${t2.detail}`);
+      }
     }
   }
   const phone = await p.eval<boolean | null>(PHONE_PRIMARY);
@@ -572,12 +587,18 @@ await part('theme', async () => {
   ok(P, (await state()).html === 'light', 'forward again: light');
   // 5. System follows the OS while selected.
   await pick('system');
+  const settle = async (want: string) => {
+    for (let i = 0; i < 15; i += 1) {
+      if ((await state()).html === want) return want;
+      await sleep(200);
+    }
+    return (await state()).html;
+  };
   await p.cmd('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
-  await sleep(500);
-  ok(P, (await state()).html === 'dark', 'System + dark OS: dark');
+  const sd = await settle('dark');
+  ok(P, sd === 'dark', `System + dark OS: dark (${sd}; choice ${await p.eval<string | null>("localStorage.getItem('gl-theme')")})`);
   await p.cmd('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
-  await sleep(500);
-  ok(P, (await state()).html === 'light', 'System + light OS: light');
+  ok(P, (await settle('light')) === 'light', 'System + light OS: light');
   await pick('light');
   await p.close();
 });
