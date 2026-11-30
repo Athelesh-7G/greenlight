@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Greenlight: pitch deck</title>
+<!-- Source of docs/pitch-deck/greenlight-pitch-deck.pdf. Text only (no images or diagrams); every number is traceable to
+     docs/CLAIMS.md, docs/LIVE-EVIDENCE.md, docs/SUBMISSION-CHECKLIST.md or a source named on the page. Build:
+     node docs/pitch-deck/build.ts  (headless Chrome; fonts embedded from the local font packages). -->
+<style>
+  @font-face { font-family: 'Inter'; font-weight: 100 900; src: url('../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Inter'; font-weight: 100 900; src: url('../../node_modules/@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2') format('woff2'); unicode-range: U+0100-024F, U+20B9; }
+  @page { size: 13.333in 7.5in; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; color: #1b1f23; background: #ffffff; }
+  .slide { width: 13.333in; height: 7.5in; padding: 0.62in 0.8in 0.55in; page-break-after: always; break-after: page; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  .kicker { font-size: 15px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #0f7b4f; margin: 0 0 10px; }
+  h1 { font-size: 46px; line-height: 1.08; margin: 0 0 18px; letter-spacing: -0.02em; }
+  h2 { font-size: 34px; line-height: 1.12; margin: 0 0 20px; letter-spacing: -0.015em; }
+  p, li { font-size: 20px; line-height: 1.45; margin: 0 0 10px; }
+  ul, ol { margin: 0 0 8px; padding-left: 26px; }
+  li { margin-bottom: 8px; }
+  .lede { font-size: 23px; color: #3a4149; }
+  .principle { font-size: 26px; font-weight: 700; color: #0f7b4f; margin-top: 18px; }
+  .note { font-size: 15px; color: #5b6470; margin-top: auto; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 40px; }
+  .cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; }
+  .card { border: 1.5px solid #d9dce1; border-radius: 12px; padding: 16px 18px; }
+  .card h3 { font-size: 21px; margin: 0 0 8px; }
+  .card p, .card li { font-size: 17.5px; }
+  .big { font-size: 40px; font-weight: 800; letter-spacing: -0.01em; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #d9dce1; font-size: 16.5px; line-height: 1.35; }
+  th { font-size: 15px; text-transform: uppercase; letter-spacing: 0.04em; color: #5b6470; }
+  .tag { display: inline-block; font-size: 13px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 8px; border-radius: 6px; background: #fdf1d8; color: #7a4d00; margin-right: 6px; }
+  .footer { position: absolute; bottom: 0.3in; right: 0.8in; font-size: 12px; color: #8a929c; }
+</style>
+</head>
+<body>
+
+<section class="slide">
+  <p class="kicker">Greenlight · Scaler × Wispr Flow, India Runs on Voice (Build for Bharat)</p>
+  <h1>India runs on two wheels.<br>Repair conversations need to work both ways.</h1>
+  <p class="lede">A voice-first repair dialogue and explicit-consent protocol for India's multilingual two-wheeler garages. The mechanic explains in his language, the rider understands and asks in his, and only the rider's own tap approves the work.</p>
+  <p class="principle">Rules decide. AI proposes. Customer confirms.</p>
+  <p class="note">Open source: github.com/Athelesh-7G/greenlight</p>
+  <div class="footer">1</div>
+</section>
+
+<section class="slide">
+  <p class="kicker">The problem</p>
+  <h2>When mechanic and rider don't share a language, approval is a guess</h2>
+  <ul>
+    <li>A mechanic finds a worn brake pad and a loose chain and explains why in Tamil. The rider speaks Hindi.</li>
+    <li>The rider follows part of it, sees a price, and nods. He cannot ask about the reasons in his own words.</li>
+    <li>Afterwards neither side has a clear record of what was explained and what was approved, at which price.</li>
+    <li>That is no one's fault. Good mechanics want to explain their work; riders want to understand it. Misunderstandings and disputes start in the gap.</li>
+  </ul>
+  <div class="footer">2</div>
+</section>
+
+<section class="slide">
+  <p class="kicker">The solution</p>
+  <h2>Four steps, both ways, by voice</h2>
+  <div class="cols">
+    <div class="card"><h3>1. The mechanic explains</h3><p>Selvam speaks Tamil or Tanglish, checks his transcript and the findings, and sends the repairs with his reasons and rate-card prices.</p></div>
+    <div class="card"><h3>2. The customer understands and asks</h3><p>Deepak hears the explanation in Hindi (with English), reviews the work and asks by voice. His question reaches Selvam in Tamil.</p></div>
+    <div class="card"><h3>3. The mechanic replies</h3><p>Selvam answers in Tamil. Greenlight reads the translation back into Tamil and checks its meaning before it goes.</p></div>
+    <div class="card"><h3>4. The customer chooses and confirms</h3><p>Deepak chooses work within a budget and approves exact items, prices and versions with his own tap. A later price change needs a new tap.</p></div>
+  </div>
+  <div class="footer">3</div>
+</section>
+
+<section class="slide">
+  <p class="kicker">Why this, not another job-card app</p>
+  <h2>The difference is the customer's side</h2>
+  <ul>
+    <li>Speech-to-text, translation and a priced job card are not the moat; garage software already offers mechanic-side voice and tap or text approval.</li>
+    <li>Greenlight gives the rider the mechanic's own reasons in his language, lets him ask spoken questions and get the mechanic's answer back, and records an exact, versioned approval made by his own deliberate tap.</li>
+    <li>"The published workflows we found describe mechanic-side voice and written or tap-based customer approval; we did not find a two-sided spoken-language exchange described."</li>
+  </ul>
+  <p class="note">Comparison wording as recorded in the repository's claims file; competitor details were reported by a reviewer and are not independently verified.</p>
+  <div class="footer">4</div>
+</section>
+
+<section class="slide">
+  <p class="kicker">Who it is for</p>
+  <h2>Three people, one record</h2>
+  <div class="cols3">
+    <div class="card"><h3>The mechanic</h3><p>Explains findings and reasons in his own language, reviews what he said, and answers questions without switching language.</p></div>
+    <div class="card"><h3>The rider</h3><p>Understands the work in his language, asks by voice, chooses within a budget and approves exactly what he agreed to.</p></div>
+    <div class="card"><h3>The garage owner</h3><p>Keeps a structured, tamper-evident record of what was explained, asked and approved, at which price and version.</p></div>
+  </div>
+  <div class="footer">5</div>
+</section>
+
+<section class="slide">
+  <p class="kicker">How many</p>
+  <h2>Sourced figures first, assumptions labelled</h2>
+  <table>
+    <tr><th style="width:30%">Figure</th><th>What it is (and is not)</th><th style="width:28%">Source</th></tr>
+    <tr><td><span class="big">28,24,79,760</span></td><td>Two-wheelers registered in India, electric and ICE combined, as of 4 Dec 2024. A registration count, not vehicles on the road, riders, garages or a market size.</td><td>Lok Sabha Unstarred Question 2303, answered 10 Dec 2024 (Vahan data)</td></tr>
+    <tr><td><span class="big">121</span></td><td>Languages with 10,000 or more speakers (22 scheduled, 99 non-scheduled). A Census classification, not the languages Greenlight supports.</td><td>Census of India 2011, Language (C-16), general note</td></tr>
+    <tr><td>Independent two-wheeler garages</td><td>Not established. We found no primary source we could cite, so no number is claimed.</td><td>None</td></tr>
+  </table>
+  <p style="margin-top:16px"><span class="tag">Assumption</span>A pilot hypothesis, not a forecast: 1,000 garages × ₹500 a month × 12 months = ₹60 lakh a year.</p>
+  <div class="footer">6</div>
+</section>
+
+<section class="slide">
+  <p class="kicker">Trust model</p>
+  <h2>Only the customer's tap approves</h2>
+  <ul>
+    <li>A pure consent engine decides every state change. Speech, translation and AI output can never approve, price or change the approved work.</li>
+    <li>Prices come from the rate card or an explicit mechanic change, in whole paise, never from speech or translation.</li>
+    <li>Any change to an approved item's price, quantity or reason voids its approval; the customer must confirm again.</li>
+    <li>Every step is appended to a per-case, hash-chained ledger. The Decision Receipt is recomputed from it, and anyone can re-check it at /verify in the browser.</li>
+    <li>What it does not prove: who held the phone, that anything was paid, or that a repair was needed. It is a tamper-evident record, not a bill or a contract.</li>
+  </ul>
+  <div class="footer">7</div>
+</section>
+
+<section class="slide">
+  <p class="kicker">What exists today</p>
+  <h2>A working product, tested end to end</h2>
+  <div class="cols">
+    <div>
+      <ul>
+        <li>31,927 lines of own code, plus 6,979 lines of tests</li>
+        <li>483 unit and property tests, including every consent invariant (GL-1 to GL-18) under random event sequences</li>
+        <li>Browser walkthroughs with real clicks through every scenario, light and dark, laptop and phone sizes, with accessibility checks</li>
+      </ul>
+    </div>
+    <div>
+      <ul>
+        <li>A keyless Guided demo: <em>docker compose up</em>, no key, no account, zero outbound requests</li>
+        <li>A fresh clone of the pushed code is built and checked before each release</li>
+        <li>Live mode with real speech passed its full spoken-loop check 35/35</li>
+      </ul>
+    </div>
+  </div>
+  <p class="note">Counts from the repository at the time of writing (docs/SUBMISSION-CHECKLIST.md, docs/TESTING.md).</p>
+  <div class="footer">8</div>
+</section>
+
+<section class="slide">
+  <p class="kicker">Voice stack and what Live mode proved</p>
+  <h2>Sarvam for speech; Greenlight for the rules</h2>
+  <table>
+    <tr><th>Step</th><th>Model</th><th>Used for</th></tr>
+    <tr><td>Speech to text</td><td>Sarvam Saaras v4</td><td>Selvam's Tamil/Tanglish; Deepak's Hindi questions, budget and choices</td></tr>
+    <tr><td>Translation</td><td>Sarvam Mayura</td><td>Tamil ↔ Hindi, English glosses; every answer read back into Tamil and checked</td></tr>
+    <tr><td>Voice</td><td>Sarvam Bulbul v4-flash</td><td>The Hindi voice for reasons, answers and read-backs</td></tr>
+  </table>
+  <p style="margin-top:16px">Measured: one full Live run used 16 provider calls, an estimated ₹2.17; four runs used 51 calls, an estimated ₹6.24. The meaning gate caught a recorded inversion ("already" for "now"); translations vary between runs, so the mechanic can translate again.</p>
+  <p class="note">Spend figures are the server's own estimates (docs/LIVE-EVIDENCE.md), not invoices.</p>
+  <div class="footer">9</div>
+</section>
+
+<section class="slide">
+  <p class="kicker">Dependencies</p>
+  <h2>What it depends on, and what happens if it gets costly or stops</h2>
+  <table>
+    <tr><th style="width:20%">Dependency</th><th style="width:40%">Cost or availability risk</th><th>Fallback</th></tr>
+    <tr><td>Sarvam APIs (Live)</td><td>Paid per use; prices or access can change</td><td>Adapters isolate the provider; server-side spend caps; the Guided demo runs with no provider at all</td></tr>
+    <tr><td>Hosting</td><td>A small single-instance container</td><td>Runs anywhere Docker runs, including a garage laptop</td></tr>
+    <tr><td>HTTPS for phone microphones</td><td>Browsers need a secure context</td><td>A free tunnel or any TLS host; typing works without a microphone</td></tr>
+    <tr><td>Open-source packages and fonts</td><td>Permissive licences (MIT, ISC, BSD, OFL)</td><td>Pinned versions; fonts bundled, no network needed</td></tr>
+    <tr><td>Wispr Flow</td><td>A development tool, not a runtime dependency</td><td>The product never calls it</td></tr>
+  </table>
+  <div class="footer">10</div>
+</section>
+
+<section class="slide">
+  <p class="kicker">Launch plan</p>
+  <h2>Prove the conversation, then grow one language pair at a time</h2>
+  <ol>
+    <li><strong>Now:</strong> open-source code, a keyless Guided demo and Live mode with your own key.</li>
+    <li><strong>Pilot</strong> <span class="tag">Target</span> about 8 garages and about 100 riders where Tamil-speaking mechanics serve Hindi-speaking riders; native-speaker review of every Hindi and Tamil string first.</li>
+    <li><strong>Learn:</strong> measure whether riders ask more, dispute less and approve faster; fix what the pilot shows.</li>
+    <li><strong>Extend:</strong> the next language pair, tested and reviewed by native speakers before it is offered.</li>
+  </ol>
+  <p class="note">Targets, not traction: no pilot has run yet.</p>
+  <div class="footer">11</div>
+</section>
+
+<section class="slide">
+  <p class="kicker">Go-to-market and business model</p>
+  <h2>A hypothesis to test in the pilot</h2>
+  <ul>
+    <li><strong>Who pays:</strong> the garage owner, for clearer approvals and a record; the mechanic operates it; the rider uses it free.</li>
+    <li><strong>How garages hear of it:</strong> through the pilot garages and mechanics who already explain their work well.</li>
+    <li><strong>Price:</strong> to be learned in the pilot; the illustration on the sizing slide (₹500 a month) is an assumption.</li>
+  </ul>
+  <p class="note">Every item on this slide is a hypothesis.</p>
+  <div class="footer">12</div>
+</section>
+
+<section class="slide">
+  <p class="kicker">Honest scope</p>
+  <h2>What it is, and what it is not</h2>
+  <div class="cols">
+    <ul>
+      <li>Tested today: a Tamil/Tanglish mechanic and a Hindi customer, with English as a companion</li>
+      <li>One container, one process; Live needs your own Sarvam key</li>
+      <li>The Hindi and Tamil interface text awaits native-speaker review</li>
+    </ul>
+    <ul>
+      <li>Not a bill, an invoice, a contract or proof of payment</li>
+      <li>No AI diagnosis or safety judgement; no claim about any mechanic's honesty</li>
+      <li>Speech recognition and translation make mistakes; the recorded samples keep real ones</li>
+    </ul>
+  </div>
+  <div class="footer">13</div>
+</section>
+
+<section class="slide">
+  <p class="kicker">Built by voice with Wispr Flow</p>
+  <h2>Voice-directed development</h2>
+  <p class="lede">Greenlight was engineered by voice. The maintainer directed the build by dictating with Wispr Flow: the product decisions, the specification and its invariants, each build instruction, the reviews and the fixes.</p>
+  <p>Spoken intent became precise instructions for an AI coding agent; the project's tests and audits decided whether each step was done; the next correction was dictated again. Wispr Flow is a development tool here, not part of the product.</p>
+  <div class="footer">14</div>
+</section>
+
+<section class="slide">
+  <p class="kicker">Try it</p>
+  <h2>Run it in about a minute, no key needed</h2>
+  <p style="font-family: ui-monospace, Menlo, monospace; font-size: 22px; line-height: 1.6; margin: 6px 0 18px">git clone https://github.com/Athelesh-7G/greenlight.git<br>cd greenlight<br>docker compose up --build</p>
+  <p>Open http://localhost:3000, click <strong>Explore the demo</strong> and choose a scenario. The README explains Live mode with your own Sarvam key.</p>
+  <p id="hosted-line">Repository: github.com/Athelesh-7G/greenlight</p>
+  <p class="principle">Rules decide. AI proposes. Customer confirms.</p>
+  <div class="footer">15</div>
+</section>
+
+</body>
+</html>

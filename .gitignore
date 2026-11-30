@@ -37,3 +37,6 @@ docs/PLAN.md
 docs/PROGRESS.md
 docs/B*-PLAN.md
 !src/engine/CLAUDE.md
+
+# hosting notes with teardown commands (local only)
+docs/HOSTING-NOTES.md
