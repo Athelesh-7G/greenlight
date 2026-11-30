@@ -19,11 +19,12 @@ import { Icon, type IconName } from '../ui/Icon.tsx';
 import { AppBar, Banner, Button, Chip, EmptyState, ErrorLine, MicButton, Skeleton, StatusPill, Toast, TranscriptBox, UpdatedAgo, useToast, type Tone } from '../ui/components.tsx';
 import type { Provenance } from '../../../src/engine/provenance.ts';
 import { EXACT_MATCH_NOTE, provenanceView, type ProvenanceView } from '../../../src/render/provenance-label.ts';
-import { clipRecording, leaveSample, useScenario, type ClipStatus, type ScenarioSummary } from '../lib/sample.ts';
+import { clipRecording, leaveSample, useConfig, useScenario, type ClipStatus, type ScenarioSummary } from '../lib/sample.ts';
 import { ComputedChip, ProvChip, SampleBanner, WhatsReal } from '../ui/Provenance.tsx';
 import { DisplayProvider, DisplayToggle, GlossBlock, useDisplay, useDisplayPref } from '../ui/bilingual.tsx';
 import { fill, Tx, txs, type Pair } from '../ui/tx.tsx';
 import { G, type GKey } from './strings.ts';
+import { InfoTip } from '../ui/InfoTip.tsx';
 
 /** B6: what a sample scenario offers to a composer: a recorded clip and/or scenario texts (for example GATE's answer). */
 interface SampleSource {
@@ -171,6 +172,7 @@ function Login({ onDone }: { onDone: () => void }) {
 
 function CaseList() {
   const cmd = useCmd();
+  const config = useConfig();
   const [cases, setCases] = useState<CaseListEntry[] | null>(null);
   const [vehicle, setVehicle] = useState('Demo bike');
   const [name, setName] = useState('Deepak');
@@ -189,6 +191,15 @@ function CaseList() {
           <h1>Cases</h1>
           <p className="muted">Start a case, then speak what you found in Tamil.</p>
         </header>
+        {config && !config.liveAvailable && (
+          <Banner tone="info" icon="info" title="The live workspace needs a speech key" data={{ keyless: 'yes' }}>
+            <p>The guided demo shows the full flow with no key. You can still open a case here and type in Tamil; speaking needs a key.</p>
+            <a className="button primary small" href="/sample">
+              <Icon name="play" size={16} />
+              <span>Explore the demo</span>
+            </a>
+          </Banner>
+        )}
         <form
           className="card"
           onSubmit={async (e) => {
@@ -269,8 +280,8 @@ function CaseList() {
 
 // ---------------- Tamil composer (record or type, then check) ----------------
 /** B8: the source recording of a sample clip (the maintainer's own voice, committed), with its exact provenance. */
-function ClipPlayback({ clip }: { clip: ClipStatus }) {
-  const { p } = useG();
+function ClipPlayback({ clip, compact = false }: { clip: ClipStatus; compact?: boolean }) {
+  const { p, s: str } = useG();
   if (!clip.audio_available) {
     return (
       <span className="line-prov" data-clip-audio="absent">
@@ -279,20 +290,25 @@ function ClipPlayback({ clip }: { clip: ClipStatus }) {
       </span>
     );
   }
+  // B9: "Hear Selvam · 11 s" (whose voice, and how long); the provenance is one tap away, not a repeated label.
+  const n = secs(clip.duration_ms);
+  const hear = <Tx p={p('playClip')} inline />;
+  const label = (
+    <span className="hear">
+      {hear}
+      {n && <span className="hear-secs num"> · 0:{String(n).padStart(2, '0')}</span>}
+    </span>
+  );
   return (
     <div className="clip-play" data-clip-audio="present">
-      <span data-guide-target="play-clip">
-        <AudioButton
-          src={`/api/sample/clips/${encodeURIComponent(clip.clip_id)}`}
-          labels={{ listen: <Tx p={p('playClip')} inline />, loading: '…', pause: '❚❚', resume: <Tx p={p('playClip')} inline />, again: <Tx p={p('playClip')} inline />, retry: <GT k="retry" inline /> }}
-          failText={<GT k="errSpeech" />}
-          className="secondary small"
-        />
+      <span {...(compact ? {} : { 'data-guide-target': 'play-clip' })}>
+        <AudioButton src={`/api/sample/clips/${encodeURIComponent(clip.clip_id)}`} labels={{ listen: label, loading: '…', pause: '❚❚', resume: label, again: label, retry: <GT k="retry" inline /> }} failText={<GT k="errSpeech" />} className="secondary small" bars />
       </span>
-      {clip.voice === 'maintainer' && (
-        <span className="line-prov clip-prov" data-clip-prov="maintainer">
-          <Icon name="mic" size={14} />
-          <GT k="maintainerVoice" inline />
+      {!compact && clip.voice === 'maintainer' && (
+        <span className="clip-prov" data-clip-prov="maintainer">
+          <InfoTip label={str('provInfo')}>
+            <GT k="maintainerVoice" />
+          </InfoTip>
         </span>
       )}
     </div>
@@ -307,7 +323,9 @@ function TamilComposer({
   initialText = null,
   hint = null,
   sample = null,
+  listen = false,
 }: {
+  listen?: boolean;
   caseId: string;
   purpose: 'findings' | 'answer';
   onUse: (text: string, draftId: string | null) => Promise<boolean>;
@@ -358,6 +376,19 @@ function TamilComposer({
   const recording = rec.state.kind === 'recording';
   const elapsed = rec.state.kind === 'recording' ? rec.state.elapsedMs : 0;
   const hasSample = !!sample && (sample.clip?.recorded || sample.texts.length > 0);
+  // B9: "Send this voice note" in the Voice notes module asks THIS composer to run its own button's path.
+  const latest = useRef({ draft, busy, useClip, sample });
+  latest.current = { draft, busy, useClip, sample };
+  useEffect(() => {
+    if (!listen) return;
+    const on = (e: Event) => {
+      const l = latest.current;
+      if ((e as CustomEvent).detail !== purpose || l.draft || l.busy || !l.sample?.clip?.recorded) return;
+      void l.useClip(l.sample.clip);
+    };
+    window.addEventListener('gl-voice-note', on);
+    return () => window.removeEventListener('gl-voice-note', on);
+  }, [listen, purpose]);
   return (
     <div className="composer" data-composer={purpose}>
       {!draft && (
@@ -575,28 +606,28 @@ function FindingCard({ caseId, f, transcript, card, onError }: { caseId: string;
 }
 type RateCard = RateCardEntry[];
 
+/** B9: common repairs first as one-tap chips (the rest by search or "All items"); prices from the rate card. */
+const COMMON = ['brake_pad_set', 'chain_set', 'horn', 'clutch_cable', 'spark_plug'];
 function AddFinding({ caseId, card, onError }: { caseId: string; card: RateCard; onError: (s: string | null) => void }) {
   const cmd = useCmd();
   const { s } = useG();
   const [query, setQuery] = useState('');
+  const [all, setAll] = useState(false);
   const [key, setKey] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
   const [urgency, setUrgency] = useState<Urgency>('unspecified');
   const [busy, setBusy] = useState(false);
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return card.filter((c) => !q || c.label_en.toLowerCase().includes(q) || c.label_ta.includes(query.trim()) || c.aliases.some((a) => a.toLowerCase().includes(q)));
-  }, [query, card]);
+    if (q) return card.filter((c) => c.label_en.toLowerCase().includes(q) || c.label_ta.includes(query.trim()) || c.aliases.some((a) => a.toLowerCase().includes(q)));
+    const common = card.filter((c) => COMMON.includes(c.key));
+    return all ? [...common, ...card.filter((c) => !COMMON.includes(c.key))] : common;
+  }, [query, card, all]);
   const chosen = card.find((c) => c.key === key);
   return (
-    <details className="card ws-add">
-      <summary>
-        <h2>
-          <Icon name="plus" size={18} /> <GT k="addByTap" />
-        </h2>
-      </summary>
+    <div className="ws-add" data-guide-target="add-item">
       <input className="search" placeholder={s('searchCard')} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={s('searchLabel')} />
-      <ul className="picker">
+      <ul className="picker picker-chips">
         {matches.map((c) => (
           <li key={c.key}>
             <button type="button" className={`pick${key === c.key ? ' on' : ''}`} aria-pressed={key === c.key} onClick={() => setKey(c.key)}>
@@ -605,19 +636,30 @@ function AddFinding({ caseId, card, onError }: { caseId: string; card: RateCard;
             </button>
           </li>
         ))}
+        {!query && !all && card.length > COMMON.length && (
+          <li>
+            <button type="button" className="ghost small" onClick={() => setAll(true)} data-action="all-items">
+              <Icon name="plus" size={16} /> All items ({card.length})
+            </button>
+          </li>
+        )}
       </ul>
-      <div className="field">
-        <span>
-          <GT k="quantity" inline />
-        </span>
-        <QtyStepper value={qty} onChange={setQty} />
-      </div>
-      <div className="field">
-        <span>
-          <GT k="urgencyYouDecide" inline />
-        </span>
-        <UrgencyPicker value={urgency} onChange={setUrgency} />
-      </div>
+      {chosen && (
+        <div className="ws-add-row">
+          <div className="field">
+            <span>
+              <GT k="quantity" inline />
+            </span>
+            <QtyStepper value={qty} onChange={setQty} />
+          </div>
+          <div className="field">
+            <span>
+              <GT k="urgencyYouDecide" inline />
+            </span>
+            <UrgencyPicker value={urgency} onChange={setUrgency} />
+          </div>
+        </div>
+      )}
       <Button
         variant="primary"
         icon="plus"
@@ -640,7 +682,119 @@ function AddFinding({ caseId, card, onError }: { caseId: string; card: RateCard;
       >
         {chosen ? <GT k="addItem" vars={{ item: chosen.label_en }} /> : <GT k="chooseItem" />}
       </Button>
-    </details>
+    </div>
+  );
+}
+
+// ---------------- B9: modules, info tips and voice notes ----------------
+type Accent = 'amber' | 'blue' | 'violet' | 'teal' | 'green' | 'neutral';
+/** A workspace module: accent edge + icon + title + one-line caption; open by default; the collapse choice is
+ * remembered on this device (try/catch storage). Colour is never the only cue: each has an icon and a title. */
+function Module({ id, accent, icon, title, caption, children, guide, anchor }: { id: string; accent: Accent; icon: IconName; title: ReactNode; caption?: ReactNode; children: ReactNode; guide?: string; anchor?: string }) {
+  const { s } = useG();
+  const KEY = `gl-ws-collapsed-${id}`;
+  const [open, setOpen] = useState(() => {
+    try {
+      return window.localStorage.getItem(KEY) !== '1';
+    } catch {
+      return true;
+    }
+  });
+  const toggle = () => {
+    setOpen((o) => {
+      try {
+        window.localStorage.setItem(KEY, o ? '1' : '0');
+      } catch {
+        /* this page only */
+      }
+      return !o;
+    });
+  };
+  const hid = `ws-mod-${id}`;
+  return (
+    <section className={`ws-module ws-mod accent-${accent}`} aria-labelledby={hid} data-module={id} {...(guide ? { 'data-guide-target': guide } : {})} {...(anchor ? { id: anchor } : {})}>
+      <header className="ws-mod-head">
+        <span className="ws-mod-icon" aria-hidden="true">
+          <Icon name={icon} size={18} />
+        </span>
+        <h2 id={hid}>{title}</h2>
+        <button type="button" className="ghost small ws-mod-toggle" aria-expanded={open} aria-controls={`${hid}-body`} onClick={toggle} aria-label={s(open ? 'collapse' : 'expand')}>
+          <span className={`ws-chev${open ? ' open' : ''}`} aria-hidden="true" />
+        </button>
+      </header>
+      {open && (
+        <div className="ws-mod-body" id={`${hid}-body`}>
+          {caption && <p className="ws-caption">{caption}</p>}
+          {children}
+        </div>
+      )}
+    </section>
+  );
+}
+
+const secs = (ms: number | null) => (ms ? Math.max(1, Math.round(ms / 1000)) : null);
+
+/** B9 3.4: every voice in this case, who speaks, how long, play where an actual audio file exists (A9), and the
+ * action it feeds. "Send this voice note" asks the composer to run its own normal path (the same code as its button). */
+function VoiceNotes({ scenario, canReply }: { scenario: ScenarioSummary; canReply: boolean }) {
+  const { s } = useG();
+  const feed = (purpose: 'findings' | 'answer') => window.dispatchEvent(new CustomEvent('gl-voice-note', { detail: purpose }));
+  const rows: Array<{ id: string; who: GKey; clip: ClipStatus | null; action: (() => void) | null; actionNote: GKey | null }> = [];
+  if (scenario.findings.recorded) rows.push({ id: 'findings', who: 'vnFindings', clip: scenario.findings, action: () => feed('findings'), actionNote: null });
+  if (scenario.answer?.kind === 'clip' && scenario.answer.recorded) rows.push({ id: 'answer', who: 'vnReply', clip: scenario.answer, action: canReply ? () => feed('answer') : null, actionNote: canReply ? null : 'vnAfterQuestion' });
+  const lineKey: Record<string, GKey> = { question: 'vnCustomerQuestion', budget: 'vnCustomerBudget', selection: 'vnCustomerSelection' };
+  return (
+    <ul className="plain-list voice-notes">
+      {rows.map((r) => (
+        <li key={r.id} className="vn" data-voice-note={r.id}>
+          <span className="vn-icon" aria-hidden="true">
+            <Icon name="mic" size={18} />
+          </span>
+          <span className="vn-main">
+            <GT k={r.who} />
+            <span className="vn-meta">
+              {secs(r.clip?.duration_ms ?? null) && <GT k="clipSecs" vars={{ secs: secs(r.clip?.duration_ms ?? null)! }} inline />}
+              <InfoTip label={s('provInfo')}>
+                <GT k="maintainerVoice" />
+              </InfoTip>
+            </span>
+          </span>
+          <span className="vn-actions">
+            {r.clip?.audio_available && <ClipPlayback clip={r.clip} compact />}
+            {r.action ? (
+              <button type="button" className="secondary small" onClick={r.action} data-action="voice-note-send" data-voice-note-send={r.id}>
+                <Icon name="arrow-right" size={16} />
+                <GT k="vnSend" inline />
+              </button>
+            ) : (
+              r.actionNote && (
+                <span className="hint">
+                  <GT k={r.actionNote} inline />
+                </span>
+              )
+            )}
+          </span>
+        </li>
+      ))}
+      {scenario.customer_lines.map((l) => (
+        <li key={l.line_id} className="vn vn-text" data-voice-note={`customer-${l.line_id}`}>
+          <span className="vn-icon vn-icon-customer" aria-hidden="true">
+            <Icon name="phone" size={18} />
+          </span>
+          <span className="vn-main">
+            <GT k={lineKey[l.line_id] ?? 'vnCustomerQuestion'} />
+            <span lang="hi" className="vn-text-hi">
+              {l.text_hi}
+            </span>
+          </span>
+          <span className="vn-actions">
+            <InfoTip label={s('provInfo')}>
+              <GT k="vnCustomer" />
+            </InfoTip>
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -920,7 +1074,7 @@ interface AnswerPreview {
   provenance: ProvenanceView | null;
 }
 
-export function QuestionCard({ caseId, q, onError, sample = null }: { caseId: string; q: MechanicQuestionView; customer?: string; onError: (s: string | null) => void; sample?: SampleSource | null }) {
+export function QuestionCard({ caseId, q, onError, sample = null, primary = false }: { caseId: string; q: MechanicQuestionView; customer?: string; onError: (s: string | null) => void; sample?: SampleSource | null; primary?: boolean }) {
   const cmd = useCmd();
   const [preview, setPreview] = useState<AnswerPreview | null>(null);
   const [override, setOverride] = useState(false);
@@ -958,11 +1112,17 @@ export function QuestionCard({ caseId, q, onError, sample = null }: { caseId: st
           <GT k="qNotTranslated" />
         </p>
       )}
+      <p className="hint dir-line" data-dir="in">
+        <Icon name="arrow-right" size={14} /> <GT k="questionDir" inline />
+      </p>
       <p className="hint">
         <GT k="customerSaid" inline />: <span lang="hi">{q.original}</span>
       </p>
       {q.answers.map((a) => (
         <div key={a.answer_id} className="answer">
+          <p className="hint dir-line" data-dir="out">
+            <Icon name="arrow-left" size={14} /> <GT k="answerDir" inline />
+          </p>
           <Chip kind="said">
             <GT k="youAnswered" inline />
           </Chip>
@@ -976,7 +1136,7 @@ export function QuestionCard({ caseId, q, onError, sample = null }: { caseId: st
           <span lang="hi">{a.translated}</span>
         </div>
       ))}
-      {!preview && <TamilComposer key={composerKey} caseId={caseId} purpose="answer" useLabel="checkTranslation" initialText={edit?.text ?? null} hint={edit?.hint ?? null} onUse={runPreview} sample={sample} />}
+      {!preview && <TamilComposer key={composerKey} caseId={caseId} purpose="answer" useLabel="checkTranslation" initialText={edit?.text ?? null} hint={edit?.hint ?? null} onUse={runPreview} sample={sample} listen={primary} />}
       {preview && (
         <div className={`preview${preview.check.ok ? '' : ' warn'}`} data-guide-target="answer-preview">
           <div>
@@ -1115,15 +1275,10 @@ function LinkModule({ view, onError, toast }: { view: MechanicView; onError: (s:
     if (r.ok) setUrl(null);
   };
   return (
-    <section className="card ws-module" aria-labelledby="ws-link-title" data-guide-target="link-module">
-      <div className="step-head">
-        <h2 id="ws-link-title">
-          <Icon name="link" /> <GT k="customerLink" />
-        </h2>
-        <StatusPill tone={active ? 'neutral' : 'muted'} icon={active ? 'link' : 'minus'}>
-          <GT k={active ? 'linkActive' : view.link.status === 'revoked' ? 'linkRevoked' : 'linkNone'} inline />
-        </StatusPill>
-      </div>
+    <div className="ws-link" data-link-status={view.link.status}>
+      <StatusPill tone={active ? 'neutral' : 'muted'} icon={active ? 'link' : 'minus'}>
+        <GT k={active ? 'linkActive' : view.link.status === 'revoked' ? 'linkRevoked' : 'linkNone'} inline />
+      </StatusPill>
       {view.mode === 'sample' && EMBEDDED && (
         <p className="hint">
           <GT k="linkSample" />
@@ -1204,16 +1359,13 @@ function LinkModule({ view, onError, toast }: { view: MechanicView; onError: (s:
           </dd>
         </div>
       </dl>
-    </section>
+    </div>
   );
 }
 
-function AuthorisedModule({ view, caseId }: { view: MechanicView; caseId: string }) {
+function AuthorisedBody({ view, caseId }: { view: MechanicView; caseId: string }) {
   return (
-    <section className="card ws-module" aria-labelledby="ws-auth-title" data-guide-target="authorised">
-      <h2 id="ws-auth-title">
-        <Icon name="check" /> <GT k="authorised" /> <ComputedChip />
-      </h2>
+    <div className="ws-auth">
       {view.summary.lines.length === 0 ? (
         <p className="hint">
           <GT k="nothingConfirmed" />
@@ -1268,22 +1420,24 @@ function AuthorisedModule({ view, caseId }: { view: MechanicView; caseId: string
         </>
       )}
       {view.has_receipt && <ReceiptLink caseId={caseId} />}
-    </section>
+    </div>
   );
 }
 
 // ---------------- the case workspace ----------------
 type Tab = 'findings' | 'conversation' | 'session';
-function useWide(query = '(min-width: 1100px)'): boolean {
-  const [wide, setWide] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(query).matches);
+/** B9: the element's own width (ResizeObserver), so the workspace adapts to its pane, not to the window. */
+function useElementWidth(ref: React.RefObject<HTMLElement | null>): number {
+  const [w, setW] = useState(() => (typeof window === 'undefined' ? 1200 : window.innerWidth));
   useEffect(() => {
-    const mq = window.matchMedia?.(query);
-    if (!mq) return;
-    const on = () => setWide(mq.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, [query]);
-  return wide;
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setW(el.clientWidth));
+    ro.observe(el);
+    setW(el.clientWidth);
+    return () => ro.disconnect();
+  });
+  return w;
 }
 
 function stageOf(view: MechanicView): GKey {
@@ -1315,9 +1469,19 @@ function DecisionSummary({ view, caseId }: { view: MechanicView; caseId: string 
         <dt>
           <GT k="sumSelection" inline />
         </dt>
-        <dd>
-          <GT k={selKey} inline />
-          {sel && <span className="num"> · {sel.total_display}</span>}
+        <dd title={txs(G[selKey], 'en', 'ta')} data-selection-status={sel?.status ?? 'none'}>
+          {/* B9: compact value (status icon + total); the status words are the accessible name. */}
+          {sel ? (
+            <>
+              <Icon name={sel.status === 'CONFIRMED' ? 'check' : sel.status === 'ACTIVE' ? 'clock' : 'alert'} size={14} />
+              <span className="num">{sel.total_display}</span>
+            </>
+          ) : (
+            <span aria-hidden="true">—</span>
+          )}
+          <span className="sr-only">
+            <GT k={selKey} inline />
+          </span>
         </dd>
       </div>
       <div>
@@ -1352,7 +1516,8 @@ function CaseScreen({ caseId }: { caseId: string }) {
   const [sending, setSending] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [tab, setTab] = useState<Tab>('findings');
-  const wide = useWide();
+  const wsRef = useRef<HTMLElement | null>(null);
+  const wsWidth = useElementWidth(wsRef);
   const [toastMsg, toast] = useToast();
   const errRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -1404,97 +1569,51 @@ function CaseScreen({ caseId }: { caseId: string }) {
     setSending(false);
     setError(r.ok ? null : r.message);
   };
-  // Wide: Findings is always on the left and the tabs switch the right column. Narrow: three tabs, one column.
-  const side: Exclude<Tab, 'findings'> = tab === 'session' ? 'session' : 'conversation';
-  const showFindings = wide || tab === 'findings';
-  const showSide = wide || tab !== 'findings';
+  // B9: two columns when the workspace itself is at least 860 px wide (container width, not the window: the guided
+  // demo's pane is narrower than the window). Each column scrolls inside the workspace; narrower, three tabs.
+  const wide = wsWidth >= 860;
+  const showLeft = wide || tab === 'findings';
+  const rightTab: Exclude<Tab, 'findings'> = tab === 'session' ? 'session' : 'conversation';
 
-  const findings = (
-    <div className="ws-col ws-findings" role={wide ? undefined : 'tabpanel'} id="ws-panel-findings" aria-labelledby={wide ? undefined : 'ws-tab-findings'} data-panel="findings">
-      {/* Decisions waiting come first; recording another finding stays one scroll below. */}
+  const findingsModule = (
+    <Module id="findings" accent="amber" icon="flag" title={<GT k="findTitle" />} caption={<GT k="findHint" />} guide="findings-module">
+      {!readOnly && (
+        <TamilComposer
+          caseId={caseId}
+          purpose="findings"
+          sample={scenario ? { clip: scenario.findings, texts: [] } : null}
+          listen
+          useLabel="useTranscript"
+          onUse={async (text, draftId) => {
+            const r = await cmd('POST', `/api/cases/${caseId}/turns`, { text, ...(draftId ? { draft_id: draftId } : {}) });
+            setError(r.ok ? null : r.message);
+            return r.ok;
+          }}
+        />
+      )}
       {pending.length > 0 && (
-        <section className="card attention ws-module" aria-labelledby="ws-decide-title" data-guide-target="findings-list">
-          <div className="step-head">
-            <span className="step-num">
-              <Icon name="flag" size={16} />
-            </span>
-            <h2 id="ws-decide-title">
-              <GT k="decideTitle" />
-            </h2>
+        <div className="ws-sub attention" data-guide-target="findings-list">
+          <h3 className="ws-sub-title">
+            <GT k="decideTitle" />{' '}
             <StatusPill tone="pending">
               <GT k="toDecide" vars={{ n: pending.length }} inline />
             </StatusPill>
-          </div>
+          </h3>
           <ul className="plain-list ws-finding-list">
             {pending.map((f) => (
               <FindingCard key={f.finding_id} caseId={caseId} f={f} transcript={transcriptOf(f.turn_id)} card={card} onError={setError} />
             ))}
           </ul>
-        </section>
-      )}
-
-      {!readOnly && (
-        <section className="card ws-module" aria-labelledby="ws-record-title">
-          <div className="step-head">
-            <span className="step-num">
-              <Icon name="mic" size={16} />
-            </span>
-            <h2 id="ws-record-title">
-              <GT k="findTitle" />
-            </h2>
-          </div>
-          <p className="hint">
-            <GT k="findHint" />
-          </p>
-          <TamilComposer
-            caseId={caseId}
-            purpose="findings"
-            sample={scenario ? { clip: scenario.findings, texts: [] } : null}
-            useLabel="useTranscript"
-            onUse={async (text, draftId) => {
-              const r = await cmd('POST', `/api/cases/${caseId}/turns`, { text, ...(draftId ? { draft_id: draftId } : {}) });
-              setError(r.ok ? null : r.message);
-              return r.ok;
-            }}
-          />
-          {view.turns.length > 0 && (
-            <ul className="plain-list turns" aria-label={txs(G.savedTranscripts, pref, 'ta')}>
-              {view.turns.slice(-1).map((t) => (
-                <li key={t.turn_id} data-guide-target="saved-transcript">
-                  <span className="chips">
-                    <Chip kind="said">
-                      <Tx p={t.input === 'stt' ? G.saidTranscript : G.typedChip} inline />
-                    </Chip>
-                    {t.provenance
-                      .filter((p) => p.stage === 'stt')
-                      .map((p, i) => (
-                        <ProvChip key={i} p={p} />
-                      ))}
-                  </span>
-                  <p lang="ta" className="hint">
-                    {t.corrected_transcript}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-
-      <section className="card ws-module" aria-labelledby="ws-items-title" data-guide-target="items">
-        <div className="step-head">
-          <span className="step-num">
-            <Icon name="tag" size={16} />
-          </span>
-          <h2 id="ws-items-title">
-            <GT k="itemsFor" />
-          </h2>
-          <ComputedChip />
         </div>
+      )}
+      <div className="ws-sub" data-guide-target="items">
+        <h3 className="ws-sub-title" id="ws-items-title">
+          <GT k="itemsFor" /> <ComputedChip />
+        </h3>
         {view.items.length === 0 ? (
-          <EmptyState icon="wrench" title={<GT k="noItems" />}>
+          <p className="hint">
             <GT k="noItemsHint" />
-          </EmptyState>
+          </p>
         ) : (
           <ul className="plain-list">
             {view.items.map((i) => (
@@ -1516,59 +1635,39 @@ function CaseScreen({ caseId }: { caseId: string }) {
             </button>
           </div>
         )}
-      </section>
-
-      {!readOnly && <AddFinding caseId={caseId} card={card} onError={setError} />}
-    </div>
+      </div>
+    </Module>
   );
 
-  const conversation = (
-    <div className="ws-side-panel" role="tabpanel" id="ws-panel-conversation" aria-labelledby="ws-tab-conversation" data-panel="conversation">
-      <section className="card ws-module" id="questions" aria-labelledby="ws-q-title" data-guide-target="questions">
-        <h2 id="ws-q-title">
-          <Icon name="chat" /> <GT k="questionsFrom" />
-        </h2>
-        {view.questions.length === 0 ? (
-          <p className="hint">
-            <GT k="noQuestions" />
-          </p>
-        ) : (
-          <ul className="plain-list">
-            {view.questions.map((q) => (
-              <QuestionCard key={q.question_id} caseId={caseId} q={q} onError={setError} sample={scenario ? { clip: scenario.answer?.kind === 'clip' ? scenario.answer : null, texts: scenario.texts } : null} />
-            ))}
-          </ul>
-        )}
-      </section>
-      {view.turns.length > 0 && (
-        <section className="card ws-module" aria-labelledby="ws-turns-title">
-          <h2 id="ws-turns-title">
-            <Icon name="mic" /> <GT k="savedTranscripts" />
-          </h2>
-          <ul className="plain-list turns">
-            {view.turns.map((t) => (
-              <li key={t.turn_id}>
-                <span className="chips">
-                  <Chip kind="said">
-                    <Tx p={t.input === 'stt' ? G.saidTranscript : G.typedChip} inline />
-                  </Chip>
-                  {t.provenance
-                    .filter((p) => p.stage === 'stt')
-                    .map((p, i) => (
-                      <ProvChip key={i} p={p} />
-                    ))}
-                </span>
-                <p lang="ta">{t.corrected_transcript}</p>
-              </li>
-            ))}
-          </ul>
-          {scenario?.findings.recorded && <ClipPlayback clip={scenario.findings} />}
-        </section>
+  const addModule = !readOnly && (
+    <Module id="add" accent="violet" icon="plus" title={<GT k="addByTap" />} caption={<GT k="addCaption" />} guide="add-module">
+      <AddFinding caseId={caseId} card={card} onError={setError} />
+    </Module>
+  );
+
+  const voiceModule = scenario && (
+    <Module id="voice" accent="violet" icon="volume" title={<GT k="voiceNotes" />} caption={<GT k="voiceNotesCaption" />} guide="voice-notes">
+      <VoiceNotes scenario={scenario} canReply={open > 0} />
+    </Module>
+  );
+
+  const conversationModule = (
+    <Module id="conversation" accent="blue" icon="chat" title={<GT k="questionsFrom" />} caption={<GT k="convCaption" />} guide="questions" anchor="questions">
+      {view.questions.length === 0 ? (
+        <p className="hint">
+          <GT k="noQuestions" />
+        </p>
+      ) : (
+        <ul className="plain-list">
+          {view.questions.map((q) => (
+            <QuestionCard key={q.question_id} caseId={caseId} q={q} onError={setError} primary={q.question_id === view.questions.find((x) => x.answers.length === 0)?.question_id} sample={scenario ? { clip: scenario.answer?.kind === 'clip' ? scenario.answer : null, texts: scenario.texts } : null} />
+          ))}
+        </ul>
       )}
-      <section className="card ws-module" aria-labelledby="ws-sees-title">
-        <h2 id="ws-sees-title">
+      <div className="ws-sub">
+        <h3 className="ws-sub-title">
           <GT k="whatSees" />
-        </h2>
+        </h3>
         {view.customer_sees.text && (
           <p lang={view.customer_language} className="template">
             {view.customer_sees.text}
@@ -1577,57 +1676,32 @@ function CaseScreen({ caseId }: { caseId: string }) {
         <p className="twin" lang="en">
           {view.customer_sees.en}
         </p>
-      </section>
-      <details className="card">
-        <summary>
-          <h2>
-            <GT k="recordTitle" />
-          </h2>
-        </summary>
-        <p className="hint">
-          <ComputedChip /> <GT k="recordHint" />
-        </p>
-        <ol className="feed" reversed lang="en">
-          {[...view.feed].reverse().map((f) => (
-            <li key={f.seq}>
-              <span className="chips">
-                {f.chips.map((c) => (
-                  <Chip key={c} kind={c.startsWith('Machine') ? 'machine' : 'neutral'}>
-                    {c}
-                  </Chip>
-                ))}
-              </span>{' '}
-              {f.text} <time className="muted">{new Date(f.at).toLocaleTimeString()}</time>
-              {f.detail && <span className="twin">{f.detail}</span>}
-            </li>
-          ))}
-        </ol>
-      </details>
-    </div>
+      </div>
+    </Module>
   );
 
-  const session = (
-    <div className="ws-side-panel" role="tabpanel" id="ws-panel-session" aria-labelledby="ws-tab-session" data-panel="session">
+  const decisionModule = (
+    <Module id="decision" accent={view.confirmed ? 'green' : 'neutral'} icon="check" title={<GT k="authorised" />} caption={<GT k="decisionCaption" />} guide="authorised">
+      <AuthorisedBody view={view} caseId={caseId} />
+    </Module>
+  );
+
+  const sessionModule = (
+    <Module id="session" accent="teal" icon="link" title={<GT k="customerLink" />} caption={<GT k="sessionCaption" />} guide="link-module">
       {!readOnly && <LinkModule view={view} onError={setError} toast={toast} />}
-      <AuthorisedModule view={view} caseId={caseId} />
       {view.speech === 'paused' && (
         <p className="status status-pending" data-speech="paused">
           <Icon name="alert" size={18} className="status-icon" />
           <GT k="speechPaused" />
         </p>
       )}
-      <details className="card">
-        <summary>
-          <h2>
-            <GT k="deleteCase" />
-          </h2>
-        </summary>
+      <div className="ws-sub ws-danger">
         <p className="hint">
           <GT k="deleteHint" />
         </p>
         <button
           type="button"
-          className="danger"
+          className="danger small"
           onClick={async () => {
             if (!deleting) return setDeleting(true);
             const r = await cmd('DELETE', `/api/cases/${caseId}`);
@@ -1637,100 +1711,140 @@ function CaseScreen({ caseId }: { caseId: string }) {
         >
           <GT k={deleting ? 'deleteAgain' : 'deleteCase'} inline />
         </button>
-      </details>
+      </div>
+    </Module>
+  );
+
+  const logModule = (
+    <Module id="log" accent="blue" icon="history" title={<GT k="recordTitle" />} caption={<GT k="logCaption" />} guide="log">
+      <ol className="feed" reversed lang="en">
+        {[...view.feed].reverse().map((f) => (
+          <li key={f.seq}>
+            <span className="chips">
+              {f.chips.map((c) => (
+                <Chip key={c} kind={c.startsWith('Machine') ? 'machine' : 'neutral'}>
+                  {c}
+                </Chip>
+              ))}
+            </span>{' '}
+            {f.text} <time className="muted">{new Date(f.at).toLocaleTimeString()}</time>
+            {f.detail && <span className="twin">{f.detail}</span>}
+          </li>
+        ))}
+      </ol>
+    </Module>
+  );
+
+  // Left: the primary workflow. Right: adding by tap, the voices, the conversation, the decision and the session.
+  const left = (
+    <div className="ws-col ws-col-left" role={wide ? undefined : 'tabpanel'} id="ws-panel-findings" aria-labelledby={wide ? undefined : 'ws-tab-findings'} data-panel="findings">
+      {findingsModule}
+      {!wide && addModule}
+    </div>
+  );
+  const right = wide ? (
+    <div className="ws-col ws-col-right" data-panel="context">
+      {addModule}
+      {voiceModule}
+      {conversationModule}
+      {decisionModule}
+      {sessionModule}
+      {logModule}
+    </div>
+  ) : rightTab === 'session' ? (
+    <div className="ws-col" role="tabpanel" id="ws-panel-session" aria-labelledby="ws-tab-session" data-panel="session">
+      {decisionModule}
+      {sessionModule}
+    </div>
+  ) : (
+    <div className="ws-col" role="tabpanel" id="ws-panel-conversation" aria-labelledby="ws-tab-conversation" data-panel="conversation">
+      {voiceModule}
+      {conversationModule}
+      {logModule}
     </div>
   );
 
   const tabs: ReadonlyArray<{ id: Tab; k: GKey; icon: IconName; badge?: number }> = [
-    ...(wide ? [] : [{ id: 'findings' as const, k: 'tabFindings' as const, icon: 'flag' as const, badge: pending.length }]),
+    { id: 'findings', k: 'tabFindings', icon: 'flag', badge: pending.length },
     { id: 'conversation', k: 'tabConversation', icon: 'chat', badge: open },
     { id: 'session', k: 'tabSession', icon: 'link' },
   ];
-  const activeTab: Tab = wide ? side : tab;
   const tabBar = (
-<div className="ws-tabs" role="tablist" aria-label={txs(G.workspaceTabs, pref, 'ta')}>
-              {tabs.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  id={`ws-tab-${t.id}`}
-                  aria-selected={activeTab === t.id}
-                  aria-controls={`ws-panel-${t.id}`}
-                  onClick={() => setTab(t.id)}
-                  data-guide-target={`tab-${t.id}`}
-                  data-tab={t.id}
-                >
-                  <Icon name={t.icon} size={16} />
-                  <GT k={t.k} />
-                  {(t.badge ?? 0) > 0 && (
-                    <span className="ws-badge" aria-label={`${t.badge} open`}>
-                      {t.badge}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
+    <div className="ws-tabs" role="tablist" aria-label={txs(G.workspaceTabs, pref, 'ta')}>
+      {tabs.map((t) => (
+        <button key={t.id} type="button" role="tab" id={`ws-tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`ws-panel-${t.id}`} onClick={() => setTab(t.id)} data-guide-target={`tab-${t.id}`} data-tab={t.id}>
+          <Icon name={t.icon} size={16} />
+          <GT k={t.k} inline />
+          {(t.badge ?? 0) > 0 && (
+            <span className="ws-badge" aria-label={`${t.badge} open`}>
+              {t.badge}
+            </span>
+          )}
+        </button>
+      ))}
+    </div>
   );
 
   return (
     <NamesCtx.Provider value={names}>
       <AcceptCtx.Provider value={accept}>
         <DisplayProvider side="mechanic" pref={pref}>
-          {/* In the guided demo the pane is the workspace itself: no second app bar; the display toggle sits in the case header. */}
+          {/* In the guided demo the pane is the workspace itself: no second app bar; the display toggle sits in the pinned bar. */}
           {!EMBEDDED && (
             <AppBar role={<Tx p={G.garage} inline />}>
               <UpdatedAgo transport={transport} updatedAt={updatedAt} />
               <DisplayToggle side="mechanic" pref={pref} onChange={setPref} />
             </AppBar>
           )}
-          <main className="page wide ws" data-wide={wide ? 'yes' : 'no'}>
-            <header className="ws-head" data-guide-target="case-header">
-              <div className="ws-head-main">
-                <p className="crumb">
-                  <a
-                    href="/garage"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      navigate('/garage');
-                    }}
-                  >
-                    <Tx p={G.cases} inline />
-                  </a>{' '}
-                  › {view.case_id.slice(0, 7)}
-                </p>
-                <h1>{view.vehicle_label ?? G.caseWord.en}</h1>
-                <div className="case-meta">
-                  <Chip>
-                    <Icon name="user" size={16} /> <span lang="ta">{names.nameTa}</span>
-                    {names.nameTa !== names.name && <span lang="en"> · {names.name}</span>}
-                  </Chip>
-                  <Chip>
-                    <Icon name="chat" size={16} /> {view.customer_language === 'hi' ? <span lang="hi">हिन्दी</span> : 'English'}
-                  </Chip>
-                  {!readOnly && (
-                    <StatusPill tone={stage === 'stageConfirmed' ? 'confirmed' : stage === 'stageReauth' ? 'stale' : 'pending'} icon={stage === 'stageConfirmed' ? 'check' : stage === 'stageReauth' ? 'alert' : 'clock'}>
-                      <span data-stage={stage}>
-                        <GT k={stage} inline />
-                      </span>
-                    </StatusPill>
-                  )}
-                  {connection !== 'live' && (
-                    <StatusPill tone="pending" icon="refresh">
-                      <GT k="reconnecting" inline />
-                    </StatusPill>
-                  )}
+          <main className="page wide ws ws-full" data-wide={wide ? 'yes' : 'no'} ref={wsRef}>
+            {!EMBEDDED && (
+              <header className="ws-head" data-guide-target="case-header">
+                <div className="ws-head-main">
+                  <p className="crumb">
+                    <a
+                      href="/garage"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate('/garage');
+                      }}
+                    >
+                      <Tx p={G.cases} inline />
+                    </a>{' '}
+                    › {view.case_id.slice(0, 7)}
+                  </p>
+                  <h1>{view.vehicle_label ?? G.caseWord.en}</h1>
+                  <div className="case-meta">
+                    <Chip>
+                      <Icon name="user" size={16} /> <span lang="ta">{names.nameTa}</span>
+                      {names.nameTa !== names.name && <span lang="en"> · {names.name}</span>}
+                    </Chip>
+                    <Chip>
+                      <Icon name="chat" size={16} /> {view.customer_language === 'hi' ? <span lang="hi">हिन्दी</span> : 'English'}
+                    </Chip>
+                    {!readOnly && (
+                      <StatusPill tone={stage === 'stageConfirmed' ? 'confirmed' : stage === 'stageReauth' ? 'stale' : 'pending'} icon={stage === 'stageConfirmed' ? 'check' : stage === 'stageReauth' ? 'alert' : 'clock'}>
+                        <span data-stage={stage}>
+                          <GT k={stage} inline />
+                        </span>
+                      </StatusPill>
+                    )}
+                    {connection !== 'live' && (
+                      <StatusPill tone="pending" icon="refresh">
+                        <GT k="reconnecting" inline />
+                      </StatusPill>
+                    )}
+                  </div>
                 </div>
-              </div>
+              </header>
+            )}
+            {/* Persistent context: the decision summary (and the tabs when narrow) stay pinned while the work scrolls. */}
+            <div className="ws-bar">
+              <DecisionSummary view={view} caseId={caseId} />
               {EMBEDDED && (
                 <div className="ws-head-display">
                   <DisplayToggle side="mechanic" pref={pref} onChange={setPref} />
                 </div>
               )}
-            </header>
-            {/* Persistent context: the decision summary (and on narrow widths the tabs) stay pinned while the work scrolls. */}
-            <div className="ws-bar">
-              <DecisionSummary view={view} caseId={caseId} />
               {!wide && tabBar}
             </div>
 
@@ -1754,7 +1868,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
             <div ref={errRef}>
               <ErrorLine text={error} />
             </div>
-            {open > 0 && (wide ? side !== 'conversation' : tab !== 'conversation') && (
+            {open > 0 && !wide && tab !== 'conversation' && (
               <Banner tone="pending" icon="chat" title={<GT k="askedQuestion" />}>
                 <button type="button" className="secondary small" onClick={() => setTab('conversation')} data-action="go-questions" data-guide-target="go-questions">
                   <Icon name="chat" size={16} /> <GT k="answerInTamil" inline />
@@ -1763,13 +1877,8 @@ function CaseScreen({ caseId }: { caseId: string }) {
             )}
 
             <div className="ws-body">
-              {showFindings && findings}
-              {showSide && (
-                <div className="ws-col ws-side">
-                  {wide && tabBar}
-                  {side === 'session' || (!wide && tab === 'session') ? session : conversation}
-                </div>
-              )}
+              {showLeft && left}
+              {(wide || tab !== 'findings') && right}
             </div>
             {connection === 'reconnecting' && (
               <p className="hint">

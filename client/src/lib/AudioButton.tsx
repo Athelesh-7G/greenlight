@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { labelFor, useAudioPlayer, type PlayerLabels } from './audio-player.ts';
 
-export function AudioButton({ src, prefetch = false, labels, failText, className = 'secondary', onPlaying }: { src: string | null; prefetch?: boolean; labels: PlayerLabels; failText: ReactNode; className?: string; onPlaying?: () => void }) {
+export function AudioButton({ src, prefetch = false, labels, failText, className = 'secondary', onPlaying, bars = false }: { src: string | null; prefetch?: boolean; labels: PlayerLabels; failText: ReactNode; className?: string; onPlaying?: () => void; bars?: boolean }) {
   const { state, onTap, bind } = useAudioPlayer(src, { prefetch, ...(onPlaying ? { onPlaying } : {}) });
   const l = labelFor(state.status, labels);
   return (
@@ -11,6 +11,14 @@ export function AudioButton({ src, prefetch = false, labels, failText, className
       <button type="button" className={className} onClick={onTap} disabled={!src || l.busy} aria-busy={l.busy}>
         {l.busy ? <span className="spinner" aria-hidden="true" /> : <span aria-hidden="true">{l.icon} </span>}
         {l.text}
+        {/* B9: playback bars move only while the audio actually plays (driven by the player state, never decorative). */}
+        {bars && (
+          <span className={`ds-audio${state.status === 'playing' ? ' on' : ''}`} aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
+        )}
       </button>
       {state.status === 'error' && (
         <p className="hint status-stale" role="alert">

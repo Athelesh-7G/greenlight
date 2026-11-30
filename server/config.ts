@@ -86,8 +86,16 @@ function parseEnum<T extends string>(env: Env, name: string, allowed: readonly T
   return raw as T;
 }
 
+/** B9 (A10): example values copied from .env.example (old or new) count as NOT SET, so a copied file never turns
+ * into a working-looking Live setup with a guessable passcode. The keyless demo path is unaffected. */
+export const PLACEHOLDER_KEYS: ReadonlySet<string> = new Set(['your-sarvam-api-key-here', 'your-sarvam-api-key', 'replace-with-your-sarvam-api-key']);
+export const PLACEHOLDER_PASSCODES: ReadonlySet<string> = new Set(['change-me-123', 'change-me', 'changeme', 'choose-your-own-passcode']);
+
 export function loadConfig(env: Env): Config {
-  const key = read(env, 'SARVAM_API_KEY');
+  const rawKey = read(env, 'SARVAM_API_KEY');
+  const key = PLACEHOLDER_KEYS.has(rawKey.toLowerCase()) ? '' : rawKey;
+  const rawPass = read(env, 'GARAGE_PASSCODE');
+  const passcode = PLACEHOLDER_PASSCODES.has(rawPass.toLowerCase()) ? '' : rawPass;
   const modeSetting = parseEnum(env, 'GL_MODE', ['auto', 'live', 'sample'] as const, 'auto');
   const mode: 'live' | 'sample' = modeSetting === 'auto' ? (key ? 'live' : 'sample') : modeSetting;
   const sampleFlag = read(env, 'GL_SAMPLE_ENABLED');
@@ -96,7 +104,7 @@ export function loadConfig(env: Env): Config {
     port: parsePort(read(env, 'PORT')),
     host: read(env, 'HOST') || '0.0.0.0',
     sarvamApiKey: key,
-    garagePasscode: read(env, 'GARAGE_PASSCODE'),
+    garagePasscode: passcode,
     dataDir: read(env, 'DATA_DIR') || 'data',
     clientDist: read(env, 'CLIENT_DIST') || 'client/dist',
     spendCapDailyPaise: parsePositive(env, 'GL_SPEND_DAILY_PAISE', 20_000, { integer: true }),

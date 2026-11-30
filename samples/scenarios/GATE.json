@@ -3,7 +3,7 @@
   "order": 5,
   "title": "Meaning check demo",
   "summary": "A recorded example of one known translation failure and how Greenlight's check responds. It is not proof that the check catches every error.",
-  "vehicle_label": "Sample GATE · Demo scooter (synthetic)",
+  "vehicle_label": "Scooter: the meaning check at work",
   "customer_name": "Deepak",
   "customer_name_ta": "தீபக்",
   "customer_language": "hi",

@@ -8,16 +8,19 @@ import { speakWithBrowser, useBrowserHindiVoice } from '../lib/sample.ts';
 import { Icon } from './Icon.tsx';
 import { Tx } from './tx.tsx';
 
+/** B9: provenance is one tap away (an ⓘ), not a repeated chip in the flow. The details are unchanged: label, model,
+ * capture date, scenario/step, selection, and "recorded result, not a live request". */
 export function ProvChip({ p, extra }: { p: ProvenanceView | null | undefined; extra?: ReactNode }) {
   if (!p) return null;
   return (
-    <span className="prov" data-prov={p.source} data-match={p.match_label ? 'exact-text-match' : undefined}>
-      <details className="prov-details">
-        <summary className={`chip chip-prov chip-prov-${p.source}`}>
-          <Icon name={p.source === 'recorded' ? 'history' : 'bolt'} size={14} />
-          <span>{p.label}</span>
+    <span className="prov" data-prov={p.source} data-match={p.match_label ? 'exact-text-match' : undefined} data-prov-label={p.label}>
+      <details className="prov-details infotip">
+        <summary className={`prov-i chip-prov-${p.source}`} aria-label={`Where this comes from: ${p.label}`} title={p.label}>
+          <Icon name="info" size={16} />
         </summary>
-        <dl>
+        <dl className="infotip-body">
+          <dt>Source</dt>
+          <dd>{p.label}</dd>
           <dt>Model</dt>
           <dd>
             {p.model}
@@ -37,6 +40,8 @@ export function ProvChip({ p, extra }: { p: ProvenanceView | null | undefined; e
                   <dd data-prov-takes={p.takes}>Selected from {p.takes} recorded {p.stage === 'stt' ? 'transcription attempts' : p.stage === 'translation' ? 'translation candidates' : 'takes'}</dd>
                 </>
               )}
+              {p.match_label && <dd>{p.match_label}</dd>}
+              {p.voice_label && <dd>{p.voice_label}</dd>}
               <dd className="prov-note">{p.match_label ? EXACT_MATCH_NOTE : RECORDED_NOTE}</dd>
             </>
           ) : (
@@ -44,8 +49,6 @@ export function ProvChip({ p, extra }: { p: ProvenanceView | null | undefined; e
           )}
         </dl>
       </details>
-      {p.match_label && <span className="chip chip-prov-match">{p.match_label}</span>}
-      {p.voice_label && <span className="chip chip-prov-voice">{p.voice_label}</span>}
       {extra}
     </span>
   );
@@ -62,9 +65,13 @@ export function ComputedChip() {
 
 export function AudioChip({ sample }: { sample: boolean }) {
   return (
-    <span className={`chip chip-prov chip-prov-${sample ? 'recorded' : 'live'}`} data-prov={sample ? 'recorded' : 'live'}>
-      <Icon name={sample ? 'history' : 'bolt'} size={14} />
-      <span>{audioLabel(sample)}</span>
+    <span className="prov" data-prov={sample ? 'recorded' : 'live'} data-prov-label={audioLabel(sample)}>
+      <details className="infotip">
+        <summary className="prov-i" aria-label={`Where this voice comes from: ${audioLabel(sample)}`} title={audioLabel(sample)}>
+          <Icon name="info" size={16} />
+        </summary>
+        <div className="infotip-body">{audioLabel(sample)}</div>
+      </details>
     </span>
   );
 }
@@ -75,9 +82,7 @@ export function SampleAudioNote({ text, lang = 'hi' }: { text: string; lang?: st
   const voice = useBrowserHindiVoice();
   return (
     <div className="sample-audio" data-sample-audio="absent">
-      <p className="hint">
-        <Icon name="info" size={16} /> <Tx p={{ en: 'Hindi voice from Sarvam plays in Live mode and in the demo video.', hi: 'Sarvam की हिंदी आवाज़ लाइव मोड और डेमो वीडियो में सुनाई देती है।' }} inline />
-      </p>
+      {/* B9 (A9): no audio file in this copy, so no play control; the explanation lives in "How the demo works". */}
       {voice && lang === 'hi' && (
         <button type="button" className="ghost small" data-action="browser-voice" onClick={() => speakWithBrowser(text, voice)}>
           <Icon name="volume" size={16} />
@@ -85,6 +90,18 @@ export function SampleAudioNote({ text, lang = 'hi' }: { text: string; lang?: st
         </button>
       )}
     </div>
+  );
+}
+
+/** B9: the optional device voice for a customer line (A2: only a LOCAL Hindi voice; otherwise nothing). */
+export function DeviceVoice({ text }: { text: string }) {
+  const voice = useBrowserHindiVoice();
+  if (!voice) return null;
+  return (
+    <button type="button" className="ghost small" data-action="browser-voice" onClick={() => speakWithBrowser(text, voice)}>
+      <Icon name="volume" size={16} />
+      <Tx p={{ en: "Hear it in this device's voice (not Sarvam)", hi: 'इस डिवाइस की आवाज़ में सुनिए (Sarvam नहीं)' }} inline />
+    </button>
   );
 }
 
@@ -104,22 +121,24 @@ export function SampleBanner({ onWhatsReal }: { onWhatsReal?: () => void }) {
   );
 }
 
+/** B9: optional and collapsed; the demo itself needs no keys. */
 export function RunItLive() {
   return (
-    <div className="run-live">
-      <h3>Run it live</h3>
+    <details className="run-live run-live-disclosure" data-panel="run-live">
+      <summary>Use your own voice with live speech (optional)</summary>
+      <p>The demo needs no keys, no .env and no passcode. To speak into Greenlight yourself, run it with your own Sarvam key:</p>
       <ol>
         <li>
-          <code>cp .env.example .env</code>, then set <code>SARVAM_API_KEY</code> and a <code>GARAGE_PASSCODE</code>.
+          Copy <code>.env.example</code> to <code>.env</code>; put in your own Sarvam API key and a garage passcode you choose.
         </li>
         <li>
           <code>docker compose up --build</code>
         </li>
         <li>
-          Open <code>http://localhost:3000/garage</code>, record a finding, and open the customer link it prints (HTTPS needed for a phone microphone; see the README).
+          Open <code>http://localhost:3000/garage</code>. A phone microphone needs HTTPS (see the README).
         </li>
       </ol>
-    </div>
+    </details>
   );
 }
 
@@ -137,28 +156,39 @@ export function WhatsReal({ onClose }: { onClose?: () => void }) {
       <div className="two-col">
         <div>
           <h3>
-            <Icon name="history" size={16} /> Recorded speech (real Sarvam outputs, captured once)
+            <Icon name="laptop" size={16} /> What you're seeing
           </h3>
-          <ul>
-            <li>Speech-to-text of each clip (Saaras v4)</li>
-            <li>Translations and Tamil back-translations (Mayura v1)</li>
-            <li>Hindi voice (Bulbul v4 Flash), only where its file is present; not in the public repository</li>
-            <li>Selvam's clips are the maintainer's own voice. Deepak's lines are synthetic speech, never a real customer recording; where a line was chosen from several recorded attempts, it says so.</li>
-            <li>"Hear it in this device's voice" appears only when this device reports a local Hindi voice. It is the device's own voice, not Sarvam.</li>
-          </ul>
-          <p className="hint">Replayed by exact match only. New text or your own recording needs a Sarvam key.</p>
-        </div>
-        <div>
+          <p>The real Greenlight apps, side by side on one case: Selvam's garage workspace and Deepak's phone. The guided demo uses recorded AI responses; Greenlight's consent and decision logic runs live.</p>
           <h3>
             <Icon name="cpu" size={16} /> What runs live
           </h3>
           <ul>
-            <li>Transcript correction and repair extraction (Needs attention for unknown phrases)</li>
+            <li>Transcript review and finding extraction (unknown parts wait under "Needs attention")</li>
             <li>Rate-card prices, budget options and totals (integer paise)</li>
             <li>Selection, versions, re-confirmation after a price change</li>
-            <li>The confirm tap: the only thing that authorises work</li>
-            <li>Meaning check on each translation</li>
-            <li>Hash-chained record, Decision Receipt and /verify</li>
+            <li>The confirm tap: the only thing that approves work</li>
+            <li>The meaning check on each translation</li>
+            <li>The hash-chained record, the receipt and /verify</li>
+          </ul>
+        </div>
+        <div>
+          <h3>
+            <Icon name="history" size={16} /> Recorded speech
+          </h3>
+          <ul>
+            <li>Selvam's voice notes are the maintainer's own voice, committed to the repository.</li>
+            <li>Deepak's lines are synthetic speech, never a real customer recording. Their audio is not bundled in this copy, so they appear as text. Where a line was chosen from several recorded attempts, its ⓘ says so.</li>
+            <li>Hindi voice for the reasons, answers and read-back plays in Live mode and in the demo video.</li>
+            <li>"Hear it in this device's voice" appears only when this device reports a local Hindi voice; it is the device's own voice, not Sarvam.</li>
+            <li>Results are replayed by exact match only. New text or a new recording needs a key.</li>
+          </ul>
+          <h3>
+            <Icon name="info" size={16} /> Technical details
+          </h3>
+          <ul>
+            <li>Speech to text: Sarvam Saaras v4. Translation and Tamil read-back: Sarvam Mayura v1. Hindi voice: Sarvam Bulbul v4 Flash.</li>
+            <li>Every recorded result's ⓘ shows the model, capture date and scenario step.</li>
+            <li>The keyless demo makes no outbound network requests.</li>
           </ul>
         </div>
       </div>

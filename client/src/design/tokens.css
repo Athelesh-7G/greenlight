@@ -69,6 +69,13 @@
   --confirm-ink: #0b5e3c;
   --confirm-tint: #e8f5ee;
   --confirm-border: #b7dfc8;
+  /* B9 module accents (workspace sections only; never for state): violet = add / voice notes, teal = customer & session */
+  --mod-violet: #6d4bc7;
+  --mod-violet-ink: #4c2f99;
+  --mod-violet-tint: #f4f0fc;
+  --mod-teal: #0f7f86;
+  --mod-teal-ink: #0b5c61;
+  --mod-teal-tint: #e7f4f4;
   --pending: #b7791f;
   --pending-ink: #7a500e;
   --pending-tint: #fdf4e3;
@@ -131,6 +138,12 @@
   --confirm-ink: #6fd3a3;
   --confirm-tint: #12271e;
   --confirm-border: #22553d;
+  --mod-violet: #a58bf0;
+  --mod-violet-ink: #cbbcff;
+  --mod-violet-tint: #211b33;
+  --mod-teal: #4cc4c9;
+  --mod-teal-ink: #93e2e5;
+  --mod-teal-tint: #102a2c;
   --pending: #d79a35;
   --pending-ink: #f0c470;
   --pending-tint: #2a2112;

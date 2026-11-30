@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isLiveAvailable, loadConfig, publicConfig } from './config.ts';
+import { garageAccess, isLiveAvailable, loadConfig, publicConfig } from './config.ts';
 
 describe('config (AT-3 keyless start)', () => {
   it('AT-3: an empty environment loads with defaults and Live unavailable', () => {
@@ -70,5 +70,17 @@ describe('config (AT-3 keyless start)', () => {
     expect(publicConfig(loadConfig({ GL_LIVE_DEMO_URL: 'https://user:pw@demo.example.org/' })).liveDemoUrl).toBeNull();
     expect(publicConfig(loadConfig({ GL_LIVE_DEMO_URL: 'javascript:alert(1)' })).liveDemoUrl).toBeNull();
     expect(publicConfig(loadConfig({ GL_LIVE_DEMO_URL: 'not a url' })).liveDemoUrl).toBeNull();
+  });
+  it('B9 (A10): placeholder keys and passcodes from .env.example count as not set (keyless demo, locked live garage)', () => {
+    const c = loadConfig({ SARVAM_API_KEY: 'your-sarvam-api-key-here', GARAGE_PASSCODE: 'change-me-123' });
+    expect(c.sarvamApiKey).toBe('');
+    expect(c.garagePasscode).toBe('');
+    expect(c.mode).toBe('sample');
+    expect(publicConfig(c).liveAvailable).toBe(false);
+    // A real key with a placeholder passcode: Live mode, but the garage stays locked (misconfigured), never open.
+    const live = loadConfig({ SARVAM_API_KEY: 'sk_real_looking_value', GARAGE_PASSCODE: 'change-me-123' });
+    expect(live.mode).toBe('live');
+    expect(garageAccess(live)).toBe('misconfigured');
+    expect(garageAccess(loadConfig({ SARVAM_API_KEY: 'sk_real_looking_value', GARAGE_PASSCODE: 'a-unique-passcode' }))).toBe('passcode');
   });
 });

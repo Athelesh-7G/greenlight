@@ -18,7 +18,8 @@ import { AppBar, Banner, Chip, EmptyState, MicButton, Skeleton, Stepper, Updated
 import type { Provenance } from '../../../src/engine/provenance.ts';
 import { provenanceView, type ProvenanceView } from '../../../src/render/provenance-label.ts';
 import { clipRecording, useScenario, type ScenarioSummary } from '../lib/sample.ts';
-import { AudioChip, ComputedChip, ProvChip, SampleAudioNote, SampleBanner, WhatsReal } from '../ui/Provenance.tsx';
+import { AudioChip, ComputedChip, DeviceVoice, ProvChip, SampleAudioNote, SampleBanner, WhatsReal } from '../ui/Provenance.tsx';
+import { InfoTip } from '../ui/InfoTip.tsx';
 import { Banners } from './Banners.tsx';
 import { ConfirmButton } from './ConfirmButton.tsx';
 import { both, pair, t, type StringKey } from './strings.ts';
@@ -148,6 +149,7 @@ const EMBEDDED = typeof window !== 'undefined' && window.location.pathname.start
 export type SpeakStage = 'ask' | 'budget' | 'choose';
 /** B8: only the recorded line that fits the current screen (question at Ask, budget at Budget, selection at Choose). */
 export const LINE_FOR_STAGE: Record<SpeakStage, 'question' | 'budget' | 'selection'> = { ask: 'question', budget: 'budget', choose: 'selection' };
+const LINE_LABEL: Record<'question' | 'budget' | 'selection', StringKey> = { question: 'lineYourQuestion', budget: 'lineYourBudget', selection: 'lineYourChoice' };
 const LINES_HINT: Record<SpeakStage, StringKey> = { ask: 'sampleLinesAsk', budget: 'sampleLinesBudget', choose: 'sampleLinesChoose' };
 const STAGE_HINT: Record<SpeakStage, StringKey> = { ask: 'askHint', budget: 'budgetSpeakHint', choose: 'chooseSpeakHint' };
 
@@ -248,12 +250,25 @@ export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null, 
             <T k={LINES_HINT[stage]} />
           </p>
           {lines.map((l) => (
-            <div key={l.line_id} className="sample-line">
-              <button type="button" className="secondary small" disabled={busy !== null} onClick={() => void useLine(l)} data-sample-line={l.line_id} data-guide-target={`sample-line-${l.line_id}`}>
-                <Icon name="history" size={16} />
-                <span lang="hi">{l.text_hi}</span>
+            <div key={l.line_id} className={`sample-line voice-line${busy === 'understanding' ? ' hearing' : ''}`}>
+              <button type="button" className="voice-line-button" disabled={busy !== null} onClick={() => void useLine(l)} data-sample-line={l.line_id} data-guide-target={`sample-line-${l.line_id}`}>
+                <span className="voice-line-mic" aria-hidden="true">
+                  <Icon name="mic" size={20} />
+                </span>
+                <span className="voice-line-text">
+                  <T k={busy === 'understanding' ? 'lineHearing' : LINE_LABEL[l.line_id]} inline />
+                  <span lang="hi" className="voice-line-hi">
+                    {l.text_hi}
+                  </span>
+                </span>
               </button>
-              <LineProvenance line={l} />
+              <span className="voice-line-extra">
+                <DeviceVoice text={l.text_hi} />
+                <InfoTip label={s(pair('provInfo'))} align="end">
+                  <T k={l.audio_available ? 'syntheticVoiceLocal' : 'syntheticVoice'} />
+                  {l.selection_note && <span className="line-prov-note"> {l.selection_note}</span>}
+                </InfoTip>
+              </span>
             </div>
           ))}
         </div>
@@ -377,17 +392,6 @@ function selectionPair(intent: Extract<Intent, { kind: 'selection' }>) {
   return { hi: `${hi.hi}${lhi}`, en: `${en.en}${len}` };
 }
 
-/** Where a recorded customer line came from, said exactly (A3): synthetic speech, never a real customer recording. */
-function LineProvenance({ line }: { line: ScenarioSummary['customer_lines'][number] }) {
-  return (
-    <span className="line-prov" data-line-prov={line.audio_available ? 'local-audio' : 'text-only'}>
-      <Icon name="info" size={14} />
-      <T k={line.audio_available ? 'syntheticVoiceLocal' : 'syntheticVoice'} inline />
-      {line.selection_note && <span className="line-prov-note">{line.selection_note}</span>}
-    </span>
-  );
-}
-
 function Questions({ view, locale }: { view: CustomerView; locale: UiLocale }) {
   if (view.questions.length === 0) return null;
   return (
@@ -398,6 +402,9 @@ function Questions({ view, locale }: { view: CustomerView; locale: UiLocale }) {
       <ul className="plain-list">
         {view.questions.map((q) => (
           <li key={q.question_id} className="qa">
+            <p className="hint dir-line" data-dir="out">
+              <Icon name="arrow-right" size={14} /> <T k="dirAsked" inline />
+            </p>
             <GlossBlock text={q.text} lang="hi" gloss={q.gloss} retryUrl="/api/me/gloss/retry" className="q-text" />
             {q.provenance.length > 0 && (
               <span className="chips">
@@ -413,6 +420,9 @@ function Questions({ view, locale }: { view: CustomerView; locale: UiLocale }) {
             )}
             {q.answers.map((a) => (
               <div key={a.answer_id} className="answer">
+                <p className="hint dir-line" data-dir="in">
+                  <Icon name="arrow-left" size={14} /> <T k="dirAnswered" inline />
+                </p>
                 <span className="chips">
                   <Chip kind="machine">
                     <Bi hi={a.label.text} en={a.label.en} inline />

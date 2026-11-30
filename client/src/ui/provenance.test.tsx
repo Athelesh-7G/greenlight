@@ -29,7 +29,8 @@ describe('B6 optional audio and provenance chips', () => {
   it('audio absent: Hindi text note, and a clearly labelled on-device voice button only if a Hindi voice exists', () => {
     const speak = fakeSpeech([{ lang: 'hi-IN', name: 'Lekha', localService: true }]);
     render(<SampleAudioNote text="ब्रेक पैड सेट, चार सौ पचास रुपये।" />);
-    expect(screen.getByText(/Hindi voice from Sarvam plays in Live mode and in the demo video\./)).toBeTruthy();
+    // B9: the explanation lives in "How the demo works", not as a repeated note under every item.
+    expect(screen.queryByText(/Hindi voice from Sarvam plays/)).toBeNull();
     const b = screen.getByText("Hear it in this device's voice (not Sarvam)");
     b.click();
     expect(speak).toHaveBeenCalledTimes(1);
@@ -39,7 +40,7 @@ describe('B6 optional audio and provenance chips', () => {
     fakeSpeech([{ lang: 'en-US', name: 'Samantha' }]);
     render(<SampleAudioNote text="x" />);
     expect(screen.queryByText(/device's voice/)).toBeNull();
-    expect(screen.getByText(/Hindi voice from Sarvam plays/)).toBeTruthy();
+    expect(document.querySelector('[data-action="browser-voice"]')).toBeNull();
   });
 
   it('A2: a Hindi voice the device does not report as local is never offered', () => {

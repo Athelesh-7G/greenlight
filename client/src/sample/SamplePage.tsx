@@ -298,13 +298,14 @@ export function SampleRun({ caseId }: { caseId: string }) {
   const where = g?.pane ? PANE_LABEL[g.pane] : null;
   const rightPane: 'customer' | 'verify' = verifyOpen ? 'verify' : 'customer';
   const attention = mode === 'guided' && g?.pane ? (g.pane === 'garage' ? 'garage' : 'right') : null;
+  const current = g?.step ? STEPS[stepIndex] : null;
   return (
     <div className="gd" data-mode={mode} data-tab={tab}>
-      <AppBar role={mv?.scenario_id ?? ''}>
-        <SampleBanner />
+      {/* B9: one slim top bar (no banner): scenario, How the demo works, Leave, theme. */}
+      <AppBar role={<span className="gd-title">{mv?.vehicle_label ?? scenario?.title ?? ''}</span>}>
         <button type="button" className="secondary small" onClick={() => setWhatsReal((x) => !x)} data-action="whats-real" aria-expanded={whatsReal}>
           <Icon name="info" size={16} />
-          <span className="appbar-label">How it works</span>
+          <span className="appbar-label">How the demo works</span>
         </button>
         <button
           type="button"
@@ -320,16 +321,16 @@ export function SampleRun({ caseId }: { caseId: string }) {
         </button>
       </AppBar>
       <main className="gd-main">
-      <h1 className="sr-only">Guided demo {mv?.scenario_id ?? ''}: Selvam's garage and Deepak's phone on one case</h1>
+        <h1 className="sr-only">Guided demo {mv?.scenario_id ?? ''}: Selvam's garage and Deepak's phone on one case</h1>
 
-      <section className="coach" aria-label="Guided walkthrough" data-coach-step={g?.step ?? 'done'}>
-        <div className="coach-top">
+        {/* B9: ONE merged progress + coach bar. */}
+        <section className="coach" aria-label="Guided walkthrough" data-coach-step={g?.step ?? 'done'}>
           <ol className="coach-map" aria-label="Walkthrough progress">
             {STEPS.map((s, i) => {
               const d = !!done?.[s.id];
               const cur = s.id === g?.step;
               return (
-                <li key={s.id} className={d ? 'done' : cur ? 'current' : ''} data-step={s.id} data-done={d ? 'yes' : 'no'} aria-current={cur ? 'step' : undefined}>
+                <li key={s.id} className={d ? 'done' : cur ? 'current' : ''} data-step={s.id} data-done={d ? 'yes' : 'no'} aria-current={cur ? 'step' : undefined} title={s.title}>
                   <span className="coach-dot" aria-hidden="true">
                     {d ? <Icon name="check" size={12} /> : i + 1}
                   </span>
@@ -339,7 +340,49 @@ export function SampleRun({ caseId }: { caseId: string }) {
               );
             })}
           </ol>
-          <div className="coach-controls">
+          <div className="coach-now">
+            {mode === 'guided' ? (
+              <p className="coach-instruction" aria-live="polite" data-coach-instruction>
+                {where && (
+                  <span className={`coach-where coach-where-${where.side}`} data-pane={g?.pane}>
+                    {where.side === 'left' && <Icon name="arrow-left" size={14} />}
+                    <Icon name={where.icon} size={14} />
+                    {where.text}
+                    {where.side === 'right' && <Icon name="arrow-right" size={14} />}
+                  </span>
+                )}
+                {current ? <strong>{current.title}. </strong> : <strong>All nine steps are done. </strong>}
+                {g?.instruction ?? 'Loading the case…'}
+              </p>
+            ) : (
+              <p className="coach-instruction coach-explore" data-coach-instruction>
+                <strong>Explore. </strong>Both screens are the real apps on one case; every section is open. Switch back to Guided at any time.
+              </p>
+            )}
+          </div>
+          <div className="coach-actions">
+            {mode === 'guided' && g && g.targets.length + (g.tab ? 1 : 0) > 0 && (
+              <button type="button" className="secondary small" onClick={() => g && spotlight(g, true)} data-action="show-me">
+                <Icon name="info" size={16} />
+                <span>Show me</span>
+              </button>
+            )}
+            {mode === 'guided' && g?.doForMe && !g.realTapOnly && (
+              <button type="button" className="secondary small" disabled={!ready || running} onClick={() => g.doForMe && void doForMe(g.doForMe)} data-action="do-for-me" data-do-for-me={g.doForMe} title={DO_FOR_ME_PRESS[g.doForMe].what}>
+                <Icon name="play" size={16} />
+                <span>Do this step for me</span>
+              </button>
+            )}
+            {mode === 'guided' && g?.realTapOnly && (
+              <span className="coach-realtap" data-coach="real-tap-only">
+                <Icon name="lock" size={16} /> Only Deepak's own tap confirms
+              </span>
+            )}
+            {mode === 'guided' && !g?.step && (
+              <a className="button secondary small" href="/sample">
+                Try another scenario
+              </a>
+            )}
             <Segmented
               size="sm"
               label="Walkthrough mode"
@@ -353,110 +396,56 @@ export function SampleRun({ caseId }: { caseId: string }) {
                 { value: 'explore', label: 'Explore' },
               ]}
             />
-            <button type="button" className="ghost small" onClick={() => void restart()} disabled={restarting} data-action="restart-walkthrough">
+            <button type="button" className="ghost small coach-restart" onClick={() => void restart()} disabled={restarting} data-action="restart-walkthrough" aria-label="Restart the walkthrough" title="Restart the walkthrough">
               <Icon name="refresh" size={16} />
-              <span>Restart</span>
             </button>
           </div>
-        </div>
-        {mode === 'guided' ? (
-          <div className="coach-now">
-            {where && (
-              <span className={`coach-where coach-where-${where.side}`} data-pane={g?.pane}>
-                {where.side === 'left' && <Icon name="arrow-left" size={16} />}
-                <Icon name={where.icon} size={16} />
-                {where.text}
-                {where.side === 'right' && <Icon name="arrow-right" size={16} />}
-              </span>
-            )}
-            <p className="coach-instruction" aria-live="polite" data-coach-instruction>
-              {g?.step && (
-                <strong>
-                  {stepIndex + 1}. {STEPS[stepIndex]!.title}.{' '}
-                </strong>
-              )}
-              {!g?.step && <strong>All nine steps are done. </strong>}
-              {g?.instruction ?? 'Loading the case…'}
+          {(note || scenario?.id === 'GATE') && (
+            <p className="coach-note hint">
+              {scenario?.id === 'GATE' && <span className="coach-gate">{scenario.summary} </span>}
+              {note}
             </p>
-            <div className="coach-actions">
-              {g && g.targets.length + (g.tab ? 1 : 0) > 0 && (
-                <button type="button" className="secondary small" onClick={() => g && spotlight(g, true)} data-action="show-me">
-                  <Icon name="info" size={16} />
-                  <span>Show me</span>
-                </button>
-              )}
-              {g?.doForMe && !g.realTapOnly && (
-                <button type="button" className="secondary small" disabled={!ready || running} onClick={() => g.doForMe && void doForMe(g.doForMe)} data-action="do-for-me" data-do-for-me={g.doForMe} title={DO_FOR_ME_PRESS[g.doForMe].what}>
-                  <Icon name="play" size={16} />
-                  <span>Do this step for me</span>
-                </button>
-              )}
-              {g?.realTapOnly && (
-                <span className="coach-realtap" data-coach="real-tap-only">
-                  <Icon name="lock" size={16} /> Only Deepak's own tap confirms
-                </span>
-              )}
-              {!g?.step && (
-                <a className="button secondary small" href="/sample">
-                  Try another scenario
-                </a>
-              )}
-            </div>
-            {scenario?.id === 'GATE' && <p className="hint coach-gate">{scenario.summary}</p>}
-            {note && <p className="hint">{note}</p>}
-          </div>
-        ) : (
-          <p className="coach-explore hint">Explore freely: both screens are the real apps on one case. Switch back to Guided at any time; the walkthrough picks up from the case's current state.</p>
-        )}
-      </section>
-
-      {whatsReal && (
-        <div className="gd-drawer" role="dialog" aria-label="How the demo works">
-          <WhatsReal onClose={() => setWhatsReal(false)} />
-        </div>
-      )}
-
-      <div className="pane-tabs gd-tabs" role="tablist" aria-label="Which screen">
-        <button type="button" role="tab" aria-selected={tab === 'garage'} onClick={() => setTab('garage')} data-attention={attention === 'garage' ? 'yes' : undefined}>
-          <Icon name="laptop" size={16} /> Selvam (garage)
-        </button>
-        <button type="button" role="tab" aria-selected={tab === 'customer'} onClick={() => setTab('customer')} data-attention={attention === 'right' ? 'yes' : undefined}>
-          <Icon name={verifyOpen ? 'shield' : 'phone'} size={16} /> {verifyOpen ? 'Verify' : 'Deepak (phone)'}
-        </button>
-      </div>
-
-      <div className="gd-panes" data-tab={tab}>
-        <section className="gd-pane gd-pane-garage" aria-label="Selvam's garage workspace" data-attention={attention === 'garage' ? 'yes' : undefined}>
-          <div className="laptop-frame gd-laptop">
-            <div className="laptop-bar" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-              <em>Selvam · garage workspace</em>
-            </div>
-            <iframe ref={garage} src={`/sample/garage/${caseId}`} title="Selvam's garage workspace (the real garage app)" />
-          </div>
-        </section>
-        <section className="gd-pane gd-pane-right" aria-label={rightPane === 'verify' ? 'Verify the record' : "Deepak's phone"} data-attention={attention === 'right' ? 'yes' : undefined}>
-          <div className="gd-right-switch" role="group" aria-label="Right-hand screen">
-            <button type="button" aria-pressed={rightPane === 'customer'} onClick={() => setVerifyOpen(false)}>
-              <Icon name="phone" size={14} /> Deepak's phone
-            </button>
-            <button type="button" aria-pressed={rightPane === 'verify'} disabled={!mv?.has_receipt} onClick={() => (verifySrc ? setVerifyOpen(true) : void openVerifyManually())} data-action="open-verify-pane">
-              <Icon name="shield" size={14} /> /verify
-            </button>
-          </div>
-          <div className="phone-frame gd-phone" hidden={rightPane !== 'customer'}>
-            <div className="phone-notch" aria-hidden="true" />
-            <iframe ref={customer} src="/sample/customer" title="Deepak's phone (the real customer app)" />
-          </div>
-          {verifySrc && (
-            <div className="laptop-frame gd-verify" hidden={rightPane !== 'verify'}>
-              <iframe ref={verify} src={verifySrc} title="Verify the record (the real /verify page)" />
-            </div>
           )}
         </section>
-      </div>
+
+        {whatsReal && (
+          <div className="gd-drawer" role="dialog" aria-label="How the demo works">
+            <WhatsReal onClose={() => setWhatsReal(false)} />
+          </div>
+        )}
+
+        <div className="pane-tabs gd-tabs" role="tablist" aria-label="Which screen">
+          <button type="button" role="tab" aria-selected={tab === 'garage'} onClick={() => setTab('garage')} data-attention={attention === 'garage' ? 'yes' : undefined}>
+            <Icon name="laptop" size={16} /> Selvam (garage)
+          </button>
+          <button type="button" role="tab" aria-selected={tab === 'customer'} onClick={() => setTab('customer')} data-attention={attention === 'right' ? 'yes' : undefined}>
+            <Icon name={verifyOpen ? 'shield' : 'phone'} size={16} /> {verifyOpen ? 'Verify' : 'Deepak (phone)'}
+          </button>
+        </div>
+
+        <div className="gd-panes" data-tab={tab}>
+          <section className="gd-pane gd-pane-garage" aria-label="Selvam's garage workspace" data-attention={attention === 'garage' ? 'yes' : undefined}>
+            <iframe ref={garage} src={`/sample/garage/${caseId}`} title="Selvam's garage workspace (the real garage app)" />
+          </section>
+          <section className="gd-pane gd-pane-right" aria-label={rightPane === 'verify' ? 'Verify the record' : "Deepak's phone"} data-attention={attention === 'right' ? 'yes' : undefined}>
+            <div className="gd-right-switch" role="group" aria-label="Right-hand screen">
+              <button type="button" aria-pressed={rightPane === 'customer'} onClick={() => setVerifyOpen(false)}>
+                <Icon name="phone" size={14} /> Deepak's phone
+              </button>
+              <button type="button" aria-pressed={rightPane === 'verify'} disabled={!mv?.has_receipt} onClick={() => (verifySrc ? setVerifyOpen(true) : void openVerifyManually())} data-action="open-verify-pane">
+                <Icon name="shield" size={14} /> Verify the record
+              </button>
+            </div>
+            <div className="gd-phone" hidden={rightPane !== 'customer'}>
+              <iframe ref={customer} src="/sample/customer" title="Deepak's phone (the real customer app)" />
+            </div>
+            {verifySrc && (
+              <div className="gd-verify" hidden={rightPane !== 'verify'}>
+                <iframe ref={verify} src={verifySrc} title="Verify the record (the real /verify page)" />
+              </div>
+            )}
+          </section>
+        </div>
       </main>
     </div>
   );

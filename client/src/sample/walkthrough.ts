@@ -72,14 +72,14 @@ export interface Facts {
 }
 
 export const STEPS: ReadonlyArray<{ readonly id: StepId; readonly title: string; readonly short: string }> = [
-  { id: 'clip', title: "Selvam's recording", short: 'Record' },
+  { id: 'clip', title: "Selvam's voice note", short: 'Voice note' },
   { id: 'findings', title: 'Check and decide each finding', short: 'Decide' },
   { id: 'send', title: 'Send to Deepak', short: 'Send' },
   { id: 'ask', title: 'Deepak hears and asks', short: 'Ask' },
   { id: 'answer', title: 'Selvam answers', short: 'Answer' },
   { id: 'choose', title: 'Budget and choices', short: 'Choose' },
   { id: 'confirm', title: 'Deepak confirms', short: 'Confirm' },
-  { id: 'receipt', title: 'The receipt', short: 'Receipt' },
+  { id: 'receipt', title: 'The record', short: 'Record' },
   { id: 'verify', title: 'Verify the record', short: 'Verify' },
 ];
 
@@ -124,50 +124,50 @@ export function guide(f: Facts): Guide {
   const step = currentStep(f);
   switch (step) {
     case 'clip':
-      if (p.garageDraft === 'findings') return g('clip', 'garage', ['transcript-findings', 'use-transcript'], 'Read the Tamil transcript of what Selvam said. Correct it if needed, then press "Use this transcript".', { tab: 'findings' });
-      return g('clip', 'garage', ['play-clip', 'use-clip', 'record-findings'], "Play Selvam's Tamil recording, then press \"Use Selvam's recorded clip\". It runs through the same upload path as a live recording.", { tab: 'findings', doForMe: 'use-mechanic-clip' });
+      if (p.garageDraft === 'findings') return g('clip', 'garage', ['transcript-findings', 'use-transcript'], 'Check what Selvam said in Tamil, correct it if needed, then press "Use this transcript".', { tab: 'findings' });
+      return g('clip', 'garage', ['play-clip', 'use-clip', 'record-findings'], "Selvam has checked the scooter. Hear his voice note, then send it.", { tab: 'findings', doForMe: 'use-mechanic-clip' });
     case 'findings':
-      return g('findings', 'garage', ['finding'], `Each finding shows the part, Selvam's own words, his urgency and the rate-card price. Accept or Dismiss each one (${m.pendingFindings} left). This is Selvam's decision, so there is no shortcut.`, { tab: 'findings' });
+      return g('findings', 'garage', ['finding'], `Each card shows the part, Selvam's own words, his urgency and the price. Accept or dismiss each (${m.pendingFindings} left).`, { tab: 'findings' });
     case 'send':
-      return g('send', 'garage', ['send'], 'Send the accepted items to Deepak. Greenlight translates each reason and prices it from the rate card.', { tab: 'findings' });
+      return g('send', 'garage', ['send'], 'Send the repairs to Deepak. Each reason goes in Hindi; prices come from the rate card.', { tab: 'findings' });
     case 'ask':
-      if (p.customerHeard) return g('ask', 'customer', ['send-question', 'heard'], 'Deepak checks what was heard. Then press "Send question" (it goes to Selvam in Tamil).');
-      if (p.customerScreen !== 'items' && p.customerScreen !== null) return g('ask', 'customer', ['customer-items'], "Go back to Deepak's list of findings to ask a question.");
-      return g('ask', 'customer', ['sample-line-question', 'ask-mic', 'customer-items'], "Deepak reads Selvam's reasons in Hindi, with English beneath. Ask Selvam a question: use the recorded question line, or type one.", { doForMe: 'submit-question-line' });
+      if (p.customerHeard) return g('ask', 'customer', ['send-question', 'heard'], 'Deepak checks what was heard, then sends the question. Selvam will read it in Tamil.');
+      if (p.customerScreen !== 'items' && p.customerScreen !== null) return g('ask', 'customer', ['customer-items'], "Go back to Deepak's list of repairs to ask a question.");
+      return g('ask', 'customer', ['sample-line-question', 'ask-mic', 'customer-items'], "Deepak hears why the brake pad matters and asks Selvam a question.", { doForMe: 'submit-question-line' });
     case 'answer':
-      if (p.answerPreview === 'warn') return g('answer', 'garage', ['answer-preview', 'override'], "Greenlight's meaning check flagged the Hindi. Selvam compares the Tamil check and decides: change his words, translate again, or tick \"send anyway\" (recorded). That choice is his alone.", { tab: 'conversation' });
-      if (p.answerPreview === 'pass') return g('answer', 'garage', ['answer-preview', 'send-answer'], 'Read the Tamil check (the Hindi read back into Tamil). If it means what Selvam said, send the answer.', { tab: 'conversation' });
-      if (p.garageDraft === 'answer') return g('answer', 'garage', ['transcript-answer', 'check-translation'], 'Check the Tamil answer, then press "Check translation" to see the Hindi and its Tamil read-back.', { tab: 'conversation' });
-      return g('answer', 'garage', ['question-open', 'use-answer-clip', 'use-answer-text', 'go-questions'], "Deepak's question arrived in Tamil. Answer it: use Selvam's recorded answer, or record or type one.", { tab: 'conversation', ...(s.answerIsClip ? { doForMe: 'use-answer-clip' as const } : {}) });
+      if (p.answerPreview === 'warn') return g('answer', 'garage', ['answer-preview', 'override'], "The meaning check flagged the Hindi. Selvam decides: change his words, translate again, or send anyway (recorded).", { tab: 'conversation' });
+      if (p.answerPreview === 'pass') return g('answer', 'garage', ['answer-preview', 'send-answer'], 'Read the Hindi read back into Tamil. If it means what Selvam said, send the reply.', { tab: 'conversation' });
+      if (p.garageDraft === 'answer') return g('answer', 'garage', ['transcript-answer', 'check-translation'], 'Check Selvam\'s Tamil reply, then press "Check translation".', { tab: 'conversation' });
+      return g('answer', 'garage', ['question-open', 'use-answer-clip', 'use-answer-text', 'go-questions'], "Deepak's question arrived in Tamil. Selvam replies: send his voice reply, or speak or type one.", { tab: 'conversation', ...(s.answerIsClip ? { doForMe: 'use-answer-clip' as const } : {}) });
     case 'choose': {
       if (p.customerHeard === 'budget') return g('choose', 'customer', ['set-budget', 'heard'], 'Check the amount that was heard, then set it as the budget.');
       if (p.customerHeard === 'selection') return g('choose', 'customer', ['review-these', 'heard'], 'Check what was heard, then review those items.');
-      if (p.customerScreen === 'budget' && !c.budgetSet) return g('choose', 'customer', ['budget-input', 'sample-line-budget', 'save-budget'], 'Enter a budget in rupees (or use the recorded budget line) and save it. Greenlight computes the options that fit.');
+      if (p.customerScreen === 'budget' && !c.budgetSet) return g('choose', 'customer', ['budget-input', 'sample-line-budget', 'save-budget'], 'Deepak sets a budget. Greenlight works out what fits.');
       if (p.customerScreen === 'choose') {
-        if (p.customerPicked === 0) return g('choose', 'customer', ['choose-items', 'sample-line-selection'], 'Tick the work Deepak wants now. Items he leaves can be marked "Later".');
-        return g('choose', 'customer', ['running-total', 'review'], 'The total is computed from the rate card. Press "Review" to see exactly what Deepak would approve.');
+        if (p.customerPicked === 0) return g('choose', 'customer', ['choose-items', 'sample-line-selection'], 'Deepak picks what to fix now; the rest can wait.');
+        return g('choose', 'customer', ['running-total', 'review'], 'The total comes from the rate card. Press Review to see exactly what Deepak would approve.');
       }
       if (p.customerScreen === 'review') return g('choose', 'customer', ['selection-snapshot'], 'Preparing the selection…');
-      if (!c.budgetSet) return g('choose', 'customer', ['budget', 'choose'], 'Set a budget (optional), then choose the work.');
+      if (!c.budgetSet) return g('choose', 'customer', ['budget', 'choose'], 'Deepak sets a budget and picks what to fix now.');
       return g('choose', 'customer', ['choose', 'budget-options'], 'Choose the work within the budget.');
     }
     case 'confirm': {
       if (m.hasReceipt && s.priceEdit && !m.priceEditDone) {
-        return g('confirm', 'garage', ['apply-change', 'price-input', `edit-item-${s.priceEdit.key}`], `Now Selvam changes a price after the approval: Edit the ${s.priceEdit.key.replace(/_/g, ' ')}, enter ₹${s.priceEdit.rupees}, Apply change. Deepak's earlier approval of that item is voided and he must confirm again.`, { tab: 'findings' });
+        return g('confirm', 'garage', ['apply-change', 'price-input', `edit-item-${s.priceEdit.key}`], `Selvam changes a price after the approval: edit the ${s.priceEdit.key.replace(/_/g, ' ')} to ₹${s.priceEdit.rupees}. Deepak must confirm that item again.`, { tab: 'findings' });
       }
       if (c.selection === 'ACTIVE' && p.customerScreen === 'review')
-        return g('confirm', 'customer', ['confirm', 'selection-snapshot'], `This is exactly what Deepak approves${c.selectionTotal ? `: the listed items for ${c.selectionTotal}` : ''}, at these versions. Only Deepak's own tap on the green button confirms. The walkthrough cannot press it.`, { realTapOnly: true });
-      if (m.reauth || c.selection === 'STALE') return g('confirm', 'customer', ['choose', 'review', 'choose-items'], 'The price changed, so Deepak chooses and reviews again before he can confirm.', { realTapOnly: true });
+        return g('confirm', 'customer', ['confirm', 'selection-snapshot'], `This is exactly what Deepak approves${c.selectionTotal ? `: these items for ${c.selectionTotal}` : ''}. Only his own tap on the green button confirms; the walkthrough cannot.`, { realTapOnly: true });
+      if (m.reauth || c.selection === 'STALE') return g('confirm', 'customer', ['choose', 'review', 'choose-items'], 'The price changed, so Deepak reviews again before he can confirm.', { realTapOnly: true });
       return g('confirm', 'customer', ['review', 'choose'], 'Review the selection, then confirm with the real tap.', { realTapOnly: true });
     }
     case 'receipt':
-      return g('receipt', 'customer', ['open-receipt', 'receipt'], 'Open the Decision Receipt: the confirmed items, their versions and the total, recomputed from the hash-chained record.', { doForMe: 'open-receipt' });
+      return g('receipt', 'customer', ['open-receipt', 'receipt'], 'Open the record: what Deepak approved, at which versions, and the total.', { doForMe: 'open-receipt' });
     case 'verify':
-      if (!p.verifyOpen) return g('verify', 'verify', [], 'Check the record in /verify. It runs in this browser; nothing is uploaded.', { doForMe: 'open-verify' });
+      if (!p.verifyOpen) return g('verify', 'verify', [], 'Check the record. It runs in this browser; nothing is uploaded.', { doForMe: 'open-verify' });
       if (!p.verifyValidSeen) return g('verify', 'verify', ['verdict'], 'Checking the record…');
-      if (!p.verifyInvalidSeen) return g('verify', 'verify', ['tamper', 'verdict'], 'The record is VALID. Now try tampering: change one price in a copy and check again.', { doForMe: 'tamper-copy' });
-      return g('verify', 'verify', ['verdict'], 'INVALID: one changed price breaks the hash chain.');
+      if (!p.verifyInvalidSeen) return g('verify', 'verify', ['tamper', 'verdict'], 'The record is VALID. Now change one price in a copy and check again.', { doForMe: 'tamper-copy' });
+      return g('verify', 'verify', ['verdict'], 'INVALID: one changed price breaks the chain.');
     default:
-      return { step: null, pane: null, targets: [], tab: null, instruction: 'Every step ran in this container: the consent logic ran live and only the speech results were replayed. Try another scenario, or explore freely.', doForMe: null, realTapOnly: false };
+      return { step: null, pane: null, targets: [], tab: null, instruction: 'Done. The consent logic ran live in this container; only the speech results were replayed. Try another scenario or explore.', doForMe: null, realTapOnly: false };
   }
 }
