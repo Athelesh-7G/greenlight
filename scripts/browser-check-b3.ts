@@ -377,7 +377,7 @@ try {
   ok(saved !== null, `customer: record file downloaded (${saved ? path.basename(saved) : 'none'})`);
   await sleep(300);
   const recordText = readFileSync(saved!, 'utf8');
-  const record = JSON.parse(recordText) as { format: string; receipt: { total_paise: number; verification: { record_code: string } }; events: unknown[] };
+  const record = JSON.parse(recordText) as { format: string; receipt: { total_paise: number; verification: { record_code: string; head_hash: string } }; events: unknown[] };
   ok(record.format === 'greenlight-receipt/1' && record.receipt.total_paise === 60000 && !recordText.includes(link.split('/c/')[1]!), `record file: format, total ₹600, ${record.events.length} entries, no link token`);
   const answerEvent = (record.events as Array<{ event: { type: string; payload: { meaning_check?: { status: string; issues: string[] } } } }>).find((l) => l.event.type === 'ANSWER_SENT');
   const mc = answerEvent?.event.payload.meaning_check;
