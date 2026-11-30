@@ -133,3 +133,43 @@ html[data-ws-scaled] .gd > .appbar .appbar-inner {
     outline-offset: 2px;
   }
 }
+
+/* Home (B10 Phase 7): the hero visual had max-height: 560px with visible overflow, so the animation's lower rows
+   spilled over the evidence band (the Census line). It now takes its natural height inside its own grid cell, clips
+   anything that would still escape it, and the evidence band starts below in normal flow with clear spacing. */
+.hero9 .hero-visual {
+  max-height: none;
+  overflow: clip;
+  overflow-clip-margin: 12px;
+  align-self: start;
+}
+.hero9 {
+  align-items: start;
+}
+.home > .evidence {
+  position: relative;
+  z-index: 1;
+  margin-top: var(--s6);
+}
+/* "View the code on GitHub" (+ "Live demo" only when GL_LIVE_DEMO_URL is set), under the CTAs, same left edge. */
+.hero9 .hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
+  margin: 0;
+}
+.hero9 .hero-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--ink-2);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+}
+.hero9 .hero-links a:hover {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}

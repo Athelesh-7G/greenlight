@@ -3,7 +3,7 @@
 // four steps, and a record anyone can verify. Only verified, scoped figures (docs/CLAIMS.md). No remote asset.
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
-import { FOOTER_CREDIT } from '../../config/branding.ts';
+import { FOOTER_CREDIT, REPO_URL } from '../../config/branding.ts';
 import { DISCLAIMER } from '../../src/render/receipt.ts';
 import { Icon, type IconName } from './ui/Icon.tsx';
 import { AppBar } from './ui/components.tsx';
@@ -22,7 +22,6 @@ export const BENEFITS: ReadonlyArray<{ icon: IconName; who: string; text: string
 
 /** The repository README, copied into the client build (client/vite.config.ts), so it works offline and keyless. */
 const README_URL = '/README.md';
-const REPO_URL = 'https://github.com/Athelesh-7G/greenlight';
 
 const PublicConfig = z.object({ liveAvailable: z.boolean(), mode: z.enum(['live', 'sample']).optional(), sampleEnabled: z.boolean().optional(), liveDemoUrl: z.string().nullable().optional() });
 type LiveState = { kind: 'checking' } | { kind: 'known'; liveAvailable: boolean; mode: 'live' | 'sample'; sampleEnabled: boolean; liveDemoUrl: string | null } | { kind: 'unreachable' };
@@ -130,13 +129,19 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
                 <span>See how it works</span>
                 <Icon name="arrow-right" />
               </a>
+            </div>
+            <p className="hero-links">
+              <a href={REPO_URL} target="_blank" rel="noopener noreferrer" data-action="view-code">
+                <Icon name="github" size={18} />
+                <span>View the code on GitHub</span>
+              </a>
               {live.kind === 'known' && live.liveDemoUrl && (
-                <a className="button secondary large" href={live.liveDemoUrl} rel="noreferrer" data-action="open-live">
-                  <Icon name="bolt" />
-                  <span>Open live workspace</span>
+                <a href={live.liveDemoUrl} target="_blank" rel="noopener noreferrer" data-action="open-live">
+                  <Icon name="bolt" size={18} />
+                  <span>Live demo</span>
                 </a>
               )}
-            </div>
+            </p>
             {live.kind === 'unreachable' && (
               <p className="status status-stale" role="status">
                 <Icon name="alert" size={18} className="status-icon" />

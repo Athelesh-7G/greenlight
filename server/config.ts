@@ -27,7 +27,7 @@ export interface Config {
   readonly designGallery: boolean;
   /** B7: English glosses under Hindi/Tamil free text (GL_GLOSS=on|off, default on). */
   readonly glossEnabled: boolean;
-  /** B8: GL_LIVE_DEMO_URL, a hosted Live deployment shown as "Open live workspace" on the home page. https only
+  /** B8: GL_LIVE_DEMO_URL, a hosted Live deployment shown as a "Live demo" link on the home page. https only
    * (anything else is ignored); read at runtime, never baked into the build. null when unset. */
   readonly liveDemoUrl: string | null;
 }
