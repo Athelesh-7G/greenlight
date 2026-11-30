@@ -108,15 +108,15 @@ All optional; the defaults run the keyless Guided demo. [.env.example](.env.exam
 | `GL_GLOSS` | No | `on` | English glosses under Hindi/Tamil free text in Live mode | No |
 | `PORT`, `HOST`, `DATA_DIR` | No | `3000`, `0.0.0.0`, `data` | Set by the Dockerfile; change only outside Docker | No |
 
-### Live mode with your own Sarvam key
+### Using your own Sarvam key (Live mode)
 
-1. `cp .env.example .env`, then set `SARVAM_API_KEY` and a `GARAGE_PASSCODE` of your choice (any non-empty value; 6+ characters recommended).
-2. Your Sarvam account needs access to **Saaras v4** (speech-to-text), **Mayura** (translation) and **Bulbul v4-flash** (text-to-speech), and some credits.
-3. `docker compose up --build`. With `GL_MODE=auto` a key means Live; without one you get the Guided demo.
-4. Open http://localhost:3000/garage and sign in with your passcode. A microphone works on `http://localhost` on a computer; **a phone needs HTTPS**: `brew install cloudflared`, then `npm run tunnel` (or `cloudflared tunnel --no-autoupdate --url http://localhost:3000`), open the printed `https://…/garage`, and create the customer link there.
-5. Cost: the measured runs in [docs/LIVE-EVIDENCE.md](docs/LIVE-EVIDENCE.md) used about 16 provider calls and an estimated ₹2.17 for one full run, and 51 calls (₹6.24) across four runs. Greenlight's own spend caps also apply.
-
-If Live shows a provider error (wrong key, no credits, a model not enabled), remove the key or set `GL_MODE=sample` to use the Guided demo, which needs no key. Translations can differ from run to run; when the meaning gate asks Selvam to review a translation, that is the safety check working.
+> 1. `cp .env.example .env`, then set `SARVAM_API_KEY` and a `GARAGE_PASSCODE` of your choice. Passcode rules (from `server/config.ts` and the login route): any characters, up to 200, surrounding spaces trimmed, not one of the `.env.example` placeholders; 6+ characters recommended. With a key and no passcode the garage stays locked. A wrong passcode gets "That passcode is not right."; the value is never logged or echoed, and attempts are rate-limited.
+> 2. Your Sarvam account needs access to **Saaras v4** (speech-to-text), **Mayura** (translation) and **Bulbul v4-flash** (text-to-speech), and some credits.
+> 3. `docker compose up --build`. With `GL_MODE=auto` a key means Live; without one you get the Guided demo. Add `GL_SAMPLE_ENABLED=1` to keep the Guided demo available on the Live server too.
+> 4. Open http://localhost:3000/garage and sign in with your passcode. A microphone works on `http://localhost` on a computer; **a phone needs HTTPS**: `brew install cloudflared`, then `npm run tunnel` (or `cloudflared tunnel --no-autoupdate --url http://localhost:3000`), open the printed `https://…/garage`, and create the customer link there.
+> 5. Cost: the measured runs in [docs/LIVE-EVIDENCE.md](docs/LIVE-EVIDENCE.md) used about 16 provider calls and an estimated ₹2.17 for one full run, and 51 calls (₹6.24) across four runs. Greenlight's own spend caps (`GL_SPEND_*`) and the meaning gate apply whichever key you use.
+>
+> If Live shows a provider error ("The speech provider rejected the API key", no credits, a model not enabled), remove the key or set `GL_MODE=sample` to use the Guided demo, which needs no key. A rejected key is not retried and costs nothing; a busy provider is retried at most twice with backoff. `/api/config` and `/diag` show only "key set: yes/no". Translations can differ from run to run; when the meaning gate asks Selvam to review a translation, that is the safety check working.
 
 ## Proof
 

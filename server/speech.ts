@@ -286,11 +286,13 @@ export class SpeechService {
 
   private mapError(e: unknown): SpeechError {
     if (e instanceof ProviderError) {
-      if (e.kind === 'balance_exhausted') return this.fail(503, 'PROVIDER_BALANCE', 'Speech service balance used up', true);
-      if (e.kind === 'auth') return this.fail(503, 'PROVIDER_AUTH', 'Speech service key problem', true);
-      return this.fail(503, 'PROVIDER_ERROR', `Speech service problem (${e.kind})`, true);
+      // B11 Phase 8: plain messages for a judge running Live with their own key (codes unchanged; never provider text).
+      if (e.kind === 'balance_exhausted') return this.fail(503, 'PROVIDER_BALANCE', 'The speech provider account has no credits left. Top it up, or use the Guided demo (no key).', true);
+      if (e.kind === 'auth') return this.fail(503, 'PROVIDER_AUTH', 'The speech provider rejected the API key. Check the key, or use the Guided demo (no key).', true);
+      if (e.kind === 'rate_limited' || e.kind === 'server' || e.kind === 'timeout' || e.kind === 'network') return this.fail(503, 'PROVIDER_ERROR', 'The speech provider is busy or did not respond. Wait a few seconds and try again.', true);
+      return this.fail(503, 'PROVIDER_ERROR', `Speech service problem (${e.kind}). Try again, or type instead.`, true);
     }
-    return this.fail(503, 'PROVIDER_ERROR', 'Speech service problem', true);
+    return this.fail(503, 'PROVIDER_ERROR', 'Speech service problem. Try again, or type instead.', true);
   }
 
   /**

@@ -47,7 +47,7 @@ GATE was not re-taken: it keeps the verbatim inversion from the B4 evaluation.
 - Sarvam AI Terms of Service v2.0, §10.2 (https://www.sarvam.ai/terms-of-service): audio Output (including voice Output) may not be sold, licensed, distributed or otherwise exploited **on a standalone basis**, and any watermark, label or other provenance signal on Output must not be removed or altered.
 - Sarvam commercial licensing page (https://docs.sarvam.ai/api/getting-started/commercial-licensing): generated output may be used in products built on a paid account; reselling voices or models as a standalone product is not permitted.
 
-Neither page mentions demos, open-source repositories or Bulbul v4 Flash specifically, so the maintainer chose the conservative path: no Bulbul audio in the public repository, every synthetic voice labelled, and audio optional at runtime. Committing generated audio will be considered only after Sarvam confirms in writing. Any Sarvam-generated audio is **not** covered by the repository licence (see the NOTICE in `LICENSE`).
+Neither page mentions demos, open-source repositories or Bulbul v4 Flash specifically, so the maintainer chose the conservative path: no Bulbul audio in the public repository, every synthetic voice labelled, and audio optional at runtime. Committing generated audio will be considered only after Sarvam confirms in writing. Any Sarvam-generated audio is **not** covered by the repository licence (see [NOTICE](../NOTICE)).
 
 Text outputs (Saaras transcripts, Mayura translations) and the maintainer's own voice recordings are committed.
 
