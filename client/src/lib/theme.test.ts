@@ -10,12 +10,23 @@ beforeEach(() => localStorage.clear());
 afterEach(() => vi.unstubAllGlobals());
 
 describe('B9 theme', () => {
-  it('defaults to Light when nothing is stored, even on a dark OS', () => {
+  // B10 (DEC-156, maintainer's decision) replaces B9's "Light by default": nothing stored follows the OS.
+  it('follows the OS when nothing is stored: a dark OS shows Dark, a light OS shows Light', () => {
     media(true);
-    expect(readTheme()).toBe('light');
+    expect(readTheme()).toBe('system');
+    paintTheme(readTheme());
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(document.documentElement.style.colorScheme).toBe('dark');
+    media(false);
     paintTheme(readTheme());
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
     expect(document.documentElement.style.colorScheme).toBe('light');
+  });
+  it('an explicit Light choice wins over a dark OS', () => {
+    media(true);
+    applyTheme('light');
+    expect(readTheme()).toBe('light');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
   });
   it('an explicit Dark choice is stored and applied; System follows the OS only while selected', () => {
     media(true);

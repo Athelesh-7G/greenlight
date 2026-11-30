@@ -1,5 +1,5 @@
-// B7/B9 theme: one global theme. Choices: Light (the default when nothing is stored), Dark, or System (follows
-// prefers-color-scheme while selected). One localStorage key ('gl-theme', try/catch). The RESOLVED theme is always on
+// B7/B9/B10 theme: one global theme. Choices: System (the default when nothing is stored, B10 DEC-156: follows
+// prefers-color-scheme, including live OS changes), Light or Dark (explicit, persisted, wins). One localStorage key ('gl-theme', try/catch). The RESOLVED theme is always on
 // <html data-theme> with color-scheme, set before first paint by /theme-init.js; framed panes (the guided demo) follow
 // the parent through the storage event (installThemeSync), so the garage, the phone and /verify can never differ.
 import { useCallback, useEffect, useState } from 'react';
@@ -10,9 +10,9 @@ const KEY = 'gl-theme';
 export function readTheme(): ThemeChoice {
   try {
     const v = window.localStorage.getItem(KEY);
-    return v === 'dark' || v === 'system' ? v : 'light';
+    return v === 'dark' || v === 'light' || v === 'system' ? v : 'system';
   } catch {
-    return 'light';
+    return 'system';
   }
 }
 
@@ -60,7 +60,7 @@ export function installThemeSync(): void {
 }
 
 export function useTheme(): [ThemeChoice, (c: ThemeChoice) => void] {
-  const [choice, setChoice] = useState<ThemeChoice>(() => (typeof window === 'undefined' ? 'light' : readTheme()));
+  const [choice, setChoice] = useState<ThemeChoice>(() => (typeof window === 'undefined' ? 'system' : readTheme()));
   useEffect(() => {
     const on = () => setChoice(readTheme());
     window.addEventListener('gl-theme', on);

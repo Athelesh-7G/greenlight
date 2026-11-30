@@ -516,13 +516,14 @@ await part('bilingual', async () => {
 // =====================================================================================================
 await part('theme', async () => {
   const P = 'theme';
-  // 1. First visit with a dark OS and nothing stored: Light everywhere, before and after the app mounts.
-  {
-    const p = await newPage('theme-first', A6[0]!, null, 'dark');
+  // 1. First visit with nothing stored follows the OS (B10 DEC-156 replaced B9's Light default): dark OS -> Dark,
+  //    light OS -> Light, before and after the app mounts.
+  for (const os of ['dark', 'light'] as const) {
+    const p = await newPage(`theme-first-${os}`, A6[0]!, null, os);
     await p.goto(`${BASE}/`);
     await sleep(600);
     const t = await p.eval<{ theme: string | null; stored: string | null }>(`({ theme: document.documentElement.getAttribute('data-theme'), stored: localStorage.getItem('gl-theme') })`);
-    ok(P, t.theme === 'light', `first visit on a dark OS: Light (data-theme=${t.theme}, stored=${t.stored})`, t);
+    ok(P, t.theme === os && t.stored === null, `first visit on a ${os} OS with nothing stored: ${os} (data-theme=${t.theme}, stored=${t.stored})`, t);
     await p.close();
   }
   // 2. Toggle 10 times on every route; the resolved theme and the page colour follow each time.
