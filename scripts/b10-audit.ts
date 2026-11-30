@@ -434,7 +434,8 @@ await part('verify', async () => {
       const p = await newPage(`verify-${layout}-${mode}`, v, { theme: 'light', display: { garage: 'both', phone: 'both' } });
       consoleErrors.length = 0;
       await start(p, BASE, 'S1');
-      await walk(p, S1, 'receipt');
+      // B11: the record is opened after the optional price change and the re-confirm, so walk to the Verify step
+      await walk(p, S1, 'verify');
       if (mode === 'explore') await tap(p, null, '[aria-label="Walkthrough mode"] [role="radio"]:nth-child(2)');
       if (v.w < 1024) await tap(p, null, '.gd-tabs button[role="tab"]:nth-child(2)').catch(() => undefined);
       await tap(p, 'customer', '[data-action="topbar-receipt"], [data-action="open-receipt"]');
@@ -495,6 +496,8 @@ await part('price', async () => {
         await act(p, { ...S1, priceEdit: null });
         await sleep(800);
       }
+      await act(p, S1); // B11: right after the confirm the coach opens the record first ('Do this step for me')
+      await sleep(800);
       if (mode === 'explore') await tap(p, null, '[aria-label="Walkthrough mode"] [role="radio"]:nth-child(2)');
       if (v.w < 1024) await tap(p, null, '.gd-tabs button[role="tab"]:nth-child(1)');
       // the mechanic edits the brake price (real clicks in the garage pane)
@@ -522,7 +525,8 @@ await part('price', async () => {
       } else ok(P, phone?.inView === true, `${layout} ${mode}: the re-confirm banner is in view on the phone`);
       if (mode === 'guided') {
         const c = await coach(p);
-        ok(P, c.step === 'confirm' && c.realTap, `${layout} guided: the coach explains the change and leaves the confirm to Deepak's own tap (${c.step}, real tap only: ${c.realTap})`);
+        ok(P, (c.step === 'confirm' || c.step === 'receipt') && c.realTap, // B11: the re-confirm is a sub-step of step 8
+           `${layout} guided: the coach explains the change and leaves the confirm to Deepak's own tap (${c.step}, real tap only: ${c.realTap})`);
       }
       // the old approval never approves the new price: the case is not confirmed until a new tap
       const st = await p.eval<{ sel: string | null; reauth: boolean }>(`(async () => { const id = location.pathname.split('/').pop(); const m = (await (await fetch('/api/cases/' + id)).json()).view; return { sel: m.selection?.status ?? null, reauth: m.items.some((i) => i.state === 'REAUTH_REQUIRED') }; })()`);
