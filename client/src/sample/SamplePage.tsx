@@ -11,6 +11,7 @@ import { leaveSample, loadScenarios, useConfig, useScenario, type ScenarioSummar
 import { Icon, type IconName } from '../ui/Icon.tsx';
 import { Segmented } from '../ui/ds.tsx';
 import { Wordmark } from '../ui/Wordmark.tsx';
+import { OPEN_VERIFY } from '../lib/demo-bridge.ts';
 import { AppBar, Banner, Button, ErrorLine, Skeleton } from '../ui/components.tsx';
 import { RunItLive, SampleBanner, WhatsReal } from '../ui/Provenance.tsx';
 import { DO_FOR_ME_PRESS, guide, completion, STEPS, type DoForMeId, type Facts, type Guide, type PaneFacts, type PaneId } from './walkthrough.ts';
@@ -335,13 +336,41 @@ export function SampleRun({ caseId }: { caseId: string }) {
     }
   };
 
-  const openVerifyManually = async () => {
+  const openVerifyManually = async (code: string | null = null) => {
     const res = await fetch(`/api/cases/${caseId}/receipt.json`, { credentials: 'same-origin', cache: 'no-store' });
     if (!res.ok) return setNote('The record appears after the first confirmation.');
     localStorage.setItem('gl-sample-record', await res.text());
-    setVerifySrc(`/sample/verify?from=sample&t=${Date.now()}`);
+    setVerifySrc(`/sample/verify?from=sample&t=${Date.now()}${code && /^[0-9a-f]{8}$/i.test(code) ? `&code=${code}` : ''}`);
     setVerifyOpen(true);
     setTab('customer');
+  };
+
+  // B10 Phase 4: a Verify link inside a pane (receipt on the phone or in the garage) opens THIS Verify module with
+  // this case's record (the panes cannot frame /verify itself). Same origin only.
+  const openVerifyRef = useRef(openVerifyManually);
+  openVerifyRef.current = openVerifyManually;
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return;
+      const d = e.data as { type?: unknown; code?: unknown } | null;
+      if (d?.type === OPEN_VERIFY) void openVerifyRef.current(typeof d.code === 'string' ? d.code : null);
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
+  /** The standalone /verify in a new tab, handed this case's record in this browser (nothing is uploaded). */
+  const openVerifyTab = async () => {
+    const tab = window.open('about:blank', '_blank');
+    const res = await fetch(`/api/cases/${caseId}/receipt.json`, { credentials: 'same-origin', cache: 'no-store' });
+    if (!res.ok) {
+      tab?.close();
+      return setNote('The record appears after the first confirmation.');
+    }
+    localStorage.setItem('gl-sample-record', await res.text());
+    if (tab) {
+      tab.opener = null;
+      tab.location.href = '/verify?from=sample';
+    }
   };
 
   const restart = async () => {
@@ -502,9 +531,14 @@ export function SampleRun({ caseId }: { caseId: string }) {
               <button type="button" aria-pressed={rightPane === 'customer'} onClick={() => setVerifyOpen(false)}>
                 <Icon name="phone" size={14} /> Deepak's phone
               </button>
-              <button type="button" aria-pressed={rightPane === 'verify'} disabled={!mv?.has_receipt} onClick={() => (verifySrc ? setVerifyOpen(true) : void openVerifyManually())} data-action="open-verify-pane">
+              <button type="button" aria-pressed={rightPane === 'verify'} disabled={!mv?.has_receipt} onClick={() => (verifySrc ? setVerifyOpen(true) : void openVerifyManually(null))} data-action="open-verify-pane">
                 <Icon name="shield" size={14} /> Verify the record
               </button>
+              {rightPane === 'verify' && (
+                <button type="button" onClick={() => void openVerifyTab()} data-action="open-verify-tab">
+                  <Icon name="link" size={14} /> Open in a new tab
+                </button>
+              )}
             </div>
             <div className="gd-phone" hidden={rightPane !== 'customer'}>
               <iframe ref={customer} src="/sample/customer" title="Deepak's phone (the real customer app)" />

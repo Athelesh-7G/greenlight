@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Icon } from '../ui/Icon.tsx';
 import { ComputedChip } from '../ui/Provenance.tsx';
 import { Wordmark } from '../ui/Wordmark.tsx';
+import { requestDemoVerify } from '../lib/demo-bridge.ts';
 import type { Lang } from '../../../src/engine/rate-card.ts';
 import { formatRupees } from '../../../src/render/numbers.ts';
 import { DISCLAIMER, historyText, istTime, PRIVACY_NOTICE, RECEIPT_TEXT, shareMessage, whatsappUrl, type Receipt, type ReceiptLine } from '../../../src/render/receipt.ts';
@@ -193,7 +194,7 @@ export function ReceiptView({ receipt: r, primary, twin = null, extraName = null
                 <Icon name="copy" size={18} />
                 <span>{fpCopied ? <T k="fp_copied" primary={primary} twin={twin} /> : <T k="copy_fp" primary={primary} twin={twin} />}</span>
               </button>
-              <a className="button secondary compact" href={verifyHref} data-action="verify-fingerprint">
+              <a className="button secondary compact" href={verifyHref} data-action="verify-fingerprint" onClick={(e) => requestDemoVerify(code) && e.preventDefault()}>
                 <Icon name="shield" size={18} />
                 <span>
                   <T k="check_fp" primary={primary} twin={twin} />
@@ -364,7 +365,7 @@ export function ReceiptView({ receipt: r, primary, twin = null, extraName = null
               )}
             </>
           )}
-          <a className="button secondary" href="/verify">
+          <a className="button secondary" href="/verify" data-action="verify-record" onClick={(e) => requestDemoVerify() && e.preventDefault()}>
             <Icon name="shield" />
             <span>
               <T k="a_verify" primary={primary} twin={twin} />
