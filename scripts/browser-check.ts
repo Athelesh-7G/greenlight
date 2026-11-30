@@ -142,7 +142,7 @@ try {
   await garage.goto(`${BASE}/`);
   await garage.waitText('Greenlight');
   // B8: the home page leads with the positioning; in Live mode its primary action opens the garage workspace.
-  ok((await garage.text()).includes('Every repair should be understood') && (await garage.text()).includes('Open the garage workspace'), 'landing page renders (headline, "Open the garage workspace" in Live mode)');
+  ok((await garage.text()).includes('India runs on two wheels') && (await garage.text()).includes('Open the garage workspace'), 'landing page renders (headline, "Open the garage workspace" in Live mode)');
   await garage.goto(`${BASE}/garage`);
   await garage.waitFor(`document.body.innerText.includes('Garage passcode') || document.body.innerText.includes('New case')`);
   if (await garage.eval<boolean>('document.body.innerText.includes("Garage passcode")')) {
@@ -153,9 +153,9 @@ try {
   ok(true, 'garage: logged in, case list shown');
   await garage.type('form input', 'Demo bike (browser check)');
   await garage.click('button[type=submit]', 'New case');
-  await garage.waitText('Tell me what you found');
+  await garage.waitText('What the mechanic found');
   ok(true, 'garage: new case opened');
-  await garage.click('details summary', 'Add an item by tap');
+  // B9: "Add a repair item" is an open module.
   for (const [label, urgency] of [['Brake pad set', 'Fix now'], ['Chain set', 'Not stated'], ['Horn', 'Can wait']] as const) {
     await garage.click('.pick', label);
     await garage.click('.segmented button', urgency);
@@ -166,7 +166,7 @@ try {
   await garage.click('button.primary', 'Send 3 to');
   await garage.waitFor(`![...document.querySelectorAll('.pill')].some((b) => b.textContent.includes('Draft'))`);
   // B8: the link is in the workspace's "Customer & session" module.
-  await garage.click('[data-guide-target="tab-session"]');
+  if (await garage.eval<boolean>(`!!document.querySelector('[data-guide-target="tab-session"]')`)) await garage.click('[data-guide-target="tab-session"]');
   await garage.click('button.primary', 'Create customer link');
   await garage.waitFor(`document.querySelector('.link-once input')`);
   const link = await garage.eval<string>(`document.querySelector('.link-once input').value`);
@@ -240,7 +240,6 @@ try {
   await garage.click('button', 'Revoke link');
   await phone.waitText('यह लिंक अब मान्य नहीं है');
   ok(true, 'customer: revoked link -> neutral "link no longer valid" page');
-  if (!(await garage.eval<boolean>(`[...document.querySelectorAll('details')].some((d) => d.open && d.textContent.includes('Delete case'))`))) await garage.click('details summary', 'Delete case');
   await garage.click('button.danger', 'Delete case');
   await garage.click('button.danger', 'Tap again to delete for good');
   await garage.waitText('Recent cases');

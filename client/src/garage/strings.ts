@@ -227,6 +227,7 @@ const S = {
   decisionCaption: { ta: '{nameTa} தட்டி உறுதி செய்த வேலை மட்டும்.', en: "Only the work {name} confirmed with his own tap." },
   logCaption: { ta: 'ஒவ்வொரு நிகழ்வும் hash-chain பதிவில், நேர வரிசையில்.', en: 'Every event, in order, as it is kept in the hash-chained record.' },
   collapse: { ta: 'சுருக்கு', en: 'Collapse' },
+  allItems: { ta: 'எல்லாப் பொருட்களும் ({n})', en: 'All items ({n})' },
   expand: { ta: 'விரி', en: 'Expand' },
   provInfo: { ta: 'இது எங்கிருந்து வந்தது', en: 'Where this comes from' },
   questionDir: { ta: '{nameTa} இந்தியில் கேட்டது → உங்களுக்குத் தமிழில்', en: '{name} asked in Hindi → shown to you in Tamil' },

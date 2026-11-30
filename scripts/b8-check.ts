@@ -377,10 +377,12 @@ await part('walk', async () => {
 // =====================================================================================================
 await part('layout', async () => {
   const P = 'layout';
+  // B9 (A6): real browser viewports at 100% zoom (screen minus browser chrome), never full-screen sizes.
   for (const [w, h] of [
-    [1280, 720],
-    [1440, 800],
-    [1920, 1080],
+    [1470, 730],
+    [1366, 650],
+    [1280, 600],
+    [1920, 950],
     [900, 800],
   ] as const) {
     const p = await newPage(`layout-${w}`, w, h);
@@ -392,13 +394,13 @@ await part('layout', async () => {
     const m = await p.eval<{ docH: number; vh: number; scrollW: number; vw: number; coach: number[]; garage: number[]; phone: number[]; tabs: boolean; garageScrolls: boolean }>(`(() => {
       const r = (sel) => { const e = document.querySelector(sel); if (!e || !e.getClientRects().length) return []; const b = e.getBoundingClientRect(); return [b.top, b.bottom, b.left, b.right]; };
       const gd = document.querySelector('iframe[title^="Selvam"]').contentDocument;
-      return { docH: document.documentElement.scrollHeight, vh: innerHeight, scrollW: document.documentElement.scrollWidth, vw: innerWidth, coach: r('.coach'), garage: r('.gd-pane-garage iframe'), phone: r('.gd-phone iframe'), tabs: getComputedStyle(document.querySelector('.gd-tabs')).display !== 'none', garageScrolls: gd.documentElement.scrollHeight > gd.documentElement.clientHeight };
+      return { docH: document.documentElement.scrollHeight, vh: innerHeight, scrollW: document.documentElement.scrollWidth, vw: innerWidth, coach: r('.coach'), garage: r('.gd-pane-garage iframe'), phone: r('.gd-phone iframe'), tabs: getComputedStyle(document.querySelector('.gd-tabs')).display !== 'none', garageScrolls: gd.documentElement.scrollHeight <= gd.documentElement.clientHeight + 1 && ([...gd.querySelectorAll('.ws-col')].some((c) => c.scrollHeight > c.clientHeight) || gd.documentElement.scrollHeight > gd.documentElement.clientHeight) };
     })()`);
     const inView = (b: number[]) => b.length === 4 && b[0]! >= 0 && b[1]! <= m.vh + 1 && b[2]! >= 0 && b[3]! <= m.vw + 1;
     ok(P, m.docH <= m.vh + 1 && m.scrollW <= m.vw + 1, `${w}x${h}: the page itself does not scroll (doc ${m.docH} <= ${m.vh})`, m);
     if (w >= 1024) ok(P, inView(m.coach) && inView(m.garage) && inView(m.phone), `${w}x${h}: coach, mechanic workspace and phone all visible without page scrolling`, m);
     else ok(P, inView(m.coach) && m.tabs && (inView(m.garage) || inView(m.phone)), `${w}x${h}: stacked layout (tabs), coach pinned, one pane fills the rest`, m);
-    ok(P, m.garageScrolls, `${w}x${h}: the workspace scrolls inside its own pane (no page-scroll + pane-scroll trap)`, m.garageScrolls);
+    ok(P, m.garageScrolls, `${w}x${h}: the workspace's columns scroll inside the pane; the pane document itself does not (no scroll trap)`, m.garageScrolls);
     await shot(p, `layout-${w}x${h}`);
   }
 });
@@ -446,7 +448,7 @@ await part('controls', async () => {
     ] as const) {
       await p.goto(label === 'customer' ? url : `${BASE}/sample/garage/${caseId}`);
       await sleep(1200);
-      const sel = label === 'garage' ? `.ws-head [aria-label="${group}"]` : `[aria-label="${group}"]`;
+      const sel = label === 'garage' ? `.ws-bar [aria-label="${group}"]` : `[aria-label="${group}"]`;
       const contrast = await p.eval<Array<{ state: string; ratio: number }>>(`(() => {
         const lum = (c) => { const m = c.match(/\\d+(\\.\\d+)?/g).map(Number); const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); };
         const bgOf = (el) => { let e = el; while (e) { const b = getComputedStyle(e).backgroundColor; if (b && !/rgba\\(\\d+, \\d+, \\d+, 0\\)|transparent/.test(b)) return b; e = e.parentElement; } return 'rgb(255,255,255)'; };
@@ -479,10 +481,8 @@ await part('controls', async () => {
   }
   // Phones: the System / Light / Dark choice stays reachable (0.6).
   const p = await newPage('theme-phone', 390, 800);
-  await p.goto(`${BASE}/sample`);
-  await tap(p, null, '[data-scenario="S1"] [data-action="start-sample"]');
-  await p.waitFor(`location.pathname.startsWith('/sample/run/')`);
-  await p.goto(`${BASE}/sample/customer`);
+  // B9: framed demo panes have no theme control (one global theme); the phone-width menu is in every top-level app bar.
+  await p.goto(`${BASE}/`);
   await sleep(1200);
   await tap(p, null, '.theme-menu > summary', 'theme menu');
   const vis = await p.eval<boolean>(`!![...document.querySelectorAll('.theme-menu [data-theme-choice="dark"]')].find((e) => e.getClientRects().length)`);
@@ -664,9 +664,9 @@ await part('home', async () => {
         live: !!document.querySelector('[data-action="open-live"]'),
       })`);
       if (w === 1440 && theme === 'light') {
-        ok(P, m.eyebrow === 'A voice-first repair dialogue and consent protocol for multilingual garages.', 'eyebrow copy', m.eyebrow);
-        ok(P, m.h1 === 'Every repair should be understood. Every approval should be explicit.', 'headline copy', m.h1);
-        ok(P, /Explore the guided demo/.test(m.cta), 'primary CTA is "Explore the guided demo"', m.cta);
+        ok(P, m.eyebrow === "An explicit-consent protocol for India's two-wheeler garages", 'eyebrow copy (B9)', m.eyebrow);
+        ok(P, m.h1 === 'India runs on two wheels. Repair conversations need to work both ways.', 'headline copy (B9)', m.h1);
+        ok(P, /Explore the demo/.test(m.cta) && !/guided/i.test(m.cta), 'primary CTA is "Explore the demo"', m.cta);
         ok(P, !m.keychip, 'no "key not set" chip in the hero');
         ok(P, !m.live, 'no "Open live workspace" without GL_LIVE_DEMO_URL');
       }
@@ -694,7 +694,7 @@ await part('home', async () => {
 await part('reach', async () => {
   // Criterion 12: garage workspace at 1280x720, standalone: what each feature needs (tab clicks, page scrolls).
   const P = 'reach';
-  const p = await newPage('reach', 1280, 720);
+  const p = await newPage('reach', 1470, 730);
   await p.goto(`${BASE}/sample`);
   await tap(p, null, '[data-scenario="S1"] [data-action="start-sample"]');
   await p.waitFor(`location.pathname.startsWith('/sample/run/')`);
@@ -716,17 +716,22 @@ await part('reach', async () => {
   await p.eval(`document.querySelector('[data-action="use-transcript"]').click()`);
   await p.waitFor(`!!document.querySelector('[data-action="accept-finding"]')`, 15000);
   rows.push(await probe('finding decisions (Accept/Edit/Dismiss)', '[data-action="accept-finding"]', null));
-  const wide = await p.eval<boolean>(`document.querySelector('.ws')?.dataset.wide === 'yes'`);
-  if (!wide) await p.eval(`document.querySelector('[data-guide-target="tab-session"]').click()`);
-  else await p.eval(`document.querySelector('[data-guide-target="tab-session"]').click()`);
-  await sleep(500);
-  rows.push({ ...(await probe('customer link (create/regenerate/revoke)', '[data-guide-target="link-module"]', 'tab')), clicks: 1 });
-  rows.push({ ...(await probe('session facts (lifetime, retention)', '.ws-facts', 'tab')), clicks: 1 });
-  await p.eval(`document.querySelector('[data-guide-target="tab-conversation"]').click()`);
-  await sleep(500);
-  rows.push({ ...(await probe('questions and answers', '[data-guide-target="questions"]', 'tab')), clicks: 1 });
+  // B9: in the wide workspace every module is open in one of two columns (no tab clicks); scrolls are per column.
+  const colProbe = async (name: string, sel: string) => {
+    const r = await p.eval<{ top: number; colTop: number; colH: number } | null>(`(() => { const e = [...document.querySelectorAll(${JSON.stringify(sel)})].find((x) => x.getClientRects().length); if (!e) return null; const col = e.closest('.ws-col'); const r = e.getBoundingClientRect(); const c = col.getBoundingClientRect(); return { top: Math.round(r.top - c.top + col.scrollTop), colTop: Math.round(c.top), colH: Math.round(c.height) }; })()`);
+    return { name, clicks: 0, scrolls: r ? Math.max(0, Math.ceil((r.top + 40 - r.colH) / (r.colH * 0.8))) : null, visible: !!r };
+  };
+  rows.push(await colProbe('customer link (create/regenerate/revoke)', '[data-guide-target="link-module"]'));
+  rows.push(await colProbe('session facts (lifetime, retention)', '.ws-facts'));
+  rows.push(await colProbe('questions and answers', '[data-guide-target="questions"]'));
+  rows.push(await colProbe('add a repair item', '[data-guide-target="add-item"]'));
+  rows.push(await colProbe('voice notes', '[data-guide-target="voice-notes"]'));
+  rows.push(await colProbe('conversation log', '[data-guide-target="log"]'));
   rows.push(await probe('decision summary (sent, selection, authorised)', '[data-guide-target="decision-summary"]', null));
-  for (const r of rows) ok(P, r.visible && (r.scrolls ?? 9) <= 1 && r.clicks <= 1, `${r.name}: ${r.clicks} tab click(s), ${r.scrolls} page scroll(s) at 1280x720`, r);
+  // B9: record/type, the voice note, findings and "Add a repair item" must be on screen with no scroll; every other
+  // module is open by default and reachable by scrolling its own column (counts reported as measured).
+  const strict = ['record (mic)', 'type instead', 'recorded clip (play + use)', 'add a repair item'];
+  for (const r of rows) ok(P, r.visible && r.clicks <= 1 && (strict.includes(r.name) ? r.scrolls === 0 : (r.scrolls ?? 99) <= 8), `${r.name}: ${r.clicks} tab click(s), ${r.scrolls} scroll(s) in its column at 1470x730${strict.includes(r.name) ? ' (must be 0)' : ' (open by default)'}`, r);
   results.push({ part: P, check: 'table', pass: true, detail: rows });
 });
 

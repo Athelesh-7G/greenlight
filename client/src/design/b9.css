@@ -968,3 +968,40 @@ html[data-embedded] .ws-full {
 .hero9 .hd-beats {
   margin-top: 4px;
 }
+.home {
+  overflow-x: clip;
+}
+.infotip > summary {
+  min-width: 40px;
+  min-height: 40px;
+}
+[data-side='customer'] .infotip > summary {
+  min-width: 48px;
+  min-height: 48px;
+}
+.infotip:not([open]) > .infotip-body {
+  display: none;
+}
+.infotip-body {
+  max-width: min(320px, calc(100vw - 32px));
+}
+.ws-tabs button[role='tab'] {
+  white-space: normal;
+  max-width: 100%;
+  text-align: left;
+  min-height: 44px;
+}
+.hero-field {
+  inset: -16px 0 auto 0;
+}
+.ws-col[hidden] {
+  display: none !important;
+}
+.ws-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.ws-panel[hidden] {
+  display: none !important;
+}

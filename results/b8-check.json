@@ -1,7 +1,10 @@
 {
-  "at": "2026-11-29T20:16:14.759Z",
+  "at": "2026-11-30T01:40:32.172Z",
   "base": "http://localhost:3100",
-  "only": [],
+  "only": [
+    "walk",
+    "reach"
+  ],
   "failures": 0,
   "results": [
     {
@@ -26,19 +29,19 @@
     },
     {
       "part": "bilingual",
-      "check": "garage @ clip: display both correct (28 labels checked)",
+      "check": "garage @ clip: display both correct (20 labels checked)",
       "pass": true,
       "detail": []
     },
     {
       "part": "bilingual",
-      "check": "garage @ clip: display native correct (28 labels checked)",
+      "check": "garage @ clip: display native correct (20 labels checked)",
       "pass": true,
       "detail": []
     },
     {
       "part": "bilingual",
-      "check": "garage @ clip: display en correct (28 labels checked)",
+      "check": "garage @ clip: display en correct (20 labels checked)",
       "pass": true,
       "detail": []
     },
@@ -90,19 +93,19 @@
     },
     {
       "part": "bilingual",
-      "check": "garage @ findings: display both correct (47 labels checked)",
+      "check": "garage @ findings: display both correct (39 labels checked)",
       "pass": true,
       "detail": []
     },
     {
       "part": "bilingual",
-      "check": "garage @ findings: display native correct (47 labels checked)",
+      "check": "garage @ findings: display native correct (39 labels checked)",
       "pass": true,
       "detail": []
     },
     {
       "part": "bilingual",
-      "check": "garage @ findings: display en correct (47 labels checked)",
+      "check": "garage @ findings: display en correct (39 labels checked)",
       "pass": true,
       "detail": []
     },
@@ -112,7 +115,7 @@
       "pass": true,
       "detail": {
         "step": "send",
-        "instruction": "3. Send to Deepak. Send the accepted items to Deepak. Greenlight translates each reason and prices it from the rate card.",
+        "instruction": "Selvam's workspaceSend to Deepak. Send the repairs to Deepak. Each reason goes in Hindi; prices come from the rate card.",
         "doForMe": null,
         "doForMeEnabled": false,
         "realTap": false,
@@ -158,19 +161,19 @@
     },
     {
       "part": "bilingual",
-      "check": "customer @ items: display both correct (25 labels checked)",
+      "check": "customer @ items: display both correct (26 labels checked)",
       "pass": true,
       "detail": []
     },
     {
       "part": "bilingual",
-      "check": "customer @ items: display native correct (25 labels checked)",
+      "check": "customer @ items: display native correct (26 labels checked)",
       "pass": true,
       "detail": []
     },
     {
       "part": "bilingual",
-      "check": "customer @ items: display en correct (25 labels checked)",
+      "check": "customer @ items: display en correct (26 labels checked)",
       "pass": true,
       "detail": []
     },
@@ -223,19 +226,19 @@
     },
     {
       "part": "bilingual",
-      "check": "garage @ question: display both correct (16 labels checked)",
+      "check": "garage @ question: display both correct (21 labels checked)",
       "pass": true,
       "detail": []
     },
     {
       "part": "bilingual",
-      "check": "garage @ question: display native correct (16 labels checked)",
+      "check": "garage @ question: display native correct (21 labels checked)",
       "pass": true,
       "detail": []
     },
     {
       "part": "bilingual",
-      "check": "garage @ question: display en correct (16 labels checked)",
+      "check": "garage @ question: display en correct (21 labels checked)",
       "pass": true,
       "detail": []
     },
@@ -257,7 +260,7 @@
       "pass": true,
       "detail": {
         "step": "choose",
-        "instruction": "6. Budget and choices. Set a budget (optional), then choose the work.",
+        "instruction": "Deepak's phoneBudget and choices. Deepak sets a budget and picks what to fix now.",
         "doForMe": null,
         "doForMeEnabled": false,
         "realTap": false,
@@ -307,19 +310,19 @@
     },
     {
       "part": "bilingual",
-      "check": "customer @ budget: display both correct (17 labels checked)",
+      "check": "customer @ budget: display both correct (18 labels checked)",
       "pass": true,
       "detail": []
     },
     {
       "part": "bilingual",
-      "check": "customer @ budget: display native correct (17 labels checked)",
+      "check": "customer @ budget: display native correct (18 labels checked)",
       "pass": true,
       "detail": []
     },
     {
       "part": "bilingual",
-      "check": "customer @ budget: display en correct (17 labels checked)",
+      "check": "customer @ budget: display en correct (18 labels checked)",
       "pass": true,
       "detail": []
     },
@@ -342,19 +345,19 @@
     },
     {
       "part": "bilingual",
-      "check": "customer @ choose: display both correct (23 labels checked)",
+      "check": "customer @ choose: display both correct (24 labels checked)",
       "pass": true,
       "detail": []
     },
     {
       "part": "bilingual",
-      "check": "customer @ choose: display native correct (23 labels checked)",
+      "check": "customer @ choose: display native correct (24 labels checked)",
       "pass": true,
       "detail": []
     },
     {
       "part": "bilingual",
-      "check": "customer @ choose: display en correct (23 labels checked)",
+      "check": "customer @ choose: display en correct (24 labels checked)",
       "pass": true,
       "detail": []
     },
@@ -373,7 +376,7 @@
       "pass": true,
       "detail": {
         "step": "confirm",
-        "instruction": "7. Deepak confirms. This is exactly what Deepak approves: the listed items for ₹570, at these versions. Only Deepak's own tap on the green button confirms. The walkthrough cannot press it.",
+        "instruction": "Deepak's phoneDeepak confirms. This is exactly what Deepak approves: these items for ₹570. Only his own tap on the green button confirms; the walkthrough cannot.",
         "doForMe": null,
         "doForMeEnabled": false,
         "realTap": true,
@@ -407,7 +410,7 @@
       "part": "walk",
       "check": "the coach states the exact total being approved",
       "pass": true,
-      "detail": "7. Deepak confirms. This is exactly what Deepak approves: the listed items for ₹570, at these versions. Only Deepak's own tap on the green button confirms. The walkthrough cannot press it."
+      "detail": "Deepak's phoneDeepak confirms. This is exactly what Deepak approves: these items for ₹570. Only his own tap on the green button confirms; the walkthrough cannot."
     },
     {
       "part": "bilingual",
@@ -441,19 +444,19 @@
     },
     {
       "part": "bilingual",
-      "check": "customer @ done: display both correct (15 labels checked)",
+      "check": "customer @ done: display both correct (16 labels checked)",
       "pass": true,
       "detail": []
     },
     {
       "part": "bilingual",
-      "check": "customer @ done: display native correct (15 labels checked)",
+      "check": "customer @ done: display native correct (16 labels checked)",
       "pass": true,
       "detail": []
     },
     {
       "part": "bilingual",
-      "check": "customer @ done: display en correct (15 labels checked)",
+      "check": "customer @ done: display en correct (16 labels checked)",
       "pass": true,
       "detail": []
     },
@@ -463,7 +466,7 @@
       "pass": true,
       "detail": {
         "step": "confirm",
-        "instruction": "7. Deepak confirms. Now Selvam changes a price after the approval: Edit the brake pad set, enter ₹480, Apply change. Deepak's earlier approval of that item is voided and he must confirm again.",
+        "instruction": "Selvam's workspaceDeepak confirms. Selvam changes a price after the approval: edit the brake pad set to ₹480. Deepak must confirm that item again.",
         "doForMe": null,
         "doForMeEnabled": false,
         "realTap": false,
@@ -490,7 +493,7 @@
       "pass": true,
       "detail": {
         "step": "confirm",
-        "instruction": "7. Deepak confirms. The price changed, so Deepak chooses and reviews again before he can confirm.",
+        "instruction": "Deepak's phoneDeepak confirms. The price changed, so Deepak reviews again before he can confirm.",
         "doForMe": null,
         "doForMeEnabled": false,
         "realTap": true,
@@ -517,7 +520,7 @@
       "pass": true,
       "detail": {
         "step": "receipt",
-        "instruction": "8. The receipt. Open the Decision Receipt: the confirmed items, their versions and the total, recomputed from the hash-chained record.",
+        "instruction": "Deepak's phoneThe record. Open the record: what Deepak approved, at which versions, and the total.",
         "doForMe": "open-receipt",
         "doForMeEnabled": true,
         "realTap": false,
@@ -568,7 +571,7 @@
       "pass": true,
       "detail": {
         "step": "verify",
-        "instruction": "9. Verify the record. The record is VALID. Now try tampering: change one price in a copy and check again.",
+        "instruction": "/verifyVerify the record. The record is VALID. Now change one price in a copy and check again.",
         "doForMe": "tamper-copy",
         "doForMeEnabled": true,
         "realTap": false,
@@ -612,1129 +615,8 @@
       "detail": "CONFIRMED"
     },
     {
-      "part": "layout",
-      "check": "1280x720: the page itself does not scroll (doc 720 <= 720)",
-      "pass": true,
-      "detail": {
-        "docH": 720,
-        "vh": 720,
-        "scrollW": 1280,
-        "vw": 1280,
-        "coach": [
-          53,
-          166.375,
-          0,
-          1280
-        ],
-        "garage": [
-          217.375,
-          707,
-          13,
-          843
-        ],
-        "phone": [
-          239.375,
-          699,
-          865,
-          1259
-        ],
-        "tabs": false,
-        "garageScrolls": true
-      }
-    },
-    {
-      "part": "layout",
-      "check": "1280x720: coach, mechanic workspace and phone all visible without page scrolling",
-      "pass": true,
-      "detail": {
-        "docH": 720,
-        "vh": 720,
-        "scrollW": 1280,
-        "vw": 1280,
-        "coach": [
-          53,
-          166.375,
-          0,
-          1280
-        ],
-        "garage": [
-          217.375,
-          707,
-          13,
-          843
-        ],
-        "phone": [
-          239.375,
-          699,
-          865,
-          1259
-        ],
-        "tabs": false,
-        "garageScrolls": true
-      }
-    },
-    {
-      "part": "layout",
-      "check": "1280x720: the workspace scrolls inside its own pane (no page-scroll + pane-scroll trap)",
-      "pass": true,
-      "detail": true
-    },
-    {
-      "part": "layout",
-      "check": "1440x800: the page itself does not scroll (doc 800 <= 800)",
-      "pass": true,
-      "detail": {
-        "docH": 800,
-        "vh": 800,
-        "scrollW": 1440,
-        "vw": 1440,
-        "coach": [
-          53,
-          166.375,
-          0,
-          1440
-        ],
-        "garage": [
-          217.375,
-          787,
-          13,
-          1003
-        ],
-        "phone": [
-          239.375,
-          779,
-          1025,
-          1419
-        ],
-        "tabs": false,
-        "garageScrolls": true
-      }
-    },
-    {
-      "part": "layout",
-      "check": "1440x800: coach, mechanic workspace and phone all visible without page scrolling",
-      "pass": true,
-      "detail": {
-        "docH": 800,
-        "vh": 800,
-        "scrollW": 1440,
-        "vw": 1440,
-        "coach": [
-          53,
-          166.375,
-          0,
-          1440
-        ],
-        "garage": [
-          217.375,
-          787,
-          13,
-          1003
-        ],
-        "phone": [
-          239.375,
-          779,
-          1025,
-          1419
-        ],
-        "tabs": false,
-        "garageScrolls": true
-      }
-    },
-    {
-      "part": "layout",
-      "check": "1440x800: the workspace scrolls inside its own pane (no page-scroll + pane-scroll trap)",
-      "pass": true,
-      "detail": true
-    },
-    {
-      "part": "layout",
-      "check": "1920x1080: the page itself does not scroll (doc 1080 <= 1080)",
-      "pass": true,
-      "detail": {
-        "docH": 1080,
-        "vh": 1080,
-        "scrollW": 1920,
-        "vw": 1920,
-        "coach": [
-          53,
-          164,
-          0,
-          1920
-        ],
-        "garage": [
-          215,
-          1067,
-          13,
-          1483
-        ],
-        "phone": [
-          237,
-          1059,
-          1505,
-          1899
-        ],
-        "tabs": false,
-        "garageScrolls": true
-      }
-    },
-    {
-      "part": "layout",
-      "check": "1920x1080: coach, mechanic workspace and phone all visible without page scrolling",
-      "pass": true,
-      "detail": {
-        "docH": 1080,
-        "vh": 1080,
-        "scrollW": 1920,
-        "vw": 1920,
-        "coach": [
-          53,
-          164,
-          0,
-          1920
-        ],
-        "garage": [
-          215,
-          1067,
-          13,
-          1483
-        ],
-        "phone": [
-          237,
-          1059,
-          1505,
-          1899
-        ],
-        "tabs": false,
-        "garageScrolls": true
-      }
-    },
-    {
-      "part": "layout",
-      "check": "1920x1080: the workspace scrolls inside its own pane (no page-scroll + pane-scroll trap)",
-      "pass": true,
-      "detail": true
-    },
-    {
-      "part": "layout",
-      "check": "900x800: the page itself does not scroll (doc 800 <= 800)",
-      "pass": true,
-      "detail": {
-        "docH": 800,
-        "vh": 800,
-        "scrollW": 900,
-        "vw": 900,
-        "coach": [
-          133,
-          296.375,
-          0,
-          900
-        ],
-        "garage": [
-          411.375,
-          787,
-          13,
-          887
-        ],
-        "phone": [],
-        "tabs": true,
-        "garageScrolls": true
-      }
-    },
-    {
-      "part": "layout",
-      "check": "900x800: stacked layout (tabs), coach pinned, one pane fills the rest",
-      "pass": true,
-      "detail": {
-        "docH": 800,
-        "vh": 800,
-        "scrollW": 900,
-        "vw": 900,
-        "coach": [
-          133,
-          296.375,
-          0,
-          900
-        ],
-        "garage": [
-          411.375,
-          787,
-          13,
-          887
-        ],
-        "phone": [],
-        "tabs": true,
-        "garageScrolls": true
-      }
-    },
-    {
-      "part": "layout",
-      "check": "900x800: the workspace scrolls inside its own pane (no page-scroll + pane-scroll trap)",
-      "pass": true,
-      "detail": true
-    },
-    {
-      "part": "reflow",
-      "check": "320 CSS px (= 400% zoom of 1280): home has no horizontal scroll",
-      "pass": true,
-      "detail": {
-        "sw": 320,
-        "iw": 320,
-        "ow": 0
-      }
-    },
-    {
-      "part": "reflow",
-      "check": "320 CSS px (= 400% zoom of 1280): sample has no horizontal scroll",
-      "pass": true,
-      "detail": {
-        "sw": 320,
-        "iw": 320,
-        "ow": 0
-      }
-    },
-    {
-      "part": "reflow",
-      "check": "320 CSS px (= 400% zoom of 1280): guided-demo has no horizontal scroll",
-      "pass": true,
-      "detail": {
-        "sw": 320,
-        "iw": 320,
-        "ow": 0
-      }
-    },
-    {
-      "part": "reflow",
-      "check": "320 CSS px (= 400% zoom of 1280): garage has no horizontal scroll",
-      "pass": true,
-      "detail": {
-        "sw": 320,
-        "iw": 320,
-        "ow": 0
-      }
-    },
-    {
-      "part": "reflow",
-      "check": "320 CSS px (= 400% zoom of 1280): customer has no horizontal scroll",
-      "pass": true,
-      "detail": {
-        "sw": 320,
-        "iw": 320,
-        "ow": 0
-      }
-    },
-    {
-      "part": "reflow",
-      "check": "320 CSS px (= 400% zoom of 1280): verify has no horizontal scroll",
-      "pass": true,
-      "detail": {
-        "sw": 320,
-        "iw": 320,
-        "ow": 0
-      }
-    },
-    {
-      "part": "reflow",
-      "check": "320 CSS px (= 400% zoom of 1280): garage-list has no horizontal scroll",
-      "pass": true,
-      "detail": {
-        "sw": 320,
-        "iw": 320,
-        "ow": 0
-      }
-    },
-    {
-      "part": "controls",
-      "check": "customer language control (light): selected and unselected text >= 4.5:1",
-      "pass": true,
-      "detail": [
-        {
-          "state": "selected",
-          "ratio": 17.24
-        },
-        {
-          "state": "unselected",
-          "ratio": 9.8
-        },
-        {
-          "state": "unselected",
-          "ratio": 9.8
-        }
-      ]
-    },
-    {
-      "part": "controls",
-      "check": "customer language control (light): keyboard focus shows a visible ring",
-      "pass": true,
-      "detail": "rgb(247, 246, 242) 0px 0px 0px 2px, rgb(47, 95, 214) 0px 0px 0px 4px"
-    },
-    {
-      "part": "controls",
-      "check": "customer (light): the sticky bar is opaque (rgb(255, 255, 255))",
-      "pass": true,
-      "detail": "rgb(255, 255, 255)"
-    },
-    {
-      "part": "controls",
-      "check": "customer (light): no translucent blur behind the controls",
-      "pass": true,
-      "detail": "none"
-    },
-    {
-      "part": "controls",
-      "check": "garage language control (light): selected and unselected text >= 4.5:1",
-      "pass": true,
-      "detail": [
-        {
-          "state": "selected",
-          "ratio": 17.24
-        },
-        {
-          "state": "unselected",
-          "ratio": 9.8
-        },
-        {
-          "state": "unselected",
-          "ratio": 9.8
-        }
-      ]
-    },
-    {
-      "part": "controls",
-      "check": "garage language control (light): keyboard focus shows a visible ring",
-      "pass": true,
-      "detail": "rgb(247, 246, 242) 0px 0px 0px 2px, rgb(47, 95, 214) 0px 0px 0px 4px"
-    },
-    {
-      "part": "controls",
-      "check": "garage (light): the sticky bar is opaque (rgb(247, 246, 242))",
-      "pass": true,
-      "detail": "rgb(247, 246, 242)"
-    },
-    {
-      "part": "controls",
-      "check": "garage (light): no translucent blur behind the controls",
-      "pass": true,
-      "detail": "none"
-    },
-    {
-      "part": "controls",
-      "check": "customer language control (dark): selected and unselected text >= 4.5:1",
-      "pass": true,
-      "detail": [
-        {
-          "state": "selected",
-          "ratio": 15.59
-        },
-        {
-          "state": "unselected",
-          "ratio": 9.51
-        },
-        {
-          "state": "unselected",
-          "ratio": 9.51
-        }
-      ]
-    },
-    {
-      "part": "controls",
-      "check": "customer language control (dark): keyboard focus shows a visible ring",
-      "pass": true,
-      "detail": "rgb(17, 18, 20) 0px 0px 0px 2px, rgb(143, 176, 255) 0px 0px 0px 4px"
-    },
-    {
-      "part": "controls",
-      "check": "customer (dark): the sticky bar is opaque (rgb(25, 26, 29))",
-      "pass": true,
-      "detail": "rgb(25, 26, 29)"
-    },
-    {
-      "part": "controls",
-      "check": "customer (dark): no translucent blur behind the controls",
-      "pass": true,
-      "detail": "none"
-    },
-    {
-      "part": "controls",
-      "check": "garage language control (dark): selected and unselected text >= 4.5:1",
-      "pass": true,
-      "detail": [
-        {
-          "state": "selected",
-          "ratio": 15.59
-        },
-        {
-          "state": "unselected",
-          "ratio": 9.51
-        },
-        {
-          "state": "unselected",
-          "ratio": 9.51
-        }
-      ]
-    },
-    {
-      "part": "controls",
-      "check": "garage language control (dark): keyboard focus shows a visible ring",
-      "pass": true,
-      "detail": "rgb(17, 18, 20) 0px 0px 0px 2px, rgb(143, 176, 255) 0px 0px 0px 4px"
-    },
-    {
-      "part": "controls",
-      "check": "garage (dark): the sticky bar is opaque (rgb(17, 18, 20))",
-      "pass": true,
-      "detail": "rgb(17, 18, 20)"
-    },
-    {
-      "part": "controls",
-      "check": "garage (dark): no translucent blur behind the controls",
-      "pass": true,
-      "detail": "none"
-    },
-    {
-      "part": "controls",
-      "check": "390 px: the theme menu opens and offers System / Light / Dark next to the language toggle",
-      "pass": true
-    },
-    {
-      "part": "controls",
-      "check": "390 px: choosing Dark from the menu applies it",
-      "pass": true,
-      "detail": "dark"
-    },
-    {
-      "part": "voice",
-      "check": "non-local Hindi voice: this copy has recorded Bulbul audio, so the browser voice is not needed (button only appears without audio)",
-      "pass": true
-    },
-    {
-      "part": "voice",
-      "check": "non-local Hindi voice: zero off-origin requests with the feature present",
-      "pass": true,
-      "detail": []
-    },
-    {
-      "part": "voice",
-      "check": "local Hindi voice: this copy has recorded Bulbul audio, so the browser voice is not needed (button only appears without audio)",
-      "pass": true
-    },
-    {
-      "part": "voice",
-      "check": "local Hindi voice: zero off-origin requests with the feature present",
-      "pass": true,
-      "detail": []
-    },
-    {
-      "part": "touch",
-      "check": "customer phone (390 px): every control is at least 48 px",
-      "pass": true,
-      "detail": []
-    },
-    {
-      "part": "touch",
-      "check": "mechanic workspace: every control is at least 40 px",
-      "pass": true,
-      "detail": []
-    },
-    {
-      "part": "keyboard",
-      "check": "Tab reaches \"Choose the work\"",
-      "pass": true
-    },
-    {
-      "part": "keyboard",
-      "check": "Tab reaches the first item checkbox",
-      "pass": true
-    },
-    {
-      "part": "keyboard",
-      "check": "Tab reaches Review",
-      "pass": true
-    },
-    {
-      "part": "keyboard",
-      "check": "Tab reaches the green Confirm",
-      "pass": true
-    },
-    {
-      "part": "keyboard",
-      "check": "the focused Confirm shows a visible focus ring",
-      "pass": true,
-      "detail": {
-        "style": "none",
-        "shadow": "oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px"
-      }
-    },
-    {
-      "part": "keyboard",
-      "check": "Enter on the focused Confirm confirms (the customer's own deliberate act)",
-      "pass": true
-    },
-    {
-      "part": "phone",
-      "check": "items @ 320px: no zoom-out, no horizontal scroll (step items)",
-      "pass": true,
-      "detail": {
-        "iw": 320,
-        "sw": 320,
-        "step": "items",
-        "small": [],
-        "stickyOk": null
-      }
-    },
-    {
-      "part": "phone",
-      "check": "items @ 390px: no zoom-out, no horizontal scroll (step items)",
-      "pass": true,
-      "detail": {
-        "iw": 390,
-        "sw": 390,
-        "step": "items",
-        "small": [],
-        "stickyOk": null
-      }
-    },
-    {
-      "part": "phone",
-      "check": "items @ 390px: customer controls at least 48 px tall",
-      "pass": true,
-      "detail": []
-    },
-    {
-      "part": "phone",
-      "check": "items @ 430px: no zoom-out, no horizontal scroll (step items)",
-      "pass": true,
-      "detail": {
-        "iw": 430,
-        "sw": 430,
-        "step": "items",
-        "small": [],
-        "stickyOk": null
-      }
-    },
-    {
-      "part": "phone",
-      "check": "budget @ 320px: no zoom-out, no horizontal scroll (step budget)",
-      "pass": true,
-      "detail": {
-        "iw": 320,
-        "sw": 320,
-        "step": "budget",
-        "small": [],
-        "stickyOk": null
-      }
-    },
-    {
-      "part": "phone",
-      "check": "budget @ 390px: no zoom-out, no horizontal scroll (step budget)",
-      "pass": true,
-      "detail": {
-        "iw": 390,
-        "sw": 390,
-        "step": "budget",
-        "small": [],
-        "stickyOk": null
-      }
-    },
-    {
-      "part": "phone",
-      "check": "budget @ 390px: customer controls at least 48 px tall",
-      "pass": true,
-      "detail": []
-    },
-    {
-      "part": "phone",
-      "check": "budget @ 430px: no zoom-out, no horizontal scroll (step budget)",
-      "pass": true,
-      "detail": {
-        "iw": 430,
-        "sw": 430,
-        "step": "budget",
-        "small": [],
-        "stickyOk": null
-      }
-    },
-    {
-      "part": "phone",
-      "check": "choose @ 320px: no zoom-out, no horizontal scroll (step choose)",
-      "pass": true,
-      "detail": {
-        "iw": 320,
-        "sw": 320,
-        "step": "choose",
-        "small": [],
-        "stickyOk": true
-      }
-    },
-    {
-      "part": "phone",
-      "check": "choose @ 320px: the primary action (Review with the total) is on screen without scrolling",
-      "pass": true,
-      "detail": {
-        "iw": 320,
-        "sw": 320,
-        "step": "choose",
-        "small": [],
-        "stickyOk": true
-      }
-    },
-    {
-      "part": "phone",
-      "check": "choose @ 390px: no zoom-out, no horizontal scroll (step choose)",
-      "pass": true,
-      "detail": {
-        "iw": 390,
-        "sw": 390,
-        "step": "choose",
-        "small": [],
-        "stickyOk": true
-      }
-    },
-    {
-      "part": "phone",
-      "check": "choose @ 390px: the primary action (Review with the total) is on screen without scrolling",
-      "pass": true,
-      "detail": {
-        "iw": 390,
-        "sw": 390,
-        "step": "choose",
-        "small": [],
-        "stickyOk": true
-      }
-    },
-    {
-      "part": "phone",
-      "check": "choose @ 390px: customer controls at least 48 px tall",
-      "pass": true,
-      "detail": []
-    },
-    {
-      "part": "phone",
-      "check": "choose @ 430px: no zoom-out, no horizontal scroll (step choose)",
-      "pass": true,
-      "detail": {
-        "iw": 430,
-        "sw": 430,
-        "step": "choose",
-        "small": [],
-        "stickyOk": true
-      }
-    },
-    {
-      "part": "phone",
-      "check": "choose @ 430px: the primary action (Review with the total) is on screen without scrolling",
-      "pass": true,
-      "detail": {
-        "iw": 430,
-        "sw": 430,
-        "step": "choose",
-        "small": [],
-        "stickyOk": true
-      }
-    },
-    {
-      "part": "phone",
-      "check": "review @ 320px: no zoom-out, no horizontal scroll (step review)",
-      "pass": true,
-      "detail": {
-        "iw": 320,
-        "sw": 320,
-        "step": "review",
-        "small": [],
-        "stickyOk": true
-      }
-    },
-    {
-      "part": "phone",
-      "check": "review @ 320px: the primary action (Confirm) is on screen without scrolling",
-      "pass": true,
-      "detail": {
-        "iw": 320,
-        "sw": 320,
-        "step": "review",
-        "small": [],
-        "stickyOk": true
-      }
-    },
-    {
-      "part": "phone",
-      "check": "review @ 390px: no zoom-out, no horizontal scroll (step review)",
-      "pass": true,
-      "detail": {
-        "iw": 390,
-        "sw": 390,
-        "step": "review",
-        "small": [],
-        "stickyOk": true
-      }
-    },
-    {
-      "part": "phone",
-      "check": "review @ 390px: the primary action (Confirm) is on screen without scrolling",
-      "pass": true,
-      "detail": {
-        "iw": 390,
-        "sw": 390,
-        "step": "review",
-        "small": [],
-        "stickyOk": true
-      }
-    },
-    {
-      "part": "phone",
-      "check": "review @ 390px: customer controls at least 48 px tall",
-      "pass": true,
-      "detail": []
-    },
-    {
-      "part": "phone",
-      "check": "review @ 430px: no zoom-out, no horizontal scroll (step review)",
-      "pass": true,
-      "detail": {
-        "iw": 430,
-        "sw": 430,
-        "step": "review",
-        "small": [],
-        "stickyOk": true
-      }
-    },
-    {
-      "part": "phone",
-      "check": "review @ 430px: the primary action (Confirm) is on screen without scrolling",
-      "pass": true,
-      "detail": {
-        "iw": 430,
-        "sw": 430,
-        "step": "review",
-        "small": [],
-        "stickyOk": true
-      }
-    },
-    {
-      "part": "phone",
-      "check": "done @ 320px: no zoom-out, no horizontal scroll (step done)",
-      "pass": true,
-      "detail": {
-        "iw": 320,
-        "sw": 320,
-        "step": "done",
-        "small": [],
-        "stickyOk": null
-      }
-    },
-    {
-      "part": "phone",
-      "check": "done @ 390px: no zoom-out, no horizontal scroll (step done)",
-      "pass": true,
-      "detail": {
-        "iw": 390,
-        "sw": 390,
-        "step": "done",
-        "small": [],
-        "stickyOk": null
-      }
-    },
-    {
-      "part": "phone",
-      "check": "done @ 390px: customer controls at least 48 px tall",
-      "pass": true,
-      "detail": []
-    },
-    {
-      "part": "phone",
-      "check": "done @ 430px: no zoom-out, no horizontal scroll (step done)",
-      "pass": true,
-      "detail": {
-        "iw": 430,
-        "sw": 430,
-        "step": "done",
-        "small": [],
-        "stickyOk": null
-      }
-    },
-    {
-      "part": "phone",
-      "check": "reauth @ 320px: no zoom-out, no horizontal scroll (step choose)",
-      "pass": true,
-      "detail": {
-        "iw": 320,
-        "sw": 320,
-        "step": "choose",
-        "small": [],
-        "stickyOk": true
-      }
-    },
-    {
-      "part": "phone",
-      "check": "reauth @ 320px: the primary action (Review with the total) is on screen without scrolling",
-      "pass": true,
-      "detail": {
-        "iw": 320,
-        "sw": 320,
-        "step": "choose",
-        "small": [],
-        "stickyOk": true
-      }
-    },
-    {
-      "part": "phone",
-      "check": "reauth @ 390px: no zoom-out, no horizontal scroll (step choose)",
-      "pass": true,
-      "detail": {
-        "iw": 390,
-        "sw": 390,
-        "step": "choose",
-        "small": [],
-        "stickyOk": true
-      }
-    },
-    {
-      "part": "phone",
-      "check": "reauth @ 390px: the primary action (Review with the total) is on screen without scrolling",
-      "pass": true,
-      "detail": {
-        "iw": 390,
-        "sw": 390,
-        "step": "choose",
-        "small": [],
-        "stickyOk": true
-      }
-    },
-    {
-      "part": "phone",
-      "check": "reauth @ 390px: customer controls at least 48 px tall",
-      "pass": true,
-      "detail": []
-    },
-    {
-      "part": "phone",
-      "check": "reauth @ 430px: no zoom-out, no horizontal scroll (step choose)",
-      "pass": true,
-      "detail": {
-        "iw": 430,
-        "sw": 430,
-        "step": "choose",
-        "small": [],
-        "stickyOk": true
-      }
-    },
-    {
-      "part": "phone",
-      "check": "reauth @ 430px: the primary action (Review with the total) is on screen without scrolling",
-      "pass": true,
-      "detail": {
-        "iw": 430,
-        "sw": 430,
-        "step": "choose",
-        "small": [],
-        "stickyOk": true
-      }
-    },
-    {
-      "part": "phone",
-      "check": "receipt @ 320px: no zoom-out, no horizontal scroll (step receipt)",
-      "pass": true,
-      "detail": {
-        "iw": 320,
-        "sw": 320,
-        "step": "receipt",
-        "small": [],
-        "stickyOk": null
-      }
-    },
-    {
-      "part": "phone",
-      "check": "receipt @ 390px: no zoom-out, no horizontal scroll (step receipt)",
-      "pass": true,
-      "detail": {
-        "iw": 390,
-        "sw": 390,
-        "step": "receipt",
-        "small": [],
-        "stickyOk": null
-      }
-    },
-    {
-      "part": "phone",
-      "check": "receipt @ 390px: customer controls at least 48 px tall",
-      "pass": true,
-      "detail": []
-    },
-    {
-      "part": "phone",
-      "check": "receipt @ 430px: no zoom-out, no horizontal scroll (step receipt)",
-      "pass": true,
-      "detail": {
-        "iw": 430,
-        "sw": 430,
-        "step": "receipt",
-        "small": [],
-        "stickyOk": null
-      }
-    },
-    {
-      "part": "home",
-      "check": "eyebrow copy",
-      "pass": true,
-      "detail": "A voice-first repair dialogue and consent protocol for multilingual garages."
-    },
-    {
-      "part": "home",
-      "check": "headline copy",
-      "pass": true,
-      "detail": "Every repair should be understood. Every approval should be explicit."
-    },
-    {
-      "part": "home",
-      "check": "primary CTA is \"Explore the guided demo\"",
-      "pass": true,
-      "detail": "Explore the guided demo"
-    },
-    {
-      "part": "home",
-      "check": "no \"key not set\" chip in the hero",
-      "pass": true
-    },
-    {
-      "part": "home",
-      "check": "no \"Open live workspace\" without GL_LIVE_DEMO_URL",
-      "pass": true
-    },
-    {
-      "part": "home",
-      "check": "1440px light: no horizontal scroll",
-      "pass": true,
-      "detail": {
-        "eyebrow": "A voice-first repair dialogue and consent protocol for multilingual garages.",
-        "h1": "Every repair should be understood. Every approval should be explicit.",
-        "cta": "Explore the guided demo",
-        "keychip": false,
-        "sw": 1440,
-        "iw": 1440,
-        "live": false
-      }
-    },
-    {
-      "part": "home",
-      "check": "1280px light: no horizontal scroll",
-      "pass": true,
-      "detail": {
-        "eyebrow": "A voice-first repair dialogue and consent protocol for multilingual garages.",
-        "h1": "Every repair should be understood. Every approval should be explicit.",
-        "cta": "Explore the guided demo",
-        "keychip": false,
-        "sw": 1280,
-        "iw": 1280,
-        "live": false
-      }
-    },
-    {
-      "part": "home",
-      "check": "390px light: no horizontal scroll",
-      "pass": true,
-      "detail": {
-        "eyebrow": "A voice-first repair dialogue and consent protocol for multilingual garages.",
-        "h1": "Every repair should be understood. Every approval should be explicit.",
-        "cta": "Explore the guided demo",
-        "keychip": false,
-        "sw": 390,
-        "iw": 390,
-        "live": false
-      }
-    },
-    {
-      "part": "home",
-      "check": "320px light: no horizontal scroll",
-      "pass": true,
-      "detail": {
-        "eyebrow": "A voice-first repair dialogue and consent protocol for multilingual garages.",
-        "h1": "Every repair should be understood. Every approval should be explicit.",
-        "cta": "Explore the guided demo",
-        "keychip": false,
-        "sw": 320,
-        "iw": 320,
-        "live": false
-      }
-    },
-    {
-      "part": "home",
-      "check": "1440px dark: no horizontal scroll",
-      "pass": true,
-      "detail": {
-        "eyebrow": "A voice-first repair dialogue and consent protocol for multilingual garages.",
-        "h1": "Every repair should be understood. Every approval should be explicit.",
-        "cta": "Explore the guided demo",
-        "keychip": false,
-        "sw": 1440,
-        "iw": 1440,
-        "live": false
-      }
-    },
-    {
-      "part": "home",
-      "check": "1280px dark: no horizontal scroll",
-      "pass": true,
-      "detail": {
-        "eyebrow": "A voice-first repair dialogue and consent protocol for multilingual garages.",
-        "h1": "Every repair should be understood. Every approval should be explicit.",
-        "cta": "Explore the guided demo",
-        "keychip": false,
-        "sw": 1280,
-        "iw": 1280,
-        "live": false
-      }
-    },
-    {
-      "part": "home",
-      "check": "390px dark: no horizontal scroll",
-      "pass": true,
-      "detail": {
-        "eyebrow": "A voice-first repair dialogue and consent protocol for multilingual garages.",
-        "h1": "Every repair should be understood. Every approval should be explicit.",
-        "cta": "Explore the guided demo",
-        "keychip": false,
-        "sw": 390,
-        "iw": 390,
-        "live": false
-      }
-    },
-    {
-      "part": "home",
-      "check": "320px dark: no horizontal scroll",
-      "pass": true,
-      "detail": {
-        "eyebrow": "A voice-first repair dialogue and consent protocol for multilingual garages.",
-        "h1": "Every repair should be understood. Every approval should be explicit.",
-        "cta": "Explore the guided demo",
-        "keychip": false,
-        "sw": 320,
-        "iw": 320,
-        "live": false
-      }
-    },
-    {
-      "part": "home",
-      "check": "hero option flow rendered in /design (light)",
-      "pass": true
-    },
-    {
-      "part": "home",
-      "check": "hero option overlap rendered in /design (light)",
-      "pass": true
-    },
-    {
-      "part": "home",
-      "check": "hero option flow rendered in /design (dark)",
-      "pass": true
-    },
-    {
-      "part": "home",
-      "check": "hero option overlap rendered in /design (dark)",
-      "pass": true
-    },
-    {
       "part": "reach",
-      "check": "record (mic): 0 tab click(s), 0 page scroll(s) at 1280x720",
+      "check": "record (mic): 0 tab click(s), 0 scroll(s) in its column at 1470x730 (must be 0)",
       "pass": true,
       "detail": {
         "name": "record (mic)",
@@ -1745,7 +627,7 @@
     },
     {
       "part": "reach",
-      "check": "type instead: 0 tab click(s), 0 page scroll(s) at 1280x720",
+      "check": "type instead: 0 tab click(s), 0 scroll(s) in its column at 1470x730 (must be 0)",
       "pass": true,
       "detail": {
         "name": "type instead",
@@ -1756,7 +638,7 @@
     },
     {
       "part": "reach",
-      "check": "recorded clip (play + use): 0 tab click(s), 0 page scroll(s) at 1280x720",
+      "check": "recorded clip (play + use): 0 tab click(s), 0 scroll(s) in its column at 1470x730 (must be 0)",
       "pass": true,
       "detail": {
         "name": "recorded clip (play + use)",
@@ -1767,7 +649,7 @@
     },
     {
       "part": "reach",
-      "check": "transcript review: 0 tab click(s), 0 page scroll(s) at 1280x720",
+      "check": "transcript review: 0 tab click(s), 0 scroll(s) in its column at 1470x730 (open by default)",
       "pass": true,
       "detail": {
         "name": "transcript review",
@@ -1778,10 +660,54 @@
     },
     {
       "part": "reach",
-      "check": "finding decisions (Accept/Edit/Dismiss): 0 tab click(s), 0 page scroll(s) at 1280x720",
+      "check": "finding decisions (Accept/Edit/Dismiss): 0 tab click(s), 2 scroll(s) in its column at 1470x730 (open by default)",
       "pass": true,
       "detail": {
         "name": "finding decisions (Accept/Edit/Dismiss)",
+        "clicks": 0,
+        "scrolls": 2,
+        "visible": true
+      }
+    },
+    {
+      "part": "reach",
+      "check": "customer link (create/regenerate/revoke): 0 tab click(s), 5 scroll(s) in its column at 1470x730 (open by default)",
+      "pass": true,
+      "detail": {
+        "name": "customer link (create/regenerate/revoke)",
+        "clicks": 0,
+        "scrolls": 5,
+        "visible": true
+      }
+    },
+    {
+      "part": "reach",
+      "check": "session facts (lifetime, retention): 0 tab click(s), 5 scroll(s) in its column at 1470x730 (open by default)",
+      "pass": true,
+      "detail": {
+        "name": "session facts (lifetime, retention)",
+        "clicks": 0,
+        "scrolls": 5,
+        "visible": true
+      }
+    },
+    {
+      "part": "reach",
+      "check": "questions and answers: 0 tab click(s), 2 scroll(s) in its column at 1470x730 (open by default)",
+      "pass": true,
+      "detail": {
+        "name": "questions and answers",
+        "clicks": 0,
+        "scrolls": 2,
+        "visible": true
+      }
+    },
+    {
+      "part": "reach",
+      "check": "add a repair item: 0 tab click(s), 0 scroll(s) in its column at 1470x730 (must be 0)",
+      "pass": true,
+      "detail": {
+        "name": "add a repair item",
         "clicks": 0,
         "scrolls": 0,
         "visible": true
@@ -1789,40 +715,29 @@
     },
     {
       "part": "reach",
-      "check": "customer link (create/regenerate/revoke): 1 tab click(s), 0 page scroll(s) at 1280x720",
+      "check": "voice notes: 0 tab click(s), 0 scroll(s) in its column at 1470x730 (open by default)",
       "pass": true,
       "detail": {
-        "name": "customer link (create/regenerate/revoke)",
-        "clicks": 1,
+        "name": "voice notes",
+        "clicks": 0,
         "scrolls": 0,
         "visible": true
       }
     },
     {
       "part": "reach",
-      "check": "session facts (lifetime, retention): 1 tab click(s), 1 page scroll(s) at 1280x720",
+      "check": "conversation log: 0 tab click(s), 3 scroll(s) in its column at 1470x730 (open by default)",
       "pass": true,
       "detail": {
-        "name": "session facts (lifetime, retention)",
-        "clicks": 1,
-        "scrolls": 1,
+        "name": "conversation log",
+        "clicks": 0,
+        "scrolls": 3,
         "visible": true
       }
     },
     {
       "part": "reach",
-      "check": "questions and answers: 1 tab click(s), 0 page scroll(s) at 1280x720",
-      "pass": true,
-      "detail": {
-        "name": "questions and answers",
-        "clicks": 1,
-        "scrolls": 0,
-        "visible": true
-      }
-    },
-    {
-      "part": "reach",
-      "check": "decision summary (sent, selection, authorised): 0 tab click(s), 0 page scroll(s) at 1280x720",
+      "check": "decision summary (sent, selection, authorised): 0 tab click(s), 0 scroll(s) in its column at 1470x730 (open by default)",
       "pass": true,
       "detail": {
         "name": "decision summary (sent, selection, authorised)",
@@ -1863,25 +778,43 @@
         {
           "name": "finding decisions (Accept/Edit/Dismiss)",
           "clicks": 0,
-          "scrolls": 0,
+          "scrolls": 2,
           "visible": true
         },
         {
           "name": "customer link (create/regenerate/revoke)",
-          "clicks": 1,
-          "scrolls": 0,
+          "clicks": 0,
+          "scrolls": 5,
           "visible": true
         },
         {
           "name": "session facts (lifetime, retention)",
-          "clicks": 1,
-          "scrolls": 1,
+          "clicks": 0,
+          "scrolls": 5,
           "visible": true
         },
         {
           "name": "questions and answers",
-          "clicks": 1,
+          "clicks": 0,
+          "scrolls": 2,
+          "visible": true
+        },
+        {
+          "name": "add a repair item",
+          "clicks": 0,
           "scrolls": 0,
+          "visible": true
+        },
+        {
+          "name": "voice notes",
+          "clicks": 0,
+          "scrolls": 0,
+          "visible": true
+        },
+        {
+          "name": "conversation log",
+          "clicks": 0,
+          "scrolls": 3,
           "visible": true
         },
         {
@@ -1894,7 +827,7 @@
     },
     {
       "part": "axe",
-      "check": "axe: 20 audits (12 light, 8 dark); serious/critical: 0; all violations: 0",
+      "check": "axe: 12 audits (8 light, 4 dark); serious/critical: 0; all violations: 0",
       "pass": true
     },
     {
@@ -1909,7 +842,7 @@
       "pass": true,
       "detail": {
         "status": "ok",
-        "time": "2026-11-29T20:16:14.756Z",
+        "time": "2026-11-30T01:40:32.171Z",
         "mode": "sample",
         "outbound_requests_blocked": 0
       }
@@ -1920,7 +853,7 @@
       "stage": "clip",
       "pane": "garage",
       "pref": "both",
-      "checked": 28,
+      "checked": 20,
       "bad": [],
       "badCount": 0
     },
@@ -1928,7 +861,7 @@
       "stage": "clip",
       "pane": "garage",
       "pref": "native",
-      "checked": 28,
+      "checked": 20,
       "bad": [],
       "badCount": 0
     },
@@ -1936,7 +869,7 @@
       "stage": "clip",
       "pane": "garage",
       "pref": "en",
-      "checked": 28,
+      "checked": 20,
       "bad": [],
       "badCount": 0
     },
@@ -1968,7 +901,7 @@
       "stage": "findings",
       "pane": "garage",
       "pref": "both",
-      "checked": 47,
+      "checked": 39,
       "bad": [],
       "badCount": 0
     },
@@ -1976,7 +909,7 @@
       "stage": "findings",
       "pane": "garage",
       "pref": "native",
-      "checked": 47,
+      "checked": 39,
       "bad": [],
       "badCount": 0
     },
@@ -1984,7 +917,7 @@
       "stage": "findings",
       "pane": "garage",
       "pref": "en",
-      "checked": 47,
+      "checked": 39,
       "bad": [],
       "badCount": 0
     },
@@ -1992,7 +925,7 @@
       "stage": "items",
       "pane": "customer",
       "pref": "both",
-      "checked": 25,
+      "checked": 26,
       "bad": [],
       "badCount": 0
     },
@@ -2000,7 +933,7 @@
       "stage": "items",
       "pane": "customer",
       "pref": "native",
-      "checked": 25,
+      "checked": 26,
       "bad": [],
       "badCount": 0
     },
@@ -2008,7 +941,7 @@
       "stage": "items",
       "pane": "customer",
       "pref": "en",
-      "checked": 25,
+      "checked": 26,
       "bad": [],
       "badCount": 0
     },
@@ -2040,7 +973,7 @@
       "stage": "question",
       "pane": "garage",
       "pref": "both",
-      "checked": 16,
+      "checked": 21,
       "bad": [],
       "badCount": 0
     },
@@ -2048,7 +981,7 @@
       "stage": "question",
       "pane": "garage",
       "pref": "native",
-      "checked": 16,
+      "checked": 21,
       "bad": [],
       "badCount": 0
     },
@@ -2056,95 +989,95 @@
       "stage": "question",
       "pane": "garage",
       "pref": "en",
+      "checked": 21,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "budget",
+      "pane": "customer",
+      "pref": "both",
+      "checked": 18,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "budget",
+      "pane": "customer",
+      "pref": "native",
+      "checked": 18,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "budget",
+      "pane": "customer",
+      "pref": "en",
+      "checked": 18,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "choose",
+      "pane": "customer",
+      "pref": "both",
+      "checked": 24,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "choose",
+      "pane": "customer",
+      "pref": "native",
+      "checked": 24,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "choose",
+      "pane": "customer",
+      "pref": "en",
+      "checked": 24,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "review",
+      "pane": "customer",
+      "pref": "both",
+      "checked": 13,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "review",
+      "pane": "customer",
+      "pref": "native",
+      "checked": 13,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "review",
+      "pane": "customer",
+      "pref": "en",
+      "checked": 13,
+      "bad": [],
+      "badCount": 0
+    },
+    {
+      "stage": "done",
+      "pane": "customer",
+      "pref": "both",
       "checked": 16,
       "bad": [],
       "badCount": 0
     },
     {
-      "stage": "budget",
-      "pane": "customer",
-      "pref": "both",
-      "checked": 17,
-      "bad": [],
-      "badCount": 0
-    },
-    {
-      "stage": "budget",
-      "pane": "customer",
-      "pref": "native",
-      "checked": 17,
-      "bad": [],
-      "badCount": 0
-    },
-    {
-      "stage": "budget",
-      "pane": "customer",
-      "pref": "en",
-      "checked": 17,
-      "bad": [],
-      "badCount": 0
-    },
-    {
-      "stage": "choose",
-      "pane": "customer",
-      "pref": "both",
-      "checked": 23,
-      "bad": [],
-      "badCount": 0
-    },
-    {
-      "stage": "choose",
-      "pane": "customer",
-      "pref": "native",
-      "checked": 23,
-      "bad": [],
-      "badCount": 0
-    },
-    {
-      "stage": "choose",
-      "pane": "customer",
-      "pref": "en",
-      "checked": 23,
-      "bad": [],
-      "badCount": 0
-    },
-    {
-      "stage": "review",
-      "pane": "customer",
-      "pref": "both",
-      "checked": 13,
-      "bad": [],
-      "badCount": 0
-    },
-    {
-      "stage": "review",
-      "pane": "customer",
-      "pref": "native",
-      "checked": 13,
-      "bad": [],
-      "badCount": 0
-    },
-    {
-      "stage": "review",
-      "pane": "customer",
-      "pref": "en",
-      "checked": 13,
-      "bad": [],
-      "badCount": 0
-    },
-    {
-      "stage": "done",
-      "pane": "customer",
-      "pref": "both",
-      "checked": 15,
-      "bad": [],
-      "badCount": 0
-    },
-    {
       "stage": "done",
       "pane": "customer",
       "pref": "native",
-      "checked": 15,
+      "checked": 16,
       "bad": [],
       "badCount": 0
     },
@@ -2152,7 +1085,7 @@
       "stage": "done",
       "pane": "customer",
       "pref": "en",
-      "checked": 15,
+      "checked": 16,
       "bad": [],
       "badCount": 0
     },
@@ -2182,7 +1115,7 @@
     }
   ],
   "axe": {
-    "audits": 20,
+    "audits": 12,
     "serious": 0,
     "all": 0
   },

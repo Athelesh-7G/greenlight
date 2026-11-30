@@ -196,7 +196,7 @@ try {
   await garage.waitText('New case');
   await garage.typeInto('form input', `Demo bike (B3 ${LABEL})`);
   await garage.click('button[type=submit]', 'New case');
-  await garage.waitText('Tell me what you found');
+  await garage.waitText('What the mechanic found');
   ok(true, 'garage: case created (customer Deepak / தீபக்)');
 
   // Selvam records with the fake microphone (the real A1 clip).
@@ -229,7 +229,7 @@ try {
   const reasons = await garage.eval<string>(`[...document.querySelectorAll('.reason-pair')].map((e) => e.innerText.replace(/\\n/g, ' / ')).join('\\n')`);
   ok(!reasons.includes('when you send') && !/provider network/i.test(reasons), `garage: reasons translated for Deepak (or a plain "not shown" message):\n${reasons}`);
   // B8: the link lives in the workspace's "Customer & session" module (a tab on narrow screens or the right column).
-  await garage.click('[data-guide-target="tab-session"]');
+  if (await garage.eval<boolean>(`!!document.querySelector('[data-guide-target="tab-session"]')`)) await garage.click('[data-guide-target="tab-session"]');
   await garage.click('button.primary', 'Create customer link');
   await garage.waitFor(`document.querySelector('.link-once input')`);
   const link = await garage.eval<string>(`document.querySelector('.link-once input').value`);
@@ -256,7 +256,7 @@ try {
   ok(true, 'customer: question sent, waiting for Selvam');
 
   // Selvam answers by typing Tamil, checks the back-translation, sends.
-  await garage.click('[data-guide-target="tab-conversation"]');
+  if (await garage.eval<boolean>(`!!document.querySelector('[data-guide-target="tab-conversation"]')`)) await garage.click('[data-guide-target="tab-conversation"]');
   await garage.waitText('Machine-translated from Hindi', 20_000);
   await garage.click('.qa [data-action="type-instead"]', 'Type instead');
   await garage.typeInto('.qa textarea', A3);
@@ -407,7 +407,7 @@ try {
   ok(true, '/verify: "Load the sample record" (static synthetic file) verifies VALID');
   await garage.goto(`${BASE}/garage/case/${caseId}`);
   await garage.waitFor(`!!document.querySelector('[data-guide-target="tab-session"]')`);
-  await garage.click('[data-guide-target="tab-session"]');
+  if (await garage.eval<boolean>(`!!document.querySelector('[data-guide-target="tab-session"]')`)) await garage.click('[data-guide-target="tab-session"]');
   await garage.waitText('Delete case');
 
   await garage.click('summary', 'Delete case');

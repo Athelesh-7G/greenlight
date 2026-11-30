@@ -251,7 +251,7 @@ try {
   await capture(garage, 'garage-cases-empty', 390, 844);
   await garage.type('form input', 'Sample scooter (synthetic)');
   await garage.click('button[type=submit]', 'New case');
-  await garage.waitText('Tell me what you found');
+  await garage.waitText('What the mechanic found');
   await capture(garage, 'garage-case-new', 1440, 900);
   await capture(garage, 'garage-case-new', 390, 844);
 
@@ -278,7 +278,7 @@ try {
   await sleep(600);
   await garage.goto(`${BASE}${await garage.eval<string>('location.pathname')}`);
   await garage.waitFor(`document.body.innerText.includes('Tamil check')`);
-  await garage.click('[data-guide-target="tab-session"]');
+  if (await garage.eval<boolean>(`!!document.querySelector('[data-guide-target="tab-session"]')`)) await garage.click('[data-guide-target="tab-session"]');
   await garage.click('button.primary', 'Create customer link');
   await garage.waitFor(`document.querySelector('.link-once input')`);
   const link = await garage.eval<string>(`document.querySelector('.link-once input').value`);
@@ -305,7 +305,7 @@ try {
 
   // Garage answers: the first preview trips the meaning gate (stub inversion), Translate again passes.
   await garage.size(1440, 900);
-  await garage.click('[data-guide-target="tab-conversation"]');
+  if (await garage.eval<boolean>(`!!document.querySelector('[data-guide-target="tab-conversation"]')`)) await garage.click('[data-guide-target="tab-conversation"]');
   await garage.waitText('Machine-translated from Hindi', 20000);
   await garage.click('.qa [data-action="type-instead"]', 'Type instead');
   await garage.type('.qa textarea', 'பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பார்த்துக்கலாம்.');
@@ -314,6 +314,7 @@ try {
   await capture(garage, 'garage-answer-gate', 1440, 900);
   await capture(garage, 'garage-answer-gate', 390, 844);
   await garage.size(1440, 900);
+  await sleep(600); // the workspace re-lays out to two columns (ResizeObserver) before the gate is on screen
   await garage.click('.gate button', 'Translate again');
   await garage.waitFor(`document.querySelector('[data-gate="pass"]')`);
   await capture(garage, 'garage-answer-pass', 1440, 900, { full: false });
@@ -364,7 +365,7 @@ try {
 
   // Price change after confirmation: the customer's banner and the updated record.
   await garage.goto(`${BASE}${(await garage.eval<string>('location.pathname')).replace(/\/receipt$/, '')}`);
-  await garage.waitText('Items for');
+  await garage.waitText('Repair items for');
   await garage.click('.item-card button.secondary', 'Edit');
   await garage.type('.edit input', '480');
   await garage.click('.edit button.primary', 'Apply change');

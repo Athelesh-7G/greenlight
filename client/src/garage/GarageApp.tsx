@@ -639,7 +639,7 @@ function AddFinding({ caseId, card, onError }: { caseId: string; card: RateCard;
         {!query && !all && card.length > COMMON.length && (
           <li>
             <button type="button" className="ghost small" onClick={() => setAll(true)} data-action="all-items">
-              <Icon name="plus" size={16} /> All items ({card.length})
+              <Icon name="plus" size={16} /> <GT k="allItems" vars={{ n: card.length }} inline />
             </button>
           </li>
         )}
@@ -1454,6 +1454,7 @@ function stageOf(view: MechanicView): GKey {
 }
 
 function DecisionSummary({ view, caseId }: { view: MechanicView; caseId: string }) {
+  const { s: gs } = useG();
   const sent = view.items.filter((i) => i.state !== 'PROPOSED' && i.state !== 'REMOVED').length;
   const sel = view.selection;
   const selKey: GKey = !sel ? 'selNone' : sel.status === 'ACTIVE' ? 'selActive' : sel.status === 'CONFIRMED' ? 'selConfirmed' : 'selStale';
@@ -1479,9 +1480,7 @@ function DecisionSummary({ view, caseId }: { view: MechanicView; caseId: string 
           ) : (
             <span aria-hidden="true">—</span>
           )}
-          <span className="sr-only">
-            <GT k={selKey} inline />
-          </span>
+          <span className="sr-only">{gs(selKey)}</span>
         </dd>
       </div>
       <div>
@@ -1572,8 +1571,6 @@ function CaseScreen({ caseId }: { caseId: string }) {
   // B9: two columns when the workspace itself is at least 860 px wide (container width, not the window: the guided
   // demo's pane is narrower than the window). Each column scrolls inside the workspace; narrower, three tabs.
   const wide = wsWidth >= 860;
-  const showLeft = wide || tab === 'findings';
-  const rightTab: Exclude<Tab, 'findings'> = tab === 'session' ? 'session' : 'conversation';
 
   const findingsModule = (
     <Module id="findings" accent="amber" icon="flag" title={<GT k="findTitle" />} caption={<GT k="findHint" />} guide="findings-module">
@@ -1590,6 +1587,27 @@ function CaseScreen({ caseId }: { caseId: string }) {
             return r.ok;
           }}
         />
+      )}
+      {view.turns.length > 0 && (
+        <ul className="plain-list turns ws-sub" aria-label={txs(G.savedTranscripts, pref, 'ta')}>
+          {view.turns.map((t) => (
+            <li key={t.turn_id} data-guide-target="saved-transcript">
+              <span className="chips">
+                <Chip kind="said">
+                  <Tx p={t.input === 'stt' ? G.saidTranscript : G.typedChip} inline />
+                </Chip>
+                {t.provenance
+                  .filter((pv) => pv.stage === 'stt')
+                  .map((pv, i) => (
+                    <ProvChip key={i} p={pv} />
+                  ))}
+              </span>
+              <p lang="ta" className="transcript-saved">
+                {t.corrected_transcript}
+              </p>
+            </li>
+          ))}
+        </ul>
       )}
       {pending.length > 0 && (
         <div className="ws-sub attention" data-guide-target="findings-list">
@@ -1717,7 +1735,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
 
   const logModule = (
     <Module id="log" accent="blue" icon="history" title={<GT k="recordTitle" />} caption={<GT k="logCaption" />} guide="log">
-      <ol className="feed" reversed lang="en">
+      <ol className="feed" reversed lang="en" tabIndex={0} aria-label="Conversation log entries">
         {[...view.feed].reverse().map((f) => (
           <li key={f.seq}>
             <span className="chips">
@@ -1736,32 +1754,27 @@ function CaseScreen({ caseId }: { caseId: string }) {
   );
 
   // Left: the primary workflow. Right: adding by tap, the voices, the conversation, the decision and the session.
-  const left = (
-    <div className="ws-col ws-col-left" role={wide ? undefined : 'tabpanel'} id="ws-panel-findings" aria-labelledby={wide ? undefined : 'ws-tab-findings'} data-panel="findings">
-      {findingsModule}
-      {!wide && addModule}
-    </div>
-  );
-  const right = wide ? (
-    <div className="ws-col ws-col-right" data-panel="context">
-      {addModule}
-      {voiceModule}
-      {conversationModule}
-      {decisionModule}
-      {sessionModule}
-      {logModule}
-    </div>
-  ) : rightTab === 'session' ? (
-    <div className="ws-col" role="tabpanel" id="ws-panel-session" aria-labelledby="ws-tab-session" data-panel="session">
-      {decisionModule}
-      {sessionModule}
-    </div>
-  ) : (
-    <div className="ws-col" role="tabpanel" id="ws-panel-conversation" aria-labelledby="ws-tab-conversation" data-panel="conversation">
-      {voiceModule}
-      {conversationModule}
-      {logModule}
-    </div>
+  // B9: every module stays MOUNTED in both layouts (inactive tab panels are hidden, not removed), so an answer
+  // preview or a draft is never lost by switching tabs or by the window crossing the two-column width.
+  const body = (
+    <>
+      <div className="ws-col ws-col-left" data-panel="findings" {...(wide ? {} : { role: 'tabpanel', id: 'ws-panel-findings', 'aria-labelledby': 'ws-tab-findings' })} hidden={!wide && tab !== 'findings'}>
+        {findingsModule}
+        {!wide && addModule}
+      </div>
+      <div className="ws-col ws-col-right" data-panel="context" hidden={!wide && tab === 'findings'}>
+        <div className="ws-panel" data-panel="conversation" {...(wide ? {} : { role: 'tabpanel', id: 'ws-panel-conversation', 'aria-labelledby': 'ws-tab-conversation' })} hidden={!wide && tab !== 'conversation'}>
+          {wide && addModule}
+          {voiceModule}
+          {conversationModule}
+          {logModule}
+        </div>
+        <div className="ws-panel" data-panel="session" {...(wide ? {} : { role: 'tabpanel', id: 'ws-panel-session', 'aria-labelledby': 'ws-tab-session' })} hidden={!wide && tab !== 'session'}>
+          {decisionModule}
+          {sessionModule}
+        </div>
+      </div>
+    </>
   );
 
   const tabs: ReadonlyArray<{ id: Tab; k: GKey; icon: IconName; badge?: number }> = [
@@ -1797,6 +1810,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
             </AppBar>
           )}
           <main className="page wide ws ws-full" data-wide={wide ? 'yes' : 'no'} ref={wsRef}>
+            {EMBEDDED && <h1 className="sr-only">{view.vehicle_label ?? G.caseWord.en}: Selvam's garage workspace</h1>}
             {!EMBEDDED && (
               <header className="ws-head" data-guide-target="case-header">
                 <div className="ws-head-main">
@@ -1876,10 +1890,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
               </Banner>
             )}
 
-            <div className="ws-body">
-              {showLeft && left}
-              {(wide || tab !== 'findings') && right}
-            </div>
+            <div className="ws-body">{body}</div>
             {connection === 'reconnecting' && (
               <p className="hint">
                 <button type="button" className="link-inline" onClick={() => void refetch()}>
