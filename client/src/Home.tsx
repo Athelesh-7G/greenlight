@@ -3,7 +3,7 @@
 // four steps, and a record anyone can verify. Only verified, scoped figures (docs/CLAIMS.md). No remote asset.
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
-import { FOOTER_CREDIT, REPO_URL } from '../../config/branding.ts';
+import { FOOTER_CREDIT, HOSTED_DEMO_LABEL, HOSTED_DEMO_TITLE, HOSTED_DEMO_URL, hostedDemoLink, REPO_URL } from '../../config/branding.ts';
 import { DISCLAIMER } from '../../src/render/receipt.ts';
 import { Icon, type IconName } from './ui/Icon.tsx';
 import { AppBar } from './ui/components.tsx';
@@ -78,6 +78,7 @@ const STEPS: ReadonlyArray<{ who: 'mechanic' | 'customer' | 'conversation' | 'co
 
 export function Home({ initialLive }: { initialLive: boolean | null }) {
   const live = useLiveState(initialLive);
+  const hostedDemo = hostedDemoLink(HOSTED_DEMO_URL, typeof window === 'undefined' ? '' : window.location.origin);
   const sampleOn = live.kind !== 'known' || live.sampleEnabled;
   const isLive = live.kind === 'known' && live.mode === 'live';
   return (
@@ -135,6 +136,12 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
                 <Icon name="github" size={18} />
                 <span>View the code on GitHub</span>
               </a>
+              {hostedDemo && (
+                <a href={hostedDemo} target="_blank" rel="noopener noreferrer" data-action="hosted-demo" title={HOSTED_DEMO_TITLE}>
+                  <Icon name="link" size={18} />
+                  <span>{HOSTED_DEMO_LABEL}</span>
+                </a>
+              )}
               {live.kind === 'known' && live.liveDemoUrl && (
                 <a href={live.liveDemoUrl} target="_blank" rel="noopener noreferrer" data-action="open-live">
                   <Icon name="bolt" size={18} />

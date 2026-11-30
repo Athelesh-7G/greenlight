@@ -106,7 +106,8 @@ All optional; the defaults run the keyless Guided demo. [.env.example](.env.exam
 | `GL_LINK_TTL_HOURS` | No | `8` | How long a customer link works | No |
 | `GL_DESIGN` | No | empty | `1` serves the `/design` component gallery (used by the design audits) | No |
 | `GL_GLOSS` | No | `on` | English glosses under Hindi/Tamil free text in Live mode | No |
-| `PORT`, `HOST`, `DATA_DIR` | No | `3000`, `0.0.0.0`, `data` | Set by the Dockerfile; change only outside Docker | No |
+| `GL_MAX_SAMPLE_CASES` | No | `200` | Most guided-demo cases kept at once (oldest removed first; live cases untouched) | No |
+| `PORT`, `HOST`, `DATA_DIR`, `CLIENT_DIST`, `GL_SAMPLES_DIR` | No | `3000`, `0.0.0.0`, `data`, `client/dist`, `samples` | Set by the Dockerfile or the repository layout; change only outside Docker | No |
 
 ### Using your own Sarvam key (Live mode)
 
