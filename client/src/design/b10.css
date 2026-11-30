@@ -173,3 +173,13 @@ html[data-ws-scaled] .gd > .appbar .appbar-inner {
   color: var(--ink);
   text-decoration-color: currentColor;
 }
+/* the hint wraps inside narrow bars instead of widening them (320 px reflow) */
+.ws-head-display,
+.display-toggle {
+  min-width: 0;
+  max-width: 100%;
+}
+.display-hint > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

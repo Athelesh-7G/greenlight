@@ -236,3 +236,24 @@ Use the manual-test copy on port 3001 (keyless guided demo). Mac: http://localho
 15. Switch the theme in the menu: the whole demo follows. Reload: it stays.
 
 Note anything that is clipped, overlapping, untranslated (Hindi or Tamil with no English in the "+ English" displays), or hard to tap.
+
+## 13. B10 pass: Mac Brave at 100% (about 1470 px wide) and iPhone Safari (about 15 minutes)
+
+1. **Density.** Start S1 at 100% zoom. The workspace looks the way 80% zoom looked before: the two columns, the phone and the coach all fit, with no page scroll. Every button is easy to hit.
+2. **Voice notes.** Open the Voice notes module. Each card's title, duration and buttons sit cleanly, wrapping when narrow, never overlapping.
+3. **English first.** In a private window, both the garage and the phone start in English. The small hint says Tamil and Hindi originals are one tap away. Switch the garage to தமிழ் + English and reload: the choice is remembered and the hint is gone.
+4. **Spotlight.**
+   - Press "Hear Selvam": it stays lit while playing. Pause it: "Send Selvam's voice note" lights up.
+   - Restart the scenario and press Send without playing: the transcript review lights up next.
+   - Walk to the end with "Show me"; the light is always on the control you need.
+5. **Verify everywhere.** After confirming:
+   - open the receipt on the phone and press "Verify this record" and "Check it at /verify";
+   - both open the right-hand Verify module with this case's record (VALID, then "Try tampering": INVALID);
+   - "Open in a new tab" opens the standalone /verify with the same record.
+6. **Price change.** When Selvam changes the brake price, the phone moves to the re-confirm screen by itself, and its banner pulses once. The garage shows "Waiting for Deepak to confirm the new price".
+7. **Theme.** With macOS in Dark and nothing chosen, the app is dark; in Light, it is light. Choose Light explicitly: it stays light even with macOS dark. The panes always match.
+8. **Home.** The two evidence figures are fully visible below the hero animation. "View the code on GitHub" sits under the two buttons and opens GitHub in a new tab. No "Live demo" link appears unless a live URL is configured.
+9. **iPhone Safari.**
+   - Open the LAN URL and run S2 to Deepak's confirm. The phone layout is unscaled and readable.
+   - English is the default.
+   - The theme follows iOS.

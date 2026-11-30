@@ -147,3 +147,11 @@ They come from the `@fontsource-variable/*` packages (OFL-1.1, no install script
 - **Info tips (ⓘ):** provenance sits behind one tap. Targets are 40 px (mechanic) and 48 px (customer), and a closed tip has no box.
 - **Receipt "Record sealed" band:** confirm-green left edge, the fingerprint in monospace, and Copy and Verify buttons of 48 px. In print it is black on white (`client/src/design/b9.css`).
 - All B9 styles are in `client/src/design/b9.css`, loaded after `hero.css`.
+
+## B10 changes
+
+- **Workspace density (DEC-154).** `WORKSPACE_SCALE = 0.8` in `client/src/lib/workspace-scale.ts`, applied with CSS `zoom` on the two-pane demo (window ≥ 1024 px) and the standalone garage (≥ 1100 px). It matches what 80% browser zoom showed before. Viewport units are divided by the scale (`client/src/design/b10.css`). Rendered floors on these routes: English ≥ 12 px, Tamil/Hindi ≥ 13.6 px, targets ≥ 36 px (garage, demo bars) and ≥ 40 px (phone).
+- **Display (DEC-155).** Both sides start in English when nothing is stored. A one-line hint in each display switcher says the originals are one tap away; it goes away once the display is changed or the hint is dismissed.
+- **Theme (DEC-156).** System is the default (it follows `prefers-color-scheme` live); Light and Dark are explicit, persisted choices. Print stays light.
+- **Attention cue.** After a price change the phone's re-confirm banner and the phone tab pulse briefly; under reduced motion they show a static outline instead.
+- **Voice notes.** The cards use flex-wrap: the title keeps at least ~14 rem, and the actions wrap below it rather than overlapping.

@@ -419,6 +419,8 @@ try {
   await garage.click('button.danger', 'Tap again to delete for good');
   await garage.waitText('Recent cases');
   ok(true, 'garage: case deleted');
+  // B10: the run's outcome is kept with its timings (docs/LIVE-EVIDENCE.md cites files, never memory)
+  writeFileSync(`results/b3-latency-${LABEL}.json`, `${JSON.stringify({ ...result, passed: true, checks_passed: step, gate: gateOutcome, meaning_check: mc ?? null, entries: record.events.length }, null, 2)}\n`);
   console.log(`BROWSER CHECK B3 PASSED (${LABEL}; screenshots in ${OUT}/, timings in results/b3-latency-${LABEL}.json)`);
 } finally {
   mechBrowser.close();

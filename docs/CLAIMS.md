@@ -23,6 +23,12 @@ Re-check commands are in the README (Tests and verification). "Tests" means `npm
 | Bilingual display: in हिंदी + English every visible Devanagari text has English in the same component (and the same for Tamil in the garage) | `scripts/b9-audit.ts` bilingual part (S1–S4, GATE, error states), `results/b9-audit.json` |
 | Light theme on first visit; an explicit Dark choice is respected across routes, panes, reload and back/forward | `client/src/lib/theme.test.ts`; `scripts/b9-audit.ts` theme part |
 | Accessibility: axe reports 0 serious or critical issues on every route, both themes | `scripts/b9-audit.ts` (`docs/screens/b9-audit-axe.json`), `scripts/b7-check.ts`, `scripts/b8-check.ts`. axe finds only some issues; no WCAG conformance claim is made |
+| The workspace renders at the density the maintainer chose (0.8) on desktop, with text and targets above stated floors (English >= 12 px, Tamil/Hindi >= 13.5 px, targets >= 36 px garage / >= 40 px phone, rendered) | `client/src/lib/workspace-scale.ts`; `scripts/b10-audit.ts` (scale parity with the previous build at 1838x912, rendered floors) |
+| Both workspaces start in English; Tamil and Hindi are one tap away | `client/src/ui/bilingual.test.tsx`; `scripts/b10-audit.ts` |
+| The theme follows the operating system until a choice is made | `client/src/lib/theme.test.ts`; `scripts/b9-audit.ts` and `scripts/b10-audit.ts` (theme matrix) |
+| The demo's spotlight points at the real next control (including after playing and pausing Selvam's voice note) | `client/src/sample/walkthrough.test.ts`; `scripts/b10-audit.ts` (walk with real clicks) |
+| Every Verify entry point in the demo opens the same Verify module with the case's record | `scripts/b10-audit.ts` (receipt buttons on the phone, the fingerprint link, the Verify tab, a new tab); `/verify` stays unframeable (`server/security.test.ts`) |
+| After a price change the phone moves to the re-confirm screen by itself; the old tap never approves the new price | `scripts/b10-audit.ts` (two-pane and single-pane); GL-3/GL-4 tests unchanged |
 | The printed receipt is black on white in every display choice | `scripts/b9-print.ts`, `results/b9-print.json`, `docs/screens/b9-print-*.png` |
 
 ## Recordings and voices
@@ -56,7 +62,7 @@ The word "validated" is not used for any language pair.
 
 | Line | Status |
 |---|---|
-| "Voice-directed development with Wispr Flow." (home footer, `config/branding.ts`; README) | **The maintainer's statement about his own working process.** The product has no Wispr integration or API call (no Wispr code in the repository), and no usage volume or "hands-free" claim is made |
+| "Voice-directed development with Wispr Flow." and "Greenlight was engineered by voice: the maintainer directed the build (product decisions, specifications, build instructions, reviews and fixes) by dictating with Wispr Flow, and verified the output with tests and checks." (home footer and `config/branding.ts`, "How the demo works", README, `docs/BUILT-WITH-VOICE.md`) | **The maintainer's own statement about his working process (DEC-157).** The product has no Wispr integration or API call (no Wispr code in the repository). No usage volume, percentage, partnership or endorsement is claimed |
 | Sarvam AI (Saaras v4, Mayura v1, Bulbul v4 Flash) powers Live speech, translation and voice | Functional credit only: How the demo works > Technical details, provenance info tips, README, NOTICE/ASSETS and /diag. Adapters are in `src/speech`; parameters in `docs/PLATFORM_FACTS.md` |
 
 ## Comparisons

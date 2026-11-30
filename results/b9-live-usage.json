@@ -1,0 +1,23 @@
+{
+  "source": "server usage log (data/usage.jsonl) of the in-process Live server on :3104 during the B9 runs of scripts/browser-check-b3.ts (B9 label), 30 Nov 2026",
+  "first": "2026-11-30T04:42:01.098Z",
+  "last": "2026-11-30T04:45:07.117Z",
+  "calls": 51,
+  "est_paise_total": 624,
+  "by_provider": {
+    "sarvam/saaras:v4": {
+      "calls": 12,
+      "est_paise": 100
+    },
+    "sarvam/mayura:v1": {
+      "calls": 35,
+      "est_paise": 446
+    },
+    "sarvam/bulbul:v4-flash": {
+      "calls": 4,
+      "est_paise": 78
+    }
+  },
+  "method": "estimates written by the server spend guard (server/spend.ts): Saaras by audio minutes, Mayura and Bulbul by characters",
+  "note": "includes three earlier attempts of the same script that stopped on outdated script selectors before the passing run (35/35)"
+}

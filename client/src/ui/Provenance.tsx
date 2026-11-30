@@ -1,6 +1,7 @@
 // B6 provenance UI. Every provider-derived block says where it came from ("Recorded from Sarvam · Mayura v1" or
 // "Live · Mayura v1"), with expandable details; everything Greenlight computes says "Computed by Greenlight".
 // Recorded results never show a historical latency as if it belonged to this request.
+import { FOOTER_CREDIT } from '../../../config/branding.ts';
 import { useState, type ReactNode } from 'react';
 import type { ProvenanceView } from '../../../server/view-types.ts';
 import { audioLabel, COMPUTED_LABEL, EXACT_MATCH_NOTE, RECORDED_NOTE } from '../../../src/render/provenance-label.ts';
@@ -189,6 +190,7 @@ export function WhatsReal({ onClose }: { onClose?: () => void }) {
             <li>Speech to text: Sarvam Saaras v4. Translation and Tamil read-back: Sarvam Mayura v1. Hindi voice: Sarvam Bulbul v4 Flash.</li>
             <li>Every recorded result's ⓘ shows the model, capture date and scenario step.</li>
             <li>The keyless demo makes no outbound network requests.</li>
+            <li data-credit="wispr">{FOOTER_CREDIT} Greenlight was engineered by voice: the maintainer dictated its decisions, specifications, build instructions and reviews with Wispr Flow, and tests and audits verified the result.</li>
           </ul>
         </div>
       </div>
