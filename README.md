@@ -2,15 +2,79 @@
 
 **India runs on two wheels. Repair conversations need to work both ways.**
 
-Greenlight is a voice-first repair conversation for independent two-wheeler garages. The mechanic explains his findings in Tamil or Tanglish; the rider hears them in Hindi (with English), asks questions by voice, chooses work within a budget, and approves the exact items, prices and versions with his own confirm tap. Every step is kept in a tamper-evident record anyone can verify.
+Greenlight is a voice-first repair dialogue and explicit-consent protocol for India's multilingual two-wheeler garages. The mechanic explains in his own language, the rider understands and asks in his, and only the rider's own confirm tap approves the work.
 
-The principle: **Rules decide. AI proposes. Customer confirms.**
+**Rules decide. AI proposes. Customer confirms.**
 
-Voice-directed development with Wispr Flow ([how it was built](#built-by-voice-with-wispr-flow)).
+[Run it](#run-it-in-about-a-minute) · [How it works](#what-greenlight-does) · [Built by voice with Wispr Flow](#built-by-voice-with-wispr-flow)
+
+## The problem
+
+Two-wheelers carry India to work, to school and to market: **28,24,79,760** two-wheelers were registered in India as of 4 Dec 2024 (Vahan data, Lok Sabha Unstarred Question 2303). That is a registration count, not the number of vehicles on the road or a market size.
+
+India also speaks many languages: Census 2011 lists **121** languages with 10,000 or more speakers (22 scheduled, 99 non-scheduled). That is a classification, not a list of languages Greenlight supports.
+
+When the mechanic and the rider do not share a language, a repair is agreed through a finding the rider half follows, a price, and a nod. The mechanic knows his reasons; the rider cannot ask about them in his own words; afterwards neither has a clear record of what was approved. That is no one's fault, and it is where misunderstandings and disputes start.
+
+## What Greenlight does
+
+1. **The mechanic explains.** Selvam speaks Tamil or Tanglish, checks his transcript and the findings, and sends the repairs with his reasons and rate-card prices.
+2. **The customer understands and asks.** Deepak hears the explanation in Hindi (with English), reviews the work and asks questions by voice. His question reaches Selvam in Tamil.
+3. **The mechanic replies.** Selvam answers in Tamil. Greenlight reads the translation back into Tamil and checks its meaning before it goes; Deepak gets the reply in Hindi.
+4. **The customer chooses and confirms.** Deepak chooses work within a budget and approves the exact items, prices and versions with his own tap. If a price changes later, the old approval no longer counts and he confirms again. The record is sealed and anyone can verify it.
+
+| The garage workspace and the customer's phone | The tap that approves | The sealed record |
+|---|---|---|
+| ![Selvam changes a price after the approval; the coach points at the price field](docs/screens/b11-step8-price-light.png) | ![Deepak's own Confirm tap on the phone, highlighted by the guided demo](docs/screens/b11-step7-confirm-light.png) | ![The printed Decision Receipt with its fingerprint](docs/screens/b9-print-customer-hindi-english-p1.png) |
+
+## Who it serves
+
+| Who | What they get |
+|---|---|
+| The mechanic | Explains findings and reasons in his own language, reviews what he said, and answers questions without switching language. |
+| The rider | Understands the work in his language, asks questions by voice, chooses within a budget, and approves exactly what he agreed to, nothing more. |
+| The garage owner | A structured, tamper-evident record of what was explained, asked and approved, at which price and version. |
+
+**Business hypothesis (not yet tested):** the garage owner pays, the mechanic operates it, and the rider uses it free. **Pilot target:** about 8 garages and about 100 riders. These are goals, not traction.
+
+**Languages.** Tested today: a Tamil/Tanglish mechanic and a Hindi customer, with English as a companion. *Roadmap:* more Indian languages, one pair at a time, as each is tested and reviewed by native speakers.
+
+## Built by voice with Wispr Flow
+
+Voice-directed development with Wispr Flow.
+
+Greenlight was engineered by voice. The maintainer directed the whole build by dictating with Wispr Flow: the product decisions, the specification and its invariants, each build instruction, the reviews of what came back, and the fixes. Spoken intent became precise instructions for an AI coding agent; the project's tests and audits decided whether each step was done; and the next correction was dictated again. The product's own principle shaped the build: rules decide, AI proposes, a person confirms.
+
+Wispr Flow is a development tool here, not a runtime dependency: the product has no Wispr integration. More in [docs/BUILT-WITH-VOICE.md](docs/BUILT-WITH-VOICE.md).
+
+## Technology
+
+```
+ Selvam's garage workspace          Deepak's phone (customer page)
+ (React, Tamil / English)           (React, Hindi / English)
+            \                         /
+             \                       /
+              Express server (one Node process)
+              |-- consent engine (pure TypeScript; invariants GL-1..GL-18)
+              |-- per-case ledger (append-only JSONL, SHA-256 hash chain)
+              |-- Decision Receipt  -->  /verify (re-checks the chain in the browser)
+              |-- meaning gate, spend guard, sessions (hashed tokens, HttpOnly cookies)
+              |-- speech layer: Sarvam REST in Live mode
+              '-- replay fixtures: recorded Sarvam outputs for the keyless Guided demo
+```
+
+| Sarvam does (Live mode) | Greenlight does itself |
+|---|---|
+| Saaras v4: speech-to-text for Selvam's Tamil/Tanglish and Deepak's Hindi | The consent engine: items, versions, selections, approvals (invariants GL-1..GL-18, unit and property tests) |
+| Mayura: translation between Tamil, Hindi and English | The meaning gate: every answer is read back into Tamil and screened before it can be sent; overrides are recorded |
+| Bulbul v4-flash: the Hindi voice | Prices and totals from the rate card (integer paise), never from speech or translation |
+| | The hash-chained ledger, the Decision Receipt and the in-browser verifier; the server-side spend guard |
+
+**Guided demo vs Live mode.** The Guided demo runs Greenlight's real logic with no key: the speech results were recorded once from Sarvam and are replayed by exact match, so it makes no outbound request. Live mode uses the same interface with real Sarvam calls when you supply your own key.
 
 ## Run it in about a minute
 
-You need Docker with Compose v2 (for example [Docker Desktop](https://www.docker.com/products/docker-desktop/)). No key, no `.env`, no passcode, no account and no external service are needed.
+You need Docker with Compose v2 (for example Docker Desktop). No key, no `.env`, no passcode, no account and no external service.
 
 ```bash
 git clone https://github.com/Athelesh-7G/greenlight.git
@@ -18,148 +82,87 @@ cd greenlight
 docker compose up --build
 ```
 
-1. Open **http://localhost:3000**.
-2. Click **Explore the demo**.
-3. Choose a scenario. The guided demo starts with Selvam's garage workspace and Deepak's phone side by side.
+Open **http://localhost:3000**, click **Explore the demo**, choose a scenario, and the Guided demo starts: Selvam's workspace and Deepak's phone side by side, with a coach that points at the next real control. Only Deepak's own tap on the green Confirm button approves; the coach cannot press it.
 
-The first build downloads the npm dependencies. If port 3000 is busy, run `GL_PORT=3001 docker compose up --build` and open http://localhost:3001; the container port stays 3000. The keyless demo makes no outbound network request (`/diag` shows the count: 0).
+Port 3000 busy? `GL_PORT=3001 docker compose up --build`, then open http://localhost:3001.
 
-## What it does
+### Environment variables
 
-1. **The mechanic explains.** Selvam speaks Tamil or Tanglish, reviews his transcript and the findings, and shares the repair reasons and rate-card items.
-2. **The customer understands and asks.** Deepak hears the explanation in Hindi, with English, reviews the work and asks questions in Hindi. His question reaches Selvam in Tamil.
-3. **The mechanic replies.** Selvam answers in Tamil and checks the answer's Tamil read-back before it goes; Deepak receives the reply in Hindi.
-4. **The customer chooses and confirms.** Deepak chooses work within a budget, reviews the exact items, prices and versions, and confirms with his own tap. The decision is recorded and can be verified at `/verify`.
+All optional; the defaults run the keyless Guided demo. [.env.example](.env.example) lists them with empty secrets.
 
-In the guided demo, a coach bar walks through nine steps:
-- **Show me** points at the real next control.
-- **Do this step for me** presses only safe, whitelisted controls: it never accepts a finding, sends, sets a budget, overrides a check or confirms.
-- **Explore** opens every module.
+| Variable | Required | Default | Purpose | Secret |
+|---|---|---|---|---|
+| `SARVAM_API_KEY` | Live only | empty | Your Sarvam API key. Empty = Guided demo | Yes |
+| `GARAGE_PASSCODE` | Live only | empty | A passcode you choose for the garage screen (any non-empty value; 6+ characters recommended; known example values are ignored). With a key and no passcode the garage stays locked | Yes |
+| `GL_MODE` | No | `auto` | `auto` (key = Live, no key = Guided demo), `live` or `sample` | No |
+| `GL_PORT` | No | `3000` | Host port in `docker-compose.yml` (the container listens on 3000) | No |
+| `GL_TRUST_PROXY` | No | `loopback,linklocal,uniquelocal` | Which proxies may set `X-Forwarded-*` (Express "trust proxy" syntax); set it for your host | No |
+| `GL_LIVE_DEMO_URL` | No | empty | An https URL of a hosted Live deployment; when set, the home page links to it | No |
+| `GL_SAMPLE_ENABLED` | No | empty | `1` adds the Guided demo to a Live server | No |
+| `GL_SAMPLE_AUDIO` | No | `auto` | `auto` plays recorded audio when its file exists locally; `off` never does | No |
+| `GL_SPEND_DAILY_PAISE` | No | `20000` | Server-side daily cap on estimated Live speech spend (paise) | No |
+| `GL_SPEND_TOTAL_PAISE` | No | `100000` | Server-side total cap (paise) | No |
+| `GL_RETENTION_DAYS` | No | `7` | Cases older than this are deleted | No |
+| `GL_LINK_TTL_HOURS` | No | `8` | How long a customer link works | No |
+| `GL_DESIGN` | No | empty | `1` serves the `/design` component gallery (used by the design audits) | No |
+| `GL_GLOSS` | No | `on` | English glosses under Hindi/Tamil free text in Live mode | No |
+| `PORT`, `HOST`, `DATA_DIR` | No | `3000`, `0.0.0.0`, `data` | Set by the Dockerfile; change only outside Docker | No |
 
-The screens start in English, and Tamil and Hindi are one tap away. Selvam's voice notes are the maintainer's own recordings. Deepak's lines are synthetic speech, shown as text with English, because generated audio is not redistributed (see [Licence and credits](#licence-and-credits)).
+### Live mode with your own Sarvam key
 
-## Built by voice with Wispr Flow
+1. `cp .env.example .env`, then set `SARVAM_API_KEY` and a `GARAGE_PASSCODE` of your choice (any non-empty value; 6+ characters recommended).
+2. Your Sarvam account needs access to **Saaras v4** (speech-to-text), **Mayura** (translation) and **Bulbul v4-flash** (text-to-speech), and some credits.
+3. `docker compose up --build`. With `GL_MODE=auto` a key means Live; without one you get the Guided demo.
+4. Open http://localhost:3000/garage and sign in with your passcode. A microphone works on `http://localhost` on a computer; **a phone needs HTTPS**: `brew install cloudflared`, then `npm run tunnel` (or `cloudflared tunnel --no-autoupdate --url http://localhost:3000`), open the printed `https://…/garage`, and create the customer link there.
+5. Cost: the measured runs in [docs/LIVE-EVIDENCE.md](docs/LIVE-EVIDENCE.md) used about 16 provider calls and an estimated ₹2.17 for one full run, and 51 calls (₹6.24) across four runs. Greenlight's own spend caps also apply.
 
-Greenlight was engineered by voice. The maintainer directed the build by dictating with Wispr Flow: the product decisions, the specification and its invariants, the build instructions, the reviews and the fixes. Then he verified every result with tests and checks.
+If Live shows a provider error (wrong key, no credits, a model not enabled), remove the key or set `GL_MODE=sample` to use the Guided demo, which needs no key. Translations can differ from run to run; when the meaning gate asks Selvam to review a translation, that is the safety check working.
 
-The loop was:
-1. Dictate the intent.
-2. An AI coding agent executes it.
-3. The tests, browser walkthroughs and audits verify it.
-4. Review by voice again, until everything is green.
+## Proof
 
-More in [docs/BUILT-WITH-VOICE.md](docs/BUILT-WITH-VOICE.md). This is the maintainer's own process; the product itself has no Wispr integration.
+- 481 unit and property tests, including every consent invariant (GL-1..GL-18) under random event sequences.
+- Browser walkthroughs with real clicks through all scenarios, in light and dark, at laptop and phone sizes, with accessibility checks (axe) and zero outbound requests in the keyless demo.
+- A fresh clone of the pushed commit is built and run with no `.env` before every release.
+- One real-Sarvam Live run of the full spoken loop passed 35/35 ([docs/LIVE-EVIDENCE.md](docs/LIVE-EVIDENCE.md)).
+- The full list of suites, commands and latest results is in [docs/TESTING.md](docs/TESTING.md).
 
-## Live mode and how Sarvam is used
+## What the record proves, and what it does not
 
-The same interface runs Live with real speech. Live uses Sarvam's APIs:
-
-| Step | Sarvam model | Used for |
-|---|---|---|
-| Speech to text | Saaras v4 | Selvam's Tamil/Tanglish findings and answers (codemix), Deepak's Hindi questions, budget and choices |
-| Translation | Mayura v1 | Tamil → Hindi reasons and answers, Hindi → Tamil questions, English glosses. Every answer is read back into Tamil and screened by a meaning check; Selvam can translate again, reword, or send anyway, and an override is recorded |
-| Text to speech | Bulbul v4 Flash | The Hindi voice for reasons, answers and read-backs |
-
-Prices, quantities and totals never come from speech or translation. They come from the rate card through templates.
-
-What Live needs:
-- your own Sarvam API key;
-- a garage passcode chosen by the operator;
-- HTTPS for phone microphones, because browsers allow the microphone only in a secure context.
-
-To run it:
-1. `cp .env.example .env`, then set `SARVAM_API_KEY` and `GARAGE_PASSCODE`.
-2. `docker compose up --build`, then open http://localhost:3000/garage.
-3. For a phone, `npm run tunnel` (needs `cloudflared`) prints an `https://…` address.
-
-Server-side caps (`GL_SPEND_DAILY_PAISE`, `GL_SPEND_TOTAL_PAISE`) pause Live speech when they are reached. Spend is never shown in the app; `npm run usage` prints the estimates.
-
-The keyless guided demo replays results recorded once from these APIs, by exact match only:
-- transcripts, translations, read-backs and glosses;
-- 6 recorded candidates for each S1–S4 translation, all kept.
-
-Greenlight's own logic runs live in both modes. What was tested against the real APIs, with its sources, is in [docs/LIVE-EVIDENCE.md](docs/LIVE-EVIDENCE.md).
-
-## Architecture and trust model
-
-- **Pure engine** (`src/engine`). Time and ids are injected; there is no I/O. Every state change is a fold over events: items, versions, selections, approvals.
-- **Invariants.** GL-1 to GL-18 each have unit tests and are exercised by a fast-check property over random event sequences. Two examples:
-  - an approval exists only after a customer confirm tap on an active selection;
-  - any change to an item's price, quantity, key or reason voids its approval.
-- **Ledger** (`src/ledger`). There is one append-only JSONL file per case, and each entry is chained to the previous one by SHA-256. Writes run through a per-case single-writer queue, and a confirm is `fsync`ed before success is reported. Cases rebuild from the ledger on boot; a broken chain puts the case in read-only recovery.
-- **The confirm-tap rule.** No voice reply, AI output, walkthrough button or mechanic action can approve. A provider failure never moves anything towards approval.
-- **Decision Receipt and `/verify`.** The receipt is recomputed from the ledger and shows a fingerprint (the first 8 hex digits of the last entry's hash). `/verify` re-checks the whole chain in the browser and compares that fingerprint.
-  - **It proves** that no entry was changed, removed from the middle, added or moved.
-  - **It does not prove** who held the phone, that anything was paid, or that the repair was needed. Removing the newest entries is detectable only against the fingerprint given at the time.
-  - The receipt is a tamper-evident record of what was approved, not a bill or a contract.
-
-## Tests and verification
-
-Results are from the B10 release run on 30 Nov 2026. Browser checks drive headless Google Chrome; set `CHROME_BIN` if it is not in the default macOS location.
-
-| Suite | Command | Latest result |
-|---|---|---|
-| Typecheck, unit and property tests, secret scan | `npm run check` | 477 tests in 56 files pass; secret scan OK |
-| Full-history scans | `bash scripts/history-scan.sh`; `node scripts/exposure-scan.ts` | No secret in any blob (1,575 scanned). history-scan flags only 10 screenshots over 1 MB (see docs/KNOWN-LIMITS.md) |
-| No external loads | `node scripts/offline-scan.ts http://localhost:3000` | Pass |
-| Keyless Docker start (fresh clone of HEAD) | `bash scripts/keyless-check.sh` | Pass |
-| Guided demo end to end, real clicks, axe, 0 outbound | `npm run sample:check http://localhost:3000` | 43/43 |
-| Design and theme audit | `node scripts/b7-check.ts http://localhost:3000` | 30/30 |
-| Walkthrough, bilingual, layouts, targets, keyboard | `node scripts/b8-check.ts http://localhost:3000` | 192/192 |
-| Routes × themes × viewports, demo matrix, bilingual invariant, theme | `node scripts/b9-audit.ts http://localhost:3000` | 153/153 (182 route layouts, axe 0 serious/critical) |
-| Workspace scale, English default, spotlight walk, Verify entry points, price-change flow, theme matrix, home layout | `node scripts/b10-audit.ts http://localhost:3000` | 145/145 (8 walks, 168 spotlight checks) |
-| Receipt print, black on white | `node scripts/b9-print.ts http://localhost:3000` | Pass (4 PDFs, every page checked) |
-| Two-role flow (stub providers) | `node --env-file=.env scripts/browser-check.ts <base>`; `npm run e2e -- <base>` | Pass; 26/26 |
-| Live loop with real Sarvam | `node --env-file=.env scripts/browser-check-b3.ts <base> <label>` | 35/35, 16 provider calls ([docs/LIVE-EVIDENCE.md](docs/LIVE-EVIDENCE.md)) |
-| Restart mid-case (Docker) | `GL_COMPOSE_PROJECT=<project> node scripts/restart-check.ts <base>` | Pass |
-| Fresh clone of the pushed commit | `bash scripts/fresh-clone-check.sh https://github.com/Athelesh-7G/greenlight.git <commit>` | Pass on the pushed B10 commit |
-
-The `b7`, `b8` and `b10` audits expect a keyless app started with `GL_DESIGN=1` (it adds the `/design` gallery). The manual test script is [docs/TEST-SCRIPT.md](docs/TEST-SCRIPT.md).
+The Decision Receipt is recomputed from the ledger and shows a fingerprint; `/verify` re-checks the whole chain in the browser. It proves that no entry was changed, removed from the middle, added or moved. It does not prove who held the phone, that anything was paid, or that a repair was needed, and removing the newest entries is detectable only against the fingerprint given at the time. The receipt is a tamper-evident record of what was approved, not a bill or a contract.
 
 ## Repository map
 
 | Path | What it holds |
 |---|---|
-| `src/engine` | Pure decision rules: items, versions, selections, approvals |
+| `src/engine` | The consent engine: pure decision rules |
 | `src/ledger` | Hash chain, case store, replay, verification core |
 | `src/speech`, `src/understand` | Sarvam adapters, recorded library, extraction, meaning check |
 | `src/render` | Receipt, numbers in words, templates |
-| `server` | Express app, routes, sessions, spend caps, `/api/diag` |
-| `client` | React apps: home, garage workspace, customer phone, guided demo, `/verify`, `/diag` |
+| `server` | Express app, routes, sessions, spend guard |
+| `client` | The garage workspace, the customer phone, the guided demo, `/verify`, `/diag` |
 | `samples` | The maintainer's own voice recordings, scenarios, recorded Sarvam text outputs |
-| `scripts` | Checks, audits, recording and evaluation tools |
-| `docs` | Claims, known limits, assets, design, decisions, live evidence, screenshots |
-
-## Configuration
-
-Every setting is optional; see [.env.example](.env.example). The key and passcode are empty there, and known placeholder values are treated as unset, so the file can never act as a credential. `docker-compose.yml` maps `${GL_PORT:-3000}:3000` and passes only the variables `.env.example` documents.
+| `scripts` | Checks, audits and recording tools |
+| `docs` | Claims, known limits, testing, live evidence, design, decisions, screenshots |
 
 ## Scope and limits
 
-- **Tested today:** a Tamil/Tanglish mechanic and a Hindi customer, with English as a companion.
-- **Roadmap:** designed to extend to more Indian languages, one pair at a time, as each is tested and reviewed by native speakers.
-- The Hindi and Tamil interface text still awaits a native-speaker review ([docs/HINDI-REVIEW.md](docs/HINDI-REVIEW.md), [docs/TAMIL-REVIEW.md](docs/TAMIL-REVIEW.md)).
-- Greenlight runs as one container and one Node process.
-- Speech recognition and machine translation make mistakes, and the recorded samples keep real ones.
-
-The full list is in [docs/KNOWN-LIMITS.md](docs/KNOWN-LIMITS.md). Every public claim is mapped to its evidence in [docs/CLAIMS.md](docs/CLAIMS.md).
+Greenlight runs as one container and one Node process. Speech recognition and machine translation make mistakes, and the recorded samples keep real ones. The Hindi and Tamil interface text still awaits a native-speaker review ([docs/HINDI-REVIEW.md](docs/HINDI-REVIEW.md), [docs/TAMIL-REVIEW.md](docs/TAMIL-REVIEW.md)). The full list is in [docs/KNOWN-LIMITS.md](docs/KNOWN-LIMITS.md); every public claim is mapped to its evidence in [docs/CLAIMS.md](docs/CLAIMS.md).
 
 ## Where to look
 
 | The hackathon asks for | Where |
 |---|---|
-| The problem | [What it does](#what-it-does); the home page's "The problem" section |
-| Users, and how many | The home page's evidence strip and [docs/CLAIMS.md](docs/CLAIMS.md) (registered two-wheelers, with source and scope) |
-| Dependencies, and what if they get costly or stop | [Live mode and how Sarvam is used](#live-mode-and-how-sarvam-is-used): Sarvam is isolated behind adapters in `src/speech`, Live speech is capped on the server, and the guided demo runs with no provider at all; [NOTICE](NOTICE) lists the libraries and licences |
-| Launch plan | The pitch deck (maintainer to add) |
+| The problem | [The problem](#the-problem) |
+| Users, and how many | [Who it serves](#who-it-serves), [The problem](#the-problem) (sourced figures), [docs/CLAIMS.md](docs/CLAIMS.md) |
+| Dependencies, and what if they get costly or stop | [Technology](#technology) and [Live mode](#live-mode-with-your-own-sarvam-key): Sarvam is isolated behind adapters, Live speech is capped on the server, and the Guided demo runs with no provider at all; [NOTICE](NOTICE) |
+| Launch plan | [Who it serves](#who-it-serves) (pilot target) and the pitch deck ([docs/pitch-deck](docs/pitch-deck)) |
 | The running app | [Run it in about a minute](#run-it-in-about-a-minute) |
-| Own code | [docs/SUBMISSION-CHECKLIST.md](docs/SUBMISSION-CHECKLIST.md) (line counts and the command) |
-| Demo video | Maintainer to add |
-| Deck | Maintainer to add |
+| Own code | [docs/SUBMISSION-CHECKLIST.md](docs/SUBMISSION-CHECKLIST.md) |
+| Environment variables and keys | [Environment variables](#environment-variables) |
 
 ## Licence and credits
 
-- **Code:** MIT ([LICENSE](LICENSE)). Third-party libraries and fonts (Inter, Noto Sans Devanagari, Noto Sans Tamil; SIL OFL 1.1) are listed in [NOTICE](NOTICE). The asset inventory is in [docs/ASSETS.md](docs/ASSETS.md).
-- **Voice recordings:** Selvam's voice notes (`samples/*.m4a`) are the maintainer's own recordings.
-- **Sarvam:** Live speech, translation and voice use Sarvam AI (Saaras v4, Mayura v1, Bulbul v4 Flash). This is a functional credit, not an endorsement. Audio generated by Sarvam is not part of the repository and is not covered by its licence.
-- **Wispr Flow:** voice-directed development with Wispr Flow.
+- Code: MIT ([LICENSE](LICENSE)). Libraries and fonts (Inter, Noto Sans Devanagari, Noto Sans Tamil; SIL OFL 1.1): [NOTICE](NOTICE). Assets: [docs/ASSETS.md](docs/ASSETS.md).
+- Selvam's voice notes (`samples/*.m4a`) are the maintainer's own recordings.
+- Live speech, translation and voice use Sarvam AI (Saaras v4, Mayura, Bulbul v4-flash). This is a functional credit, not an endorsement. Audio generated by Sarvam is not part of the repository.
+- Voice-directed development with Wispr Flow.

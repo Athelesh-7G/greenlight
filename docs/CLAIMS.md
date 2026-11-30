@@ -65,6 +65,13 @@ The word "validated" is not used for any language pair.
 | "Voice-directed development with Wispr Flow." and "Greenlight was engineered by voice: the maintainer directed the build (product decisions, specifications, build instructions, reviews and fixes) by dictating with Wispr Flow, and verified the output with tests and checks." (home footer and `config/branding.ts`, "How the demo works", README, `docs/BUILT-WITH-VOICE.md`) | **The maintainer's own statement about his working process (DEC-157).** The product has no Wispr integration or API call (no Wispr code in the repository). No usage volume, percentage, partnership or endorsement is claimed |
 | Sarvam AI (Saaras v4, Mayura v1, Bulbul v4 Flash) powers Live speech, translation and voice | Functional credit only: How the demo works > Technical details, provenance info tips, README, NOTICE/ASSETS and /diag. Adapters are in `src/speech`; parameters in `docs/PLATFORM_FACTS.md` |
 
+## Hypotheses and targets (stated as such, not results)
+
+| Statement | Status |
+|---|---|
+| "The garage owner pays, the mechanic operates it, and the rider uses it free." | A business-model hypothesis; not tested |
+| "Pilot target: about 8 garages and about 100 riders." | A target for a pilot; no pilot has run; not traction |
+
 ## Comparisons
 
 The only comparison wording allowed is: "The published workflows we found describe mechanic-side voice and written or tap-based customer approval; we did not find a two-sided spoken-language exchange described." The competitor rows behind it (MechFlow, Grease, GarageGuru) were reported by a reviewer and are not independently verified. The app and README make no competitor claim.
