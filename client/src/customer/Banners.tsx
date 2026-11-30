@@ -8,7 +8,7 @@ function Bi({ hi, en }: { hi: string; en: string; locale?: UiLocale }) {
   return <Tx p={{ hi, en }} />;
 }
 
-export function Banners({ view, connection, locale }: { view: CustomerView; connection: Connection; locale: UiLocale }) {
+export function Banners({ view, connection, locale, attention = false }: { view: CustomerView; connection: Connection; locale: UiLocale; attention?: boolean }) {
   const changed = view.banners.includes('price_changed');
   const stale = view.banners.includes('stale_selection');
   return (
@@ -22,7 +22,7 @@ export function Banners({ view, connection, locale }: { view: CustomerView; conn
         </p>
       )}
       {changed && (
-        <p className="banner banner-stale" role="alert" data-banner="price_changed">
+        <p className={`banner banner-stale${attention ? ' banner-attention' : ''}`} role="alert" data-banner="price_changed" data-attention={attention ? 'yes' : undefined}>
           <span className="banner-icon" aria-hidden="true">
             !
           </span>

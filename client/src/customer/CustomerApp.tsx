@@ -817,10 +817,25 @@ export function CustomerApp() {
   }, []);
 
   const signature = useMemo(() => (view ? `${view.selection?.selection_id ?? ''}:${view.selection?.status ?? ''}:${view.items.filter((i) => i.state === 'REAUTH_REQUIRED').length}` : ''), [view]);
+  // B10 Phase 5: when a mechanic edit voids an approval (an item newly needs re-confirmation), the phone moves to the
+  // choose screen by itself (autoStep), scrolls to the top so the re-confirm banner and the changed item are in view,
+  // and the banner pulses briefly (no motion under prefers-reduced-motion; the banner is role="alert"). No approval
+  // logic changes: only a new deliberate tap confirms.
+  const reauthCount = view ? view.items.filter((i) => i.state === 'REAUTH_REQUIRED').length : 0;
+  const prevReauth = useRef(reauthCount);
+  const [attention, setAttention] = useState(false);
   useEffect(() => {
     if (!view || pendingReview) return;
     const forced = autoStep(view);
     if (forced) setStep(forced);
+    if (reauthCount > prevReauth.current) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      setAttention(true);
+      const t = window.setTimeout(() => setAttention(false), 2600);
+      prevReauth.current = reauthCount;
+      return () => window.clearTimeout(t);
+    }
+    prevReauth.current = reauthCount;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signature]);
 
@@ -936,7 +951,7 @@ export function CustomerApp() {
         {view.mode === 'sample' && !EMBEDDED && <SampleBanner onWhatsReal={() => setWhatsReal((x) => !x)} />}
         {whatsReal && <WhatsReal onClose={() => setWhatsReal(false)} />}
         {step !== 'receipt' && <Stepper label={t('progress', locale)} current={stepIndex(step, view)} steps={STEPS.map((k) => ({ key: k, label: <T k={k} /> }))} />}
-        <Banners view={view} connection={connection} locale={locale} />
+        <Banners view={view} connection={connection} locale={locale} attention={attention} />
         {confirmError && (
           <p className="banner banner-stale">{confirmError === 'stale' ? <Bi hi={view.texts.stale.text} en={view.texts.stale.en} /> : <T k="error" />}</p>
         )}

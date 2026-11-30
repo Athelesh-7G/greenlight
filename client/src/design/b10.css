@@ -108,3 +108,28 @@ html[data-ws-scaled] .gd > .appbar .appbar-inner {
   min-width: 48px;
   min-height: 48px;
 }
+
+/* Price change (B10 Phase 5): a short attention cue on the phone's re-confirm banner and the phone tab. */
+@keyframes gl-attention {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  40% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--stale) 35%, transparent);
+  }
+}
+.banner-attention {
+  animation: gl-attention 0.8s ease-in-out 3;
+}
+.gd-tabs button[data-attention='yes'] {
+  animation: gl-attention 1.2s ease-in-out 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .banner-attention,
+  .gd-tabs button[data-attention='yes'] {
+    animation: none;
+    outline: 3px solid var(--stale);
+    outline-offset: 2px;
+  }
+}

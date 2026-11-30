@@ -20,3 +20,19 @@ export function requestDemoVerify(code: string | null = null): boolean {
   window.parent.postMessage({ type: OPEN_VERIFY, code }, window.location.origin);
   return true;
 }
+
+export const SHOW_PHONE = 'gl-show-phone';
+
+/** True when the demo page shows one pane at a time (below its two-pane width). */
+export function demoIsSinglePane(): boolean {
+  try {
+    return inGuidedDemo() && window.parent.innerWidth < 1024;
+  } catch {
+    return false;
+  }
+}
+
+/** Ask the demo page to switch to Deepak's phone (single-pane layouts). */
+export function requestShowPhone(): void {
+  if (inGuidedDemo()) window.parent.postMessage({ type: SHOW_PHONE }, window.location.origin);
+}

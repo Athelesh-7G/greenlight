@@ -163,7 +163,7 @@ export function guide(f: Facts): Guide {
       }
       if (c.selection === 'ACTIVE' && p.customerScreen === 'review')
         return g('confirm', 'customer', ['confirm', 'selection-snapshot'], `This is exactly what Deepak approves${c.selectionTotal ? `: these items for ${c.selectionTotal}` : ''}. Only his own tap on the green button confirms; the walkthrough cannot.`, { realTapOnly: true });
-      if (m.reauth || c.selection === 'STALE') return g('confirm', 'customer', ['choose', 'review', 'choose-items'], 'The price changed, so Deepak reviews again before he can confirm.', { realTapOnly: true });
+      if (m.reauth || c.selection === 'STALE') return g('confirm', 'customer', ['review', 'choose', 'choose-items'], 'Selvam changed a price, so the earlier approval no longer counts: Deepak reviews the new total and confirms again with his own tap.', { realTapOnly: true });
       return g('confirm', 'customer', ['review', 'choose'], 'Review the selection, then confirm with the real tap.', { realTapOnly: true });
     }
     case 'receipt':

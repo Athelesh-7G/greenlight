@@ -10,6 +10,7 @@ import QRCode from 'qrcode';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { CaseListEntry, FindingView, MechanicItemView, MechanicQuestionView, MechanicView, RateCardEntry } from '../../../server/view-types.ts';
 import { api, command, navigate, newCommandId, type ApiResult } from '../lib/api.ts';
+import { demoIsSinglePane, requestShowPhone } from '../lib/demo-bridge.ts';
 import { AudioButton } from '../lib/AudioButton.tsx';
 import { DebugOverlay, readEnabled, startTiming } from '../lib/debug.tsx';
 import { useLiveView } from '../lib/live.ts';
@@ -1879,7 +1880,20 @@ function CaseScreen({ caseId }: { caseId: string }) {
                 <ReceiptLink caseId={caseId} />
               </Banner>
             )}
-            {!view.confirmed && view.has_receipt && (
+            {!view.confirmed && view.has_receipt && view.items.some((i) => i.state === 'REAUTH_REQUIRED') && (
+              <Banner tone="pending" title={<GT k="waitingNewPrice" />}>
+                <p data-reauth-status="waiting">
+                  <GT k="reconfirmBody" />
+                </p>
+                {demoIsSinglePane() && (
+                  <button type="button" className="secondary small" onClick={requestShowPhone} data-action="show-phone">
+                    <Icon name="phone" size={16} /> <GT k="showOnPhone" inline />
+                  </button>
+                )}
+                <ReceiptLink caseId={caseId} />
+              </Banner>
+            )}
+            {!view.confirmed && view.has_receipt && !view.items.some((i) => i.state === 'REAUTH_REQUIRED') && (
               <Banner tone="pending" title={<GT k="reconfirmBanner" />}>
                 <p>
                   <GT k="reconfirmBody" />

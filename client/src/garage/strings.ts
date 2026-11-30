@@ -182,6 +182,9 @@ const S = {
   openReceipt: { ta: 'ரசீதைத் திற', en: 'Open the receipt' },
   reconfirmBanner: { ta: '{nameTa} சில பொருட்களை மீண்டும் உறுதி செய்ய வேண்டும்', en: '{name} has items to confirm again' },
   reconfirmBody: { ta: 'ரசீது முந்தைய உறுதியையும் மாற்றத்தையும் காட்டுகிறது.', en: 'The receipt shows the earlier confirmation and the change.' },
+  // B10 Phase 5 (needs native review)
+  waitingNewPrice: { ta: '{nameTa} புதிய விலையை உறுதி செய்யக் காத்திருக்கிறது', en: 'Waiting for {name} to confirm the new price' },
+  showOnPhone: { ta: '{nameTa}-இன் போனில் காட்டு', en: "Show on {name}'s phone" },
   // misc
   reconnecting: { ta: 'மீண்டும் இணைக்கிறது…', en: 'Reconnecting…' },
   refreshNow: { ta: 'இப்போது புதுப்பி', en: 'Refresh now' },

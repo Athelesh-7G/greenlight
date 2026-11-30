@@ -11,7 +11,7 @@ import { leaveSample, loadScenarios, useConfig, useScenario, type ScenarioSummar
 import { Icon, type IconName } from '../ui/Icon.tsx';
 import { Segmented } from '../ui/ds.tsx';
 import { Wordmark } from '../ui/Wordmark.tsx';
-import { OPEN_VERIFY } from '../lib/demo-bridge.ts';
+import { OPEN_VERIFY, SHOW_PHONE } from '../lib/demo-bridge.ts';
 import { AppBar, Banner, Button, ErrorLine, Skeleton } from '../ui/components.tsx';
 import { RunItLive, SampleBanner, WhatsReal } from '../ui/Provenance.tsx';
 import { DO_FOR_ME_PRESS, guide, completion, STEPS, type DoForMeId, type Facts, type Guide, type PaneFacts, type PaneId } from './walkthrough.ts';
@@ -354,6 +354,10 @@ export function SampleRun({ caseId }: { caseId: string }) {
       if (e.origin !== window.location.origin) return;
       const d = e.data as { type?: unknown; code?: unknown } | null;
       if (d?.type === OPEN_VERIFY) void openVerifyRef.current(typeof d.code === 'string' ? d.code : null);
+      if (d?.type === SHOW_PHONE) {
+        setVerifyOpen(false);
+        setTab('customer');
+      }
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
@@ -396,7 +400,9 @@ export function SampleRun({ caseId }: { caseId: string }) {
   }
   const where = g?.pane ? PANE_LABEL[g.pane] : null;
   const rightPane: 'customer' | 'verify' = verifyOpen ? 'verify' : 'customer';
-  const attention = mode === 'guided' && g?.pane ? (g.pane === 'garage' ? 'garage' : 'right') : null;
+  // B10 Phase 5: after a price change the phone needs Deepak (re-confirm): its tab pulses in Guided and Explore alike.
+  const reconfirm = !!mv?.items.some((i) => i.state === 'REAUTH_REQUIRED');
+  const attention = reconfirm && tab !== 'customer' ? 'right' : mode === 'guided' && g?.pane ? (g.pane === 'garage' ? 'garage' : 'right') : null;
   const current = g?.step ? STEPS[stepIndex] : null;
   return (
     <div className="gd" data-mode={mode} data-tab={tab}>
