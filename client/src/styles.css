@@ -1,4 +1,4 @@
-/* Greenlight design system (B5). Base tokens from client/CLAUDE.md, extended.
+/* Greenlight design system (B5). Base tokens (see docs/DESIGN.md), extended.
    Colour rules: green (--confirm) = confirmation and valid-record states only (plus the small brand lamp);
    amber = pending / urgent; red = stale / error; blue = machine-translated. Never colour alone: icon + words too. */
 

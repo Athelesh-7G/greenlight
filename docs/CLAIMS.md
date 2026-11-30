@@ -2,7 +2,7 @@
 
 Every public statement Greenlight makes (home page, README, guided demo, receipt, /verify, /diag), mapped to the test, script, file or primary source that supports it. A statement with no evidence is not made: see "What Greenlight does not claim" at the end.
 
-Re-check commands are in `CLAUDE.md` section 5. "Tests" means `npm run check`.
+Re-check commands are in the README (Tests and verification). "Tests" means `npm run check`.
 
 ## Product behaviour
 

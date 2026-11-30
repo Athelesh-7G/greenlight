@@ -1,14 +1,39 @@
+# dependencies and build outputs
 node_modules/
 dist/
 build/
-.env
-.env.local
-.DS_Store
-out/
-data/
-results/raw/
+client/dist/
 coverage/
 playwright-report/
 test-results/
 *.log
+*.tsbuildinfo
+
+# secrets and local configuration (never committed; .env.example is the documented template)
+.env
+.env.*
+!.env.example
+
+# runtime data and local audio
+data/
+out/
 samples/recorded-audio/
+results/raw/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# assistant tooling and internal build planning (kept locally, not part of the product)
+CLAUDE.md
+**/CLAUDE.md
+.claude/
+prompts/
+docs/prompts/
+docs/PLAN.md
+docs/PROGRESS.md
+docs/B*-PLAN.md
+!src/engine/CLAUDE.md

@@ -63,3 +63,13 @@ The customer Hindi lines are synthetic speech (Bulbul), never a real customer re
 - Translation chips say "Selected from N recorded translation candidates".
 - The full audio inventory is `docs/AUDIO-INVENTORY.md`.
 
+## Sarvam terms re-read (B10, 30 Nov 2026)
+
+The posture above is unchanged after a re-read of the current pages:
+- Terms of Service, Version 2.0, effective 29 July 2026, §10.2: no selling, licensing, distributing or otherwise commercially exploiting audio Output on a standalone basis, and no removing or altering of watermarks, labels, disclosures or provenance signals. §9 and the EULA (last modified 22 May 2026) also forbid removing proprietary notices, labels or Sarvam's marks.
+- The EULA assigns rights in generated responses to the customer. The commercial-licensing page says a production licence covers Output made while credits are consumed, and that it grants no rights to Sarvam's models, voices or trademarks. The pages disagree on precedence and on free-credit Output, which is one more reason for the conservative choice.
+
+What follows for this repository:
+- No Bulbul (or any Sarvam-generated) audio is committed or redistributed, and none is in any committed image or history (`scripts/history-scan.sh`).
+- Recorded text outputs (transcripts, translations, glosses) are committed with provenance (model, mode, capture date, takes) in `samples/recorded/manifest.json`.
+- Sarvam is named only functionally (README, NOTICE, How the demo works, info tips, /diag), never as an endorsement.

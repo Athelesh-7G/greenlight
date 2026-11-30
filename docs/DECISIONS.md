@@ -1,8 +1,10 @@
-# Decisions log (Claude Code appends; newest last)
+# Decisions log (engineering rationale; newest last)
 
 Format: DEC-nn | date | scope (task|permanent) | status (ACTIVE|SUPERSEDED) | decision | reason | PLAN section
 
-DEC-01 | 2026-11-28 | permanent | ACTIVE | Wispr Flow policy: the user does not dictate build prompts with Flow. Flow evidence is one short clip (3-5 s) of the user speaking into Flow, shown in the demo video. No Wispr API integration is built. CLAUDE.md section 9, second bullet, edited to match. | The dashboard's build requirements contain no dictation rule (checked by the user on 28 Nov 2026). | PLAN 2 and 14 (B8): supersedes "the user launches each step by dictating"
+The "PLAN section" column refers to the maintainer's internal build plan, which is not part of the published repository (B10, DEC-158). Each entry stands on its own.
+
+DEC-01 | 2026-11-28 | permanent | SUPERSEDED by DEC-157 | Wispr Flow policy: the user does not dictate build prompts with Flow. Flow evidence is one short clip (3-5 s) of the user speaking into Flow, shown in the demo video. No Wispr API integration is built. CLAUDE.md section 9, second bullet, edited to match. | The dashboard's build requirements contain no dictation rule (checked by the user on 28 Nov 2026). | PLAN 2 and 14 (B8): supersedes "the user launches each step by dictating"
 
 DEC-02 | 2026-11-28 | permanent | ACTIVE | Every prompt for this project is self-contained. The user runs Claude Code in the VS Code extension and runs no setup commands by hand. | User instruction (B0 prompt). | PLAN 0.3
 
@@ -426,3 +428,8 @@ DEC-153 | 2026-11-30 | permanent | ACTIVE | `scripts/b9-audit.ts` method.
     - The compact theme buttons (34×36) and the demo top-bar controls are now 40 px.
     - The demo top bar measures 44 px: its segmented control has no frame there.
     - CDP calls time out after 90 s, so a stuck evaluation fails the check instead of hanging it. | B9 Phase 9. | -
+DEC-154 | 2026-11-30 | permanent | ACTIVE | Workspace density. The two-pane guided demo (window >= 1024 px) and the standalone garage (>= 1100 px) render at WORKSPACE_SCALE = 0.8 through CSS `zoom` on the top document (client/src/lib/workspace-scale.ts), which also zooms the framed panes as browser zoom does. Viewport units, which CSS zoom does not change, are divided by the scale. New floors in rendered pixels on these routes: English >= 12, Tamil/Hindi >= 13.6, targets >= 36 (garage, demo bars) and >= 40 (phone). They replace the B8/B9 minimums there. Home, picker, receipt, /verify, /diag and phones are unscaled. | Maintainer's explicit choice: the workspace looked right at 80% browser zoom; parity checked (1470x730 now vs 1838x912 before). | B10 Phase 1
+DEC-155 | 2026-11-30 | permanent | ACTIVE | English is the default display on both sides when nothing is stored; தமிழ்/हिंदी and "+ English" stay one tap away, the choice is remembered, and a one-line dismissible hint appears until the display is changed. Audio is unchanged. | Maintainer: judges may read only English. | B10 Phase 2
+DEC-156 | 2026-11-30 | permanent | ACTIVE | The theme follows the operating system by default (System / Light / Dark, System when nothing is stored); an explicit choice is persisted and wins. It supersedes B9's Light-by-default. | Maintainer's explicit choice. | B10 Phase 6
+DEC-157 | 2026-11-30 | permanent | ACTIVE | Wispr Flow positioning: Greenlight was built by voice. The maintainer directed the build (product decisions, specifications, build instructions, reviews and fixes) by dictating with Wispr Flow, and verified the output with tests and checks. This is stated as the maintainer's own process (docs/CLAIMS.md, docs/BUILT-WITH-VOICE.md) with no usage numbers and no claim of a Wispr API, partnership or endorsement. It supersedes DEC-01. | Maintainer's statement (B10 Phase 10). | B10 Phase 10
+DEC-158 | 2026-11-30 | permanent | ACTIVE | Assistant tooling and internal planning files are untracked but kept locally: CLAUDE.md, client/CLAUDE.md, .claude/, docs/prompts/, docs/PLAN.md, docs/PROGRESS.md, docs/B8-PLAN.md, docs/B9-PLAN.md. src/engine/CLAUDE.md stays tracked: the engine must remain byte-identical to e14916c, and untracking would change it. Judge-facing docs stay. | B10 Phase 9. | -

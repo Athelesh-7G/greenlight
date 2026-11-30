@@ -1,8 +1,8 @@
 {
-  "at": "2026-11-30T04:39:46.603Z",
+  "at": "2026-11-30T08:35:45.800Z",
   "base": "http://127.0.0.1:3100",
   "only": [],
-  "failures": 0,
+  "failures": 1,
   "results": [
     {
       "part": "walk",
@@ -26,19 +26,19 @@
     },
     {
       "part": "bilingual",
-      "check": "garage @ clip: display both correct (20 labels checked)",
+      "check": "garage @ clip: display both correct (41 labels checked)",
       "pass": true,
       "detail": []
     },
     {
       "part": "bilingual",
-      "check": "garage @ clip: display native correct (20 labels checked)",
+      "check": "garage @ clip: display native correct (41 labels checked)",
       "pass": true,
       "detail": []
     },
     {
       "part": "bilingual",
-      "check": "garage @ clip: display en correct (20 labels checked)",
+      "check": "garage @ clip: display en correct (41 labels checked)",
       "pass": true,
       "detail": []
     },
@@ -90,19 +90,19 @@
     },
     {
       "part": "bilingual",
-      "check": "garage @ findings: display both correct (39 labels checked)",
+      "check": "garage @ findings: display both correct (60 labels checked)",
       "pass": true,
       "detail": []
     },
     {
       "part": "bilingual",
-      "check": "garage @ findings: display native correct (39 labels checked)",
+      "check": "garage @ findings: display native correct (60 labels checked)",
       "pass": true,
       "detail": []
     },
     {
       "part": "bilingual",
-      "check": "garage @ findings: display en correct (39 labels checked)",
+      "check": "garage @ findings: display en correct (60 labels checked)",
       "pass": true,
       "detail": []
     },
@@ -212,7 +212,7 @@
       "pass": true,
       "detail": {
         "pane": "garage",
-        "target": "go-questions"
+        "target": "question-open"
       }
     },
     {
@@ -223,19 +223,19 @@
     },
     {
       "part": "bilingual",
-      "check": "garage @ question: display both correct (21 labels checked)",
+      "check": "garage @ question: display both correct (59 labels checked)",
       "pass": true,
       "detail": []
     },
     {
       "part": "bilingual",
-      "check": "garage @ question: display native correct (21 labels checked)",
+      "check": "garage @ question: display native correct (59 labels checked)",
       "pass": true,
       "detail": []
     },
     {
       "part": "bilingual",
-      "check": "garage @ question: display en correct (21 labels checked)",
+      "check": "garage @ question: display en correct (59 labels checked)",
       "pass": true,
       "detail": []
     },
@@ -469,7 +469,7 @@
         "realTap": false,
         "spot": {
           "pane": "garage",
-          "target": "tab-findings"
+          "target": "edit-item-brake_pad_set"
         },
         "done": {
           "clip": "yes",
@@ -490,7 +490,7 @@
       "pass": true,
       "detail": {
         "step": "confirm",
-        "instruction": "Deepak's phoneDeepak confirms. The price changed, so Deepak reviews again before he can confirm.",
+        "instruction": "Deepak's phoneDeepak confirms. Selvam changed a price, so the earlier approval no longer counts: Deepak reviews the new total and confirms again with his own tap.",
         "doForMe": null,
         "doForMeEnabled": false,
         "realTap": true,
@@ -574,7 +574,7 @@
         "realTap": false,
         "spot": {
           "pane": "verify",
-          "target": "verdict"
+          "target": "tamper"
         },
         "done": {
           "clip": "yes",
@@ -621,22 +621,22 @@
         "scrollW": 1470,
         "vw": 1470,
         "coach": [
-          44,
-          101.9375,
+          39.390625,
+          92.765625,
           0,
           1470
         ],
         "garage": [
-          109.9375,
-          718,
-          12,
-          960.90625
+          99.15625,
+          720.40625,
+          9.59375,
+          1018.8125
         ],
         "phone": [
-          150.9375,
-          711,
-          979.90625,
-          1451
+          144.140625,
+          714.609375,
+          1034.203125,
+          1454.609375
         ],
         "tabs": false,
         "garageScrolls": true
@@ -652,22 +652,22 @@
         "scrollW": 1470,
         "vw": 1470,
         "coach": [
-          44,
-          101.9375,
+          39.390625,
+          92.765625,
           0,
           1470
         ],
         "garage": [
-          109.9375,
-          718,
-          12,
-          960.90625
+          99.15625,
+          720.40625,
+          9.59375,
+          1018.8125
         ],
         "phone": [
-          150.9375,
-          711,
-          979.90625,
-          1451
+          144.140625,
+          714.609375,
+          1034.203125,
+          1454.609375
         ],
         "tabs": false,
         "garageScrolls": true
@@ -689,22 +689,22 @@
         "scrollW": 1366,
         "vw": 1366,
         "coach": [
-          44,
-          101.9375,
+          39.390625,
+          92.765625,
           0,
           1366
         ],
         "garage": [
-          109.9375,
-          638,
-          12,
-          891.234375
+          99.15625,
+          640.40625,
+          9.59375,
+          914.8125
         ],
         "phone": [
-          150.9375,
-          631,
-          910.234375,
-          1347
+          144.140625,
+          634.609375,
+          930.203125,
+          1350.609375
         ],
         "tabs": false,
         "garageScrolls": true
@@ -720,22 +720,22 @@
         "scrollW": 1366,
         "vw": 1366,
         "coach": [
-          44,
-          101.9375,
+          39.390625,
+          92.765625,
           0,
           1366
         ],
         "garage": [
-          109.9375,
-          638,
-          12,
-          891.234375
+          99.15625,
+          640.40625,
+          9.59375,
+          914.8125
         ],
         "phone": [
-          150.9375,
-          631,
-          910.234375,
-          1347
+          144.140625,
+          634.609375,
+          930.203125,
+          1350.609375
         ],
         "tabs": false,
         "garageScrolls": true
@@ -757,22 +757,22 @@
         "scrollW": 1280,
         "vw": 1280,
         "coach": [
-          44,
-          101.9375,
+          39.390625,
+          92.765625,
           0,
           1280
         ],
         "garage": [
-          109.9375,
-          588,
-          12,
-          833.609375
+          99.15625,
+          590.40625,
+          9.59375,
+          838.421875
         ],
         "phone": [
-          150.9375,
-          581,
-          852.609375,
-          1261
+          144.140625,
+          584.609375,
+          853.8125,
+          1264.609375
         ],
         "tabs": false,
         "garageScrolls": true
@@ -788,22 +788,22 @@
         "scrollW": 1280,
         "vw": 1280,
         "coach": [
-          44,
-          101.9375,
+          39.390625,
+          92.765625,
           0,
           1280
         ],
         "garage": [
-          109.9375,
-          588,
-          12,
-          833.609375
+          99.15625,
+          590.40625,
+          9.59375,
+          838.421875
         ],
         "phone": [
-          150.9375,
-          581,
-          852.609375,
-          1261
+          144.140625,
+          584.609375,
+          853.8125,
+          1264.609375
         ],
         "tabs": false,
         "garageScrolls": true
@@ -825,22 +825,22 @@
         "scrollW": 1920,
         "vw": 1920,
         "coach": [
-          44,
-          101,
+          39.390625,
+          92.765625,
           0,
           1920
         ],
         "garage": [
-          109,
-          938,
-          12,
-          1356
+          99.15625,
+          940.40625,
+          9.59375,
+          1468.8125
         ],
         "phone": [
-          150,
-          931,
-          1375,
-          1901
+          144.140625,
+          934.609375,
+          1484.203125,
+          1904.609375
         ],
         "tabs": false,
         "garageScrolls": true
@@ -856,22 +856,22 @@
         "scrollW": 1920,
         "vw": 1920,
         "coach": [
-          44,
-          101,
+          39.390625,
+          92.765625,
           0,
           1920
         ],
         "garage": [
-          109,
-          938,
-          12,
-          1356
+          99.15625,
+          940.40625,
+          9.59375,
+          1468.8125
         ],
         "phone": [
-          150,
-          931,
-          1375,
-          1901
+          144.140625,
+          934.609375,
+          1484.203125,
+          1904.609375
         ],
         "tabs": false,
         "garageScrolls": true
@@ -902,7 +902,7 @@
           284.6875,
           788,
           12,
-          888
+          456
         ],
         "phone": [],
         "tabs": true,
@@ -928,7 +928,7 @@
           284.6875,
           788,
           12,
-          888
+          456
         ],
         "phone": [],
         "tabs": true,
@@ -974,11 +974,11 @@
     {
       "part": "reflow",
       "check": "320 CSS px (= 400% zoom of 1280): garage has no horizontal scroll",
-      "pass": true,
+      "pass": false,
       "detail": {
-        "sw": 320,
-        "iw": 320,
-        "ow": 0
+        "sw": 334,
+        "iw": 334,
+        "ow": 10
       }
     },
     {
@@ -1017,16 +1017,16 @@
       "pass": true,
       "detail": [
         {
+          "state": "unselected",
+          "ratio": 9.8
+        },
+        {
+          "state": "unselected",
+          "ratio": 9.8
+        },
+        {
           "state": "selected",
           "ratio": 17.24
-        },
-        {
-          "state": "unselected",
-          "ratio": 9.8
-        },
-        {
-          "state": "unselected",
-          "ratio": 9.8
         }
       ]
     },
@@ -1054,16 +1054,16 @@
       "pass": true,
       "detail": [
         {
+          "state": "unselected",
+          "ratio": 9.8
+        },
+        {
+          "state": "unselected",
+          "ratio": 9.8
+        },
+        {
           "state": "selected",
           "ratio": 17.24
-        },
-        {
-          "state": "unselected",
-          "ratio": 9.8
-        },
-        {
-          "state": "unselected",
-          "ratio": 9.8
         }
       ]
     },
@@ -1091,16 +1091,16 @@
       "pass": true,
       "detail": [
         {
+          "state": "unselected",
+          "ratio": 9.51
+        },
+        {
+          "state": "unselected",
+          "ratio": 9.51
+        },
+        {
           "state": "selected",
           "ratio": 15.59
-        },
-        {
-          "state": "unselected",
-          "ratio": 9.51
-        },
-        {
-          "state": "unselected",
-          "ratio": 9.51
         }
       ]
     },
@@ -1128,16 +1128,16 @@
       "pass": true,
       "detail": [
         {
+          "state": "unselected",
+          "ratio": 9.51
+        },
+        {
+          "state": "unselected",
+          "ratio": 9.51
+        },
+        {
           "state": "selected",
           "ratio": 15.59
-        },
-        {
-          "state": "unselected",
-          "ratio": 9.51
-        },
-        {
-          "state": "unselected",
-          "ratio": 9.51
         }
       ]
     },
@@ -1846,45 +1846,45 @@
     },
     {
       "part": "reach",
-      "check": "finding decisions (Accept/Edit/Dismiss): 0 tab click(s), 2 scroll(s) in its column at 1470x730 (open by default)",
+      "check": "finding decisions (Accept/Edit/Dismiss): 0 tab click(s), 1 scroll(s) in its column at 1470x730 (open by default)",
       "pass": true,
       "detail": {
         "name": "finding decisions (Accept/Edit/Dismiss)",
         "clicks": 0,
-        "scrolls": 2,
+        "scrolls": 1,
         "visible": true
       }
     },
     {
       "part": "reach",
-      "check": "customer link (create/regenerate/revoke): 0 tab click(s), 5 scroll(s) in its column at 1470x730 (open by default)",
+      "check": "customer link (create/regenerate/revoke): 0 tab click(s), 3 scroll(s) in its column at 1470x730 (open by default)",
       "pass": true,
       "detail": {
         "name": "customer link (create/regenerate/revoke)",
         "clicks": 0,
-        "scrolls": 5,
+        "scrolls": 3,
         "visible": true
       }
     },
     {
       "part": "reach",
-      "check": "session facts (lifetime, retention): 0 tab click(s), 6 scroll(s) in its column at 1470x730 (open by default)",
+      "check": "session facts (lifetime, retention): 0 tab click(s), 4 scroll(s) in its column at 1470x730 (open by default)",
       "pass": true,
       "detail": {
         "name": "session facts (lifetime, retention)",
         "clicks": 0,
-        "scrolls": 6,
+        "scrolls": 4,
         "visible": true
       }
     },
     {
       "part": "reach",
-      "check": "questions and answers: 0 tab click(s), 3 scroll(s) in its column at 1470x730 (open by default)",
+      "check": "questions and answers: 0 tab click(s), 1 scroll(s) in its column at 1470x730 (open by default)",
       "pass": true,
       "detail": {
         "name": "questions and answers",
         "clicks": 0,
-        "scrolls": 3,
+        "scrolls": 1,
         "visible": true
       }
     },
@@ -1912,12 +1912,12 @@
     },
     {
       "part": "reach",
-      "check": "conversation log: 0 tab click(s), 3 scroll(s) in its column at 1470x730 (open by default)",
+      "check": "conversation log: 0 tab click(s), 2 scroll(s) in its column at 1470x730 (open by default)",
       "pass": true,
       "detail": {
         "name": "conversation log",
         "clicks": 0,
-        "scrolls": 3,
+        "scrolls": 2,
         "visible": true
       }
     },
@@ -1964,25 +1964,25 @@
         {
           "name": "finding decisions (Accept/Edit/Dismiss)",
           "clicks": 0,
-          "scrolls": 2,
+          "scrolls": 1,
           "visible": true
         },
         {
           "name": "customer link (create/regenerate/revoke)",
           "clicks": 0,
-          "scrolls": 5,
+          "scrolls": 3,
           "visible": true
         },
         {
           "name": "session facts (lifetime, retention)",
           "clicks": 0,
-          "scrolls": 6,
+          "scrolls": 4,
           "visible": true
         },
         {
           "name": "questions and answers",
           "clicks": 0,
-          "scrolls": 3,
+          "scrolls": 1,
           "visible": true
         },
         {
@@ -2000,7 +2000,7 @@
         {
           "name": "conversation log",
           "clicks": 0,
-          "scrolls": 3,
+          "scrolls": 2,
           "visible": true
         },
         {
@@ -2028,7 +2028,7 @@
       "pass": true,
       "detail": {
         "status": "ok",
-        "time": "2026-11-30T04:39:46.598Z",
+        "time": "2026-11-30T08:35:45.795Z",
         "mode": "sample",
         "outbound_requests_blocked": 0
       }
@@ -2039,7 +2039,7 @@
       "stage": "clip",
       "pane": "garage",
       "pref": "both",
-      "checked": 20,
+      "checked": 41,
       "bad": [],
       "badCount": 0
     },
@@ -2047,7 +2047,7 @@
       "stage": "clip",
       "pane": "garage",
       "pref": "native",
-      "checked": 20,
+      "checked": 41,
       "bad": [],
       "badCount": 0
     },
@@ -2055,7 +2055,7 @@
       "stage": "clip",
       "pane": "garage",
       "pref": "en",
-      "checked": 20,
+      "checked": 41,
       "bad": [],
       "badCount": 0
     },
@@ -2087,7 +2087,7 @@
       "stage": "findings",
       "pane": "garage",
       "pref": "both",
-      "checked": 39,
+      "checked": 60,
       "bad": [],
       "badCount": 0
     },
@@ -2095,7 +2095,7 @@
       "stage": "findings",
       "pane": "garage",
       "pref": "native",
-      "checked": 39,
+      "checked": 60,
       "bad": [],
       "badCount": 0
     },
@@ -2103,7 +2103,7 @@
       "stage": "findings",
       "pane": "garage",
       "pref": "en",
-      "checked": 39,
+      "checked": 60,
       "bad": [],
       "badCount": 0
     },
@@ -2159,7 +2159,7 @@
       "stage": "question",
       "pane": "garage",
       "pref": "both",
-      "checked": 21,
+      "checked": 59,
       "bad": [],
       "badCount": 0
     },
@@ -2167,7 +2167,7 @@
       "stage": "question",
       "pane": "garage",
       "pref": "native",
-      "checked": 21,
+      "checked": 59,
       "bad": [],
       "badCount": 0
     },
@@ -2175,7 +2175,7 @@
       "stage": "question",
       "pane": "garage",
       "pref": "en",
-      "checked": 21,
+      "checked": 59,
       "bad": [],
       "badCount": 0
     },
