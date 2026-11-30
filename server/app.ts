@@ -42,6 +42,11 @@ export function createApp(s: Services, guard: NetGuard | null = null): Express {
   app.use(securityHeaders);
   app.use(express.json({ limit: '32kb' }));
 
+  // B11: a liveness probe for hosts (load balancers): no data, no state, no headers beyond the defaults
+  app.get('/healthz', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.type('text/plain').send('ok');
+  });
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', time: s.now().toISOString(), mode: config.mode, ...(guard ? { outbound_requests_blocked: guard.blocked() } : {}) });
   });

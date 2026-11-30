@@ -108,6 +108,14 @@ export function sampleRoutes(s: Services, cookieNames: { garage: string; custome
     if (!sc) return void res.status(404).json({ code: 'NO_SCENARIO', message: 'No such sample scenario' });
     const caseId = sampleCaseId(sc.id, b.data.command_id);
     if (!s.store.get(caseId)) {
+      // B11: a public demo must not fill disk or memory: keep at most GL_MAX_SAMPLE_CASES demo cases, removing the
+      // oldest first (its visitor sees "This guided demo has ended"). Live cases are never touched.
+      const demo = s.store.caseIds().filter((id) => s.isSampleCase(id));
+      if (demo.length >= s.config.maxSampleCases) {
+        const opened = (id: string) => String((s.store.get(id)?.lines[0]?.event as { at?: string } | undefined)?.at ?? '');
+        const oldest = [...demo].sort((a, b) => opened(a).localeCompare(opened(b))).slice(0, demo.length - s.config.maxSampleCases + 1);
+        for (const id of oldest) await s.deleteCase(id);
+      }
       const opened = await s.exec(caseId, { command_id: `${b.data.command_id}-open`, type: 'open_case', actor: 'mechanic', source: 'tap', case_id: caseId, vehicle_label: sc.vehicle_label, customer_language: sc.customer_language, customer_name: sc.customer_name, customer_name_ta: sc.customer_name_ta });
       if (!opened.ok) return void res.status(500).json({ code: opened.code, message: opened.message });
       const linkId = `l${randomBytes(9).toString('base64url')}`;

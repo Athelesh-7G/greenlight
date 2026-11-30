@@ -257,3 +257,24 @@ describe('B6 Sample mode over HTTP (fixture library)', () => {
     expect(m.mode).toBe('live');
   });
 });
+
+describe('B11 public-hosting safety', () => {
+  let kit: Kit;
+  afterEach(async () => {
+    await kit?.close();
+  });
+  it('keeps at most GL_MAX_SAMPLE_CASES guided-demo cases (oldest removed first); a new start still works', async () => {
+    kit = await sampleKit({ GL_MAX_SAMPLE_CASES: '10' });
+    const ids: string[] = [];
+    for (let i = 0; i < 13; i += 1) ids.push((await start(kit)).caseId);
+    const demo = kit.services.store.caseIds().filter((id) => kit.services.isSampleCase(id));
+    expect(demo.length).toBeLessThanOrEqual(10);
+    expect(demo).toContain(ids.at(-1));
+  });
+  it('/healthz answers "ok" without touching data', async () => {
+    kit = await sampleKit();
+    const r = await request(kit.app).get('/healthz');
+    expect(r.status).toBe(200);
+    expect(r.text).toBe('ok');
+  });
+});

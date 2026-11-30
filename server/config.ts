@@ -22,6 +22,8 @@ export interface Config {
   readonly sampleEnabled: boolean;
   /** GL_SAMPLE_AUDIO=auto|off: play recorded Bulbul audio when its (gitignored) file exists, or never. */
   readonly sampleAudio: 'auto' | 'off';
+  /** B11: at most this many guided-demo cases are kept; the oldest is removed to make room (public hosting safety). */
+  readonly maxSampleCases: number;
   readonly samplesDir: string;
   /** B7: the dev-only component gallery at /design (GL_DESIGN=1); 404 otherwise. */
   readonly designGallery: boolean;
@@ -110,6 +112,7 @@ export function loadConfig(env: Env): Config {
     spendCapDailyPaise: parsePositive(env, 'GL_SPEND_DAILY_PAISE', 20_000, { integer: true }),
     spendCapTotalPaise: parsePositive(env, 'GL_SPEND_TOTAL_PAISE', 100_000, { integer: true }),
     retentionDays: parsePositive(env, 'GL_RETENTION_DAYS', 7),
+    maxSampleCases: parsePositive(env, 'GL_MAX_SAMPLE_CASES', 200, { integer: true }),
     trustProxy: read(env, 'GL_TRUST_PROXY') || DEFAULT_TRUST_PROXY,
     linkTtlHours: parsePositive(env, 'GL_LINK_TTL_HOURS', 8),
     mode,
