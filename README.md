@@ -99,20 +99,20 @@ Results are from the B10 release run on 30 Nov 2026. Browser checks drive headle
 
 | Suite | Command | Latest result |
 |---|---|---|
-| Typecheck, unit and property tests, secret scan | `npm run check` | pending |
-| Full-history scans | `bash scripts/history-scan.sh`; `node scripts/exposure-scan.ts` | pending |
-| No external loads | `node scripts/offline-scan.ts http://localhost:3000` | pending |
-| Keyless Docker start (fresh clone of HEAD) | `bash scripts/keyless-check.sh` | pending |
-| Guided demo end to end, real clicks, axe, 0 outbound | `npm run sample:check http://localhost:3000` | pending |
-| Design and theme audit | `node scripts/b7-check.ts http://localhost:3000` | pending |
-| Walkthrough, bilingual, layouts, targets, keyboard | `node scripts/b8-check.ts http://localhost:3000` | pending |
-| Routes × themes × viewports, demo matrix, bilingual invariant, theme | `node scripts/b9-audit.ts http://localhost:3000` | pending |
-| Workspace scale, English default, spotlight walk, Verify entry points, price-change flow, theme matrix, home layout | `node scripts/b10-audit.ts http://localhost:3000` | pending |
-| Receipt print, black on white | `node scripts/b9-print.ts http://localhost:3000` | pending |
-| Two-role flow (stub providers) | `node --env-file=.env scripts/browser-check.ts <base>`; `npm run e2e -- <base>` | pending |
-| Live loop with real Sarvam | `node --env-file=.env scripts/browser-check-b3.ts <base> <label>` | pending |
-| Restart mid-case (Docker) | `GL_COMPOSE_PROJECT=<project> node scripts/restart-check.ts <base>` | pending |
-| Fresh clone of the pushed commit | `bash scripts/fresh-clone-check.sh https://github.com/Athelesh-7G/greenlight.git <commit>` | pending |
+| Typecheck, unit and property tests, secret scan | `npm run check` | 477 tests in 56 files pass; secret scan OK |
+| Full-history scans | `bash scripts/history-scan.sh`; `node scripts/exposure-scan.ts` | No secret in any blob (1,575 scanned). history-scan flags only 10 screenshots over 1 MB (see docs/KNOWN-LIMITS.md) |
+| No external loads | `node scripts/offline-scan.ts http://localhost:3000` | Pass |
+| Keyless Docker start (fresh clone of HEAD) | `bash scripts/keyless-check.sh` | Pass |
+| Guided demo end to end, real clicks, axe, 0 outbound | `npm run sample:check http://localhost:3000` | 43/43 |
+| Design and theme audit | `node scripts/b7-check.ts http://localhost:3000` | 30/30 |
+| Walkthrough, bilingual, layouts, targets, keyboard | `node scripts/b8-check.ts http://localhost:3000` | 192/192 |
+| Routes × themes × viewports, demo matrix, bilingual invariant, theme | `node scripts/b9-audit.ts http://localhost:3000` | 153/153 (182 route layouts, axe 0 serious/critical) |
+| Workspace scale, English default, spotlight walk, Verify entry points, price-change flow, theme matrix, home layout | `node scripts/b10-audit.ts http://localhost:3000` | 145/145 (8 walks, 168 spotlight checks) |
+| Receipt print, black on white | `node scripts/b9-print.ts http://localhost:3000` | Pass (4 PDFs, every page checked) |
+| Two-role flow (stub providers) | `node --env-file=.env scripts/browser-check.ts <base>`; `npm run e2e -- <base>` | Pass; 26/26 |
+| Live loop with real Sarvam | `node --env-file=.env scripts/browser-check-b3.ts <base> <label>` | 35/35, 16 provider calls ([docs/LIVE-EVIDENCE.md](docs/LIVE-EVIDENCE.md)) |
+| Restart mid-case (Docker) | `GL_COMPOSE_PROJECT=<project> node scripts/restart-check.ts <base>` | Pass |
+| Fresh clone of the pushed commit | `bash scripts/fresh-clone-check.sh https://github.com/Athelesh-7G/greenlight.git <commit>` | Pass on the pushed B10 commit |
 
 The `b7`, `b8` and `b10` audits expect a keyless app started with `GL_DESIGN=1` (it adds the `/design` gallery). The manual test script is [docs/TEST-SCRIPT.md](docs/TEST-SCRIPT.md).
 

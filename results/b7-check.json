@@ -1,5 +1,5 @@
 {
-  "at": "2026-11-30T04:34:42.545Z",
+  "at": "2026-11-30T10:23:39.452Z",
   "base": "http://127.0.0.1:3100",
   "checks": [
     {
@@ -247,7 +247,7 @@
       "offenders": []
     },
     {
-      "route": "/sample/garage/s-s1-03d8edca2669",
+      "route": "/sample/garage/s-s1-30215e0e4701",
       "width": 390,
       "theme": "light",
       "scrollWidth": 390,
@@ -255,7 +255,7 @@
       "offenders": []
     },
     {
-      "route": "/sample/garage/s-s1-03d8edca2669",
+      "route": "/sample/garage/s-s1-30215e0e4701",
       "width": 390,
       "theme": "dark",
       "scrollWidth": 390,
@@ -263,7 +263,7 @@
       "offenders": []
     },
     {
-      "route": "/sample/garage/s-s1-03d8edca2669",
+      "route": "/sample/garage/s-s1-30215e0e4701",
       "width": 320,
       "theme": "light",
       "scrollWidth": 320,
@@ -271,7 +271,7 @@
       "offenders": []
     },
     {
-      "route": "/sample/garage/s-s1-03d8edca2669",
+      "route": "/sample/garage/s-s1-30215e0e4701",
       "width": 320,
       "theme": "dark",
       "scrollWidth": 320,

@@ -70,53 +70,5 @@
     "frame": "verify",
     "theme": "dark",
     "violations": []
-  },
-  {
-    "screen": "controls-customer",
-    "frame": "page",
-    "theme": "light",
-    "violations": []
-  },
-  {
-    "screen": "controls-garage",
-    "frame": "page",
-    "theme": "light",
-    "violations": []
-  },
-  {
-    "screen": "controls-customer",
-    "frame": "page",
-    "theme": "dark",
-    "violations": []
-  },
-  {
-    "screen": "controls-garage",
-    "frame": "page",
-    "theme": "dark",
-    "violations": []
-  },
-  {
-    "screen": "home-1440",
-    "frame": "page",
-    "theme": "light",
-    "violations": []
-  },
-  {
-    "screen": "home-320",
-    "frame": "page",
-    "theme": "light",
-    "violations": []
-  },
-  {
-    "screen": "home-1440",
-    "frame": "page",
-    "theme": "dark",
-    "violations": []
-  },
-  {
-    "screen": "home-320",
-    "frame": "page",
-    "theme": "dark",
-    "violations": []
   }
 ]

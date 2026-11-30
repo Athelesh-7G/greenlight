@@ -1,0 +1,60 @@
+{
+  "script": "scripts/browser-check-b3.ts",
+  "label": "b10",
+  "base_kind": "localhost",
+  "run_at": "2026-11-30T10:35:02.738Z",
+  "measured_in": "headless Chrome (desktop engine), tap-to-view as recorded by the ?debug=1 overlay",
+  "customer": [
+    {
+      "action": "budget",
+      "ms": 19,
+      "at": 1796034896544
+    },
+    {
+      "action": "selection",
+      "ms": 16,
+      "at": 1796034897356
+    },
+    {
+      "action": "audio ready (read-back, from review)",
+      "ms": 2522,
+      "at": 1796034899879
+    },
+    {
+      "action": "confirm",
+      "ms": 16,
+      "at": 1796034900154
+    },
+    {
+      "action": "selection",
+      "ms": 13,
+      "at": 1796034902246
+    },
+    {
+      "action": "confirm",
+      "ms": 13,
+      "at": 1796034902413
+    }
+  ],
+  "mechanic": [
+    {
+      "action": "send",
+      "ms": 1642,
+      "at": 1796034883367
+    },
+    {
+      "action": "answer",
+      "ms": 16,
+      "at": 1796034894830
+    }
+  ],
+  "total_ms": 35744,
+  "passed": true,
+  "checks_passed": 35,
+  "gate": "passed",
+  "meaning_check": {
+    "status": "passed",
+    "issues": []
+  },
+  "entries": 16
+}

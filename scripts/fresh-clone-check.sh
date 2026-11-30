@@ -12,7 +12,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"
 PROJECT=greenlight-fresh
 cleanup() {
-  (cd "$TMP/greenlight" 2>/dev/null && docker compose -p "$PROJECT" down -v >/dev/null 2>&1) || true
+  (cd "$TMP/greenlight" 2>/dev/null && docker compose -p "$PROJECT" down >/dev/null 2>&1) || true
 }
 trap cleanup EXIT
 fail() { echo "FRESH-CLONE CHECK FAILED: $*"; exit 1; }

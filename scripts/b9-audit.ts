@@ -141,7 +141,9 @@ const LAYOUT = (min: number) => `(() => {
     // WCAG 2.5.8 inline exception: links inside running text
     if (e.tagName === 'A' && !e.classList.contains('button') && e.closest('p, li') && !e.closest('nav')) continue;
     const r = e.getBoundingClientRect();
-    if (r.height < ${min} - 0.5 || r.width < ${Math.min(min, 40)} - 0.5) small.push({ t: (e.innerText || e.getAttribute('aria-label') || e.tagName).trim().replace(/\\s+/g, ' ').slice(0, 36), h: Math.round(r.height), w: Math.round(r.width) });
+    // B10 (DEC-154): on scaled workspace routes the floor is 36 rendered px (getBoundingClientRect is already rendered)
+    const floor = d.documentElement.dataset.wsScaled === 'yes' && w === w.top ? 36 : ${min};
+    if (r.height < floor - 0.5 || r.width < Math.min(floor, 40) - 0.5) small.push({ t: (e.innerText || e.getAttribute('aria-label') || e.tagName).trim().replace(/\\s+/g, ' ').slice(0, 36), h: Math.round(r.height), w: Math.round(r.width) });
   }
   return { overflowX, offenders, clipped, small: small.slice(0, 10), smallCount: small.length, controls: controls.length, theme: d.documentElement.getAttribute('data-theme'), scheme: w.getComputedStyle(d.documentElement).colorScheme, bg: w.getComputedStyle(d.body).backgroundColor };
 })()`;

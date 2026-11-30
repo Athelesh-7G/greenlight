@@ -106,6 +106,8 @@ class Chrome {
     const p = new Page(this, name, sessionId);
     await p.cmd('Page.enable');
     await p.cmd('Runtime.enable');
+    // B10 (DEC-155): English is the default display; these screens show the bilingual display (stored once)
+    await p.cmd('Page.addScriptToEvaluateOnNewDocument', { source: "try { if (!localStorage.getItem('gl_display_customer')) { localStorage.setItem('gl_display_customer', 'both'); localStorage.setItem('gl_display_mechanic', 'both'); } } catch (e) {}" });
     return p;
   }
   close() {
@@ -371,7 +373,7 @@ try {
   await garage.click('.edit button.primary', 'Apply change');
   await phone.waitFor(`document.querySelector('[data-banner="price_changed"]')`, 20000);
   await capture(phone, 'customer-price-changed', 390, 844);
-  await garage.waitText('items to confirm again', 20000);
+  await garage.waitText('to confirm the new price', 20000); // B10 Phase 5 banner title
   await garage.click('a[data-action="garage-receipt"]', 'Open the receipt');
   await garage.waitText('Updated record');
   await capture(garage, 'garage-receipt-updated', 1440, 900);

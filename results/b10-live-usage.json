@@ -1,0 +1,23 @@
+{
+  "source": "server usage log (data/usage.jsonl) of the in-process Live server on :3104 for the single B10 run of scripts/browser-check-b3.ts (label b10), 30 Nov 2026",
+  "first": "2026-11-30T10:34:40.151Z",
+  "last": "2026-11-30T10:35:04.486Z",
+  "calls": 16,
+  "est_paise_total": 217,
+  "by_provider": {
+    "sarvam/saaras:v4": {
+      "calls": 3,
+      "est_paise": 25
+    },
+    "sarvam/mayura:v1": {
+      "calls": 10,
+      "est_paise": 128
+    },
+    "sarvam/bulbul:v4-flash": {
+      "calls": 3,
+      "est_paise": 64
+    }
+  },
+  "method": "estimates written by the server spend guard (server/spend.ts)",
+  "run_result": "35/35 checks passed, one run, no retries"
+}

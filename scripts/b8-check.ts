@@ -356,6 +356,11 @@ await part('walk', async () => {
   await doForMe(p, 'open-verify');
   await p.waitFor(inPane('verify', `!!d.querySelector('[data-verdict="VALID"]')`) + ' === true', 15000);
   c = await waitSpot(p, ['tamper', 'verdict']);
+  // the coach reads /verify every 600 ms: wait until it has seen VALID and offers the tamper step (not just the verdict)
+  for (let i = 0; i < 20 && c.doForMe !== 'tamper-copy'; i += 1) {
+    await sleep(300);
+    c = await coach(p);
+  }
   ok(P, c.spot?.pane === 'verify' && c.doForMe === 'tamper-copy', '/verify shows VALID; the coach offers the tamper demonstration on a copy', c);
   await shot(p, 'walk-9-verify-valid');
   await axe(p, 'walk-9', 'verify', 'light');

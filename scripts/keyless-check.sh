@@ -14,7 +14,7 @@ CLONE="${WORK}/greenlight"
 compose() { (cd "$CLONE" && env -u SARVAM_API_KEY -u GARAGE_PASSCODE docker compose -p "$PROJECT" "$@"); }
 
 cleanup() {
-  if [ -d "$CLONE" ]; then compose down -v --remove-orphans >/dev/null 2>&1 || true; fi
+  if [ -d "$CLONE" ]; then compose down --remove-orphans >/dev/null 2>&1 || true; fi
   rm -rf "$WORK"
 }
 trap cleanup EXIT
@@ -37,7 +37,7 @@ echo "    .env present in clone: no"
 
 echo "==> Making sure port ${PORT} is free"
 # Stop a previous run of this check if one was left behind.
-docker compose -p "$PROJECT" down -v --remove-orphans >/dev/null 2>&1 || true
+docker compose -p "$PROJECT" down --remove-orphans >/dev/null 2>&1 || true
 if lsof -nP -iTCP:${PORT} -sTCP:LISTEN >/dev/null 2>&1; then
   echo "    Port ${PORT} is in use by:"
   lsof -nP -iTCP:${PORT} -sTCP:LISTEN || true
@@ -91,6 +91,6 @@ echo "    container user: ${user:-unknown}"
 status="$(docker inspect --format '{{.State.Health.Status}}' "$(compose ps -q greenlight)" 2>/dev/null || echo unknown)"
 echo "    docker HEALTHCHECK status: ${status}"
 
-echo "==> docker compose -p ${PROJECT} down -v"
-compose down -v --remove-orphans >/dev/null 2>&1 || fail "docker compose down failed"
+echo "==> docker compose -p ${PROJECT} down (its test volume is kept; never down -v)"
+compose down --remove-orphans >/dev/null 2>&1 || fail "docker compose down failed"
 echo "KEYLESS CHECK PASSED"

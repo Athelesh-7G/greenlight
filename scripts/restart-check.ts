@@ -5,7 +5,7 @@
 // can run in an isolated project without touching any other one:
 //   GL_PORT=3003 docker compose -p gl-restart up --build -d
 //   GL_COMPOSE_PROJECT=gl-restart node --env-file-if-exists=.env scripts/restart-check.ts http://localhost:3003
-//   docker compose -p gl-restart down -v
+//   docker compose -p gl-restart down   (keeps its test volume; never down -v)
 import { execFileSync } from 'node:child_process';
 
 const BASE = process.argv[2] ?? 'http://localhost:3000';
