@@ -46,4 +46,4 @@ Result at the final B11 commit (30 Nov 2026), lines including blanks and comment
 1. `npm run check` is green.
 2. `bash scripts/fresh-clone-check.sh https://github.com/Athelesh-7G/greenlight.git <final commit>` passes.
 3. In the dashboard, the repository URL is `https://github.com/Athelesh-7G/greenlight`.
-4. Add the video link and (if any) the live link above; upload the pitch deck PDF in the dashboard.
+4. The video link has been added above; there is no live link. Upload the pitch deck PDF in the dashboard.
