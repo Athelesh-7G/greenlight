@@ -95,8 +95,10 @@ describe('B4 /verify page', () => {
   it('loads the sample, shows VALID and the match, then the tampering demo shows INVALID; limits line present', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(seed), { status: 200, headers: { 'content-type': 'application/json' } })));
     render(<VerifyPage />);
-    expect(screen.getByText(/removing the most recent entries cannot be detected/i)).toBeTruthy();
-    expect(screen.getByText(/does not show that anything was paid/i)).toBeTruthy();
+    expect(screen.getByText(/removing the most recent entries, unless you compare the fingerprint/i)).toBeTruthy();
+    expect(screen.getByText(/whether anything was paid/i)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /^Checked$/ })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /^Not checked$/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Load the sample record' }));
     await waitFor(() => expect(document.querySelector('[data-verdict="VALID"]')).toBeTruthy());
     expect(fetch).toHaveBeenCalledWith('/samples/receipt-seed.json', expect.anything());
@@ -121,5 +123,39 @@ describe('B4 /verify page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Check pasted text' }));
     await waitFor(() => expect(document.querySelector('[data-printed="mismatch"]')).toBeTruthy());
     expect(screen.getByText('Printed summary does not match the record.')).toBeTruthy();
+  });
+
+  it('B9: ?code= from a receipt is compared with the checked file (match and mismatch)', async () => {
+    const f = fresh();
+    const code = String((f.receipt as unknown as { verification: { record_code: string } }).verification.record_code);
+    try {
+      window.history.replaceState(null, '', `/verify?code=${code}`);
+      const { unmount } = render(<VerifyPage />);
+      expect(document.querySelector(`[data-expected-code="${code}"]`)).toBeTruthy();
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: JSON.stringify(f) } });
+      fireEvent.click(screen.getByRole('button', { name: 'Check pasted text' }));
+      await waitFor(() => expect(document.querySelector('[data-code-match="yes"]')).toBeTruthy());
+      unmount();
+      const other = code === '00000000' ? '11111111' : '00000000';
+      window.history.replaceState(null, '', `/verify?code=${other}`);
+      render(<VerifyPage />);
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: JSON.stringify(f) } });
+      fireEvent.click(screen.getByRole('button', { name: 'Check pasted text' }));
+      await waitFor(() => expect(document.querySelector('[data-code-match="no"]')).toBeTruthy());
+      // the verdict itself is still computed from the file
+      expect(document.querySelector('[data-verdict="VALID"]')).toBeTruthy();
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
+  it('B9: a malformed ?code= is ignored', () => {
+    try {
+      window.history.replaceState(null, '', '/verify?code=<script>');
+      render(<VerifyPage />);
+      expect(document.querySelector('[data-expected-code]')).toBeNull();
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
   });
 });

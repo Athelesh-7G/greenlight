@@ -38,8 +38,8 @@ describe('B4 ReceiptView', () => {
     expect(wa.href.startsWith('https://wa.me/?text=')).toBe(true);
     expect(wa.href.length).toBeLessThan(1500);
     expect(wa.href).toBe(whatsappUrl(receipt));
-    expect(screen.getByRole('button', { name: /प्रिंट/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /कॉपी/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /प्रिंट करें या PDF/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /सारांश कॉपी करें/ })).toBeTruthy();
     expect((screen.getByRole('link', { name: /जाँच करें/ }) as HTMLAnchorElement).getAttribute('href')).toBe('/verify');
     expect(screen.queryByText(PRIVACY_NOTICE.en)).toBeNull();
     fireEvent.click(document.querySelector('[data-action="download"]')!);
@@ -62,6 +62,29 @@ describe('B4 ReceiptView', () => {
     expect(screen.getAllByText(/பிரேக் பேட் செட்/).length).toBeGreaterThan(0);
     expect(screen.getByText('Needs confirming again (not in the total)')).toBeTruthy();
     expect(screen.getAllByText('₹120').length).toBeGreaterThan(0);
+  });
+
+  it('B9: sealed band: "Record sealed", approval by the customer\'s own confirm tap, fingerprint with copy and a prefilled /verify link, short note', () => {
+    render(<ReceiptView receipt={receipt} primary="hi" twin="en" actions={{ downloadUrl: '/x.json' }} />);
+    const band = document.querySelector('[data-receipt="sealed"]')!;
+    expect(band).toBeTruthy();
+    expect(band.textContent).toMatch(/रिकॉर्ड सील हुआ/);
+    expect(band.textContent).toMatch(/Record sealed/);
+    expect(band.textContent).toMatch(/Approved by the customer's own confirm tap/);
+    expect(band.textContent).toMatch(/A tamper-evident record of what was approved\. Not a bill or a contract\./);
+    const code = receipt.verification.record_code;
+    expect(band.querySelector(`[data-fingerprint="${code}"]`)?.textContent).toBe(code);
+    expect(band.querySelector('[data-action="verify-fingerprint"]')?.getAttribute('href')).toBe(`/verify?code=${code}`);
+    expect(band.querySelector('[data-action="copy-fingerprint"]')).toBeTruthy();
+  });
+
+  it('B9: no sealed band while an item waits to be confirmed again, or before anything is confirmed', () => {
+    const pending: Receipt = { ...receipt, pending: receipt.authorised.slice(0, 1), authorised: receipt.authorised.slice(1) };
+    const { unmount } = render(<ReceiptView receipt={pending} primary="en" />);
+    expect(document.querySelector('[data-receipt="sealed"]')).toBeNull();
+    unmount();
+    render(<ReceiptView receipt={{ ...receipt, authorised: [], pending: [] }} primary="en" />);
+    expect(document.querySelector('[data-receipt="sealed"]')).toBeNull();
   });
 
   it('print stylesheet: A4, black on white, controls hidden', () => {

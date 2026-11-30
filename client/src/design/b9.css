@@ -1005,3 +1005,125 @@ html[data-embedded] .ws-full {
 .ws-panel[hidden] {
   display: none !important;
 }
+
+/* ===== B9 Phase 8: receipt "Record sealed" band, /verify checked / not checked ===== */
+.receipt-sealed {
+  display: grid;
+  gap: var(--s2, 8px);
+  padding: var(--s3, 12px) var(--s4, 16px);
+  border: 1px solid var(--border);
+  border-left: 6px solid var(--confirm);
+  border-radius: var(--radius, 14px);
+  background: var(--surface, #fff);
+}
+.receipt-sealed p {
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.receipt-sealed p > span {
+  display: grid;
+}
+.receipt-sealed-title {
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: var(--confirm-ink, var(--confirm));
+}
+.receipt-sealed-title svg,
+.receipt-sealed-by svg {
+  flex: none;
+  margin-top: 2px;
+}
+.receipt-sealed-by {
+  font-weight: 600;
+}
+.receipt-fp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.receipt-fp-label {
+  display: grid;
+  color: var(--muted);
+  font-weight: 600;
+}
+.receipt-fp-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.35rem;
+  letter-spacing: 0.08em;
+  padding: 2px 10px;
+  border: 1px dashed var(--border-strong, var(--border));
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.receipt-fp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.receipt-fp-actions .button,
+.receipt-fp-actions button {
+  min-height: 48px;
+  width: auto;
+}
+.receipt-sealed-note {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.verify-expected code,
+.verify-page .status code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.limits-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--s4, 16px);
+}
+.limits-cols h3 {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+.limits-cols ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+@media print {
+  .receipt-sealed {
+    border: 1px solid #000 !important;
+    border-left: 4pt solid #000 !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .receipt-sealed-title,
+  .receipt-sealed-note,
+  .receipt-fp-label {
+    color: #000 !important;
+  }
+  .receipt-fp-code {
+    border-color: #000 !important;
+  }
+}
+@media print {
+  /* theme.ts sets color-scheme inline for the screen theme; print is always light */
+  html {
+    color-scheme: light !important;
+  }
+}
+/* receipt lines: the amount sits at the row's end whatever the chips' width (screen and print) */
+.receipt-line > div:first-child {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.receipt-line > .receipt-amount {
+  margin-left: auto;
+}
+.receipt-sealed p.receipt-sealed-note {
+  display: grid;
+  gap: 2px;
+}

@@ -63,6 +63,13 @@ export function VerifyPage() {
     if (t) await check(file, t);
   };
 
+  // B9 (Phase 8): a receipt's "Check it at /verify" link carries its fingerprint (?code=, 8 hex). It is only a
+  // comparison: the check itself always recomputes from the file; the code is the external reference that also
+  // shows whether the most recent entries are missing.
+  const [expected] = useState<string | null>(() => {
+    const c = new URLSearchParams(window.location.search).get('code');
+    return c && /^[0-9a-f]{8}$/i.test(c) ? c.toLowerCase() : null;
+  });
   const report = phase.kind === 'done' ? phase.report : null;
   const activeTamper = phase.kind === 'done' ? phase.tamper : null;
   return (
@@ -77,6 +84,15 @@ export function VerifyPage() {
           Choose the record file (.json) or paste its text. The check runs in this browser. Nothing is sent to any server.
         </p>
       </header>
+
+      {expected && (
+        <p className="status status-neutral verify-expected" data-expected-code={expected}>
+          <Icon name="info" size={18} className="status-icon" />
+          <span>
+            Expected fingerprint from the receipt: <code>{expected}</code>. Choose or paste that record's file to compare.
+          </span>
+        </p>
+      )}
 
       <section className="card no-print">
         <input ref={inputRef} type="file" accept="application/json,.json" className="visually-hidden" aria-label="Record file" onChange={(e) => void onFile(e.target.files?.[0])} />
@@ -167,6 +183,22 @@ export function VerifyPage() {
                   </div>
                 </div>
               )}
+              {expected &&
+                (report.head.slice(0, 8) === expected ? (
+                  <p className="status status-valid" data-code-match="yes">
+                    <Icon name="check" size={18} className="status-icon" />
+                    <span>
+                      The fingerprint matches the one on the receipt (<code>{expected}</code>).
+                    </span>
+                  </p>
+                ) : (
+                  <p className="status status-stale" data-code-match="no" role="alert">
+                    <Icon name="alert" size={18} className="status-icon" />
+                    <span>
+                      The fingerprint is <code>{report.head.slice(0, 8)}</code>, not <code>{expected}</code> from the receipt. This file is a different record, or entries were added or removed after that receipt.
+                    </span>
+                  </p>
+                ))}
               {report.note && <p className="hint">{report.note}</p>}
             </>
           )}
@@ -198,12 +230,32 @@ export function VerifyPage() {
         </section>
       )}
 
-      <section className="card limits">
-        <h2>What this check can and cannot show</h2>
-        <p>It shows whether any entry was changed, removed from the middle, added or moved after it was recorded.</p>
-        <p>
-          <strong>Limits:</strong> removing the most recent entries cannot be detected without an external reference, such as the record code you were given at the time. The record does not show that anything was paid.
-        </p>
+      <section className="card limits" aria-labelledby="verify-limits">
+        <h2 id="verify-limits">What this check can and cannot show</h2>
+        <div className="limits-cols">
+          <div>
+            <h3>
+              <Icon name="check" size={18} /> Checked
+            </h3>
+            <ul className="plain-list">
+              <li>Every entry is linked to the one before it by its hash (SHA-256), from the first to the last.</li>
+              <li>No entry was changed, removed from the middle, added or moved after it was recorded.</li>
+              <li>The printed summary in the file matches the totals recomputed from the entries.</li>
+              <li>With a fingerprint from the receipt, that the file ends at the same entry.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>
+              <Icon name="x" size={18} /> Not checked
+            </h3>
+            <ul className="plain-list">
+              <li>Removing the most recent entries, unless you compare the fingerprint you were given at the time.</li>
+              <li>Whether anything was paid. This is not a bill, an invoice, a contract or proof of payment.</li>
+              <li>Whether the repair was needed or done well. Greenlight records what was explained and approved.</li>
+              <li>Who held the phone. The record shows a confirm tap on the customer's link, not an identity check.</li>
+            </ul>
+          </div>
+        </div>
       </section>
     </main>
     </>

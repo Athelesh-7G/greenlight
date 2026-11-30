@@ -55,6 +55,22 @@ describe('server without a key (AT-3 keyless start)', () => {
     expect(await res.json()).toEqual({ liveAvailable: false, mode: 'sample', sampleEnabled: true, liveDemoUrl: null });
   });
 
+  it('B9: GET /api/diag reports version, mode, key/passcode yes/no, library and storage; no secrets or spend', async () => {
+    const res = await fetch(`${r.base}/api/diag`);
+    expect(res.status).toBe(200);
+    const d = (await res.json()) as Record<string, unknown> & { library: Record<string, number> | null; storage: Record<string, unknown> };
+    expect(d.app).toBe('greenlight');
+    expect(typeof d.version).toBe('string');
+    expect(d.mode).toBe('sample');
+    expect(d.speech_key_set).toBe(false);
+    expect(d.garage_passcode_set).toBe(false);
+    expect(d.live_available).toBe(false);
+    expect(d.library?.transcripts).toBeGreaterThan(0);
+    expect(d.storage.writable).toBe(true);
+    const text = JSON.stringify(d);
+    expect(text).not.toMatch(/paise|spend|key"\s*:\s*"|passcode"\s*:\s*"/i);
+  });
+
   it('AT-3: the main page is served with "Speech provider key not set"', async () => {
     const res = await fetch(`${r.base}/`);
     expect(res.status).toBe(200);
@@ -108,6 +124,17 @@ describe('server with a key', () => {
   it('GET /api/health never contains the key', async () => {
     const text = await (await fetch(`${r.base}/api/health`)).text();
     expect(text).not.toContain(FAKE_KEY);
+  });
+
+  it('B9: GET /api/diag says yes/no for the key and passcode and never contains either', async () => {
+    const text = await (await fetch(`${r.base}/api/diag`)).text();
+    const d = JSON.parse(text) as { speech_key_set: boolean; garage_passcode_set: boolean; live_available: boolean; library: unknown };
+    expect(d.speech_key_set).toBe(true);
+    expect(d.garage_passcode_set).toBe(true);
+    expect(d.live_available).toBe(true);
+    expect(d.library).toBeNull();
+    expect(text).not.toContain(FAKE_KEY);
+    expect(text).not.toContain(FAKE_PASS);
   });
 });
 

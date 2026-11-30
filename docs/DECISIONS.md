@@ -372,3 +372,13 @@ DEC-144 | 2026-11-30 | task | ACTIVE | Additive fields only (B8).
   - The recorded-library schema gains optional take_kind, take_count, selected_of and selection on STT and clip entries.
   - Public config gains liveDemoUrl.
   - No engine or ledger change. | B8. | PLAN 9.5
+DEC-145 | 2026-11-30 | permanent | ACTIVE | B9 Phase 8 receipt.
+  - A "Record sealed" band shows when at least one item is confirmed and nothing waits to be confirmed again.
+  - It states "Approved by the customer's own confirm tap", the fingerprint (the record code: first 8 hex of the head hash) with Copy and a "Check it at /verify" link (`/verify?code=<8 hex>`), and "A tamper-evident record of what was approved. Not a bill or a contract."
+  - New Hindi and Tamil strings (sealed, approved_by, fingerprint, copy_fp, fp_copied, check_fp, short_note) need native review.
+  - In the English-only display the customer receipt is English with the Hindi item names alongside (as on /verify); in हिंदी + English it is Hindi with the English twin; in हिंदी it is Hindi only. | B9 Phase 8. | PLAN 10.3, 8.2 FR-C7
+DEC-146 | 2026-11-30 | permanent | ACTIVE | /verify reads an optional `?code=` (exactly 8 hex, else ignored) and compares it with the checked file's head: "matches" or "is …, not … from the receipt". The verdict is still computed only from the file. The limits card is now two lists, Checked and Not checked (tail removal without the fingerprint, payment, whether the repair was needed or done well, who held the phone). | B9 Phase 8. | PLAN 10.3
+DEC-147 | 2026-11-30 | permanent | ACTIVE | GET /api/diag and the /diag page.
+  - Reports app version, Node version, mode, speech key set and garage passcode set (yes/no only), live and guided-demo availability, recorded-library counts (with how many audio files are present on this server), storage health (data folder writable, case count, intact vs read-only recovery) and outbound requests blocked.
+  - Never a key, passcode, spend figure, case id or path (tested with and without a key). | B9 Phase 8. | PLAN 7, 9.6
+DEC-148 | 2026-11-30 | permanent | ACTIVE | Print is always light: the dark token block applies to `@media screen` only and print forces `color-scheme: light`, because theme.ts sets color-scheme inline. `scripts/b9-print.ts` walks S1 to the receipt and prints it to PDF in each display choice plus the /verify receipt, from a dark screen theme. It rasterises every page (PDFKit, `scripts/lib/pdf-to-png.swift`, macOS) to `docs/screens/b9-print-*.png` and checks: no visible buttons or actions, the disclaimer, the fingerprint, white background, no dark surface, no light text. Results go to `results/b9-print.json`. | B9 Phase 8 (the first run showed dark surfaces in print from a dark screen). | PLAN 10.3

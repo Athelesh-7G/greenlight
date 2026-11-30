@@ -183,6 +183,13 @@ interface Wording {
   readonly a_loading: string;
   readonly none_yet: string;
   readonly draft_note: string;
+  readonly sealed: string;
+  readonly approved_by: string;
+  readonly fingerprint: string;
+  readonly copy_fp: string;
+  readonly fp_copied: string;
+  readonly check_fp: string;
+  readonly short_note: string;
 }
 
 export const RECEIPT_TEXT: Readonly<Record<Lang, Wording>> = {
@@ -239,6 +246,13 @@ export const RECEIPT_TEXT: Readonly<Record<Lang, Wording>> = {
     a_loading: 'Loading the receipt…',
     none_yet: 'Nothing has been confirmed yet. The receipt appears after the customer taps Confirm.',
     draft_note: '',
+    sealed: 'Record sealed',
+    approved_by: "Approved by the customer's own confirm tap",
+    fingerprint: 'Fingerprint',
+    copy_fp: 'Copy fingerprint',
+    fp_copied: 'Fingerprint copied',
+    check_fp: 'Check it at /verify',
+    short_note: 'A tamper-evident record of what was approved. Not a bill or a contract.',
   },
   hi: {
     title: 'Greenlight रिकॉर्ड',
@@ -293,6 +307,13 @@ export const RECEIPT_TEXT: Readonly<Record<Lang, Wording>> = {
     a_loading: 'रसीद खुल रही है…',
     none_yet: 'अभी कुछ पक्का नहीं हुआ है। ग्राहक के "पक्का करें" दबाने के बाद रसीद दिखेगी।',
     draft_note: 'हिंदी पाठ ड्राफ़्ट है; मूल वक्ता से जाँच बाकी है।',
+    sealed: 'रिकॉर्ड सील हुआ',
+    approved_by: 'ग्राहक के अपने "पक्का करें" टैप से मंज़ूर',
+    fingerprint: 'फ़िंगरप्रिंट',
+    copy_fp: 'फ़िंगरप्रिंट कॉपी करें',
+    fp_copied: 'फ़िंगरप्रिंट कॉपी हो गया',
+    check_fp: '/verify पर जाँचें',
+    short_note: 'मंज़ूर किए गए काम का छेड़छाड़-सूचक रिकॉर्ड। यह बिल या अनुबंध नहीं है।',
   },
   ta: {
     title: 'Greenlight பதிவு',
@@ -347,6 +368,13 @@ export const RECEIPT_TEXT: Readonly<Record<Lang, Wording>> = {
     a_loading: 'ரசீது திறக்கிறது…',
     none_yet: 'இன்னும் எதுவும் உறுதி செய்யப்படவில்லை. வாடிக்கையாளர் "உறுதி செய்" அழுத்திய பிறகு ரசீது வரும்.',
     draft_note: 'தமிழ் உரை வரைவு; தாய்மொழியாளர் சரிபார்ப்பு நிலுவையில் உள்ளது.',
+    sealed: 'பதிவு முத்திரையிடப்பட்டது',
+    approved_by: 'வாடிக்கையாளரின் சொந்த "உறுதி செய்" தட்டலால் அங்கீகரிக்கப்பட்டது',
+    fingerprint: 'கைரேகைக் குறியீடு',
+    copy_fp: 'குறியீட்டை நகலெடு',
+    fp_copied: 'குறியீடு நகலெடுக்கப்பட்டது',
+    check_fp: '/verify இல் சரிபார்க்கவும்',
+    short_note: 'அங்கீகரிக்கப்பட்டதன் மாற்றம் கண்டறியக்கூடிய பதிவு. இது பில் அல்லது ஒப்பந்தம் அல்ல.',
   },
 };
 

@@ -961,8 +961,9 @@ export function CustomerApp() {
             <ReceiptLoader
               url="/api/me/receipt"
               downloadUrl="/api/me/receipt.json"
-              primary={view.language}
-              twin={showEn && view.language !== 'en' ? 'en' : null}
+              primary={pref === 'en' ? 'en' : view.language}
+              twin={pref === 'both' && view.language !== 'en' ? 'en' : null}
+              extraName={pref === 'en' && view.language !== 'en' ? view.language : null}
               revision={view.revision}
               onBack={() => setStep(autoStep(view) ?? 'items')}
             />

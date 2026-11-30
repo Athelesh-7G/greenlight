@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CustomerApp } from './customer/CustomerApp.tsx';
+import { Diag } from './Diag.tsx';
 import { DiagMic } from './DiagMic.tsx';
 import { GarageApp } from './garage/GarageApp.tsx';
 import { Home } from './Home.tsx';
@@ -20,6 +21,7 @@ function usePath(): string {
 export function App({ initialLive }: { initialLive: boolean | null }) {
   const path = usePath();
   if (path === '/diag/mic') return <DiagMic />;
+  if (path === '/diag') return <Diag />;
   if (path === '/verify') return <VerifyPage />;
   if (path === '/design') return <DesignGallery />;
   // B6 Sample mode: picker, split screen, and the two panes it frames (the real garage and customer apps).

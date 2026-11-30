@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { isLiveAvailable, publicConfig } from './config.ts';
 import { customerLinkRoute, apiRoutes } from './routes.ts';
+import { diagReport } from './diag.ts';
 import { applyTrustProxy, redactPath, securityHeaders } from './security.ts';
 import type { NetGuard } from './net-guard.ts';
 import type { Services } from './services.ts';
@@ -47,6 +48,15 @@ export function createApp(s: Services, guard: NetGuard | null = null): Express {
   app.get('/api/config', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.json(publicConfig(config));
+  });
+  const startedAt = s.now();
+  app.get('/api/diag', async (_req, res, next) => {
+    try {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(await diagReport(s, guard, startedAt));
+    } catch (e) {
+      next(e);
+    }
   });
   app.use('/api', apiRoutes(s));
   app.use('/api', (_req, res) => {

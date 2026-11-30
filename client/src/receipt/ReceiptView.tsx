@@ -87,6 +87,20 @@ export function ReceiptView({ receipt: r, primary, twin = null, extraName = null
   const [busy, setBusy] = useState<Busy>('idle');
   const name = r.customer_name ?? w.someone;
   const voided = r.history.filter((h) => h.status === 'voided');
+  // B9 (Phase 8): sealed = something is confirmed and nothing waits to be confirmed again. The fingerprint is the
+  // record code (first 8 hex of the head hash); /verify?code= compares it with the file it is given.
+  const sealed = r.authorised.length > 0 && r.pending.length === 0;
+  const code = r.verification.record_code;
+  const verifyHref = `/verify?code=${encodeURIComponent(code)}`;
+  const [fpCopied, setFpCopied] = useState(false);
+  const copyFp = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setFpCopied(true);
+    } catch {
+      setBusy('error');
+    }
+  };
 
   const copy = async () => {
     setBusy('copying');
@@ -137,6 +151,46 @@ export function ReceiptView({ receipt: r, primary, twin = null, extraName = null
           <ComputedChip />
         </span>
       </header>
+
+      {sealed && (
+        <section className="receipt-sealed" data-receipt="sealed" aria-label={w.sealed}>
+          <p className="receipt-sealed-title">
+            <Icon name="shield" size={22} />
+            <span>
+              <T k="sealed" primary={primary} twin={twin} />
+            </span>
+          </p>
+          <p className="receipt-sealed-by">
+            <Icon name="check" size={18} />
+            <span>
+              <T k="approved_by" primary={primary} twin={twin} />
+            </span>
+          </p>
+          <div className="receipt-fp">
+            <span className="receipt-fp-label">
+              <T k="fingerprint" primary={primary} twin={twin} />
+            </span>
+            <code className="receipt-fp-code" data-fingerprint={code}>
+              {code}
+            </code>
+            <span className="receipt-fp-actions no-print">
+              <button type="button" className="secondary compact" data-action="copy-fingerprint" onClick={() => void copyFp()}>
+                <Icon name="copy" size={18} />
+                <span>{fpCopied ? <T k="fp_copied" primary={primary} twin={twin} /> : <T k="copy_fp" primary={primary} twin={twin} />}</span>
+              </button>
+              <a className="button secondary compact" href={verifyHref} data-action="verify-fingerprint">
+                <Icon name="shield" size={18} />
+                <span>
+                  <T k="check_fp" primary={primary} twin={twin} />
+                </span>
+              </a>
+            </span>
+          </div>
+          <p className="receipt-sealed-note">
+            <T k="short_note" primary={primary} twin={twin} />
+          </p>
+        </section>
+      )}
 
       {r.pending.length > 0 && (
         <section className="banner banner-stale" role="status">

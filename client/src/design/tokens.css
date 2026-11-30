@@ -115,70 +115,73 @@
   color-scheme: light;
 }
 
-/* Dark theme: explicit choice, or the system preference when the choice is "system" (no data-theme). */
-[data-theme='dark'] {
-  --bg: #111214;
-  --surface: #191a1d;
-  --surface-2: #212226;
-  --surface-3: #27292d;
-  --divider: #26282c;
-  --border: #303237;
-  --border-strong: #4a4d54;
-  --ink: #edebe6;
-  --ink-2: #cbc8c1;
-  --muted: #a3a09a;
-  --accent: #edebe6;
-  --accent-hover: #ffffff;
-  --on-accent: #121316;
-  --brand: #3fbf86;
-  --brand-2: #2ea06d;
-  --confirm: #117d50;
-  --confirm-hover: #0d6c45;
-  --on-confirm: #ffffff;
-  --confirm-ink: #6fd3a3;
-  --confirm-tint: #12271e;
-  --confirm-border: #22553d;
-  --mod-violet: #a58bf0;
-  --mod-violet-ink: #cbbcff;
-  --mod-violet-tint: #211b33;
-  --mod-teal: #4cc4c9;
-  --mod-teal-ink: #93e2e5;
-  --mod-teal-tint: #102a2c;
-  --pending: #d79a35;
-  --pending-ink: #f0c470;
-  --pending-tint: #2a2112;
-  --pending-border: #5a4420;
-  --stale: #d0453a;
-  --on-stale: #ffffff;
-  --stale-ink: #f59a92;
-  --stale-tint: #2c1614;
-  --stale-border: #6a2a24;
-  --machine: #7aa2ff;
-  --machine-ink: #9dbbff;
-  --machine-tint: #161f33;
-  --machine-border: #2c3e6b;
-  --urgent-ink: #f6a466;
-  --urgent-tint: #2c1c11;
-  --urgent-border: #613b1f;
-  --later-ink: #b3c0d4;
-  --later-tint: #1d222b;
-  --later-border: #384253;
-  --optional-ink: #bdb9b1;
-  --optional-tint: #222326;
-  --optional-border: #44464b;
-  --disabled-bg: #4d5158;
-  --highlight: #4a3c12;
-  --skeleton-a: #222326;
-  --skeleton-b: #2b2d31;
-  --toast-bg: #edebe6;
-  --toast-fg: #121316;
-  --shadow-color: rgba(0, 0, 0, 0.4);
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-2: 0 12px 32px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3);
-  --shadow-3: 0 28px 70px rgba(0, 0, 0, 0.55), 0 4px 14px rgba(0, 0, 0, 0.35);
-  --highlight-edge: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --focus-ring: #8fb0ff;
-  color-scheme: dark;
+/* Dark theme (screen only): the resolved choice on <html data-theme>. Print always uses the light tokens above, so a
+   receipt printed from a dark screen is black on white (B9 Phase 8 print check). */
+@media screen {
+  [data-theme='dark'] {
+    --bg: #111214;
+    --surface: #191a1d;
+    --surface-2: #212226;
+    --surface-3: #27292d;
+    --divider: #26282c;
+    --border: #303237;
+    --border-strong: #4a4d54;
+    --ink: #edebe6;
+    --ink-2: #cbc8c1;
+    --muted: #a3a09a;
+    --accent: #edebe6;
+    --accent-hover: #ffffff;
+    --on-accent: #121316;
+    --brand: #3fbf86;
+    --brand-2: #2ea06d;
+    --confirm: #117d50;
+    --confirm-hover: #0d6c45;
+    --on-confirm: #ffffff;
+    --confirm-ink: #6fd3a3;
+    --confirm-tint: #12271e;
+    --confirm-border: #22553d;
+    --mod-violet: #a58bf0;
+    --mod-violet-ink: #cbbcff;
+    --mod-violet-tint: #211b33;
+    --mod-teal: #4cc4c9;
+    --mod-teal-ink: #93e2e5;
+    --mod-teal-tint: #102a2c;
+    --pending: #d79a35;
+    --pending-ink: #f0c470;
+    --pending-tint: #2a2112;
+    --pending-border: #5a4420;
+    --stale: #d0453a;
+    --on-stale: #ffffff;
+    --stale-ink: #f59a92;
+    --stale-tint: #2c1614;
+    --stale-border: #6a2a24;
+    --machine: #7aa2ff;
+    --machine-ink: #9dbbff;
+    --machine-tint: #161f33;
+    --machine-border: #2c3e6b;
+    --urgent-ink: #f6a466;
+    --urgent-tint: #2c1c11;
+    --urgent-border: #613b1f;
+    --later-ink: #b3c0d4;
+    --later-tint: #1d222b;
+    --later-border: #384253;
+    --optional-ink: #bdb9b1;
+    --optional-tint: #222326;
+    --optional-border: #44464b;
+    --disabled-bg: #4d5158;
+    --highlight: #4a3c12;
+    --skeleton-a: #222326;
+    --skeleton-b: #2b2d31;
+    --toast-bg: #edebe6;
+    --toast-fg: #121316;
+    --shadow-color: rgba(0, 0, 0, 0.4);
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-2: 0 12px 32px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3);
+    --shadow-3: 0 28px 70px rgba(0, 0, 0, 0.55), 0 4px 14px rgba(0, 0, 0, 0.35);
+    --highlight-edge: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    --focus-ring: #8fb0ff;
+    color-scheme: dark;
+  }
 }
 
 /* B9: no media-query theme. The resolved theme (light or dark) is always on <html data-theme>, set before the first

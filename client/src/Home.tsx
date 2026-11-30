@@ -249,6 +249,7 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
             <a href="/verify">Verify a record</a>
             <a href="/LICENSE.txt">Licence and NOTICE</a>
             <a href="/diag/mic">Microphone check</a>
+            <a href="/diag">Status</a>
           </nav>
         </footer>
       </main>
