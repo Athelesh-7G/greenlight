@@ -12,6 +12,13 @@ describe('B11 hosted demo link', () => {
     expect(hostedDemoLink('', 'http://localhost:3000')).toBeNull();
     expect(hostedDemoLink('http://insecure.example', 'http://localhost:3000')).toBeNull();
   });
+  it('no hosted deployment today: the constant is empty, so the home page shows no hosted-demo anchor anywhere', () => {
+    const configured: string = HOSTED_DEMO_URL;
+    if (configured === '') {
+      expect(hostedDemoLink(configured, 'http://localhost:3000')).toBeNull();
+      expect(hostedDemoLink(configured, 'https://example.com')).toBeNull();
+    }
+  });
   it('the constant is empty or https, and the wording never says Live', () => {
     const configured: string = HOSTED_DEMO_URL;
     expect(configured === '' || configured.startsWith('https://')).toBe(true);

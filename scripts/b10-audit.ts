@@ -164,7 +164,8 @@ const ALLOWED: Record<string, RegExp> = {
   answer: /^(answer-preview|override|send-answer|transcript-answer|check-translation|question-open|use-answer-clip|use-answer-text|go-questions|tab-conversation)$/,
   choose: /^(set-budget|heard|review-these|budget-input|sample-line-budget|save-budget|choose-items|sample-line-selection|running-total|review|selection-snapshot|budget|choose|budget-options)$/,
   confirm: /^(apply-change|price-input|edit-item-.+|confirm|selection-snapshot|choose|review|choose-items|tab-findings)$/,
-  receipt: /^(open-receipt|receipt)$/,
+  // B11: the optional price change (Edit, price field, Save) and the re-confirm path (Review, Choose, Confirm) are sub-steps here
+  receipt: /^(open-receipt|receipt|edit-item-.+|price-input|apply-change|review|choose-items|choose|confirm)$/,
   verify: /^(verdict|tamper)$/,
 };
 async function spotNow(p: Page, ms = 4000): Promise<{ step: string; spots: Spot[] }> {

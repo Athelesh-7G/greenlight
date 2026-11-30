@@ -1,13 +1,13 @@
 {
-  "base": "http://127.0.0.1:3100",
-  "at": "2026-11-30T10:28:12.630Z",
+  "base": "http://localhost:3100",
+  "at": "2026-11-30T14:01:31.851Z",
   "failures": 0,
   "rows": [
     {
       "name": "customer-hindi-english",
       "display": "both",
       "pages": 3,
-      "pdf_bytes": 464953,
+      "pdf_bytes": 459117,
       "pngs": [
         "docs/screens/b9-print-customer-hindi-english-p1.png",
         "docs/screens/b9-print-customer-hindi-english-p2.png",
@@ -31,7 +31,7 @@
       "name": "customer-hindi",
       "display": "native",
       "pages": 2,
-      "pdf_bytes": 322433,
+      "pdf_bytes": 316094,
       "pngs": [
         "docs/screens/b9-print-customer-hindi-p1.png",
         "docs/screens/b9-print-customer-hindi-p2.png"
@@ -54,7 +54,7 @@
       "name": "customer-english",
       "display": "en",
       "pages": 2,
-      "pdf_bytes": 264765,
+      "pdf_bytes": 262078,
       "pngs": [
         "docs/screens/b9-print-customer-english-p1.png",
         "docs/screens/b9-print-customer-english-p2.png"

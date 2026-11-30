@@ -1,6 +1,6 @@
 {
-  "at": "2026-11-30T09:34:29.072Z",
-  "base": "http://127.0.0.1:3100",
+  "at": "2026-11-30T14:00:46.732Z",
+  "base": "http://localhost:3100",
   "client_files": 21,
   "server_files": 59,
   "routes": [
@@ -21,7 +21,6 @@
   ],
   "by_kind": {
     "navigational": [
-      "https://www.docker.com/products/docker-desktop/",
       "https://github.com/Athelesh-7G/greenlight.git",
       "https://github.com/Athelesh-7G/greenlight",
       "https://wa.me/?text=",
@@ -31,7 +30,11 @@
       "http://localhost:3000**",
       "http://localhost:3001",
       "http://localhost:3000/garage",
+      "http://localhost",
       "http://localhost:3000"
+    ],
+    "document": [
+      "https://…/garage"
     ],
     "library": [
       "https://react.dev/errors/",

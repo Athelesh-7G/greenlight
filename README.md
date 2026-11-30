@@ -121,7 +121,7 @@ All optional; the defaults run the keyless Guided demo. [.env.example](.env.exam
 
 ## Proof
 
-- 481 unit and property tests, including every consent invariant (GL-1..GL-18) under random event sequences.
+- 489 unit and property tests, including every consent invariant (GL-1..GL-18) under random event sequences.
 - Browser walkthroughs with real clicks through all scenarios, in light and dark, at laptop and phone sizes, with accessibility checks (axe) and zero outbound requests in the keyless demo.
 - A fresh clone of the pushed commit is built and run with no `.env` before every release.
 - One real-Sarvam Live run of the full spoken loop passed 35/35 ([docs/LIVE-EVIDENCE.md](docs/LIVE-EVIDENCE.md)).
