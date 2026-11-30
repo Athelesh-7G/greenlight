@@ -500,7 +500,7 @@ function BudgetScreen({ view, locale, go, onPreset, setBudget, speak }: { view: 
   const valid = rupees.trim() !== '' && Number.isInteger(parsed) && parsed >= 0 && parsed <= 99999;
   return (
     <section className="screen">
-      <button type="button" className="link-back" onClick={() => go('items')}>
+      <button type="button" className="link-back" onClick={() => go('items')} data-guide-target="back-to-items">
         <Icon name="arrow-left" size={16} /> <T k="back" inline />
       </button>
       <h2>
@@ -596,7 +596,7 @@ function ChooseScreen({ view, locale, preset, go, review }: { view: CustomerView
   };
   return (
     <section className="screen">
-      <button type="button" className="link-back" onClick={() => go('items')}>
+      <button type="button" className="link-back" onClick={() => go('items')} data-guide-target="back-to-items">
         <Icon name="arrow-left" size={16} /> <T k="back" inline />
       </button>
       <h2>

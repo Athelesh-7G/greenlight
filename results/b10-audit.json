@@ -1,0 +1,56 @@
+{
+  "at": "2026-11-30T09:24:25.566Z",
+  "base": "http://127.0.0.1:3100",
+  "old": null,
+  "only": [
+    "highlight"
+  ],
+  "failures": 0,
+  "checks": 7,
+  "walks": [],
+  "scale": [],
+  "results": [
+    {
+      "part": "highlight",
+      "check": "start then pause: Hear Selvam stays lit while playing, then Send is lit (play-clip -> playing(playing) play-clip -> paused(paused) use-clip)",
+      "pass": true
+    },
+    {
+      "part": "highlight",
+      "check": "start then end: Send is lit once the note has ended (ended use-clip)",
+      "pass": true
+    },
+    {
+      "part": "highlight",
+      "check": "start then press Send while still playing: the transcript review is lit next (transcript-findings)",
+      "pass": true
+    },
+    {
+      "part": "highlight",
+      "check": "never played: Hear Selvam lit, Send still works, then the transcript is lit (play-clip -> transcript-findings)",
+      "pass": true
+    },
+    {
+      "part": "highlight",
+      "check": "out-of-order click (Choose the work before asking): the spotlight points at the way back to Deepak's list, in view (ask back-to-items:true)",
+      "pass": true
+    },
+    {
+      "part": "outbound",
+      "check": "zero off-origin requests in the browser (0)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "part": "outbound",
+      "check": "server blocked 0 outbound requests (mode sample)",
+      "pass": true,
+      "detail": {
+        "status": "ok",
+        "time": "2026-11-30T09:24:25.565Z",
+        "mode": "sample",
+        "outbound_requests_blocked": 0
+      }
+    }
+  ]
+}

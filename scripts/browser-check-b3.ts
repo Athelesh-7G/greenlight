@@ -85,6 +85,9 @@ class Browser {
     // Fake media stream: headless Chrome's file-backed fake microphone returns silence, so getUserMedia is replaced
     // by a WebAudio stream that plays this browser's WAV. MediaRecorder, upload, STT and review run unchanged.
     const b64 = readFileSync(this.fakeAudio).toString('base64');
+    // B10 (DEC-155): English is the default display; this check reads Hindi and Tamil text, so both sides use the
+    // bilingual display (stored once, as a person choosing it would)
+    await p.cmd('Page.addScriptToEvaluateOnNewDocument', { source: "try { if (!localStorage.getItem('gl_display_customer')) { localStorage.setItem('gl_display_customer', 'both'); localStorage.setItem('gl_display_mechanic', 'both'); } } catch (e) {}" });
     await p.cmd('Page.addScriptToEvaluateOnNewDocument', {
       source: `(() => {
         const b64 = '${b64}';

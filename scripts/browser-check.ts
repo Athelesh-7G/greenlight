@@ -73,6 +73,9 @@ class Page {
     const p = new Page(name, sessionId);
     await p.cmd('Page.enable');
     await p.cmd('Runtime.enable');
+    // B10 (DEC-155): English is the default display; these checks read Deepak's Hindi and Selvam's Tamil, so both
+    // sides use the bilingual display (stored once, as a person choosing it would)
+    await p.cmd('Page.addScriptToEvaluateOnNewDocument', { source: "try { if (!localStorage.getItem('gl_display_customer')) { localStorage.setItem('gl_display_customer', 'both'); localStorage.setItem('gl_display_mechanic', 'both'); } } catch (e) {}" });
     await p.cmd('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile });
     if (mobile) await p.cmd('Emulation.setTouchEmulationEnabled', { enabled: false });
     return p;
@@ -222,6 +225,9 @@ try {
   await garage.shot('6-garage-reauth.png');
   await phone.waitText('सेल्वम ने कीमत या विवरण बदला है', 8000);
   ok((await phone.text()).includes('₹480'), 'customer: price-changed banner arrives live; new price shown');
+  // B10 Phase 5: with no tap on the phone, it is already on the re-confirm screen with the banner (and its cue)
+  const auto = await phone.eval<{ step: string | null; banner: boolean; cue: boolean; top: number }>(`({ step: document.querySelector('main[data-customer-step]')?.getAttribute('data-customer-step') ?? null, banner: !!document.querySelector('[data-banner="price_changed"]'), cue: !!document.querySelector('[data-banner="price_changed"][data-attention="yes"]'), top: Math.round(document.querySelector('[data-banner="price_changed"]').getBoundingClientRect().top) })`);
+  ok(auto.step === 'choose' && auto.banner && auto.top >= 0 && auto.top < 844, `customer: moved to the re-confirm screen by itself, banner in view (${JSON.stringify(auto)})`);
   await phone.shot('7-customer-changed.png');
   await phone.waitText('कौन से काम करवाने हैं?');
   // The changed brake is pre-ticked (Deepak chose it before); tick it only if it is not.

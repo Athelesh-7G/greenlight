@@ -138,7 +138,7 @@ export function guide(f: Facts): Guide {
       return g('send', 'garage', ['send'], 'Send the repairs to Deepak. Each reason goes in Hindi; prices come from the rate card.', { tab: 'findings' });
     case 'ask':
       if (p.customerHeard) return g('ask', 'customer', ['send-question', 'heard'], 'Deepak checks what was heard, then sends the question. Selvam will read it in Tamil.');
-      if (p.customerScreen !== 'items' && p.customerScreen !== null) return g('ask', 'customer', ['customer-items'], "Go back to Deepak's list of repairs to ask a question.");
+      if (p.customerScreen !== 'items' && p.customerScreen !== null) return g('ask', 'customer', ['back-to-items', 'customer-items'], "Go back to Deepak's list of repairs to ask a question.");
       return g('ask', 'customer', ['sample-line-question', 'ask-mic', 'customer-items'], "Deepak hears why the brake pad matters and asks Selvam a question.", { doForMe: 'submit-question-line' });
     case 'answer':
       if (p.answerPreview === 'warn') return g('answer', 'garage', ['answer-preview', 'override'], "The meaning check flagged the Hindi. Selvam decides: change his words, translate again, or send anyway (recorded).", { tab: 'conversation' });

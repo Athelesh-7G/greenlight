@@ -7,8 +7,11 @@
   height: calc(100vh / var(--ws-scale, 1));
   height: calc(100dvh / var(--ws-scale, 1));
 }
-.gd-panes {
-  grid-template-columns: minmax(0, 1fr) clamp(420px, calc(33vw / var(--ws-scale, 1)), 540px);
+@media (min-width: 1024px) {
+  /* two-pane only: below 1024 px the B9 single-column (tabbed) layout applies unchanged */
+  .gd-panes {
+    grid-template-columns: minmax(0, 1fr) clamp(420px, calc(33vw / var(--ws-scale, 1)), 540px);
+  }
 }
 .gd-drawer {
   max-height: calc(100dvh / var(--ws-scale, 1) - 140px);
@@ -23,6 +26,10 @@
    text, 45 px and 50 px controls in CSS pixels. */
 html[data-ws-scaled] {
   --fs-xs: 0.9375rem;
+  --fs-sm: 1.0625rem;
+}
+html[data-ws-scaled] .coach-where {
+  font-size: 15px;
 }
 html[data-ws-scaled] :is(button, a.button, [role='tab'], [role='radio'], summary, select, input:not([type='checkbox']):not([type='radio']):not([type='hidden']), label.check) {
   min-height: 45px;

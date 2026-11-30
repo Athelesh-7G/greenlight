@@ -152,6 +152,15 @@ function clipAudioOf(doc: Document | null | undefined): 'none' | 'playing' | 'st
   if (st === 'paused' || st === 'ended') return 'stopped';
   return 'none';
 }
+/** Height of the nearest scrolling ancestor's visible area (a workspace column, or the pane's own viewport). */
+function scrollParentHeight(el: HTMLElement): number {
+  const w = el.ownerDocument.defaultView;
+  for (let a = el.parentElement; a && w; a = a.parentElement) {
+    const oy = w.getComputedStyle(a).overflowY;
+    if ((oy === 'auto' || oy === 'scroll') && a.clientHeight > 0) return a.clientHeight;
+  }
+  return w?.innerHeight ?? 800;
+}
 function firstUsable(doc: Document | null | undefined, sel: string): HTMLElement | null {
   for (const el of Array.from(doc?.querySelectorAll<HTMLElement>(sel) ?? [])) if (isUsable(el)) return el;
   return null;
@@ -267,7 +276,10 @@ export function SampleRun({ caseId }: { caseId: string }) {
       }
       if (!el) return false;
       el.classList.add('guide-spot');
-      el.scrollIntoView({ block: 'center', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      // B10 Phase 3: a target taller than most of its scroll area is aligned to its top (centring would hide its
+      // heading and first control); anything smaller is centred
+      const view = scrollParentHeight(el);
+      el.scrollIntoView({ block: el.getBoundingClientRect().height > view * 0.7 ? 'start' : 'center', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       if (focus) {
         const f = el.matches('button, input, select, textarea, a[href], summary') ? el : el.querySelector<HTMLElement>('button:not([disabled]), input, select, textarea, a[href]');
         f?.focus({ preventScroll: true });
@@ -301,7 +313,10 @@ export function SampleRun({ caseId }: { caseId: string }) {
     } else {
       // B10 Phase 3: the lit control must still be usable; after a resize it is brought back into view (no focus move)
       const lit = g.pane ? docOf(g.pane)?.querySelector<HTMLElement>('.guide-spot') : null;
-      if (!lit || !isUsable(lit) || rescroll.current) {
+      // a more specific target may have become usable since (e.g. "Hear Selvam" is busy for a moment while starting)
+      let best: HTMLElement | null = null;
+      for (const t of g.targets) if ((best = firstUsable(g.pane ? docOf(g.pane) : null, `[data-guide-target="${t}"]`))) break;
+      if (!lit || !isUsable(lit) || (best && best !== lit) || rescroll.current) {
         rescroll.current = false;
         spotlight(g, false);
       }
