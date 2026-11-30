@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GlossView } from '../../../server/view-types.ts';
-import { BiInline, BiSummary, BiText, DisplayProvider, DisplayToggle, GlossBlock, type DisplayPref } from './bilingual.tsx';
+import { BiInline, BiSummary, BiText, DisplayProvider, DisplayToggle, GlossBlock, readDisplay, useDisplayPref, type DisplayPref } from './bilingual.tsx';
 
 afterEach(() => {
   cleanup();
@@ -72,5 +72,41 @@ describe('B7 bilingual components', () => {
   it('a gloss that failed the meaning screening says to rely on the original', () => {
     render(<Harness gloss={{ ...OK, check_ok: false }} />);
     expect(screen.getByText(/may not match the original/)).toBeTruthy();
+  });
+});
+
+describe('B10 Phase 2: English is the default display; the originals are one tap away', () => {
+  function Live({ side }: { side: 'customer' | 'mechanic' }) {
+    const [pref, setPref] = useDisplayPref(side);
+    return (
+      <DisplayProvider side={side} pref={pref}>
+        <DisplayToggle side={side} pref={pref} onChange={setPref} />
+        <span data-testid="pref">{pref}</span>
+      </DisplayProvider>
+    );
+  }
+  it('with nothing stored both sides start in English and show the hint; a change stores it and hides the hint', () => {
+    expect(readDisplay('customer')).toBe('en');
+    expect(readDisplay('mechanic')).toBe('en');
+    render(<Live side="mechanic" />);
+    expect(screen.getByTestId('pref').textContent).toBe('en');
+    expect(screen.getByText('Tamil and Hindi originals are one tap away')).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: /தமிழ் \+/ }));
+    expect(screen.getByTestId('pref').textContent).toBe('both');
+    expect(window.localStorage.getItem('gl_display_mechanic')).toBe('both');
+    expect(screen.queryByText('Tamil and Hindi originals are one tap away')).toBeNull();
+  });
+  it('a stored choice wins and shows no hint; the hint can be dismissed for good', () => {
+    window.localStorage.setItem('gl_display_customer', 'both');
+    const { unmount } = render(<Live side="customer" />);
+    expect(screen.getByTestId('pref').textContent).toBe('both');
+    expect(screen.queryByText('Tamil and Hindi originals are one tap away')).toBeNull();
+    unmount();
+    window.localStorage.clear();
+    render(<Live side="customer" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss the hint' }));
+    expect(screen.queryByText('Tamil and Hindi originals are one tap away')).toBeNull();
+    expect(window.localStorage.getItem('gl_display_hint_dismissed')).toBe('yes');
+    expect(screen.getByTestId('pref').textContent).toBe('en');
   });
 });

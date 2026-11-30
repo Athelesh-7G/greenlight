@@ -1,5 +1,5 @@
-// B7 bilingual components. Customer side: Hindi primary with English directly beneath (default), Hindi only, or
-// English only. Mechanic side: Tamil primary with English beneath, Tamil only, or English only. The display choice is
+// B7 bilingual components. Customer side: Hindi primary with English directly beneath, Hindi only, or English only
+// (B10, DEC-155: English is the default when nothing is stored; the originals are one tap away). Mechanic side: Tamil primary with English beneath, Tamil only, or English only. The display choice is
 // a per-device preference: it never changes customer_language (what is spoken), never reaches the server, never calls
 // a provider. English is a supporting aid: never the authority for decisions, prices, urgency or consent.
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
@@ -21,11 +21,26 @@ export function readDisplay(side: Side): DisplayPref {
   } catch {
     /* storage unavailable: memory only */
   }
-  return memory[side] ?? 'both';
+  return memory[side] ?? DEFAULT_DISPLAY;
+}
+
+/** B10 (DEC-155): judges may read only English, so both workspaces start in English when nothing is stored. */
+export const DEFAULT_DISPLAY: DisplayPref = 'en';
+const HINT_DISMISSED = 'gl_display_hint_dismissed';
+
+/** True until this side's display has been chosen once (stored) or the hint was dismissed. */
+function hintWanted(side: Side): boolean {
+  try {
+    if (window.localStorage.getItem(HINT_DISMISSED) === 'yes') return false;
+    const v = window.localStorage.getItem(KEY[side]);
+    return !(v === 'both' || v === 'native' || v === 'en') && memory[side] === undefined;
+  } catch {
+    return memory[side] === undefined;
+  }
 }
 
 export function useDisplayPref(side: Side): [DisplayPref, (p: DisplayPref) => void] {
-  const [pref, setPref] = useState<DisplayPref>(() => (typeof window === 'undefined' ? 'both' : readDisplay(side)));
+  const [pref, setPref] = useState<DisplayPref>(() => (typeof window === 'undefined' ? DEFAULT_DISPLAY : readDisplay(side)));
   const set = useCallback(
     (p: DisplayPref) => {
       memory[side] = p;
@@ -64,6 +79,35 @@ export function DisplayProvider({ side, pref, children }: { side: Side; pref: Di
 
 export function DisplayToggle({ side, pref, onChange }: { side: Side; pref: DisplayPref; onChange: (p: DisplayPref) => void }) {
   const native = side === 'customer' ? { label: 'हिंदी', lang: 'hi' } : { label: 'தமிழ்', lang: 'ta' };
+  const [hint, setHint] = useState(() => (typeof window === 'undefined' ? false : hintWanted(side)));
+  const change = (p: DisplayPref) => {
+    setHint(false);
+    onChange(p);
+  };
+  const dismiss = () => {
+    setHint(false);
+    try {
+      window.localStorage.setItem(HINT_DISMISSED, 'yes');
+    } catch {
+      /* memory only */
+    }
+  };
+  return (
+    <span className="display-toggle" data-display-toggle={side}>
+      <DisplaySegments side={side} native={native} pref={pref} onChange={change} />
+      {hint && (
+        <span className="display-hint" role="note" data-display-hint="yes">
+          <span lang="en">Tamil and Hindi originals are one tap away</span>
+          <button type="button" className="display-hint-close" onClick={dismiss} aria-label="Dismiss the hint">
+            <Icon name="x" size={14} />
+          </button>
+        </span>
+      )}
+    </span>
+  );
+}
+
+function DisplaySegments({ side, native, pref, onChange }: { side: Side; native: { label: string; lang: string }; pref: DisplayPref; onChange: (p: DisplayPref) => void }) {
   return (
     <Segmented
       size="sm"
