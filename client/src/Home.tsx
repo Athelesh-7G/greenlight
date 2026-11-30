@@ -1,18 +1,24 @@
-// B7 home. In five seconds: what Greenlight does (headline, one line, the five-beat product vignette) and how to try
-// it without a key. Real content only: no statistics, testimonials or market figures (PLAN 17). Live mode keeps its
-// affordances (provider status, the garage workspace). No remote asset: the vignette is CSS/SVG.
+// B9 home: what Greenlight is (a two-sided repair dialogue and explicit-consent protocol for India's two-wheeler
+// garages), who it serves, and the product in five beats, all in the first screen; then the problem, how it works in
+// four steps, and a record anyone can verify. Only verified, scoped figures (docs/CLAIMS.md). No remote asset.
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
+import { FOOTER_CREDIT } from '../../config/branding.ts';
 import { DISCLAIMER } from '../../src/render/receipt.ts';
-import { Icon } from './ui/Icon.tsx';
+import { Icon, type IconName } from './ui/Icon.tsx';
 import { AppBar } from './ui/components.tsx';
 import { HeroDemo } from './ui/HeroDemo.tsx';
-import { RunItLive, WhatsReal } from './ui/Provenance.tsx';
 import { Mark } from './ui/Wordmark.tsx';
 
-export const PRODUCT_LINE = 'Greenlight bridges the language gap between mechanics and customers. It turns spoken repair conversations into clear findings, translated explanations and a tamper-evident record of exactly what the customer chooses to approve.';
-export const EYEBROW = 'A voice-first repair dialogue and consent protocol for multilingual garages.';
-export const HEADLINE = 'Every repair should be understood. Every approval should be explicit.';
+export const EYEBROW = "An explicit-consent protocol for India's two-wheeler garages";
+export const HEADLINE = 'India runs on two wheels. Repair conversations need to work both ways.';
+export const PROBLEM = "A repair is often agreed in a language one side doesn't fully share: a finding, a nod, a price and a guess.";
+export const PRODUCT_LINE = PROBLEM;
+export const BENEFITS: ReadonlyArray<{ icon: IconName; who: string; text: string }> = [
+  { icon: 'wrench', who: 'The mechanic', text: 'explains findings and reasons in his own language.' },
+  { icon: 'user', who: 'The rider', text: 'understands, asks questions, chooses within a budget and approves exact work.' },
+  { icon: 'receipt', who: 'The garage', text: 'keeps a structured record of what was discussed and authorised.' },
+];
 
 /** The repository README, copied into the client build (client/vite.config.ts), so it works offline and keyless. */
 const README_URL = '/README.md';
@@ -42,22 +48,37 @@ function useLiveState(initialLive: boolean | null): LiveState {
   return state;
 }
 
-const PROBLEMS = [
-  { icon: 'chat' as const, text: 'Repair findings are explained in a language the customer may not share.' },
-  { icon: 'info' as const, text: 'The customer is unsure what exactly was agreed: which repairs, at what price.' },
-  { icon: 'receipt' as const, text: 'Afterwards, there is no clear record of what was approved.' },
+/** Exactly two verified, scoped proof points (A1); sources in docs/CLAIMS.md. */
+const EVIDENCE = [
+  {
+    figure: '28,24,79,760',
+    text: 'two-wheelers registered in India (about 28.25 crore, electric and ICE combined), Vahan data as of 4 Dec 2024.',
+    scope: 'A registration count, not active vehicles, riders, garages or a market size.',
+    source: 'Lok Sabha Unstarred Q.2303, answered 10 Dec 2024',
+  },
+  {
+    figure: '121',
+    text: 'languages with 10,000 or more speakers in Census 2011: 22 scheduled and 99 non-scheduled.',
+    scope: 'A Census classification, not the languages Greenlight supports.',
+    source: 'Census of India 2011, Language (Paper 1 of 2018), C-16 general note',
+  },
 ];
-const STEPS = [
-  { title: "The mechanic's view", text: 'Selvam speaks Tamil or Tanglish. He checks the transcript, and each finding arrives with his own words, his urgency and the rate-card price for him to accept or dismiss.' },
-  { title: 'The language bridge', text: "Selvam's reasons reach Deepak in Hindi, labelled machine-translated, with English beneath. Deepak's spoken questions reach Selvam in Tamil, and every answer is checked by a Tamil read-back before it is sent." },
-  { title: "The customer's view", text: 'Deepak sees each repair, why it is needed and what it costs. He sets a budget if he wants one, and Greenlight computes what fits from the rate card, never from a translation.' },
-  { title: 'Explicit selection', text: 'Deepak picks what to do now and what can wait, then reviews the exact items, prices and versions. Only his deliberate tap on Confirm authorises work; speech never does.' },
-  { title: 'The recorded consent', text: 'Every step is appended to a hash-chained record. The Decision Receipt shows what was approved, and anyone can check the record at /verify. Change a price afterwards and the approval must be given again.' },
+
+const PROBLEM_COLS: ReadonlyArray<{ title: string; text: string }> = [
+  { title: "Why it's a problem", text: 'The findings are explained in one language and heard in another. The rider nods to a price he only half follows; afterwards nobody holds a clear record of what was agreed.' },
+  { title: "Who it's for", text: 'The mechanic who explains the work, the rider who decides what to fix and what to pay for, and the garage that wants a clear record of both.' },
+  { title: 'What changes', text: 'Findings the rider understands in his language, questions that travel both ways, an explicit choice within a budget, and a record anyone can verify.' },
+];
+
+const STEPS: ReadonlyArray<{ who: 'mechanic' | 'customer' | 'conversation' | 'consent'; icon: IconName; title: string; text: string }> = [
+  { who: 'mechanic', icon: 'mic', title: 'The mechanic explains', text: 'Selvam speaks Tamil or Tanglish, reviews his transcript and findings, and shares the repair reasons and rate-card items.' },
+  { who: 'customer', icon: 'phone', title: 'The customer understands and asks', text: 'Deepak hears the explanation in Hindi, with English, reviews the work and asks questions in Hindi. His question reaches Selvam in Tamil.' },
+  { who: 'conversation', icon: 'chat', title: 'The mechanic replies', text: "Selvam answers in Tamil and checks the answer's Tamil read-back before it goes. Deepak receives the reply in Hindi." },
+  { who: 'consent', icon: 'check', title: 'The customer chooses and confirms', text: 'Deepak chooses work within a budget, reviews the exact items, prices and versions, and confirms with his own tap. The decision is recorded and can be verified.' },
 ];
 
 export function Home({ initialLive }: { initialLive: boolean | null }) {
   const live = useLiveState(initialLive);
-  const [whatsReal, setWhatsReal] = useState(false);
   const sampleOn = live.kind !== 'known' || live.sampleEnabled;
   const isLive = live.kind === 'known' && live.mode === 'live';
   return (
@@ -69,16 +90,33 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
         </a>
       </AppBar>
       <main className="home">
-        <section className="hero" aria-labelledby="hero-title">
+        <section className="hero hero9" aria-labelledby="hero-title">
+          <div className="hero-field" aria-hidden="true">
+            {Array.from({ length: 48 }, (_, i) => (
+              <i key={i} style={{ animationDelay: `${(i % 12) * 0.35}s`, height: `${18 + ((i * 37) % 60)}%` }} />
+            ))}
+          </div>
           <div className="hero-copy">
             <p className="hero-eyebrow">{EYEBROW}</p>
             <h1 id="hero-title">{HEADLINE}</h1>
-            <p className="hero-lede">{PRODUCT_LINE}</p>
+            <p className="hero-lede">{PROBLEM}</p>
+            <ul className="hero-benefits">
+              {BENEFITS.map((b) => (
+                <li key={b.who}>
+                  <span className="hero-benefit-icon" aria-hidden="true">
+                    <Icon name={b.icon} size={18} />
+                  </span>
+                  <span>
+                    <strong>{b.who}</strong> {b.text}
+                  </span>
+                </li>
+              ))}
+            </ul>
             <div className="hero-ctas">
               {sampleOn ? (
                 <a className="button primary large" href="/sample" data-action="open-sample">
                   <Icon name="play" />
-                  <span>Explore the guided demo</span>
+                  <span>Explore the demo</span>
                 </a>
               ) : (
                 isLive && (
@@ -114,18 +152,33 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
           </div>
         </section>
 
-        <section className="home-section" aria-labelledby="problem-title">
+        <section className="evidence" aria-label="Context, with sources">
+          {EVIDENCE.map((e) => (
+            <div key={e.figure} className="evidence-item" data-evidence={e.figure}>
+              <p>
+                <strong className="evidence-figure num">{e.figure}</strong> {e.text}
+              </p>
+              <p className="evidence-note">
+                {e.scope} <span className="evidence-source">Source: {e.source}.</span>
+              </p>
+            </div>
+          ))}
+        </section>
+
+        <section className="home-section problem-band" aria-labelledby="problem-title">
           <h2 id="problem-title">The problem</h2>
-          <ul className="problem-list">
-            {PROBLEMS.map((p) => (
-              <li key={p.text}>
-                <span className="problem-icon" aria-hidden="true">
-                  <Icon name={p.icon} />
-                </span>
-                <span>{p.text}</span>
-              </li>
+          <div className="problem-cols">
+            {PROBLEM_COLS.map((c) => (
+              <div key={c.title}>
+                <h3>{c.title}</h3>
+                <p>{c.text}</p>
+              </div>
             ))}
-          </ul>
+          </div>
+          <p className="scope-line" data-scope="languages">
+            <strong>Tested today:</strong> Tamil/Tanglish mechanic and Hindi customer, with English as a companion.{' '}
+            <span className="roadmap-tag">Roadmap</span> Designed to extend to more Indian languages, one pair at a time, as each is tested and reviewed by native speakers.
+          </p>
         </section>
 
         <section className="home-section" id="how" aria-labelledby="how-title">
@@ -133,43 +186,20 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
           <p className="how-principle">
             <strong>Rules decide. AI proposes. Customer confirms.</strong> Speech recognition and translation propose; Greenlight's rules price, total and record; only the customer's tap approves.
           </p>
-          <ol className="how-steps">
+          <ol className="how4">
             {STEPS.map((s, i) => (
-              <li key={s.title}>
-                <span className="how-n">{i + 1}</span>
+              <li key={s.title} className={`how4-card how4-${s.who}`} data-step={i + 1}>
+                <span className="how4-top">
+                  <span className="how4-n">{i + 1}</span>
+                  <span className="how4-icon" aria-hidden="true">
+                    <Icon name={s.icon} size={18} />
+                  </span>
+                </span>
                 <strong>{s.title}</strong>
-                <span className="hint">{s.text}</span>
+                <span className="how4-text">{s.text}</span>
               </li>
             ))}
           </ol>
-        </section>
-
-        <section className="home-section try" aria-labelledby="try-title">
-          <div>
-            <h2 id="try-title">Explore the guided demo</h2>
-            <p>
-              Five recorded Tamil-Hindi conversations run in this app, and a coach walks you through each one on the real screens: Selvam's workspace and Deepak's phone, side by side on one case. <strong>Recorded AI responses. Greenlight's consent and decision logic runs live.</strong> Every speech and translation result says where it came from.
-            </p>
-            <div className="hero-ctas">
-              {sampleOn ? (
-                <a className="button primary" href="/sample">
-                  <Icon name="play" />
-                  <span>Explore the guided demo</span>
-                </a>
-              ) : (
-                <p className="hint">The guided demo is off on this server (it runs Live).</p>
-              )}
-              <button type="button" className="quiet" onClick={() => setWhatsReal((x) => !x)} aria-expanded={whatsReal} data-action="whats-real">
-                <Icon name="info" size={18} />
-                <span>How the demo works</span>
-              </button>
-            </div>
-            {whatsReal && <WhatsReal onClose={() => setWhatsReal(false)} />}
-            <details className="run-live-disclosure">
-              <summary>Run it live with your own Sarvam key</summary>
-              <RunItLive />
-            </details>
-          </div>
         </section>
 
         <section className="home-section verify-teaser" aria-labelledby="record-title">
@@ -178,7 +208,7 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
             <p>Every confirmation is appended to a hash-chained record. Download it from the receipt and check it at /verify, in the browser: changing any entry makes the check fail.</p>
             <a className="button secondary" href="/verify">
               <Icon name="shield" size={18} />
-              <span>Open /verify</span>
+              <span>Verify a record</span>
             </a>
           </div>
           <figure className="mini-receipt" aria-label="Example Decision Receipt (sample values from scenario S1)">
@@ -209,18 +239,17 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
         <footer className="home-foot">
           <div className="home-foot-brand">
             <Mark size={20} />
-            <span>Built with Sarvam Saaras, Mayura and Bulbul.</span>
+            <span data-credit="footer">{FOOTER_CREDIT}</span>
           </div>
           <nav aria-label="Links">
             <a href={REPO_URL} rel="noreferrer">
               <Icon name="github" size={16} /> GitHub
             </a>
-            <a href={README_URL}>README and limitations</a>
+            <a href={README_URL}>README</a>
             <a href="/verify">Verify a record</a>
             <a href="/LICENSE.txt">Licence and NOTICE</a>
             <a href="/diag/mic">Microphone check</a>
           </nav>
-          <p className="hint">Tested pair: Tamil/Tanglish mechanic and Hindi customer. Other language pairs are available but untested.</p>
         </footer>
       </main>
     </>

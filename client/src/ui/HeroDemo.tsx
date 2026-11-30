@@ -82,7 +82,19 @@ function Phone() {
         <Mark size={14} /> <span lang="hi">दीपक</span> · Deepak
       </div>
       <div className="h2-card hd-b2">
-        <span className="h2-chip">Machine-translated · Selvam's words</span>
+        <span className="h2-card-top">
+          <span className="h2-chip">Machine-translated · Selvam's words</span>
+          <span className="h2-speaker" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="16" height="16">
+              <path d="M3 8h3l4-3v10l-4-3H3z" />
+            </svg>
+            <span className="hd-wave h2-wave-s">
+              {Array.from({ length: 5 }, (_, i) => (
+                <i key={i} style={{ animationDelay: `${i * 120}ms` }} />
+              ))}
+            </span>
+          </span>
+        </span>
         <p lang="hi" className="h2-hi">
           ब्रेक पैड घिस गया है, अभी बदलना ज़रूरी है।
         </p>

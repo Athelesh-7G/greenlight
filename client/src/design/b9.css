@@ -644,3 +644,327 @@ html[data-embedded] .ws-full {
   align-items: center;
   gap: 4px;
 }
+
+/* ---------- home (B9 Phase 6) ---------- */
+.home {
+  gap: var(--s7);
+  padding-top: var(--s4);
+}
+.hero9 {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s5);
+  align-items: center;
+  isolation: isolate;
+}
+@media (min-width: 1100px) {
+  .hero9 {
+    grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
+    gap: var(--s6);
+    min-height: min(620px, calc(100vh - 100px));
+  }
+}
+.hero9 .hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s3);
+  max-width: 600px;
+}
+.hero9 .hero-eyebrow {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  color: var(--ink-2);
+}
+.hero9 h1 {
+  margin: 0;
+  font-size: clamp(1.875rem, 1.1rem + 2.1vw, 3rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+  text-wrap: balance;
+}
+.hero9 .hero-lede {
+  margin: 0;
+  font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+  line-height: 1.5;
+  color: var(--ink-2);
+  max-width: 34em;
+}
+.hero-benefits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 16px;
+  line-height: 1.4;
+  max-width: 36em;
+}
+.hero-benefits li {
+  display: flex;
+  gap: var(--s2);
+  align-items: flex-start;
+}
+.hero-benefit-icon {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--ink-2);
+}
+.hero9 .hero-ctas {
+  margin-top: var(--s2);
+}
+.hero9 .hero-visual {
+  min-width: 0;
+  max-height: 560px;
+}
+.hero9 .hero-concrete {
+  font-size: 16px;
+  margin: 0 0 var(--s2);
+}
+@media (min-width: 1100px) {
+  .hero9 .h2-flow .h2-stage {
+    grid-template-columns: minmax(0, 1.5fr) 44px minmax(0, 1fr);
+  }
+  .hero9 .h2-bridge-label {
+    font-size: 0.625rem;
+  }
+  .hero9 .h2-arrows {
+    width: 40px;
+  }
+  .hero9 .hero-demo.h2 {
+    padding: var(--s3);
+  }
+  .hero9 .h2-screen {
+    padding: 10px;
+    gap: 8px;
+  }
+  .hero9 .h2-phone {
+    padding: 8px 8px 10px;
+    gap: 6px;
+  }
+}
+/* the calm, alive background: a very low-contrast sound-wave field */
+.hero-field {
+  position: absolute;
+  inset: -24px -40px auto -40px;
+  height: 100%;
+  z-index: -1;
+  display: flex;
+  align-items: center;
+  gap: 1.4%;
+  opacity: 0.07;
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+}
+.hero-field i {
+  flex: 1;
+  border-radius: 999px;
+  background: var(--ink);
+  transform-origin: center;
+  animation: field-breathe 4.8s ease-in-out infinite alternate;
+}
+@keyframes field-breathe {
+  from {
+    transform: scaleY(0.55);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-field i {
+    animation: none;
+    transform: scaleY(0.8);
+  }
+}
+.h2-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.h2-speaker {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--machine-ink);
+}
+.h2-speaker svg path {
+  fill: currentColor;
+}
+.h2-wave-s {
+  height: 12px;
+  color: var(--machine-ink);
+}
+.h2-wave-s i {
+  width: 2px;
+}
+/* evidence strip */
+.evidence {
+  display: grid;
+  gap: var(--s3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  margin-top: calc(-1 * var(--s4));
+}
+.evidence-item {
+  border-left: 3px solid var(--border-strong);
+  padding: 2px 0 2px var(--s3);
+}
+.evidence-item p {
+  margin: 0;
+  font-size: 16px;
+}
+.evidence-figure {
+  font-size: 1.25rem;
+}
+.evidence-note {
+  margin-top: 2px !important;
+  font-size: 15px !important;
+  color: var(--ink-2);
+}
+.evidence-source {
+  color: var(--muted);
+}
+/* problem band */
+.problem-cols {
+  display: grid;
+  gap: var(--s4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.problem-cols h3 {
+  margin: 0 0 6px;
+  font-size: var(--fs-md);
+}
+.problem-cols p {
+  margin: 0;
+  color: var(--ink-2);
+}
+.scope-line {
+  margin: var(--s4) 0 0;
+  font-size: 16px;
+  color: var(--ink-2);
+}
+.roadmap-tag {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  color: var(--ink-2);
+  margin-right: 4px;
+}
+/* how it works: exactly four, equal heights, a visible flow */
+.how4 {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s4);
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 700px) {
+  .how4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1100px) {
+  .how4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .how4-card:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    right: calc(-1 * var(--s4) / 2 - 7px);
+    top: 34px;
+    width: 14px;
+    height: 14px;
+    border-top: 2px solid var(--border-strong);
+    border-right: 2px solid var(--border-strong);
+    transform: rotate(45deg);
+    background: transparent;
+  }
+}
+.how4-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  height: 100%;
+  padding: var(--s4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--acc4, var(--border-strong));
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-1);
+}
+.how4-mechanic {
+  --acc4: var(--pending);
+}
+.how4-customer {
+  --acc4: var(--machine);
+}
+.how4-conversation {
+  --acc4: var(--mod-violet);
+}
+.how4-consent {
+  --acc4: var(--confirm);
+}
+.how4-top {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.how4-n {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  font-size: 15px;
+}
+.how4-icon {
+  color: var(--ink-2);
+}
+.how4-text {
+  color: var(--ink-2);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.verify-teaser {
+  align-items: center;
+}
+.home-foot {
+  font-size: 15px;
+}
+.hero-field {
+  opacity: 0.045;
+}
+@media (min-width: 1100px) {
+  .hero9 {
+    min-height: 0;
+    align-items: center;
+  }
+  .home {
+    padding-top: var(--s3);
+  }
+}
+.hero9 .hd-beats {
+  margin-top: 4px;
+}
