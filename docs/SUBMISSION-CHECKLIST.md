@@ -29,17 +29,17 @@ git ls-files -- '*.ts' '*.tsx' '*.css' '*.sh' '*.swift' 'client/public/*.js' | g
 git ls-files -- '*.test.ts' '*.test.tsx' | xargs wc -l | tail -1
 ```
 
-Result at the B10 release (30 Nov 2026), lines including blanks and comments:
+Result at the final B11 commit (30 Nov 2026), lines including blanks and comments:
 
 | Area | Lines |
 |---|---|
 | `src` (engine, ledger, speech, understanding, rendering) | 4,869 |
-| `server` | 3,912 |
-| `client/src` (TypeScript, TSX and CSS) | 15,473 |
-| `scripts` (checks, audits, recording tools) | 7,049 |
-| `config/branding.ts`, `client/public/theme-init.js`, `client/vite.config.ts`, `vitest.config.ts` | 87 |
-| **Own code, total** | **31,390** |
-| Tests (`*.test.ts`, `*.test.tsx`), counted separately | 6,902 |
+| `server` | 3,930 |
+| `client/src` (TypeScript, TSX and CSS) | 15,766 |
+| `scripts` (checks, audits, recording tools) | 7,289 |
+| `config/branding.ts`, `client/public/theme-init.js`, `client/vite.config.ts`, `vitest.config.ts` | 104 |
+| **Own code, total** | **31,958** |
+| Tests (`*.test.ts`, `*.test.tsx`), counted separately | 7,173 |
 
 ## Before submitting
 
