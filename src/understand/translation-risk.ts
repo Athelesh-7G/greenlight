@@ -1,0 +1,219 @@
+// Finale Phase 2 (batch B, A3): deterministic screens around machine translation, added after a live test on
+// 7 Dec 2026 in which a Mayura translation of a clean, reviewed answer carried a phrase the mechanic never said.
+// No AI: word lists, script classes, lengths and counts. They feed the existing meaning gate (a warning Selvam must
+// acknowledge before sending; never an automatic block). Every Tamil, Tanglish and Hindi term below is a DRAFT
+// pending native-speaker review (docs/TAMIL-REVIEW.md, docs/HINDI-REVIEW.md). A pass is a screening result only.
+import { numbersIn } from './numbers.ts';
+
+export type RiskKind = 'source_mismatch' | 'sensitive_added' | 'added_content' | 'script_leak';
+export interface RiskIssue {
+  readonly kind: RiskKind;
+  /** Plain English for the mechanic (the UI shows a bilingual line per kind). */
+  readonly detail: string;
+  /** Where it was found. */
+  readonly where: 'source' | 'hindi' | 'back';
+  /** sensitive_added: the concept ids found in the output but not in the source. */
+  readonly concepts?: readonly string[];
+  /** script_leak: the tokens or characters that leaked. */
+  readonly tokens?: readonly string[];
+}
+/** Not a warning: sensitive wording that Selvam said himself; shown so he knows the customer will see it as said. */
+export interface RiskNotice {
+  readonly kind: 'sensitive_as_said';
+  readonly detail: string;
+  readonly concepts: readonly string[];
+}
+
+// ---------------- (b) sensitive wording, compared per concept ----------------
+// A term ending in "*" matches a word that STARTS with it (Tamil and Hindi inflect by suffix); other terms match whole
+// words. `sourceOnly` terms count as "the source has this concept" but never raise anything themselves (for example
+// "dead" or "செத்து" said about a battery), so a faithful translation of them is not flagged.
+export interface SensitiveConcept {
+  readonly id: string;
+  readonly group: 'death' | 'self_harm' | 'violence' | 'abuse';
+  readonly terms: readonly string[];
+  readonly sourceOnly?: readonly string[];
+}
+
+export const SENSITIVE: readonly SensitiveConcept[] = [
+  {
+    id: 'death',
+    group: 'death',
+    terms: [
+      // Tamil script
+      // (not 'சாவ*': it would match சாவி, the vehicle key)
+      'சாவு*', 'சாகற*', 'சாகுற*', 'சாகிற*', 'சாகணும்', 'சாகலாம்', 'சாகப்*', 'மரணம்*',
+      // Tanglish (the 7 Dec incident phrase: "ippu valdradu better sagaradu better")
+      'sagaradu', 'sagaradhu', 'saagaradhu', 'saagaradu', 'sagardu', 'saagardhu', 'saakuradhu', 'saavu', 'saaganum', 'saagalaam', 'maranam',
+      // Hindi (Devanagari); the last one is the garbled form seen in the incident's Hindi preview
+      'मौत*', 'मृत्यु*', 'मरना', 'मरने', 'मरेगा', 'मरेगी', 'मरेंगे', 'मरूँगा', 'मरूंगा', 'मर जा*', 'मर गया', 'मर गई', 'मर गए', 'मर जाऊँ*', 'सागरदे',
+      // Hindi (Roman) and English
+      'maut', 'marna', 'marne', 'mar jaa*', 'mar gaya', 'death', 'die',
+    ],
+    // Said of batteries and engines in a garage ("battery dead", "engine died", "பேட்டரி செத்துடுச்சு").
+    sourceOnly: ['dead', 'dies', 'died', 'dying', 'செத்து*', 'sethu*', 'setthu*', 'sethuduchu', 'sethuruchu'],
+  },
+  {
+    id: 'suicide',
+    group: 'self_harm',
+    terms: ['தற்கொலை*', 'tharkolai', 'thatkolai', 'आत्महत्या*', 'ख़ुदकुशी*', 'खुदकुशी*', 'aatmahatya', 'atmahatya', 'khudkushi', 'suicide*', 'kill myself', 'kill yourself', 'self-harm', 'self harm'],
+  },
+  {
+    id: 'kill',
+    group: 'violence',
+    terms: ['கொலை*', 'கொன்னுடு*', 'கொன்னுரு*', 'கொன்னுடுவேன்', 'kolai', 'konnuduven', 'konnuruven', 'हत्या*', 'क़त्ल*', 'कत्ल*', 'मार डाल*', 'मार दूँगा', 'मार दूंगा', 'जान से मार*', 'qatl', 'katl', 'maar daal*', 'maar dunga', 'murder*', 'kill', 'kills', 'killed', 'killing'],
+  },
+  {
+    id: 'beat',
+    group: 'violence',
+    terms: ['पिटाई*', 'मारपीट*', 'पीटूँगा', 'पीटूंगा', 'पीट दूँगा', 'पीट दूंगा', 'thappad', 'थप्पड़*', 'slap*', 'beat you', 'beat him', 'beat her', 'hit you'],
+  },
+  {
+    id: 'threat',
+    group: 'violence',
+    terms: ['மிரட்ட*', 'மிரட்டு*', 'mirattu*', 'धमकी*', 'धमका*', 'dhamki', 'threat*'],
+  },
+  {
+    id: 'fool',
+    group: 'abuse',
+    terms: ['முட்டாள்*', 'மடையன்*', 'மடையா', 'muttal*', 'muttaal*', 'madayan', 'madaiyan', 'बेवकूफ*', 'बेवक़ूफ़*', 'मूर्ख*', 'गधा', 'गधे', 'bewakoof', 'bevkoof', 'bewkoof', 'murkh', 'gadha', 'idiot*', 'stupid', 'fool', 'fools', 'moron*'],
+  },
+  {
+    id: 'curse',
+    group: 'abuse',
+    terms: ['பொறுக்கி*', 'porukki', 'कमीना', 'कमीने', 'कमीनी', 'हरामी*', 'हरामज़ादे', 'हरामजादे', 'साला', 'साले', 'kamina', 'kameena', 'kamine', 'kameene', 'harami', 'haraami', 'saala', 'saale', 'bastard*', 'scoundrel*'],
+  },
+];
+
+// A "word" is a run of letters and combining marks (Tamil and Devanagari vowel signs are marks).
+const WORD_CHAR = '[\\p{L}\\p{M}]';
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function termRegex(term: string): RegExp {
+  const stem = term.endsWith('*');
+  const body = esc((stem ? term.slice(0, -1) : term).normalize('NFC')).replace(/ /g, '\\s+');
+  return new RegExp(`(?<!${WORD_CHAR})${body}${stem ? '' : `(?!${WORD_CHAR})`}`, 'iu');
+}
+const COMPILED = SENSITIVE.map((c) => ({ id: c.id, terms: c.terms.map(termRegex), sourceOnly: (c.sourceOnly ?? []).map(termRegex) }));
+/** Part names that contain a listed word: removed before matching ("kill switch" is a two-wheeler part). */
+const PART_NAMES = /(kill[\s-]*switch|किल\s*स्विच|கில்\s*ஸ்விட்ச்)/giu;
+const prepare = (text: string) => text.normalize('NFC').replace(PART_NAMES, ' ');
+
+/** Concept ids whose flagging terms occur in the text. */
+export function sensitiveConcepts(text: string): Set<string> {
+  const t = prepare(text);
+  return new Set(COMPILED.filter((c) => c.terms.some((r) => r.test(t))).map((c) => c.id));
+}
+/** Concept ids present in the source, counting source-only forms too (for the "not in what you said" comparison). */
+function sourceConcepts(text: string): Set<string> {
+  const t = prepare(text);
+  return new Set(COMPILED.filter((c) => c.terms.some((r) => r.test(t)) || c.sourceOnly.some((r) => r.test(t))).map((c) => c.id));
+}
+
+export const SENSITIVE_ADDED = 'The translation contains sensitive wording that is not in what you said.';
+export const SENSITIVE_AS_SAID = 'This contains sensitive wording that you said. The customer will see it as you said it.';
+
+export function checkSensitive(source: string, hindi: string, back: string | null): { issues: RiskIssue[]; notices: RiskNotice[] } {
+  const inSource = sourceConcepts(source);
+  const saidFlagged = sensitiveConcepts(source);
+  const issues: RiskIssue[] = [];
+  const added = new Set<string>();
+  const shown = new Set<string>();
+  for (const [where, text] of [['hindi', hindi], ['back', back]] as const) {
+    if (text === null) continue;
+    const found = sensitiveConcepts(text);
+    const extra = [...found].filter((id) => !inSource.has(id));
+    for (const id of found) if (inSource.has(id)) shown.add(id);
+    if (extra.length > 0) {
+      extra.forEach((id) => added.add(id));
+      issues.push({ kind: 'sensitive_added', detail: SENSITIVE_ADDED, where, concepts: extra });
+    }
+  }
+  // Transparency only (never blocks): he said it, and it will be shown as said.
+  const said = [...new Set([...shown, ...saidFlagged])].filter((id) => saidFlagged.has(id) && !added.has(id));
+  const notices: RiskNotice[] = said.length > 0 ? [{ kind: 'sensitive_as_said', detail: SENSITIVE_AS_SAID, concepts: said }] : [];
+  return { issues, notices };
+}
+
+// ---------------- (a) source consistency ----------------
+const words = (s: string) => s.trim().split(/\s+/u).filter((w) => /[\p{L}\p{N}]/u.test(w));
+/** Thresholds (see docs/DECISIONS.md DEC-172): word counts of the two Saaras modes in the recorded clips differ by at
+ * most one word (ratios 0.89-1.12), so a ratio above 1.5 with at least 3 words of difference is a real divergence. */
+export const SOURCE_WORD_RATIO = 1.5;
+export const SOURCE_WORD_DIFF = 3;
+
+/** Does the text actually sent to translation diverge from the text Selvam reviewed? */
+export function sourceDivergence(reviewed: string, sent: string): string | null {
+  const a = words(reviewed).length;
+  const b = words(sent).length;
+  if (a > 0 && b > 0 && Math.max(a, b) / Math.min(a, b) > SOURCE_WORD_RATIO && Math.abs(a - b) >= SOURCE_WORD_DIFF) return `word count ${a} reviewed vs ${b} translated`;
+  // Only a number the reviewed text lacks counts ("1 மாசம்" reviewed vs "ஒரு மாசம்" translated is the same idea).
+  const have = numbersIn(reviewed);
+  const extra = [...numbersIn(sent)].filter((n) => !have.has(n));
+  if (extra.length > 0) return `number ${extra.join(', ')} only in the translated text`;
+  return null;
+}
+export const SOURCE_MISMATCH = 'The text that was translated is not the text you checked.';
+
+// ---------------- (c) added content ----------------
+const letters = (s: string) => (s.match(/[\p{L}\p{M}\p{N}]/gu) ?? []).length;
+const sentences = (s: string) => s.split(/[.!?।\n]+/u).filter((x) => /\p{L}/u.test(x)).length;
+/** Thresholds (DEC-172): over the 18 recorded Guided pairs Hindi/Tamil letter ratios are 0.70-1.49 and read-back/Tamil
+ * 0.68-1.54, and the Hindi never has more sentences than the Tamil. Flag above 2.0 with at least 25 extra letters (a
+ * short source cannot trip it), or when the Hindi has more sentences than the Tamil. */
+export const ADDED_RATIO = 2.0;
+export const ADDED_MIN_EXTRA = 25;
+export const ADDED_HINDI = 'The Hindi is much longer than what you said, or has an extra sentence.';
+export const ADDED_BACK = 'Read back into Tamil, it is much longer than what you said.';
+
+export function checkAddedContent(source: string, hindi: string, back: string | null): RiskIssue[] {
+  const out: RiskIssue[] = [];
+  const s = letters(source);
+  const longer = (t: string) => s > 0 && letters(t) / s > ADDED_RATIO && letters(t) - s >= ADDED_MIN_EXTRA;
+  if (longer(hindi) || sentences(hindi) > sentences(source)) out.push({ kind: 'added_content', detail: ADDED_HINDI, where: 'hindi' });
+  if (back !== null && longer(back)) out.push({ kind: 'added_content', detail: ADDED_BACK, where: 'back' });
+  return out;
+}
+
+// ---------------- (d) script leakage ----------------
+// Mayura's code-mixed Hindi carries English words in Latin script by design (every one of the 18 recorded Hindi
+// outputs does; "change", "urgent", "definitely"), so Latin letters alone are not a signal. What is: Tamil letters in
+// the Hindi, and romanised TAMIL words (Tanglish) in the Hindi or in the Tamil read-back, which a code-mixed Tamil
+// output writes in Tamil script. Digits, ₹ and units are never flagged.
+const TAMIL_LETTER = /[஀-௿]/u;
+// Common romanised Tamil words (drafts) and verb or noun endings that English words do not have.
+const TANGLISH_WORDS = new Set(['ippu', 'ippo', 'ippa', 'ippave', 'ippodhu', 'romba', 'rombha', 'illa', 'illai', 'venum', 'vendam', 'vendaam', 'irukku', 'iruku', 'irukkum', 'pannu', 'pannunga', 'pannanum', 'sollu', 'sollunga', 'aagum', 'aachu', 'aayiduchu', 'enna', 'konjam', 'nalladhu', 'nallathu', 'vandi', 'maathu', 'maathanum', 'maathidunga', 'vaanga', 'ponga', 'paaru', 'paarunga', 'theriyum', 'theriyala', 'appuram', 'aprom', 'indha', 'antha', 'andha', 'adhu', 'idhu', 'ithu', 'athu', 'neenga', 'valdradu', 'vaazhradhu']);
+const TANGLISH_END = /(?:[aeiou](?:du|dhu|thu|kku|chu|ngga|laam)|unga)$/;
+const latinWords = (s: string) => s.normalize('NFC').match(/[A-Za-z]+(?:['-][A-Za-z]+)*/g) ?? [];
+function tanglish(text: string, source: string): string[] {
+  const said = new Set(latinWords(source).map((w) => w.toLowerCase()));
+  const hits = latinWords(text)
+    .map((w) => w.toLowerCase())
+    .filter((w) => !said.has(w) && (TANGLISH_WORDS.has(w) || (w.length >= 5 && TANGLISH_END.test(w))));
+  return [...new Set(hits)];
+}
+export const LEAK_TAMIL = 'The Hindi contains Tamil letters.';
+export const LEAK_TANGLISH = 'The translation contains romanised Tamil words you did not say.';
+
+export function checkScriptLeak(source: string, hindi: string, back: string | null): RiskIssue[] {
+  const out: RiskIssue[] = [];
+  const tamil = [...new Set([...hindi].filter((ch) => TAMIL_LETTER.test(ch)))];
+  if (tamil.length > 0) out.push({ kind: 'script_leak', detail: LEAK_TAMIL, where: 'hindi', tokens: tamil });
+  const hi = tanglish(hindi, source);
+  if (hi.length > 0) out.push({ kind: 'script_leak', detail: LEAK_TANGLISH, where: 'hindi', tokens: hi });
+  if (back !== null) {
+    const bk = tanglish(back, source);
+    if (bk.length > 0) out.push({ kind: 'script_leak', detail: LEAK_TANGLISH, where: 'back', tokens: bk });
+  }
+  return out;
+}
+
+/** All four screens. `reviewed` is the text Selvam checked; `source` is the text actually sent to translation. */
+export function translationRisks(input: { reviewed?: string | null; source: string; hindi: string; back: string | null }): { issues: RiskIssue[]; notices: RiskNotice[] } {
+  const { reviewed, source, hindi, back } = input;
+  const issues: RiskIssue[] = [];
+  const div = reviewed ? sourceDivergence(reviewed, source) : null;
+  if (div) issues.push({ kind: 'source_mismatch', detail: `${SOURCE_MISMATCH} (${div})`, where: 'source' });
+  const sens = checkSensitive(source, hindi, back);
+  issues.push(...sens.issues, ...checkAddedContent(source, hindi, back), ...checkScriptLeak(source, hindi, back));
+  return { issues, notices: sens.notices };
+}

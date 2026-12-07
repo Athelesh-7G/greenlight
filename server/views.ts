@@ -403,7 +403,7 @@ export interface MechanicContext extends ViewContext {
 
 function reasonCheckView(c: ReasonCheck | null | undefined): ReasonCheckView | null {
   if (!c) return null;
-  if (c.status === 'ok') return { status: 'ok', back: c.back, ok: c.check.ok, issues: c.check.issues.map((i) => ({ kind: i.kind, detail: i.detail })) };
+  if (c.status === 'ok') return { status: 'ok', back: c.back, ok: c.check.ok, issues: c.check.issues.map((i) => ({ kind: i.kind, detail: i.detail })), ...(c.check.notices ? { notices: c.check.notices.map((n) => ({ kind: n.kind, detail: n.detail })) } : {}) };
   if (c.status === 'skipped_cost') return { status: 'skipped_cost', back: null, ok: null, issues: [], message: 'Tamil check not run automatically (longer reason). Tap "Check in Tamil".' };
   return { status: 'failed', back: null, ok: null, issues: [], message: c.message };
 }

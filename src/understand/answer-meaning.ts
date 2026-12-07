@@ -5,6 +5,7 @@
 import type { RateCard } from '../engine/rate-card.ts';
 import { normalizeForMatch } from '../engine/phrase.ts';
 import { keysIn, mechanicAliases } from './findings.ts';
+import { translationRisks, type RiskKind, type RiskNotice } from './translation-risk.ts';
 
 // Devanagari has no \b in JS regexes: a word ends at whitespace, danda or punctuation.
 const END = '(?=[\\s।.,!?]|$)';
@@ -109,7 +110,11 @@ const clausesOf = (t: string) => t.split(/[.!?।,;\n]+/u);
 const soonWithoutLater = (t: string) => clausesOf(t).some((c) => SOON_TA.test(c) && !LATER_TA.test(c));
 const INVERSION_HI_GATE = new RegExp(`(पहले ही|पहले से|already|earlier|beforehand|(बदल|change कर|change) (दिया|दी|दिए|चुके|चुका|चुकी)${END}|बदला जा चुका)`, 'i');
 
-export type MeaningIssueKind = 'inversion' | 'urgency_lost' | 'later_lost' | 'item_lost' | 'item_renamed' | 'back_inversion' | 'back_urgency_lost';
+/** The kinds a sent answer's record can name (src/engine/events.ts: ANSWER_SENT meaning_check; the engine is frozen). */
+export const RECORDED_KINDS = ['inversion', 'urgency_lost', 'later_lost', 'item_lost', 'item_renamed', 'back_inversion', 'back_urgency_lost'] as const;
+export type RecordedKind = (typeof RECORDED_KINDS)[number];
+/** Finale Phase 2 (A3) adds the deterministic risk screens (translation-risk.ts); they warn like the others. */
+export type MeaningIssueKind = RecordedKind | RiskKind;
 export interface MeaningIssue {
   readonly kind: MeaningIssueKind;
   /** Plain English for the mechanic, naming what changed. */
@@ -118,7 +123,10 @@ export interface MeaningIssue {
 export interface TranslationCheck {
   readonly ok: boolean;
   readonly issues: readonly MeaningIssue[];
+  /** Neutral notices that never block (sensitive wording he said himself); present only when there is one. */
+  readonly notices?: readonly RiskNotice[];
 }
+export const isRecordedKind = (k: string): k is RecordedKind => (RECORDED_KINDS as readonly string[]).includes(k);
 
 function hindiAliases(card: RateCard): Array<{ key: string; alias: string }> {
   const list: Array<{ key: string; alias: string }> = [];
@@ -139,7 +147,8 @@ function tamilAliases(card: RateCard): Array<{ key: string; alias: string }> {
 
 const enName = (card: RateCard, key: string) => card.items.find((i) => i.key === key)?.labels.en.replace(/\s*\(.*\)$/, '') ?? key;
 
-export function checkTranslation(input: { source: string; hindi: string; back: string | null; card: RateCard }): TranslationCheck {
+/** `source` is the text sent to translation; `reviewed` (optional) the text Selvam checked, for the consistency screen. */
+export function checkTranslation(input: { source: string; hindi: string; back: string | null; card: RateCard; reviewed?: string | null }): TranslationCheck {
   const { source, hindi, back, card } = input;
   const issues: MeaningIssue[] = [];
   const sourceAlready = ALREADY_TA.test(source);
@@ -161,7 +170,10 @@ export function checkTranslation(input: { source: string; hindi: string; back: s
     if (ALREADY_TA.test(back) && !sourceAlready) issues.push({ kind: 'back_inversion', detail: 'Read back into Tamil, it says "already".' });
     if (urgent && !URGENT_TA.test(back) && !soonWithoutLater(back)) issues.push({ kind: 'back_urgency_lost', detail: 'Read back into Tamil, the "now" is gone.' });
   }
-  return { ok: issues.length === 0, issues };
+  const risk = translationRisks({ reviewed: input.reviewed ?? null, source, hindi, back });
+  // One line per kind and wording (the Hindi and the read-back can both carry the same problem).
+  for (const r of risk.issues) if (!issues.some((i) => i.kind === r.kind && i.detail === r.detail)) issues.push({ kind: r.kind, detail: r.detail });
+  return { ok: issues.length === 0, issues, ...(risk.notices.length > 0 ? { notices: risk.notices } : {}) };
 }
 
 // ---------------- B6: the same screening for recorded English glosses (Mayura ta->en / hi->en) ----------------

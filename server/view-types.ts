@@ -125,6 +125,8 @@ export interface ReasonCheckView {
   readonly back: string | null;
   readonly ok: boolean | null;
   readonly issues: readonly { readonly kind: string; readonly detail: string }[];
+  /** Finale Phase 2: neutral notices (sensitive wording he said himself); never a warning. */
+  readonly notices?: readonly { readonly kind: string; readonly detail: string }[];
   readonly message?: string;
 }
 

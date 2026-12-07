@@ -217,7 +217,7 @@ export class SpeechService {
     if (fwd.status !== 'ok' || !fwd.text) return { ok: false, outcome: fwd };
     const back = target === 'ta' ? { status: 'ok' as const, text: fwd.text } : await this.translate(caseId, fwd.text, target, 'ta');
     const backText = back.status === 'ok' ? back.text : null;
-    const preview: AnswerPreview = { id: newPreviewId(), case_id: caseId, text_hash: textHash(caseId, text), target, translated: fwd.text, back: backText, check: checkTranslation({ source: fwd.sent_text, hindi: fwd.text, back: backText, card: this.card }), provenance: fwd.provenance, at: this.now() };
+    const preview: AnswerPreview = { id: newPreviewId(), case_id: caseId, text_hash: textHash(caseId, text), target, translated: fwd.text, back: backText, check: checkTranslation({ source: fwd.sent_text, hindi: fwd.text, back: backText, card: this.card, reviewed: text }), provenance: fwd.provenance, at: this.now() };
     this.previews.set(preview.id, preview);
     if (this.previews.size > 500) this.previews.delete(this.previews.keys().next().value!);
     return { ok: true, preview };
@@ -233,14 +233,14 @@ export class SpeechService {
   }
 
   /** B4 fix 5: a new translation of an item's reason, shown to Selvam (Hindi + Tamil check) before it replaces anything. */
-  async previewReason(caseId: string, item: { item_id: string; version: number }, sourceText: string, target: Lang2): Promise<ReasonPreview> {
+  async previewReason(caseId: string, item: { item_id: string; version: number }, sourceText: string, target: Lang2, reviewed: string | null = null): Promise<ReasonPreview> {
     const outcome = await this.translate(caseId, sourceText, 'ta', target);
     let back: string | null = null;
     if (outcome.status === 'ok' && outcome.text && target !== 'ta') {
       const b = await this.translate(caseId, outcome.text, target, 'ta');
       back = b.status === 'ok' ? b.text : null;
     }
-    const check = outcome.status === 'ok' && outcome.text ? checkTranslation({ source: outcome.sent_text, hindi: outcome.text, back, card: this.card }) : { ok: true, issues: [] };
+    const check = outcome.status === 'ok' && outcome.text ? checkTranslation({ source: outcome.sent_text, hindi: outcome.text, back, card: this.card, reviewed }) : { ok: true, issues: [] };
     const p: ReasonPreview = { id: newPreviewId(), case_id: caseId, item_id: item.item_id, item_version: item.version, source_text: sourceText, outcome, back, check, at: this.now() };
     this.reasonPreviews.set(p.id, p);
     if (this.reasonPreviews.size > 500) this.reasonPreviews.delete(this.reasonPreviews.keys().next().value!);
@@ -267,7 +267,7 @@ export class SpeechService {
    * B5: back-translate a reason the customer sees and run the meaning gate. Never blocks sending. Automatic runs cost at
    * most REASON_CHECK_MAX_PAISE (estimate); a longer reason is checked only when Selvam taps (force).
    */
-  async checkReason(caseId: string, itemId: string, source: string, hindi: string, lang: Lang2, force = false): Promise<ReasonCheck> {
+  async checkReason(caseId: string, itemId: string, source: string, hindi: string, lang: Lang2, force = false, reviewed: string | null = null): Promise<ReasonCheck> {
     const key = this.reasonKey(caseId, itemId, hindi);
     const cached = this.reasonChecks.get(key);
     if (cached && cached.status === 'ok') return cached;
@@ -278,7 +278,7 @@ export class SpeechService {
       return r;
     }
     const b = await this.translate(caseId, hindi, lang, 'ta');
-    const r: ReasonCheck = b.status === 'ok' && b.text ? { status: 'ok', back: b.text, check: checkTranslation({ source, hindi, back: b.text, card: this.card }) } : { status: 'failed', message: translationMessage(b.category) };
+    const r: ReasonCheck = b.status === 'ok' && b.text ? { status: 'ok', back: b.text, check: checkTranslation({ source, hindi, back: b.text, card: this.card, reviewed }) } : { status: 'failed', message: translationMessage(b.category) };
     this.reasonChecks.set(key, r);
     if (this.reasonChecks.size > 2000) this.reasonChecks.delete(this.reasonChecks.keys().next().value!);
     return r;

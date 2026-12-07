@@ -13,7 +13,9 @@ import { formatRupees } from '../src/render/numbers.ts';
 import { buildExport, buildReceipt, ReceiptError } from '../src/render/receipt.ts';
 import { formatDetail, parseDetail, translationMessage } from '../src/render/translation-status.ts';
 import { extractFindings } from '../src/understand/findings.ts';
+import { isRecordedKind } from '../src/understand/answer-meaning.ts';
 import { parseCustomerIntent } from '../src/understand/intent.ts';
+import { sourceDivergence } from '../src/understand/translation-risk.ts';
 import { garageAccess } from './config.ts';
 import { clearSessionCookie, parseCookies, RateLimiter, safeEqual, setSessionCookie } from './security.ts';
 import { hashSecret } from './sessions.ts';
@@ -95,7 +97,11 @@ function reasonSource(state: CaseState, card: RateCard, item: { key: string; sou
   if (!turn?.translation_source_text) return own;
   if (turn.original_transcript !== turn.corrected_transcript) return { ...own, note: 'codemix used: transcript was corrected' };
   const alt = extractFindings(turn.translation_source_text, card).findings.find((f) => f.key === item.key);
-  return alt ? { text: alt.source_phrase, note: 'from transcribe-mode transcript' } : { ...own, note: 'codemix used: item not found in transcribe-mode text' };
+  if (!alt) return { ...own, note: 'codemix used: item not found in transcribe-mode text' };
+  // Finale Phase 2 (A3a, DEC-172): the hidden transcribe-mode phrase is used only while it agrees with the phrase Selvam
+  // reviewed (word count and numbers); otherwise his reviewed words are what gets translated.
+  const div = sourceDivergence(own.text, alt.source_phrase);
+  return div ? { ...own, note: `codemix used: transcribe-mode text diverged (${div})` } : { text: alt.source_phrase, note: 'from transcribe-mode transcript' };
 }
 /** Runs fn over items with at most `limit` in flight, keeping the order of results (B4 fix 4). */
 export async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
@@ -608,7 +614,7 @@ export function apiRoutes(s: Services): Router {
     // B5: the Tamil check of each translated reason, after the response (never blocks sending).
     const checks = outcomes.filter((o) => o.tr.status === 'ok' && o.tr.text);
     if (checks.length > 0) {
-      void mapLimit(checks, REASON_CONCURRENCY, (o) => s.speechFor(id).checkReason(id, o.item.item_id, o.tr.sent_text, o.tr.text!, lang === 'ta' ? 'ta' : lang))
+      void mapLimit(checks, REASON_CONCURRENCY, (o) => s.speechFor(id).checkReason(id, o.item.item_id, o.tr.sent_text, o.tr.text!, lang === 'ta' ? 'ta' : lang, false, o.item.source_phrase))
         .then(() => s.hub.publish(id))
         .catch(() => {});
     }
@@ -637,7 +643,7 @@ export function apiRoutes(s: Services): Router {
     if (!item) return;
     const lang = state.customer_language;
     const src = reasonSource(state, s.rateCard, item);
-    const p = await s.speechFor(id).previewReason(id, item, src.text, lang === 'ta' ? 'ta' : lang);
+    const p = await s.speechFor(id).previewReason(id, item, src.text, lang === 'ta' ? 'ta' : lang, item.source_phrase);
     if (p.outcome.status !== 'ok' || !p.outcome.text) {
       if (p.outcome.category === 'needs_key') return fail(res, 409, 'NEEDS_KEY', translationMessage('needs_key'));
       return res.status(p.outcome.category === 'guard_number' ? 422 : 503).json({ code: 'TRANSLATION_FAILED', message: translationMessage(p.outcome.category, parseDetail(p.outcome.status, p.outcome.detail).info), category: p.outcome.category, http_status: p.outcome.http_status });
@@ -916,7 +922,9 @@ export function apiRoutes(s: Services): Router {
       translation_label: 'machine_translated',
       question_id: b.question_id,
       ...(draft ? { original_transcript: draft.transcript } : {}),
-      meaning_check: { status: check.ok ? 'passed' : 'override', issues: check.issues.map((i) => i.kind) },
+      // The record's schema (engine, frozen) names only the original seven kinds; an override caused by a Phase 2 screen
+      // is still recorded as an override (DEC-172). The screen itself is named in the preview Selvam acknowledged.
+      meaning_check: { status: check.ok ? 'passed' : 'override', issues: [...new Set(check.issues.map((i) => i.kind).filter(isRecordedKind))] },
       ...((): { provenance?: Provenance[] } => {
         const list = [...(draft?.provenance.filter((p) => p.stage === 'stt') ?? []), ...(pv.preview.provenance ? [pv.preview.provenance] : [])];
         return list.length > 0 ? { provenance: list } : {};
