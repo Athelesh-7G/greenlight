@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useState, type ReactNode } from
 import type { GlossView } from '../../../server/view-types.ts';
 import { api } from '../lib/api.ts';
 import { Icon } from './Icon.tsx';
+import { InfoTip } from './InfoTip.tsx';
 import { ProvChip } from './Provenance.tsx';
 import { Segmented } from './ds.tsx';
 
@@ -205,6 +206,8 @@ export function BiSummary({ rows, total, lang }: { rows: readonly { key: string;
   );
 }
 
+export const GLOSS_CAVEAT = 'This English gloss may not match the original. Rely on the original text.';
+
 /**
  * Free text (a reason, a question, an answer) in its own language, with the English gloss beneath. The gloss arrives
  * on its own; pending shows a quiet line, a failure shows "English gloss unavailable — retry". Never blocks anything.
@@ -225,9 +228,11 @@ export function GlossBlock({ text, lang, gloss, retryUrl, className }: { text: s
         <div className={englishFirst ? 'gloss-en gloss-en-first' : 'gloss-en'}>
           <p lang="en">{gloss.text}</p>
           <span className="gloss-label">
-            English gloss · Machine-translated <ProvChip p={gloss.provenance} />
+            English gloss · Machine-translated{' '}
+            {/* Phase 4 D5: the caveat lives in the (i) popup, not in the flow */}
+            {gloss.provenance ? <ProvChip p={gloss.provenance} note={GLOSS_CAVEAT} /> : <InfoTip label="About this English gloss">{GLOSS_CAVEAT}</InfoTip>}
           </span>
-          {gloss.check_ok === false && <span className="gloss-warn">This English gloss may not match the original. Rely on the original text.</span>}
+          {gloss.check_ok === false && <span className="gloss-warn">May not match</span>}
         </div>
       )}
       {showGloss && gloss.status === 'pending' && (

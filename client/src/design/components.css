@@ -692,7 +692,8 @@ div.bi {
   font-size: var(--fs-sm);
 }
 .gloss-warn {
-  color: var(--pending-ink);
+  /* Phase 4 D5: two muted words; the full caveat is in the (i) popup */
+  font-size: var(--fs-xs);
 }
 .gloss-pending .spinner {
   width: 12px;

@@ -69,9 +69,16 @@ describe('B7 bilingual components', () => {
     expect(JSON.parse(String(init!.body))).toEqual({ hash: 'a'.repeat(32) });
   });
 
-  it('a gloss that failed the meaning screening says to rely on the original', () => {
-    render(<Harness gloss={{ ...OK, check_ok: false }} />);
-    expect(screen.getByText(/may not match the original/)).toBeTruthy();
+  it('Phase 4 D5: the caveat is in the (i) popup, never in the flow; a flagged gloss adds only a muted "May not match"', () => {
+    const { container, rerender } = render(<Harness gloss={OK} />);
+    const caveat = () => [...container.querySelectorAll('details .infotip-body, details dl')].map((n) => n.textContent ?? '').join(' ');
+    expect(caveat()).toContain('may not match the original. Rely on the original text.');
+    expect(container.querySelector('.gloss-warn')).toBeNull();
+    rerender(<Harness gloss={{ ...OK, check_ok: false }} />);
+    expect(container.querySelector('.gloss-warn')!.textContent).toBe('May not match');
+    // outside the popup no sentence-long caveat
+    const flow = [...container.querySelectorAll('.gloss-en > :not(.gloss-label)')].map((n) => n.textContent).join(' ');
+    expect(flow).not.toMatch(/Rely on the original/);
   });
 });
 
