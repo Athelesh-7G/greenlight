@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MechanicItemView, MechanicQuestionView } from '../../../server/view-types.ts';
 import { LinkBaseStatus, QuestionCard, ReasonBlock, TamilComposer } from './GarageApp.tsx';
+import { G } from './strings.ts';
 
 afterEach(() => {
   cleanup();
@@ -64,6 +65,40 @@ describe('B5 answer preview gate (UI)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Change my words' }));
     expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('பிரேக் இப்பவே');
     expect(screen.queryByRole('button', { name: /Send answer/ })).toBeNull();
+  });
+});
+
+describe('Phase 2 A3: honest pass wording, bilingual risk lines, neutral notice (UI)', () => {
+  it('a pass says the check cannot catch everything, in English and Tamil (no "no meaning problem")', async () => {
+    mockFetch([() => json({ ok: true, preview_id: 'p3', translated: 'अभी brake change कर दीजिए।', back_translation: 'இப்பவே', check: { ok: true, issues: [] } })]);
+    const { container } = render(<QuestionCard caseId="c1" q={q} customer="Deepak" onError={() => {}} />);
+    await typeAndCheck('பிரேக் இப்பவே');
+    await waitFor(() => expect(container.querySelector('[data-gate="pass"]')).toBeTruthy());
+    const pass = container.querySelector('[data-gate="pass"]')!.textContent!;
+    expect(pass).toContain('Automatic check found no known risky pattern. It cannot catch everything. Read the Tamil read-back before you send.');
+    expect(container.textContent).not.toMatch(/No meaning problem/);
+    // the Tamil half (shown in the தமிழ் and தமிழ் + English displays) says the same, as a draft for native review
+    expect(G.gatePass.ta).toContain('அது எல்லாவற்றையும் கண்டுபிடிக்காது');
+    expect(G.gatePass.ta).not.toContain('பொருள் சிக்கல் இல்லை');
+  });
+
+  it('a sensitive-wording warning is shown in Tamil and English and still needs the override', async () => {
+    mockFetch([() => json({ ok: true, preview_id: 'p4', translated: 'हाँ, आज ही। सागरदे बटर', back_translation: 'ippu valdradu better sagaradu better', check: { ok: false, issues: [{ kind: 'sensitive_added', detail: 'The translation contains sensitive wording that is not in what you said.' }, { kind: 'script_leak', detail: 'The translation contains romanised Tamil words you did not say.' }] } })]);
+    const { container } = render(<QuestionCard caseId="c1" q={q} customer="Deepak" onError={() => {}} />);
+    await typeAndCheck('ஆமாங்க, இன்னைக்கே மாத்தணும்');
+    await waitFor(() => expect(container.querySelector('[data-issue="sensitive_added"]')).toBeTruthy());
+    expect(G.riskSensitiveAdded.ta).toContain('நீங்கள் சொல்லாத உணர்ச்சிகரமான சொற்கள்');
+    expect(container.querySelector('[data-issue="sensitive_added"]')!.textContent).toContain('The translation contains sensitive wording that is not in what you said.');
+    expect(screen.getByRole('button', { name: /Send answer to Deepak/ })).toHaveProperty('disabled', true);
+  });
+
+  it('sensitive wording he said himself shows a neutral notice and Send stays enabled', async () => {
+    mockFetch([() => json({ ok: true, preview_id: 'p5', translated: 'मौत', back_translation: 'சாவு', check: { ok: true, issues: [], notices: [{ kind: 'sensitive_as_said', detail: 'x', concepts: ['death'] }] } })]);
+    const { container } = render(<QuestionCard caseId="c1" q={q} customer="Deepak" onError={() => {}} />);
+    await typeAndCheck('சாகற மாதிரி');
+    await waitFor(() => expect(container.querySelector('[data-gate-notice="sensitive_as_said"]')).toBeTruthy());
+    expect(container.querySelector('[data-gate-notice]')!.textContent).toContain('The customer will see it as you said it.');
+    expect(screen.getByRole('button', { name: /Send answer to Deepak/ })).toHaveProperty('disabled', false);
   });
 });
 

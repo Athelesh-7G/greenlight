@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { FOOTER_CREDIT, HOSTED_DEMO_LABEL, HOSTED_DEMO_TITLE, HOSTED_DEMO_URL, hostedDemoLink, REPO_URL } from '../../config/branding.ts';
 import { DISCLAIMER } from '../../src/render/receipt.ts';
+import { activeLiveCase } from './lib/live-case.ts';
 import { Icon, type IconName } from './ui/Icon.tsx';
 import { AppBar } from './ui/components.tsx';
 import { HeroDemo } from './ui/HeroDemo.tsx';
@@ -76,8 +77,22 @@ const STEPS: ReadonlyArray<{ who: 'mechanic' | 'customer' | 'conversation' | 'co
   { who: 'consent', icon: 'check', title: 'The customer chooses and confirms', text: 'Deepak chooses work within a budget, reviews the exact items, prices and versions, and confirms with his own tap. The decision is recorded and can be verified.' },
 ];
 
+/** Phase 2 (B1): the Live case this browser can return to (its garage session is still active), else null. */
+function useBackToLive(): string | null {
+  const [href, setHref] = useState<string | null>(null);
+  useEffect(() => {
+    let on = true;
+    void activeLiveCase().then((h) => on && setHref(h));
+    return () => {
+      on = false;
+    };
+  }, []);
+  return href;
+}
+
 export function Home({ initialLive }: { initialLive: boolean | null }) {
   const live = useLiveState(initialLive);
+  const backToLive = useBackToLive();
   const hostedDemo = hostedDemoLink(HOSTED_DEMO_URL, typeof window === 'undefined' ? '' : window.location.origin);
   const sampleOn = live.kind !== 'known' || live.sampleEnabled;
   const isLive = live.kind === 'known' && live.mode === 'live';
@@ -125,6 +140,12 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
                     <span>Open the garage workspace</span>
                   </a>
                 )
+              )}
+              {backToLive && (
+                <a className="button secondary large" href={backToLive} data-action="back-to-live">
+                  <Icon name="wrench" />
+                  <span>Back to the Live garage</span>
+                </a>
               )}
               <a className="button quiet large" href="#how">
                 <span>See how it works</span>

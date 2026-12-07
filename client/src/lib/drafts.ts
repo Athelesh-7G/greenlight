@@ -16,7 +16,8 @@ export type DraftRole = 'garage' | 'customer';
 
 const Id = z.string().min(1).max(128).regex(/^[A-Za-z0-9_-]+$/);
 const Text = z.string().max(DRAFT_MAX_TEXT);
-const Check = z.object({ ok: z.boolean(), issues: z.array(z.object({ kind: z.string().max(64), detail: z.string().max(600) })).max(20) });
+const Note = z.object({ kind: z.string().max(64), detail: z.string().max(600) });
+const Check = z.object({ ok: z.boolean(), issues: z.array(Note).max(20), notices: z.array(Note).max(5).optional() });
 export const DraftRecord = z.strictObject({
   v: z.literal(DRAFT_VERSION),
   at: z.number().int().nonnegative(),

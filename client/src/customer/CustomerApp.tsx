@@ -546,7 +546,11 @@ function ItemsScreen({ view, locale, go, speak }: { view: CustomerView; locale: 
   if (view.items.length === 0)
     return (
       <div data-guide-target="customer-waiting">
-        <EmptyState icon="wrench" title={<T k="waiting" />} />
+        <EmptyState icon="wrench" title={<T k="waiting" />}>
+          <p data-waiting-note>
+            <T k="waitingNote" />
+          </p>
+        </EmptyState>
       </div>
     );
   return (

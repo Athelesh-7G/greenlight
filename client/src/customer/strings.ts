@@ -38,6 +38,8 @@ const S = {
   reconnecting: { hi: 'दोबारा जुड़ रहे हैं…', en: 'Reconnecting…' },
   invalidLink: { hi: 'यह लिंक अब मान्य नहीं है। कृपया गैराज से नया लिंक माँगिए।', en: 'This link is no longer valid. Please ask the garage for a new link.' },
   waiting: { hi: 'सेल्वम अभी काम भेज रहे हैं।', en: 'Selvam has not sent any work yet.' },
+  // Phase 2 (B5): the link can now come before the items; one line so the waiting screen is not a dead end. Draft.
+  waitingNote: { hi: 'काम भेजते ही यहाँ अपने आप दिखेगा। यह पेज खुला रखिए।', en: 'The work appears here by itself as soon as he sends it. Keep this page open.' },
   back: { hi: 'पीछे', en: 'Back' },
   error: { hi: 'कुछ गड़बड़ हुई। फिर से कोशिश कीजिए।', en: 'Something went wrong. Please try again.' },
   listenHindi: { hi: 'हिंदी में सुनिए', en: 'Listen in Hindi' },

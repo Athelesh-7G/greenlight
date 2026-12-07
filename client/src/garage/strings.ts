@@ -138,7 +138,16 @@ const S = {
   yourAnswer: { ta: 'உங்கள் பதில்', en: 'Your answer' },
   tamilCheckBack: { ta: 'தமிழ்ச் சரிபார்ப்பு · பொருளைச் சரிபார்க்க மீண்டும் தமிழில்', en: 'Tamil check · Back into Tamil, so you can check the meaning' },
   willSee: { ta: '{nameTa} பார்ப்பது (இயந்திர மொழிபெயர்ப்பு)', en: '{name} will see (machine-translated)' },
-  gatePass: { ta: 'தானியங்கி சரிபார்ப்பில் பொருள் சிக்கல் இல்லை. அனுப்பும் முன் தமிழ்ச் சரிபார்ப்பை நீங்களே படியுங்கள்.', en: 'No meaning problem found by the automatic check. Read the Tamil check yourself before sending.' },
+  // Finale Phase 2 (A3): a pass never claims there is no problem (DEC-172). Tamil is a draft for native review.
+  gatePass: { ta: 'தானியங்கி சரிபார்ப்பில் தெரிந்த ஆபத்தான முறை எதுவும் இல்லை. அது எல்லாவற்றையும் கண்டுபிடிக்காது. அனுப்பும் முன் தமிழ்ச் சரிபார்ப்பைப் படியுங்கள்.', en: 'Automatic check found no known risky pattern. It cannot catch everything. Read the Tamil read-back before you send.' },
+  // Finale Phase 2 (A3): one bilingual line per deterministic screen (src/understand/translation-risk.ts). Drafts.
+  riskSensitiveAdded: { ta: 'நீங்கள் சொல்லாத உணர்ச்சிகரமான சொற்கள் இந்த மொழிபெயர்ப்பில் உள்ளன.', en: 'The translation contains sensitive wording that is not in what you said.' },
+  riskSensitiveSaid: { ta: 'நீங்கள் சொன்ன உணர்ச்சிகரமான சொற்கள் இதில் உள்ளன. வாடிக்கையாளர் அதை நீங்கள் சொன்னபடியே பார்ப்பார்.', en: 'This contains sensitive wording that you said. The customer will see it as you said it.' },
+  riskSource: { ta: 'மொழிபெயர்க்கப்பட்ட உரை நீங்கள் சரிபார்த்த உரை அல்ல.', en: 'The text that was translated is not the text you checked.' },
+  riskAddedHindi: { ta: 'நீங்கள் சொன்னதை விட இந்தி மிக நீளமாக உள்ளது, அல்லது கூடுதல் வாக்கியம் உள்ளது.', en: 'The Hindi is much longer than what you said, or has an extra sentence.' },
+  riskAddedBack: { ta: 'தமிழில் திரும்பப் படிக்கும்போது, நீங்கள் சொன்னதை விட மிக நீளமாக உள்ளது.', en: 'Read back into Tamil, it is much longer than what you said.' },
+  riskLeakTamil: { ta: 'இந்தியில் தமிழ் எழுத்துகள் உள்ளன.', en: 'The Hindi contains Tamil letters.' },
+  riskLeakTanglish: { ta: 'நீங்கள் சொல்லாத, ஆங்கில எழுத்தில் எழுதிய தமிழ்ச் சொற்கள் மொழிபெயர்ப்பில் உள்ளன.', en: 'The translation contains romanised Tamil words you did not say.' },
   simpler: { ta: 'எளிய வார்த்தைகள்', en: 'Use simpler wording' },
   simplerHint: { ta: 'எளிய வார்த்தைகளைப் பயன்படுத்துங்கள்: ஒவ்வொரு பொருளுக்கும் ஒரு சிறிய வாக்கியம், உதாரணமாக "பிரேக் இப்பவே மாத்தணும்."', en: 'Use simpler words: one short sentence per item, for example "பிரேக் இப்பவே மாத்தணும்."' },
   override: { ta: 'நான் சரிபார்த்தேன், இருந்தாலும் அனுப்பு (பதிவாகும்)', en: 'I checked it, send anyway (recorded)' },
@@ -161,6 +170,10 @@ const S = {
   linkShownBefore: { ta: 'உருவாக்கியபோது இணைப்பு காட்டப்பட்டது. {nameTa}-க்கு மீண்டும் தேவைப்பட்டால் புதிய இணைப்பை உருவாக்குங்கள்.', en: 'The link was shown when it was created. Create a new one if {name} needs it again.' },
   newLink: { ta: 'புதிய இணைப்பு (பழையது வேலை செய்யாது)', en: 'New link (old one stops working)' },
   createLink: { ta: 'வாடிக்கையாளர் இணைப்பை உருவாக்கு', en: 'Create customer link' },
+  // Phase 2 (B5): the Live link card near the top, and the session card without the link. Tamil drafts.
+  linkTopCaption: { ta: 'இணைப்பை இப்போதே உருவாக்கி {nameTa}-க்குக் கொடுங்கள். நீங்கள் அனுப்பும் பழுது வேலைகள் அவருடைய போனில் தானாகத் தோன்றும்.', en: 'Create the link now and give it to {name}. The repair items you send then appear on the phone by themselves.' },
+  caseTitle: { ta: 'இந்த வழக்கு', en: 'This case' },
+  caseCaption: { ta: 'இந்த வழக்கையும் அதன் பதிவையும் நீக்குதல்.', en: 'Delete this case and its record.' },
   revokeLink: { ta: 'இணைப்பை ரத்து செய்', en: 'Revoke link' },
   working: { ta: 'செயலாக்குகிறது…', en: 'Working…' },
   linkLifetime: { ta: 'ஒவ்வொரு இணைப்பும் {hours} மணி நேரம் செல்லும்.', en: 'Each link works for {hours} hours.' },

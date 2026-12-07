@@ -342,3 +342,58 @@ button.confirm.guide-spot.guide-arrow::after {
     transform: translate(-50%, calc(-100% - 8px));
   }
 }
+
+/* ---------------- Finale Phase 2 (batch B): visual and navigation only ---------------- */
+/* B2: what Selvam said is a card in the findings module's colour family, quieter than the module itself
+   (a 3 px edge instead of 4 px, a half-strength tint instead of the header's full tint). */
+.ws-mod .said-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--acc);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--acc-tint) 55%, var(--surface));
+}
+.ws-mod .said-card > li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+/* B3: the repair items are their own module card. */
+.ws-items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+/* B4: the provenance info button is the icon alone (the icon is already a circle): no second ring, no fill. The tap
+   target is at least 44 px (48 px on the customer's phone); the keyboard focus ring is the global :focus-visible. */
+.infotip > summary.prov-i {
+  border: 0;
+  background: transparent;
+  min-width: 44px;
+  min-height: 44px;
+}
+[data-side='customer'] .infotip > summary.prov-i {
+  min-width: 48px;
+  min-height: 48px;
+}
+.infotip > summary.prov-i:hover {
+  background: var(--surface-2);
+}
+.infotip > summary.prov-i.chip-prov-match,
+.infotip > summary.prov-i.chip-prov-voice {
+  color: var(--pending-ink);
+}
+/* Under the workspace zoom (0.8, DEC-154) 55 CSS px render as 44 px; the negative block margin keeps the chip row's
+   height close to before while the target itself is 44 px rendered. */
+/* [class][class]: the B10 scaled floor rule's :is(...) takes the specificity of input:not()x3 (0,4,2); this must win. */
+html[data-ws-scaled] .infotip > summary.prov-i[class][class] {
+  min-width: 55px;
+  min-height: 55px;
+  margin-block: -6px;
+}
+html[data-ws-scaled] [data-side='customer'] .infotip > summary.prov-i[class][class] {
+  min-width: 60px;
+  min-height: 60px;
+}

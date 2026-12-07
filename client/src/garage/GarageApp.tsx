@@ -17,6 +17,7 @@ import { useLiveView } from '../lib/live.ts';
 import { fmtSeconds, MAX_RECORD_MS, useRecorder, type Recording, type RecorderError } from '../lib/recorder.ts';
 import { startSpeechJson, startUpload, type UploadHandle } from '../lib/upload.ts';
 import { clearDraft, clearDrafts, loadDraft, saveDraft } from '../lib/drafts.ts';
+import { rememberLiveCase } from '../lib/live-case.ts';
 import type { SpeechFailure } from '../../../src/speech/stt-errors.ts';
 import { ReceiptLoader } from '../receipt/ReceiptLoader.tsx';
 import { Icon, type IconName } from '../ui/Icon.tsx';
@@ -975,15 +976,39 @@ function VoiceNotes({ scenario, canReply }: { scenario: ScenarioSummary; canRepl
 interface CheckView {
   ok: boolean;
   issues: readonly { kind: string; detail: string }[];
+  notices?: readonly { kind: string; detail: string }[] | undefined;
+}
+/** Finale Phase 2 (A3): the deterministic screens get a bilingual line; the older meaning checks name what changed in English. */
+function riskKey(i: { kind: string; detail: string }): GKey | null {
+  if (i.kind === 'sensitive_added') return 'riskSensitiveAdded';
+  if (i.kind === 'source_mismatch') return 'riskSource';
+  if (i.kind === 'added_content') return i.detail.startsWith('Read back') ? 'riskAddedBack' : 'riskAddedHindi';
+  if (i.kind === 'script_leak') return i.detail.includes('Tamil letters') ? 'riskLeakTamil' : 'riskLeakTanglish';
+  return null;
 }
 function Issues({ issues }: { issues: CheckView['issues'] }) {
   // The check's details are English (they name what changed); the heading above them is bilingual.
   return (
     <ul lang="en">
-      {issues.map((i) => (
-        <li key={i.kind + i.detail}>{i.detail}</li>
-      ))}
+      {issues.map((i) => {
+        const k = riskKey(i);
+        return (
+          <li key={i.kind + i.detail} data-issue={i.kind}>
+            {k ? <GT k={k} /> : i.detail}
+          </li>
+        );
+      })}
     </ul>
+  );
+}
+/** Neutral, never blocking: sensitive wording that Selvam said himself will be shown to the customer as said. */
+function Notices({ check }: { check: CheckView | null | undefined }) {
+  if (!check?.notices?.length) return null;
+  return (
+    <p className="status status-neutral" data-gate-notice="sensitive_as_said">
+      <Icon name="info" size={18} className="status-icon" />
+      <GT k="riskSensitiveSaid" />
+    </p>
   );
 }
 
@@ -1038,6 +1063,7 @@ export function ReasonBlock({ caseId, item }: { caseId: string; item: MechanicIt
               <span lang="ta">{r.check.back}</span>
             </span>
           )}
+          {r.check?.status === 'ok' && <Notices check={{ ok: r.check.ok ?? true, issues: r.check.issues, ...(r.check.notices ? { notices: r.check.notices } : {}) }} />}
           {warn && (
             <span className="status status-stale">
               <Icon name="alert" size={18} className="status-icon" />
@@ -1096,6 +1122,7 @@ export function ReasonBlock({ caseId, item }: { caseId: string; item: MechanicIt
             </span>
             {phase.back ? <span lang="ta">{phase.back}</span> : <GT k="noTamilCheck" />}
           </div>
+          <Notices check={phase.check} />
           {!phase.check.ok && (
             <div className="gate">
               <strong>
@@ -1265,7 +1292,7 @@ export function QuestionCard({ caseId, q, onError, sample = null, primary = fals
     if (!p) sendCmd.current = null; // a new answer always gets a new command id
     if (!persist) return;
     if (!p) clearDraft('garage', caseId, slot);
-    else saveDraft('garage', caseId, slot, { text: p.text, draft_id: p.draftId, send_cmd: sendCmd.current, preview: { preview_id: p.preview_id, translated: p.translated, back: p.back, check: { ok: p.check.ok, issues: p.check.issues.map((i) => ({ kind: i.kind, detail: i.detail })) } } });
+    else saveDraft('garage', caseId, slot, { text: p.text, draft_id: p.draftId, send_cmd: sendCmd.current, preview: { preview_id: p.preview_id, translated: p.translated, back: p.back, check: { ok: p.check.ok, issues: p.check.issues.map((i) => ({ kind: i.kind, detail: i.detail })), ...(p.check.notices?.length ? { notices: p.check.notices.map((n) => ({ kind: n.kind, detail: n.detail })) } : {}) } } });
   };
   // B11 1.4: the scenario's English gloss of the reply (the recorded voice reply, or the typed scenario text)
   const previewGloss = preview ? ((sample?.clip as (ClipStatus & { text_en?: string | null }) | null)?.text_en ?? sample?.texts.find((t) => t.text_ta.trim() === preview.text.trim())?.text_en ?? null) : null;
@@ -1359,6 +1386,7 @@ export function QuestionCard({ caseId, q, onError, sample = null, primary = fals
             <p lang="hi">{preview.translated}</p>
             {preview.provenance?.match_label && <p className="hint">{EXACT_MATCH_NOTE}</p>}
           </div>
+          <Notices check={preview.check} />
           {preview.check.ok ? (
             <p className="status status-neutral" data-gate="pass">
               <Icon name="check" size={18} className="status-icon" />
@@ -1761,6 +1789,11 @@ function CaseScreen({ caseId }: { caseId: string }) {
   const { view, connection, accept, transport, updatedAt, refetch } = useLiveView<MechanicView>(`/api/cases/${caseId}`, `/api/cases/${caseId}/stream`);
   // Finale Phase 1 (fix 6): opening a case clears unsent drafts of any other case in this tab.
   useEffect(() => clearDrafts('garage', caseId), [caseId]);
+  // Phase 2 (B1): the home page offers "Back to the Live garage" for this case (Live cases only).
+  const liveMode = view?.mode;
+  useEffect(() => {
+    if (liveMode === 'live') rememberLiveCase(caseId);
+  }, [liveMode, caseId]);
   const flags = useGarageFlags();
   const scenario = useScenario(view?.scenario_id ?? null);
   const [whatsReal, setWhatsReal] = useState(false);
@@ -1848,7 +1881,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
         />
       )}
       {view.turns.length > 0 && (
-        <ul className="plain-list turns ws-sub" aria-label={txs(G.savedTranscripts, pref, 'ta')}>
+        <ul className="plain-list turns said-card" aria-label={txs(G.savedTranscripts, pref, 'ta')} data-card="said">
           {view.turns.map((t) => (
             <li key={t.turn_id} data-guide-target="saved-transcript">
               <span className="chips">
@@ -1888,10 +1921,13 @@ function CaseScreen({ caseId }: { caseId: string }) {
           </ul>
         </div>
       )}
-      <div className="ws-sub" data-guide-target="items">
-        <h3 className="ws-sub-title" id="ws-items-title">
-          <GT k="itemsFor" /> <ComputedChip />
-        </h3>
+    </Module>
+  );
+
+  // Phase 2 (B3): the repair items are their own card, like the other sections.
+  const itemsModule = (
+    <Module id="items" accent="neutral" icon="wrench" title={<GT k="itemsFor" />} caption={<ComputedChip />} guide="items-module">
+      <div className="ws-items" data-guide-target="items">
         {view.items.length === 0 ? (
           <p className="hint">
             <GT k="noItemsHint" />
@@ -1918,6 +1954,16 @@ function CaseScreen({ caseId }: { caseId: string }) {
           </div>
         )}
       </div>
+    </Module>
+  );
+
+  // Phase 2 (B5): in a Live case the customer link is a card near the top (find, then make the link, then send the
+  // items), so Deepak's phone can be connected early. The Guided demo makes its link itself and keeps it in the session
+  // panel. Same LinkModule, same endpoints: only its place changes.
+  const liveLinkTop = view.mode !== 'sample' && !readOnly;
+  const linkTopModule = liveLinkTop && (
+    <Module id="link-top" accent="teal" icon="link" title={<GT k="customerLink" />} caption={<GT k="linkTopCaption" />} guide="link-card">
+      <LinkModule view={view} onError={setError} toast={toast} />
     </Module>
   );
 
@@ -1969,8 +2015,8 @@ function CaseScreen({ caseId }: { caseId: string }) {
   );
 
   const sessionModule = (
-    <Module id="session" accent="teal" icon="link" title={<GT k="customerLink" />} caption={<GT k="sessionCaption" />} guide="link-module">
-      {!readOnly && <LinkModule view={view} onError={setError} toast={toast} />}
+    <Module id="session" accent="teal" icon="link" title={<GT k={liveLinkTop ? 'caseTitle' : 'customerLink'} />} caption={<GT k={liveLinkTop ? 'caseCaption' : 'sessionCaption'} />} guide="link-module">
+      {!readOnly && !liveLinkTop && <LinkModule view={view} onError={setError} toast={toast} />}
       {view.speech === 'paused' && (
         <p className="status status-pending" data-speech="paused">
           <Icon name="alert" size={18} className="status-icon" />
@@ -2024,10 +2070,13 @@ function CaseScreen({ caseId }: { caseId: string }) {
     <>
       <div className="ws-col ws-col-left" data-panel="findings" {...(wide ? {} : { role: 'tabpanel', id: 'ws-panel-findings', 'aria-labelledby': 'ws-tab-findings' })} hidden={!wide && tab !== 'findings'}>
         {findingsModule}
+        {!wide && linkTopModule}
+        {itemsModule}
         {!wide && addModule}
       </div>
       <div className="ws-col ws-col-right" data-panel="context" hidden={!wide && tab === 'findings'}>
         <div className="ws-panel" data-panel="conversation" {...(wide ? {} : { role: 'tabpanel', id: 'ws-panel-conversation', 'aria-labelledby': 'ws-tab-conversation' })} hidden={!wide && tab !== 'conversation'}>
+          {wide && linkTopModule}
           {wide && addModule}
           {voiceModule}
           {conversationModule}
