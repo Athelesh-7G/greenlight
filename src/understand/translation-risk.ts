@@ -51,7 +51,7 @@ export const SENSITIVE: readonly SensitiveConcept[] = [
       'maut', 'marna', 'marne', 'mar jaa*', 'mar gaya', 'death', 'die',
     ],
     // Said of batteries and engines in a garage ("battery dead", "engine died", "பேட்டரி செத்துடுச்சு").
-    sourceOnly: ['dead', 'dies', 'died', 'dying', 'செத்து*', 'sethu*', 'setthu*', 'sethuduchu', 'sethuruchu'],
+    sourceOnly: ['dead', 'dies', 'died', 'dying', 'செத்து*', 'sethu*', 'setthu*', 'seththu*', 'sethuduchu', 'sethuruchu'],
   },
   {
     id: 'suicide',
@@ -96,7 +96,33 @@ function termRegex(term: string): RegExp {
 const COMPILED = SENSITIVE.map((c) => ({ id: c.id, terms: c.terms.map(termRegex), sourceOnly: (c.sourceOnly ?? []).map(termRegex) }));
 /** Part names that contain a listed word: removed before matching ("kill switch" is a two-wheeler part). */
 const PART_NAMES = /(kill[\s-]*switch|किल\s*स्विच|கில்\s*ஸ்விட்ச்)/giu;
-const prepare = (text: string) => text.normalize('NFC').replace(PART_NAMES, ' ');
+
+// Finale Phase 3 (C1): garage idioms that use a sensitive verb about a PART, never a person. Each is removed (on both
+// the source and the outputs) before concept matching, so "बैटरी मर गई" for "பேட்டரி போயிடுச்சு" raises nothing,
+// while "तुम मर जाओगे" still does. A part word, at most one filler word, then the verb; nothing else in between.
+// Every Tamil, Tanglish and Hindi form here is a DRAFT for native review.
+const PARTS = ['battery', 'batteri', 'बैटरी', 'பேட்டரி', 'engine', 'इंजन', 'இன்ஜின்', 'இஞ்சின்', 'self', 'सेल्फ', 'செல்ஃப்', 'bulb', 'बल्ब', 'பல்ப்', 'horn', 'हॉर्न', 'ஹாரன்', 'ஹார்ன்'];
+const FILLERS = ['पूरी तरह', 'पूरी', 'पूरा', 'बिल्कुल', 'बिलकुल', 'एकदम', 'completely', 'fully', 'totally', 'already', 'is', 'ரொம்ப', 'முழுசா', 'சுத்தமா'];
+const DEAD = ['dead', 'died', 'dies', 'dying', 'die', 'मर\\s+गई', 'मर\\s+गया', 'मर\\s+गए', 'मर\\s+चुकी', 'मर\\s+चुका', 'मर\\s+जा[\\p{L}\\p{M}]*', 'मरी', 'मरा', 'खत्म', 'ख़त्म', 'செத்து[\\p{L}\\p{M}]*', 'செத்த[\\p{L}\\p{M}]*', 'seth[\\p{L}]*', 'setth[\\p{L}]*', 'seethu[\\p{L}]*', 'seththu[\\p{L}]*'];
+const BRAKES = ['brake', 'break', 'ब्रेक', 'பிரேக்', 'ப்ரேக்'];
+const BRAKE_VERBS = ['मार[\\p{L}\\p{M}]*(?:\\s+(?:दूँगा|दूंगा|दो|दिया|दी|देना|देते|सकते))?', 'maar[\\p{L}]*', 'mar[oa]', 'அடி[\\p{L}\\p{M}]*', 'மாரு[\\p{L}\\p{M}]*', 'adi[\\p{L}]*'];
+const alt = (xs: readonly string[]) => xs.map((x) => (/[\\[]/.test(x) ? x : esc(x).replace(/ /g, '\\s+'))).join('|');
+const B = `(?<!${WORD_CHAR})`;
+/** A part word with an attached Tamil or Tanglish suffix ("பேட்டரியும்", "battery-ஓட"). */
+const part = (xs: readonly string[]) => `${B}(?:${alt(xs)})(?:-[\\p{L}\\p{M}]+|[\\u0B80-\\u0BFF]+)?(?!${WORD_CHAR})`;
+const filler = `(?:\\s+(?:${alt(FILLERS)}))?`;
+export const IDIOMS: ReadonlyArray<{ readonly id: string; readonly re: RegExp }> = [
+  // "battery dead", "बैटरी मर गई", "பேட்டரி செத்துடுச்சு", "battery seththuduchu", "engine died"
+  { id: 'part_dead', re: new RegExp(`${part(PARTS)}${filler}\\s+(?:${DEAD.join('|')})(?!${WORD_CHAR})`, 'giu') },
+  // "dead battery", "dying engine"
+  { id: 'dead_part', re: new RegExp(`${B}(?:dead|dying)\\s+(?:${alt(PARTS)})(?!${WORD_CHAR})`, 'giu') },
+  // applying the brake: "ब्रेक मारना", "ब्रेक मार दूँगा", "brake maaro", "brake அடிக்கும்", "பிரேக் மாரு"
+  { id: 'brake_apply', re: new RegExp(`${part(BRAKES)}${filler}\\s+(?:${BRAKE_VERBS.join('|')})(?!${WORD_CHAR})`, 'giu') },
+  // "tyre burst", "टायर फट गया", "engine seize", "इंजन सीज़" (no listed word today; kept so a later term cannot catch them)
+  { id: 'tyre_burst', re: new RegExp(`${part(['tyre', 'tire', 'टायर', 'டயர்'])}\\s+(?:burst|blast|फट[\\p{L}\\p{M}]*|பஞ்சர்|पंचर|வெடி[\\p{L}\\p{M}]*)`, 'giu') },
+  { id: 'engine_seize', re: new RegExp(`${part(['engine', 'इंजन', 'இன்ஜின்'])}\\s+(?:seize[\\p{L}]*|seized|सीज़|सीज|சீஸ்[\\p{L}\\p{M}]*)`, 'giu') },
+];
+const prepare = (text: string) => IDIOMS.reduce((t, i) => t.replace(i.re, ' '), text.normalize('NFC').replace(PART_NAMES, ' '));
 
 /** Concept ids whose flagging terms occur in the text. */
 export function sensitiveConcepts(text: string): Set<string> {

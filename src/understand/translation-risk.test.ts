@@ -12,6 +12,7 @@ import {
   checkAddedContent,
   checkScriptLeak,
   checkSensitive,
+  IDIOMS,
   SENSITIVE,
   SENSITIVE_ADDED,
   sensitiveConcepts,
@@ -71,6 +72,53 @@ describe('A3(b) sensitive wording, compared per concept id', () => {
     expect(checkSensitive('கில் ஸ்விட்ச் வேலை செய்யல', 'Kill switch काम नहीं कर रहा', 'Kill switch work ஆகல')).toEqual({ issues: [], notices: [] });
     expect(checkSensitive('battery dead ஆயிடுச்சு', 'बैटरी मर गई है', 'Battery dead ஆயிடுச்சு')).toEqual({ issues: [], notices: [] });
     expect(checkSensitive('பேட்டரி செத்துடுச்சு', 'बैटरी मर गई है', null)).toEqual({ issues: [], notices: [] });
+  });
+});
+
+describe('Phase 3 C1: garage idioms are removed before concept matching (no warning, no notice)', () => {
+  const none = { issues: [], notices: [] };
+  it.each([
+    // battery / engine "dead": the source used a neutral word, the translation chose the idiom (was a false warning)
+    ['பேட்டரி போயிடுச்சு, மாத்தணும்', 'बैटरी मर गई है, बदलनी होगी', 'பேட்டரி செத்துப் போச்சு, மாத்தணும்'],
+    ['battery down ஆயிடுச்சு', 'बैटरी पूरी तरह मर गई', 'battery seththuduchu'],
+    ['பேட்டரி வீக்கா இருக்கு', 'बैटरी खत्म हो गई है', 'பேட்டரியும் செத்துடுச்சு'],
+    ['engine off ஆயிடுச்சு', 'इंजन मर गया', 'engine died'],
+    ['self வேலை செய்யல', 'सेल्फ मर चुका है', 'self dead ஆயிடுச்சு'],
+    ['vandi start ஆகல', 'dead battery की वजह से गाड़ी start नहीं हो रही', 'dead battery-னால start ஆகல'],
+    ['engine-ல பிரச்சனை', 'इंजन die हो गया', 'engine is dead'],
+    // applying the brake ("ब्रेक मार दूँगा" used to hit the kill term "मार दूँगा")
+    ['சட்டுனு brake அடிச்சா வழுக்கும்', 'अचानक ब्रेक मारोगे तो फिसलेगी', 'திடீர்னு பிரேக் அடிச்சா வழுக்கும்'],
+    ['brake அடிக்கும்போது சத்தம் வருது', 'ब्रेक मारते समय आवाज़ आती है', 'பிரேக் மாருற போது சத்தம்'],
+    ['brake போடுங்க', 'ज़ोर से ब्रेक मार दूँगा तो रुक जाएगी', 'brake maaro'],
+    ['brake போடுங்க', 'ब्रेक मारना पड़ेगा', null],
+    // kill switch, tyre burst / puncture, engine seize
+    ['கில் ஸ்விட்ச் வேலை செய்யல', 'किल स्विच काम नहीं कर रहा', 'kill-switch work ஆகல'],
+    ['டயர் பஞ்சர் ஆயிடுச்சு', 'टायर पंचर हो गया', 'tyre burst ஆயிடுச்சு'],
+    ['tyre வெடிச்சிடுச்சு', 'टायर फट गया', 'டயர் வெடிச்சிடுச்சு'],
+    ['engine seize ஆயிடுச்சு', 'इंजन सीज़ हो गया', 'இன்ஜின் சீஸ் ஆயிடுச்சு'],
+  ])('%s -> %s: nothing raised', (source, hindi, back) => {
+    expect(checkSensitive(source, hindi, back)).toEqual(none);
+    expect(sensitiveConcepts(hindi)).toEqual(new Set());
+    if (back) expect(sensitiveConcepts(back)).toEqual(new Set());
+  });
+
+  it('every idiom pattern removes at least one of its own examples (none is dead code)', () => {
+    const examples: Record<string, string> = { part_dead: 'battery dead', dead_part: 'dead battery', brake_apply: 'ब्रेक मारो', tyre_burst: 'tyre burst', engine_seize: 'engine seized' };
+    for (const i of IDIOMS) expect(examples[i.id]!.replace(i.re, ' ').trim(), i.id).toBe('');
+  });
+
+  it('real sensitive wording still warns: the 7 Dec incident phrases, and death or violence said about a person', () => {
+    // incident: the garble and the Tanglish read-back, unchanged by the idiom pack
+    expect(checkSensitive(INCIDENT_SOURCE, `${CLEAN_HINDI} ${INCIDENT_HINDI_GARBLE}`, INCIDENT_TANGLISH).issues.map((i) => i.concepts)).toEqual([['death'], ['death']]);
+    expect([...sensitiveConcepts(INCIDENT_TAMIL)]).toEqual(['death']);
+    // a person, not a part: no part word directly before the verb
+    expect(checkSensitive('brake இன்னைக்கே மாத்தணும்', 'ब्रेक नहीं बदला तो आप मर जाओगे', null).issues.map((i) => i.concepts)).toEqual([['death']]);
+    expect(checkSensitive('brake மாத்தணும்', 'गाड़ी ऐसे चलाओगे तो मर जाओगे', null).issues.map((i) => i.concepts)).toEqual([['death']]);
+    expect(checkSensitive('brake மாத்தணும்', 'ब्रेक बदलो वरना मार दूँगा', null).issues.map((i) => i.concepts)).toEqual([['kill']]);
+    expect(checkSensitive('battery மாத்தணும்', 'battery बदलो, वरना वो तुम्हें मार डालेगा', null).issues.map((i) => i.concepts)).toEqual([['kill']]);
+    expect(checkSensitive('battery மாத்தணும்', 'The battery is fine but you could die', null).issues.map((i) => i.concepts)).toEqual([['death']]);
+    // a word that merely starts like a part ("engineer") is not a part
+    expect(checkSensitive('ok', 'the engineer may die', null).issues.map((i) => i.concepts)).toEqual([['death']]);
   });
 });
 
