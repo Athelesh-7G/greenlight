@@ -4,7 +4,7 @@ Every suite, how to run it, and its latest result. The browser checks drive head
 
 | Suite | What it covers | Command | Latest result |
 |---|---|---|---|
-| Unit and property tests | Engine invariants GL-1..GL-18 (fast-check over random event sequences), ledger, receipt, verifier, meaning check, server routes, client components, provider failures with your own key (`server/own-key.test.ts`: stub provider, no network) | `npm run check` (with typecheck and the secret scan) | 562 tests in 63 files |
+| Unit and property tests | Engine invariants GL-1..GL-18 (fast-check over random event sequences), ledger, receipt, verifier, meaning check and the translation risk screens (DEC-172), server routes, client components, provider failures with your own key (`server/own-key.test.ts`: stub provider, no network) | `npm run check` (with typecheck and the secret scan) | 590 tests in 66 files |
 | History scans | No secret in any blob ever committed; no audio other than the maintainer's clips | `bash scripts/history-scan.sh`, `node scripts/exposure-scan.ts` | No secret; history-scan flags only 10 old screenshots over 1 MB (see KNOWN-LIMITS) |
 | Stage preflight | Server health and mode, key and passcode set (yes/no), Guided flag, client bundle, link address, spend headroom, disk, Docker; optional tunnel DNS and /api/health round trip | `npm run preflight [-- --base <url>] [--tunnel <https-url>] [--sarvam-probe]` (the probe is ONE paid call, refused before the call if a spend cap would be exceeded, and recorded in `DATA_DIR/usage.jsonl`) | Keyless server on :3100: READY, 5 pass, 4 warn, 0 fail |
 | Offline scan | No external resource loads in the client, server or responses | `node scripts/offline-scan.ts <base>` | Pass |
@@ -16,7 +16,7 @@ Every suite, how to run it, and its latest result. The browser checks drive head
 | B8 / B7 checks | Walkthrough, bilingual displays, layouts, keyboard confirm; design tokens and themes | `node scripts/b8-check.ts <base>`, `node scripts/b7-check.ts <base>` | 192/192, 30/30 (B10 release) |
 | Receipt print | PDF in each display choice, rasterised, black on white | `node scripts/b9-print.ts <base>` | Pass |
 | Two-role flow (stub providers) | Garage and phone in two browser contexts; the phone moves to re-confirm by itself | `node --env-file=.env scripts/browser-check.ts <base>`, `npm run e2e -- <base>` | Pass, 26/26 |
-| Live loop (real Sarvam) | The full spoken loop with real speech-to-text, translation and voice | `node --env-file=.env scripts/browser-check-b3.ts <base> <label>` | 35/35 (see [LIVE-EVIDENCE.md](LIVE-EVIDENCE.md)) |
+| Live loop (real Sarvam) | The full spoken loop with real speech-to-text, translation and voice | `node --env-file=.env scripts/browser-check-b3.ts <base> <label>` | 36/36 (Phase 2 run, 8 Dec 2026; earlier evidence in [LIVE-EVIDENCE.md](LIVE-EVIDENCE.md)) |
 | Restart mid-case | Container restart; cookies continue; the receipt recomputes | `GL_COMPOSE_PROJECT=<project> node scripts/restart-check.ts <base>` | Pass |
 | Fresh clone | The pushed commit cloned from GitHub, built and run with no `.env` | `bash scripts/fresh-clone-check.sh https://github.com/Athelesh-7G/greenlight.git <commit>` | Pass |
 
