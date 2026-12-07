@@ -233,6 +233,9 @@ try {
   ok(!reasons.includes('when you send') && !/provider network/i.test(reasons), `garage: reasons translated for Deepak (or a plain "not shown" message):\n${reasons}`);
   // B8: the link lives in the workspace's "Customer & session" module (a tab on narrow screens or the right column).
   if (await garage.eval<boolean>(`!!document.querySelector('[data-guide-target="tab-session"]')`)) await garage.click('[data-guide-target="tab-session"]');
+  // Finale Phase 1: reasons may already be translated (at accept), so wait for Send itself to finish: the link button
+  // becomes the primary action only once something has been sent.
+  await garage.waitFor(`!!document.querySelector('[data-action="create-link"].primary')`, 30_000);
   await garage.click('button.primary', 'Create customer link');
   await garage.waitFor(`document.querySelector('.link-once input')`);
   const link = await garage.eval<string>(`document.querySelector('.link-once input').value`);
