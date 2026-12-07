@@ -88,10 +88,10 @@ describe('findings matcher (FR-M4, GL-10, GL-17, DEC-58)', () => {
   });
 
   it('an unknown part goes to Needs attention, never dropped', () => {
-    const r = extractFindings('அண்ணா, carburettor அடைச்சிருக்கு. horn work ஆகல.', card);
+    const r = extractFindings('அண்ணா, silencer அடைச்சிருக்கு. horn work ஆகல.', card);
     expect(r.findings.map((f) => f.key)).toEqual(['horn']);
-    expect(r.unmatched.map((u) => u.text)).toEqual(['carburettor அடைச்சிருக்கு']);
-    expect(phraseInTranscript(r.unmatched[0]!.text, 'அண்ணா, carburettor அடைச்சிருக்கு. horn work ஆகல.')).toBe(true);
+    expect(r.unmatched.map((u) => u.text)).toEqual(['silencer அடைச்சிருக்கு']);
+    expect(phraseInTranscript(r.unmatched[0]!.text, 'அண்ணா, silencer அடைச்சிருக்கு. horn work ஆகல.')).toBe(true);
   });
 
   it('finding ids are stable for the same transcript', () => {

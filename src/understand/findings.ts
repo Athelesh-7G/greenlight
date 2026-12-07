@@ -40,6 +40,9 @@ const SEQUENCE_START = ['அப்புறம்', 'அப்பறம்', '�
 /** A part-like word that names no rate-card item and needs diagnosis: always Needs attention (DEC-58), never "oil". */
 const TOPIC = ['leak', 'லீக்', 'லீக்கேஜ்', 'leakage'];
 const SUPPRESSED_BY_TOPIC = new Set(['engine_oil']);
+/** Finale Phase 3 (DEC-177): within ONE clause, naming the second item means the first is only its location ("பின் டயர்ல
+ * பஞ்சர்", "tyre-ல puncture": a puncture repair, not a new front tyre). Inert if a key is not on the card. */
+const SUPPRESSED_IN_CLAUSE_BY: Readonly<Record<string, readonly string[]>> = { front_tyre: ['puncture_repair'] };
 const VOCATIVES = ['அண்ணா', 'அண்ணே', 'அண்ணன்', 'anna', 'annan', 'anne', 'bro', 'sir', 'சார்'];
 const REFERENCES = ['இதை', 'அதை', 'இது', 'அது', 'இத', 'அத', 'idhu', 'adhu', 'idha', 'adha', 'this', 'it', 'that'];
 
@@ -148,7 +151,8 @@ export function extractFindings(transcript: string, card: RateCard): Extraction 
     if (isVocativeOnly(c.norm)) return;
     const { negated, urgency } = urgencyOf(c.norm);
     const isTopic = has(c.norm, TOPIC);
-    const keys = keysIn(c.norm, aliases).filter((k) => !(isTopic && SUPPRESSED_BY_TOPIC.has(k)));
+    const named = keysIn(c.norm, aliases).filter((k) => !(isTopic && SUPPRESSED_BY_TOPIC.has(k)));
+    const keys = named.filter((k) => !(SUPPRESSED_IN_CLAUSE_BY[k] ?? []).some((by) => named.includes(by)));
     if (keys.length === 0 && isTopic) {
       const u = { index: unmatched.length, text: c.text, start: c.start, end: c.end };
       unmatched.push(u);

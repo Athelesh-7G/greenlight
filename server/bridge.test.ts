@@ -59,7 +59,9 @@ describe('AT-1: the spoken loop A1..A6 over HTTP (stub providers)', () => {
     const source = kit.stt.calls.find((c) => c.mode === 'transcribe')!;
     expect(display).toMatchObject({ model: 'saaras:v4', language_code: 'ta-IN' });
     expect(display.keyterms).toBeUndefined();
-    expect(source.keyterms).toEqual(expect.arrayContaining(['பிரேக் பேட்', 'chain set', 'horn', 'ஹாரன்']));
+    // Finale Phase 3 (DEC-178): round-robin over items, Tamil script first, within the provider limit of 50.
+    expect(source.keyterms).toEqual(expect.arrayContaining(['பிரேக் பேட்', 'ஃபிரண்ட் பிரேக் பேட்', 'செயின் செட்', 'ஹாரன்', 'ஹார்ன்']));
+    expect(source.keyterms).toHaveLength(50);
 
     // B2 review -> "Use this transcript" (MECHANIC_TURN keeps the original next to the correction).
     let m = mv(await g.post(`/api/cases/${caseId}/turns`).send({ command_id: cmd(), text: A1, draft_id: rec.body.draft_id }));
@@ -279,10 +281,10 @@ describe('DEC-58: unknown findings are never dropped', () => {
     await login(kit);
     const caseId = (await newCase(kit)).case_id;
     const g = kit.garage;
-    let m = mv(await g.post(`/api/cases/${caseId}/turns`).send({ command_id: cmd(), text: 'carburettor அடைச்சிருக்கு. horn work ஆகல. மீட்டர் லைட் போச்சு.' }));
+    let m = mv(await g.post(`/api/cases/${caseId}/turns`).send({ command_id: cmd(), text: 'silencer அடைச்சிருக்கு. horn work ஆகல. மீட்டர் லைட் போச்சு.' }));
     expect(m.findings.map((f) => [f.kind, f.text])).toEqual([
       ['match', 'horn work ஆகல'],
-      ['unmatched', 'carburettor அடைச்சிருக்கு'],
+      ['unmatched', 'silencer அடைச்சிருக்கு'],
       ['unmatched', 'மீட்டர் லைட் போச்சு'],
     ]);
     const [horn, carb, meter] = m.findings;

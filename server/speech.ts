@@ -12,6 +12,7 @@ import { speechFailureOf, type SpeechFailure } from '../src/speech/stt-errors.ts
 import { STT_OPERATION_DEADLINE_MS, type SttProvider } from '../src/speech/stt.ts';
 import type { LangCode, TranslateProvider } from '../src/speech/translate.ts';
 import { checkTranslation, type TranslationCheck } from '../src/understand/answer-meaning.ts';
+import { keytermsFor } from '../src/understand/keyterms.ts';
 import { guardNumbers, normaliseItemNames, stripVocative } from '../src/understand/translation.ts';
 import { formatDetail, translationMessage, type TranslationCategory } from '../src/render/translation-status.ts';
 import { estimatePaise } from './spend.ts';
@@ -154,10 +155,9 @@ export class SpeechService {
     return this.stt !== null;
   }
 
-  /** Mechanic keyterms: English, Tamil and Tanglish forms of every rate-card item (DEC-55), max 50 x 64 chars. */
+  /** Rate-card speech hints within the provider limit of 50 x 64 chars: round-robin over items, native script first (DEC-178). */
   keyterms(role: 'mechanic' | 'customer'): string[] {
-    const forms = role === 'mechanic' ? this.card.items.flatMap((i) => [i.labels.ta, ...i.aliases]) : this.card.items.flatMap((i) => [i.labels.hi, ...(i.aliases_hi ?? [])]);
-    return [...new Set(forms.filter((f) => f.length <= 64))].slice(0, 50);
+    return keytermsFor(this.card, role);
   }
 
   private draftKey(caseId: string, commandId: string): string {

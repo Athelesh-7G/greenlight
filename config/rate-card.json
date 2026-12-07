@@ -1,6 +1,6 @@
 {
   "label": "illustrative prices",
-  "note": "Illustrative prices for the prototype, not market prices. Hindi and Tamil labels are drafts pending native-speaker validation.",
+  "note": "Illustrative synthetic prices for the prototype, not market prices. Hindi and Tamil labels and aliases are drafts pending native-speaker validation.",
   "currency": "INR",
   "items": [
     {
@@ -233,6 +233,164 @@
         "फ़िल्टर",
         "air filter",
         "filter"
+      ]
+    },
+    {
+      "key": "water_wash",
+      "labels": {
+        "en": "Water wash",
+        "hi": "वॉटर वॉश",
+        "ta": "வாட்டர் வாஷ்"
+      },
+      "unit_price_paise": 15000,
+      "aliases": [
+        "water wash",
+        "water service",
+        "bike wash",
+        "vandi wash",
+        "வாட்டர் வாஷ்",
+        "வாட்டர் சர்வீஸ்",
+        "வண்டி வாஷ்",
+        "வாட்டர் வாஷிங்"
+      ],
+      "aliases_hi": [
+        "वॉटर वॉश",
+        "वाटर वॉश",
+        "वाटर वाश",
+        "बाइक वॉश",
+        "गाड़ी धुलाई",
+        "गाड़ी की धुलाई",
+        "water wash",
+        "bike wash"
+      ]
+    },
+    {
+      "key": "general_service",
+      "labels": {
+        "en": "General service",
+        "hi": "जनरल सर्विस",
+        "ta": "ஜெனரல் சர்வீஸ்"
+      },
+      "unit_price_paise": 80000,
+      "aliases": [
+        "general service",
+        "full service",
+        "general servicing",
+        "full servicing",
+        "ஜெனரல் சர்வீஸ்",
+        "ஜெனரல் சர்விஸ்",
+        "ஃபுல் சர்வீஸ்",
+        "புல் சர்வீஸ்"
+      ],
+      "aliases_hi": [
+        "जनरल सर्विस",
+        "जनरल सर्विसिंग",
+        "फुल सर्विस",
+        "फुल सर्विसिंग",
+        "general service",
+        "full service"
+      ]
+    },
+    {
+      "key": "puncture_repair",
+      "labels": {
+        "en": "Puncture repair (tube)",
+        "hi": "ट्यूब पंचर रिपेयर",
+        "ta": "டியூப் பஞ்சர் ஒட்டுதல்"
+      },
+      "unit_price_paise": 10000,
+      "aliases": [
+        "puncture",
+        "puncture repair",
+        "tube puncture",
+        "tyre puncture",
+        "tire puncture",
+        "panchar",
+        "punchar",
+        "பஞ்சர்",
+        "பங்சர்",
+        "பஞ்சர் ஒட்டு",
+        "டியூப் பஞ்சர்",
+        "ட்யூப் பஞ்சர்",
+        "டயர் பஞ்சர்",
+        "tyre பஞ்சர்",
+        "டயர் puncture"
+      ],
+      "aliases_hi": [
+        "पंचर",
+        "पंक्चर",
+        "पंचर रिपेयर",
+        "टायर पंचर",
+        "ट्यूब पंचर",
+        "टायर में पंचर",
+        "टायर का पंचर",
+        "puncture"
+      ]
+    },
+    {
+      "key": "accelerator_cable",
+      "labels": {
+        "en": "Accelerator cable",
+        "hi": "एक्सीलेटर केबल",
+        "ta": "ஆக்சிலரேட்டர் கேபிள்"
+      },
+      "unit_price_paise": 15000,
+      "aliases": [
+        "accelerator cable",
+        "accelerator wire",
+        "accelerator",
+        "throttle cable",
+        "accelarator",
+        "aksilator",
+        "ஆக்சிலரேட்டர்",
+        "ஆக்ஸிலரேட்டர்",
+        "ஆக்சிலேட்டர்",
+        "ஆக்ஸிலேட்டர்",
+        "ஆக்சிலரேட்டர் கேபிள்",
+        "ஆக்சிலரேட்டர் வயர்",
+        "ஆக்ஸிலேட்டர் வயர்"
+      ],
+      "aliases_hi": [
+        "एक्सीलेटर केबल",
+        "एक्सीलरेटर केबल",
+        "एक्सीलेटर",
+        "एक्सीलरेटर",
+        "एक्सिलेटर",
+        "एक्सीलेटर का तार",
+        "accelerator",
+        "accelerator cable"
+      ]
+    },
+    {
+      "key": "carburettor_cleaning",
+      "labels": {
+        "en": "Carburettor cleaning",
+        "hi": "कार्बोरेटर सफ़ाई",
+        "ta": "கார்பரேட்டர் கிளீனிங்"
+      },
+      "unit_price_paise": 30000,
+      "aliases": [
+        "carburettor cleaning",
+        "carburetor cleaning",
+        "carburettor",
+        "carburetor",
+        "carburator",
+        "carborator",
+        "karburettor",
+        "கார்பரேட்டர்",
+        "கார்புரேட்டர்",
+        "கார்ப்ரேட்டர்",
+        "கார்பரேட்டர் கிளீனிங்",
+        "கார்பரேட்டர் க்ளீனிங்"
+      ],
+      "aliases_hi": [
+        "कार्बोरेटर सफ़ाई",
+        "कार्बोरेटर सफाई",
+        "कार्बोरेटर",
+        "कार्बुरेटर",
+        "कारबोरेटर",
+        "carburettor",
+        "carburetor"
       ]
     }
   ]
