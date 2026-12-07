@@ -70,3 +70,32 @@ describe('live view transport (FR-S1, B3)', () => {
     expect(container.querySelector('p')!.dataset.revision).toBe('7');
   });
 });
+
+describe('finale Phase 1 (bug 7): window listeners do not accumulate', () => {
+  it('ten mount/unmount cycles and an online/offline reconnect leave no online or offline listener behind', () => {
+    vi.stubGlobal('EventSource', FakeEventSource);
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ view: { revision: 1 } }), { status: 200 })));
+    const live = new Map<string, number>();
+    const add = window.addEventListener.bind(window);
+    const remove = window.removeEventListener.bind(window);
+    vi.spyOn(window, 'addEventListener').mockImplementation((type: string, fn: EventListenerOrEventListenerObject, o?: boolean | AddEventListenerOptions) => {
+      if (type === 'online' || type === 'offline') live.set(type, (live.get(type) ?? 0) + 1);
+      add(type, fn, o);
+    });
+    vi.spyOn(window, 'removeEventListener').mockImplementation((type: string, fn: EventListenerOrEventListenerObject, o?: boolean | EventListenerOptions) => {
+      if (type === 'online' || type === 'offline') live.set(type, (live.get(type) ?? 0) - 1);
+      remove(type, fn, o);
+    });
+    for (let i = 0; i < 10; i += 1) {
+      const r = render(<Probe />);
+      act(() => {
+        window.dispatchEvent(new Event('offline'));
+        window.dispatchEvent(new Event('online'));
+      });
+      r.unmount();
+    }
+    expect(live.get('online')).toBe(0);
+    expect(live.get('offline')).toBe(0);
+    vi.unstubAllGlobals();
+  });
+});
