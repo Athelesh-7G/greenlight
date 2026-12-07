@@ -67,6 +67,26 @@ describe('findings matcher (FR-M4, GL-10, GL-17, DEC-58)', () => {
     expect(extractFindings('brake pad not urgent', card).findings[0]?.urgency).toBe('unspecified');
   });
 
+  it.each([
+    'horn work ஆகல. அதை அப்புறமா பாத்துக்கலாம்.',
+    'horn work ஆகல, அதை அப்பறமா பார்த்துக்கலாம்',
+    'horn work ஆகல. அதை அப்புறமாக பாக்கலாம்',
+    'horn work ஆகல. அதை அப்றம் பாத்துக்கலாம்',
+    'horn work ஆகல. அதை அப்றமா பாத்துக்கலாம்',
+    'horn work aagala, adha appurama paathukalam',
+  ])('finale Phase 1 (bug 5): the colloquial "later" in "%s" proposes can_wait', (text) => {
+    expect(extractFindings(text, card).findings[0]).toMatchObject({ key: 'horn', urgency: 'can_wait' });
+  });
+
+  it('finale Phase 1 (bug 5): the new forms do not over-match: "and then" at a clause start, urgent words and other words', () => {
+    // clause-initial "and then" without a -லாம் ("can") verb is a sequence word, not "later"
+    expect(extractFindings('அப்புறமா chain set மாத்தணும்', card).findings[0]).toMatchObject({ key: 'chain_set', urgency: 'unspecified' });
+    expect(extractFindings('அப்றம் brake pad உடனே மாத்தணும்', card).findings[0]).toMatchObject({ key: 'brake_pad_set', urgency: 'urgent' });
+    // urgency wins in its own clause; a form inside another word is not a match
+    expect(extractFindings('brake pad இப்பவே மாத்தணும்', card).findings[0]?.urgency).toBe('urgent');
+    expect(extractFindings('horn சப்புறமா மாத்தலாம்', card).findings[0]?.urgency).toBe('unspecified');
+  });
+
   it('an unknown part goes to Needs attention, never dropped', () => {
     const r = extractFindings('அண்ணா, carburettor அடைச்சிருக்கு. horn work ஆகல.', card);
     expect(r.findings.map((f) => f.key)).toEqual(['horn']);

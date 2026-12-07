@@ -32,10 +32,11 @@ export interface Extraction {
 // "don't postpone", "next week", "after a month", negative verb forms and "not needed".
 const POSTPONE_NOT = ['தள்ளிப் போடாதீங்க', 'தள்ளிப்போடாதீங்க', 'தள்ளிப் போட வேண்டாம்', 'தள்ளிப்போட வேண்டாம்', "don't postpone", 'dont postpone'];
 const URGENT = ['urgent', 'urgently', 'immediately', 'right now', 'அர்ஜெண்ட்', 'அர்ஜென்ட்', 'அவசரம்', 'அவசரமா', 'இப்பவே', 'இப்போதே', 'உடனே', 'romba mukkiyam', 'ரொம்ப முக்கியம்', 'udane', 'ippove', 'ippave', 'இன்னைக்கே', 'இன்றைக்கே', 'இன்னிக்கே', 'இன்றே', 'today itself', ...POSTPONE_NOT];
-const CAN_WAIT = ['அப்புறம் பார்த்துக்கலாம்', 'அப்புறம்', 'அப்பறம்', 'பிறகு', 'later', 'appuram', 'apram', 'can wait', 'next time', 'அடுத்த தடவை', 'அடுத்த வாரம்', 'அடுத்த வாரத்துல', 'next week', 'மாசம் கழிச்சு', 'மாதம் கழித்து', 'மாசத்துக்கு அப்புறம்', 'அடுத்த மாசம்', 'அடுத்த மாதம்', 'next month'];
+// Finale Phase 1 (bug 5): colloquial adverb forms Saaras also writes (அப்புறமா / அப்பறமா / அப்றம் / அப்றமா, with -க).
+const CAN_WAIT = ['அப்புறம் பார்த்துக்கலாம்', 'அப்புறம்', 'அப்பறம்', 'அப்புறமா', 'அப்பறமா', 'அப்றம்', 'அப்றமா', 'பிறகு', 'later', 'appuram', 'apram', 'appurama', 'aprama', 'can wait', 'next time', 'அடுத்த தடவை', 'அடுத்த வாரம்', 'அடுத்த வாரத்துல', 'next week', 'மாசம் கழிச்சு', 'மாதம் கழித்து', 'மாசத்துக்கு அப்புறம்', 'அடுத்த மாசம்', 'அடுத்த மாதம்', 'next month'];
 const NEGATION = ['இல்லை', 'இல்ல', 'வேண்டாம்', 'not', 'no need', 'illa', 'vendam', 'ஆகலை', 'ஆகல', 'ஆகவில்லை', 'தேவையில்லை', 'தேவையில்ல', 'தேவை இல்லை'];
 /** A clause-initial அப்புறம் ("and then") is a sequence word, not "later", unless the clause ends in a -லாம் ("can") verb. */
-const SEQUENCE_START = ['அப்புறம்', 'அப்பறம்', 'appuram', 'apram'];
+const SEQUENCE_START = ['அப்புறம்', 'அப்பறம்', 'அப்புறமா', 'அப்பறமா', 'அப்றம்', 'அப்றமா', 'appuram', 'apram', 'appurama', 'aprama'];
 /** A part-like word that names no rate-card item and needs diagnosis: always Needs attention (DEC-58), never "oil". */
 const TOPIC = ['leak', 'லீக்', 'லீக்கேஜ்', 'leakage'];
 const SUPPRESSED_BY_TOPIC = new Set(['engine_oil']);
