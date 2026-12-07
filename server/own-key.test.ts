@@ -208,6 +208,8 @@ describe('finale Phase 1 (bugs 1, 2, 4): speech failures carry a safe category a
       expect(r.body).toMatchObject({ code, category });
       const text = JSON.stringify(r.body);
       expect(text).not.toMatch(/\(request\)|exceeds 30|invalid_request_error|Invalid API key provided|insufficient_quota/);
+      // Phase 1.1: no credit, balance or money words in the message a browser can show (the category stays internal).
+      expect(String(r.body.message)).not.toMatch(/credit|balance|quota|billing|rupee|paise|₹/i);
     }
   });
 

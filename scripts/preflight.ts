@@ -5,7 +5,8 @@
 //   npm run preflight                                   # against http://localhost:$PORT (default 3000)
 //   npm run preflight -- --base http://localhost:3104
 //   npm run preflight -- --tunnel https://abc.trycloudflare.com   # resolver (system and 1.1.1.1), /api/health, RTT
-//   npm run preflight -- --sarvam-probe                 # ONE short PAID speech-to-text call (A1 clip, about 9 paise)
+//   npm run preflight -- --sarvam-probe                 # ONE short PAID speech-to-text call (A1 clip, about 9 paise),
+//                                                       # cap-checked first and recorded in DATA_DIR/usage.jsonl
 //
 // Exit code: 1 only when the selected mode cannot work (Live without a key or passcode, no client bundle, server not
 // answering, spend cap reached in Live, the --tunnel address not reaching the server, a failed --sarvam-probe).
@@ -20,8 +21,8 @@ import { loadConfig } from '../server/config.ts';
 import { parsePublicUrl } from '../server/link-base.ts';
 import { LIVE_CLIP } from '../server/live-clip.ts';
 import { istDay, sttEstimatePaise } from '../server/spend.ts';
-import { defaultHttpDeps, ProviderError, type HttpDeps } from '../src/speech/http.ts';
-import { sarvamStt } from '../src/speech/stt.ts';
+import { loadSpeechConfig } from '../server/speech.ts';
+import { sarvamProbe } from './lib/probe.ts';
 
 type Level = 'PASS' | 'WARN' | 'FAIL';
 const rows: Array<{ level: Level; name: string; detail: string }> = [];
@@ -182,28 +183,24 @@ if (tunnel) {
   }
 }
 
-// 11. Optional paid probe: ONE short speech-to-text call, never retried.
+// 11. Optional paid probe: ONE short speech-to-text call, never retried, through the server's spend accounting
+// (caps checked before the call, the estimate appended to DATA_DIR/usage.jsonl after it; scripts/lib/probe.ts).
 if (flag('--sarvam-probe')) {
   if (!keySet) add('FAIL', 'sarvam probe', 'no key set');
   else {
-    const file = path.join(path.resolve(config.samplesDir), LIVE_CLIP.file);
+    const usageDir = path.resolve(config.dataDir);
     const est = sttEstimatePaise(LIVE_CLIP.duration_ms);
-    console.log(`      paid call: one Saaras v4 speech-to-text of the ${(LIVE_CLIP.duration_ms / 1000).toFixed(1)} s A1 clip, estimated ${est} paise (not written to usage.jsonl)`);
-    let attempts = 0;
-    const once: HttpDeps = {
-      ...defaultHttpDeps,
-      // A second attempt (the client's own retry) is refused locally as a 400, which the client never retries.
-      fetch: async (input, init) => (attempts++ === 0 ? defaultHttpDeps.fetch(input, init) : new Response('{"error":{"code":"preflight_single_call"}}', { status: 400 })),
-    };
-    const t0 = performance.now();
+    console.log(`      PAID call: one Saaras speech-to-text of the ${(LIVE_CLIP.duration_ms / 1000).toFixed(1)} s A1 clip, estimated ${est} paise, accounted in ${usageDir}/usage.jsonl (DATA_DIR)`);
+    let audio: Uint8Array | null = null;
     try {
-      const audio = readFileSync(file);
-      const out = await sarvamStt(config.sarvamApiKey, once).transcribe(audio, LIVE_CLIP.mime, { model: 'saaras:v4', mode: 'codemix', language_code: 'ta-IN' });
-      add(out.transcript.trim() ? 'PASS' : 'FAIL', 'sarvam probe', `transcript ${out.transcript.trim().length} characters in ${Math.round(performance.now() - t0)} ms (1 call)`);
-    } catch (e) {
-      const kind = e instanceof ProviderError ? e.kind : 'error';
-      const plain: Record<string, string> = { auth: 'key rejected', balance_exhausted: 'no credits or no model access', request: 'no usable answer on the first try (not retried)', rate_limited: 'rate limited', timeout: 'timed out', network: 'network', server: 'provider error' };
-      add('FAIL', 'sarvam probe', `${plain[kind] ?? 'failed'} after ${Math.round(performance.now() - t0)} ms (${Math.min(attempts, 1)} call made)`);
+      audio = readFileSync(path.join(path.resolve(config.samplesDir), LIVE_CLIP.file));
+    } catch {
+      add('FAIL', 'sarvam probe', `clip ${LIVE_CLIP.file} not found in ${config.samplesDir}`);
+    }
+    if (audio) {
+      const m = loadSpeechConfig().mechanic_stt;
+      const r = await sarvamProbe({ apiKey: config.sarvamApiKey, dataDir: config.dataDir, dailyCapPaise: config.spendCapDailyPaise, totalCapPaise: config.spendCapTotalPaise, audio, mime: LIVE_CLIP.mime, durationMs: LIVE_CLIP.duration_ms, opts: { model: m.model, mode: m.mode, language_code: m.language_code === 'auto' ? null : m.language_code } });
+      add(r.level, 'sarvam probe', r.detail);
     }
   }
 }

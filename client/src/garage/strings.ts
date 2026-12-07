@@ -214,7 +214,7 @@ const S = {
   errOffline: { ta: 'இணைப்பு இல்லை. மீண்டும் முயலுங்கள், அல்லது தட்டச்சு செய்யுங்கள்.', en: 'No connection. Retry, or type instead.' },
   // finale Phase 1 (bugs 1, 2, 4): one plain line per speech failure category (Tamil needs native review)
   errKeyRejected: { ta: 'பேச்சுச் சேவை API key-ஐ ஏற்கவில்லை. key-ஐச் சரிபாருங்கள், அல்லது டெமோவைப் பயன்படுத்துங்கள். தட்டச்சும் செய்யலாம்.', en: 'The speech service did not accept the API key. Check the key, or use the Guided demo. You can also type instead.' },
-  errNoCredits: { ta: 'பேச்சுச் சேவைக் கணக்கைப் பயன்படுத்த முடியவில்லை (credit இல்லை அல்லது இந்த model-க்கு அனுமதி இல்லை). தட்டச்சு செய்யுங்கள், அல்லது டெமோவைப் பயன்படுத்துங்கள்.', en: 'The speech service account cannot be used (no credits, or no access to this model). Type instead, or use the Guided demo.' },
+  errNoCredits: { ta: 'இந்தக் கணக்கிலிருந்து வரும் கோரிக்கைகளைப் பேச்சுச் சேவையால் இப்போது செயல்படுத்த முடியவில்லை. தட்டச்சு செய்யுங்கள், அல்லது வழிகாட்டும் டெமோவைப் பயன்படுத்துங்கள்.', en: 'The speech service cannot process requests from this account right now. Type instead, or use the Guided demo.' },
   errTooLong: { ta: 'பதிவு மிக நீளமாக உள்ளது (அதிகபட்சம் 25 விநாடி). சிறிய பதிவு செய்யுங்கள், அல்லது தட்டச்சு செய்யுங்கள்.', en: 'The recording is too long (25 seconds at most). Record a shorter clip, or type instead.' },
   errTooLarge: { ta: 'பதிவுக் கோப்பு மிகப் பெரியது. சிறிய பதிவு செய்யுங்கள், அல்லது தட்டச்சு செய்யுங்கள்.', en: 'The recording file is too large. Record a shorter clip, or type instead.' },
   errEmpty: { ta: 'எந்த ஒலியும் பதிவாகவில்லை. மைக்கைச் சரிபார்த்து மீண்டும் பதிவு செய்யுங்கள், அல்லது தட்டச்சு செய்யுங்கள்.', en: 'No sound was recorded. Check the microphone and record again, or type instead.' },
@@ -223,7 +223,7 @@ const S = {
   errInvalidUpload: { ta: 'பதிவு சரியாக வந்து சேரவில்லை. மீண்டும் பதிவு செய்யுங்கள், அல்லது தட்டச்சு செய்யுங்கள்.', en: 'The recording did not arrive correctly. Record again, or type instead.' },
   errUnavailable: { ta: 'பேச்சுச் சேவை இப்போது பிஸியாக உள்ளது அல்லது பதில் தரவில்லை. சில விநாடி கழித்து மீண்டும் முயலுங்கள், அல்லது தட்டச்சு செய்யுங்கள்.', en: 'The speech service is busy or not responding. Wait a few seconds and tap Retry, or type instead.' },
   errTimeout: { ta: '35 விநாடியில் பதில் வரவில்லை, காத்திருப்பது நிறுத்தப்பட்டது. மீண்டும் முயலுங்கள் (அதே பதிவு), அல்லது தட்டச்சு செய்யுங்கள்.', en: 'No answer after 35 seconds, so I stopped waiting. Tap Retry (same recording), or type instead.' },
-  errCancelled: { ta: 'ரத்து செய்யப்பட்டது. எதுவும் பயன்படுத்தப்படவில்லை. மீண்டும் பதிவு செய்யுங்கள், அல்லது தட்டச்சு செய்யுங்கள்.', en: 'Cancelled. Nothing was used. Record again, or type instead.' },
+  errCancelled: { ta: 'காத்திருப்பது நிறுத்தப்பட்டது. இந்த வழக்கில் எந்த எழுத்து வடிவமும் சேர்க்கப்படவில்லை. மீண்டும் பதிவு செய்யுங்கள், அல்லது தட்டச்சு செய்யுங்கள்.', en: 'Stopped waiting. No transcript was added to this case. Record again, or type instead.' },
   cancelListening: { ta: 'கேட்பதை ரத்து செய்', en: 'Cancel' },
   // finale Phase 1 (fix 7): the recorded clip in a Live case (Tamil needs native review)
   liveClipTitle: { ta: 'பதிவு செய்த கிளிப் (நேரடிப் பேச்சு அல்ல)', en: 'Recorded clip (not live speech)' },

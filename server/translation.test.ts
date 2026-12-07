@@ -106,12 +106,13 @@ describe('B4 fix: reasons from a typed turn (DEC-91)', () => {
     expect(cv(await customer.get('/api/me')).items[0]!.reason_pending).toBe(false);
   });
 
-  it('429 seat_budget_exhausted_error: one call, no retry, "account needs attention"', async () => {
+  it('429 seat_budget_exhausted_error: one call, no retry, "cannot process requests from this account" (no balance wording)', async () => {
     const s = scriptedSarvam([new Response('{"error":{"code":"seat_budget_exhausted_error"}}', { status: 429 }), HORN_HI]);
     kit = await makeKit({}, { translate: s.provider });
     const { view } = await typedHornSent(kit);
     expect(s.calls).toHaveLength(1);
-    expect(view.items[0]!.reason).toMatchObject({ status: 'failed', category: 'service_account', http_status: 429, message: 'Not translated: the translation service account needs attention (balance or key).' });
+    expect(view.items[0]!.reason).toMatchObject({ status: 'failed', category: 'service_account', http_status: 429, message: 'Not translated: the translation service cannot process requests from this account right now.' });
+    expect(view.items[0]!.reason!.message).not.toMatch(/credit|balance|quota|billing|rupee|paise|₹/i);
   });
 
   it('spend cap refusal: "live speech is paused", no provider call', async () => {

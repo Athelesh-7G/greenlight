@@ -136,7 +136,7 @@ describe('finale Phase 1 (bugs 1, 2): speech upload messages, Retry and Cancel i
     expect(ids[1]).not.toBe(ids[0]);
   });
 
-  it('Cancel while listening stops waiting, says nothing was used, and a late transcript is never shown', async () => {
+  it('Cancel while listening stops waiting, says no transcript was added (never that a provider call was cancelled), and a late transcript is never shown', async () => {
     let answer: (r: Response) => void = () => {};
     vi.stubGlobal('fetch', vi.fn((u: string) => (u.includes('/turns/audio') ? new Promise<Response>((r) => (answer = r)) : Promise.resolve(audio()))));
     render(<QuestionCard caseId="c1" q={q} onError={() => {}} sample={{ clip, texts: [] }} />);
@@ -144,11 +144,21 @@ describe('finale Phase 1 (bugs 1, 2): speech upload messages, Retry and Cancel i
     const cancel = await screen.findByRole('button', { name: 'Cancel' });
     expect(screen.getByText('Listening to the recording…')).toBeTruthy();
     fireEvent.click(cancel);
-    await screen.findByText(/Cancelled\. Nothing was used/);
+    await screen.findByText('Stopped waiting. No transcript was added to this case. Record again, or type instead.');
     answer(json({ ok: true, transcript: 'தாமதமான பதில்' }));
     await new Promise((r) => setTimeout(r, 20));
     expect(screen.queryByDisplayValue('தாமதமான பதில்')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/cancel+ed|Nothing was used/i);
+  });
+
+  it('Phase 1.1: an account that cannot be used shows the plain account message, with no credit, balance or money words', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (u: string) => (u.includes('/turns/audio') ? json({ code: 'PROVIDER_BALANCE', category: 'no_credits', message: 'x' }, 503) : audio())));
+    render(<QuestionCard caseId="c1" q={q} onError={() => {}} sample={{ clip, texts: [] }} />);
+    fireEvent.click(screen.getByRole('button', { name: /voice reply/ }));
+    await screen.findByText('The speech service cannot process requests from this account right now. Type instead, or use the Guided demo.');
+    expect(document.body.textContent).not.toMatch(/credit|balance|quota|billing|rupee|paise|₹/i);
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
   });
 });
 

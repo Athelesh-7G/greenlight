@@ -16,7 +16,10 @@ export type ProviderErrorKind =
   | 'request'
   | 'server'
   | 'network'
-  | 'bad_response';
+  | 'bad_response'
+  /** Phase 1.1: the caller's operation already ended (a sibling call failed, or its deadline passed); no further
+   * attempt was made. Says nothing about the provider side of a request already sent. */
+  | 'aborted';
 
 export class ProviderError extends Error {
   readonly kind: ProviderErrorKind;
@@ -52,6 +55,9 @@ export interface SarvamRequest {
   /** JSON object (sent as application/json) or FormData (multipart). A fresh body is built per attempt. */
   readonly body: () => FormData | Record<string, unknown>;
   readonly timeoutMs: number;
+  /** Phase 1.1: the operation's signal. Once aborted, no new attempt starts (also after a backoff) and an attempt in
+   * flight is aborted locally. */
+  readonly signal?: AbortSignal;
 }
 
 export interface SarvamResponse {
@@ -108,7 +114,9 @@ export async function sarvamRequest(req: SarvamRequest, deps: HttpDeps = default
   let timeoutRetries = 0;
   let attempts = 0;
 
+  const stopped = () => new ProviderError('aborted', `${req.path} not attempted again: the operation already ended`, null, null, attempts);
   for (;;) {
+    if (req.signal?.aborted) throw stopped();
     attempts += 1;
     const body = req.body();
     const headers: Record<string, string> = { 'api-subscription-key': req.apiKey };
@@ -126,9 +134,10 @@ export async function sarvamRequest(req: SarvamRequest, deps: HttpDeps = default
         method: 'POST',
         headers,
         body: payload,
-        signal: AbortSignal.timeout(req.timeoutMs),
+        signal: req.signal ? AbortSignal.any([AbortSignal.timeout(req.timeoutMs), req.signal]) : AbortSignal.timeout(req.timeoutMs),
       });
     } catch (err) {
+      if (req.signal?.aborted) throw stopped();
       const timeout = isTimeout(err);
       if (timeoutRetries < MAX_TIMEOUT_RETRIES) {
         await deps.sleep(backoffMs(0, deps.random));

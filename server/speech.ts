@@ -9,7 +9,7 @@ import type { RateCard } from '../src/engine/rate-card.ts';
 import { NeedsKeyError, normaliseText, type RecordedSttProvider } from '../src/speech/recorded.ts';
 import { ProviderError } from '../src/speech/http.ts';
 import { speechFailureOf, type SpeechFailure } from '../src/speech/stt-errors.ts';
-import type { SttProvider } from '../src/speech/stt.ts';
+import { STT_OPERATION_DEADLINE_MS, type SttProvider } from '../src/speech/stt.ts';
 import type { LangCode, TranslateProvider } from '../src/speech/translate.ts';
 import { checkTranslation, type TranslationCheck } from '../src/understand/answer-meaning.ts';
 import { guardNumbers, normaliseItemNames, stripVocative } from '../src/understand/translation.ts';
@@ -292,10 +292,10 @@ export class SpeechService {
   private mapError(e: unknown): SpeechError {
     if (e instanceof ProviderError) {
       // B11 Phase 8: plain messages for a judge running Live with their own key (never provider text).
-      if (e.kind === 'balance_exhausted') return this.fail(503, 'PROVIDER_BALANCE', 'The speech provider account has no credits left. Top it up, or use the Guided demo (no key).', true, 'no_credits');
+      if (e.kind === 'balance_exhausted') return this.fail(503, 'PROVIDER_BALANCE', 'The speech service cannot process requests from this account right now. Type instead, or use the Guided demo.', true, 'no_credits');
       if (e.kind === 'auth') return this.fail(503, 'PROVIDER_AUTH', 'The speech provider rejected the API key. Check the key, or use the Guided demo (no key).', true, 'key_rejected');
       if (e.kind === 'rate_limited' && e.status === 429) return this.fail(503, 'PROVIDER_ERROR', 'The speech provider is busy or did not respond. Wait a few seconds and try again.', true, 'rate_limited');
-      if (e.kind === 'rate_limited' || e.kind === 'server' || e.kind === 'timeout' || e.kind === 'network' || e.kind === 'bad_response') return this.fail(503, 'PROVIDER_ERROR', 'The speech provider is busy or did not respond. Wait a few seconds and try again.', true, 'unavailable');
+      if (e.kind === 'rate_limited' || e.kind === 'server' || e.kind === 'timeout' || e.kind === 'network' || e.kind === 'bad_response' || e.kind === 'aborted') return this.fail(503, 'PROVIDER_ERROR', 'The speech provider is busy or did not respond. Wait a few seconds and try again.', true, 'unavailable');
       // HTTP 400/422: the provider could not use this recording (for example over its 30 s limit, or a format it cannot read).
       return this.fail(422, 'PROVIDER_REJECTED_AUDIO', 'The speech service could not use this recording. Record a shorter, clear clip, or type instead.', true, 'audio_rejected');
     }
@@ -349,7 +349,17 @@ export class SpeechService {
     const t = this.config.translation_stt;
     const altOpts = { model: t.model, mode: t.mode, language_code: t.language_code === 'auto' ? null : t.language_code, ...(t.keyterms ? { keyterms: this.keyterms('mechanic') } : {}) } as const;
     const stt = this.stt;
-    const call = (o: typeof opts | typeof altOpts) => (byHash ? (stt as RecordedSttProvider).transcribeSha(audio.sha256, o) : stt.transcribe(audio, mime, o));
+    // Phase 1.1: the one or two sibling calls share one operation state. The first terminal failure (or the operation
+    // deadline) ends the operation: the sibling makes no further attempt and its in-flight request is aborted locally;
+    // its late result is ignored (Promise.all has already settled). A browser Cancel or disconnect does NOT end it, so a
+    // Retry with the same command id still joins this call.
+    const op = new AbortController();
+    const deadline = setTimeout(() => op.abort(), STT_OPERATION_DEADLINE_MS);
+    const call = (o: typeof opts | typeof altOpts) =>
+      (byHash ? (stt as RecordedSttProvider).transcribeSha(audio.sha256, o) : stt.transcribe(audio, mime, o, op.signal)).catch((e: unknown) => {
+        op.abort();
+        throw e;
+      });
     try {
       const [main, alt] = await Promise.all([call(opts), parallel ? call(altOpts) : Promise.resolve(null)]);
       for (const r of reservations) await this.commitR(r, this.stt.label(opts));
@@ -376,6 +386,8 @@ export class SpeechService {
       for (const r of reservations) this.releaseR(r);
       if (e instanceof NeedsKeyError) return this.fail(422, 'NEEDS_KEY', e.message);
       return this.mapError(e);
+    } finally {
+      clearTimeout(deadline);
     }
   }
 
