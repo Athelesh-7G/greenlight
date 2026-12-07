@@ -25,7 +25,10 @@ export interface SttProvider {
   transcribe(audio: Uint8Array, mime: string, opts: SttOptions): Promise<SttResult>;
 }
 
-export const STT_TIMEOUT_MS = 60_000;
+/** Finale Phase 1: measured Saaras REST latency is 0.3-1.2 s for 3.5-10.6 s clips (Phase 0, direct and through the
+ * tunnel); clips are at most 25 s. 15 s per attempt with one retry on timeout gives a worst case of about
+ * 15 + 0.75 + 15 = 31 s before the server answers, inside the browser's 35 s upload timeout (was 60 s x 2 = 121 s). */
+export const STT_TIMEOUT_MS = 15_000;
 const extFor = (mime: string): string => (mime.includes('mp4') || mime.includes('m4a') || mime.includes('aac') ? 'm4a' : mime.includes('webm') ? 'webm' : mime.includes('ogg') ? 'ogg' : mime.includes('wav') ? 'wav' : mime.includes('mpeg') ? 'mp3' : 'bin');
 
 export function sarvamStt(apiKey: string, http: HttpDeps = defaultHttpDeps): SttProvider {

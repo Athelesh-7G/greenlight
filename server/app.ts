@@ -99,7 +99,7 @@ export function createApp(s: Services, guard: NetGuard | null = null): Express {
     if (status >= 500) s.log(`error: ${err instanceof Error ? err.message : 'unknown'}`);
     const code = status === 400 ? 'INVALID_JSON' : status === 413 ? 'TOO_LARGE' : 'INTERNAL';
     const message = status === 400 ? 'The request body is not valid JSON' : status === 413 ? 'The upload is too large (2 MB at most)' : 'Something went wrong';
-    res.status(status).json({ code, message });
+    res.status(status).json({ code, message, ...(status === 413 ? { category: 'too_large' } : {}) });
   });
 
   return app;

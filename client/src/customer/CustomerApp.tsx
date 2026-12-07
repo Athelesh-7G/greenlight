@@ -11,6 +11,9 @@ import { useLiveView, type Connection } from '../lib/live.ts';
 import type { UiLocale } from '../lib/locale.ts';
 import { DisplayProvider, DisplayToggle, GlossBlock, useDisplayPref, useShowEn } from '../ui/bilingual.tsx';
 import { fmtSeconds, MAX_RECORD_MS, useRecorder, type Recording, type RecorderError } from '../lib/recorder.ts';
+import { startUpload, type UploadHandle } from '../lib/upload.ts';
+import { clearDraft, clearDrafts, loadDraft, saveDraft } from '../lib/drafts.ts';
+import type { SpeechFailure } from '../../../src/speech/stt-errors.ts';
 import { ReceiptLoader } from '../receipt/ReceiptLoader.tsx';
 import { RECEIPT_TEXT } from '../../../src/render/receipt.ts';
 import { Icon } from '../ui/Icon.tsx';
@@ -83,7 +86,7 @@ function StateBadge({ item }: { item: CustomerItemView; locale?: UiLocale }) {
   );
 }
 
-function ItemRow({ item, locale, children, showReason = false, sample = false }: { item: CustomerItemView; locale: UiLocale; children?: React.ReactNode; showReason?: boolean; sample?: boolean }) {
+export function ItemRow({ item, locale, children, showReason = false, sample = false }: { item: CustomerItemView; locale: UiLocale; children?: React.ReactNode; showReason?: boolean; sample?: boolean }) {
   const showEn = useShowEn();
   return (
     <li className="item-row" data-item={item.item_id}>
@@ -122,6 +125,11 @@ function ItemRow({ item, locale, children, showReason = false, sample = false }:
             <GlossBlock text={item.reason.text} lang="hi" gloss={item.reason.gloss} retryUrl="/api/me/gloss/retry" />
           </div>
         )}
+        {showReason && !item.reason && item.reason_pending && (
+          <p className="hint reason-pending" data-reason-pending={item.item_id}>
+            <Icon name="clock" size={16} /> <Bi {...both('reasonNotYet')} locale={locale} />
+          </p>
+        )}
         {showReason && showEn && (
           <span className="twin" lang="en">
             {item.line_en}
@@ -149,6 +157,28 @@ type Intent =
 
 const recorderMessage: Record<RecorderError, StringKey> = { insecure: 'micInsecure', unsupported: 'micUnsupported', permission: 'micPermission', no_mic: 'micUnsupported', busy: 'speechError', too_large: 'tooLarge', failed: 'speechError' };
 const serverMessage = (code: string): StringKey => (code === 'UNSUPPORTED_LANGUAGE' ? 'unsupported' : code === 'NOTHING_HEARD' ? 'nothingHeard' : code === 'PROVIDER_CAP' ? 'speechPaused' : code === 'NEEDS_KEY' ? 'needsKey' : 'speechError');
+/** Finale Phase 1 (bugs 1, 2): Deepak's line per speech failure category. Account problems (key, credits) are the
+ * garage's to fix, so Deepak only hears that speech is unavailable and can type. */
+export const CUSTOMER_SPEECH_KEYS: Record<SpeechFailure, StringKey> = {
+  key_rejected: 'speechUnavailable',
+  no_credits: 'speechUnavailable',
+  key_not_set: 'speechUnavailable',
+  too_long: 'tooLong',
+  too_large: 'tooLarge',
+  empty_audio: 'noSound',
+  unsupported_format: 'formatUnsupported',
+  audio_rejected: 'speechError',
+  invalid_upload: 'speechError',
+  rate_limited: 'speechBusy',
+  unavailable: 'speechBusy',
+  timeout: 'speechTimeout',
+  offline: 'speechOffline',
+  cancelled: 'speechCancelled',
+  nothing_heard: 'nothingHeard',
+  wrong_language: 'unsupported',
+  paused: 'speechPaused',
+  needs_key: 'needsKey',
+};
 const EMBEDDED = typeof window !== 'undefined' && window.location.pathname.startsWith('/sample/');
 
 export type SpeakStage = 'ask' | 'budget' | 'choose';
@@ -159,32 +189,67 @@ const LINE_CTA: Record<'question' | 'budget' | 'selection', StringKey> = { quest
 const LINES_HINT: Record<SpeakStage, StringKey> = { ask: 'sampleLinesAsk', budget: 'sampleLinesBudget', choose: 'sampleLinesChoose' };
 const STAGE_HINT: Record<SpeakStage, StringKey> = { ask: 'askHint', budget: 'budgetSpeakHint', choose: 'chooseSpeakHint' };
 
-export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null, stage = 'ask' }: { locale: UiLocale; onSelection: (ids: string[], deferred: string[]) => void; onBudget: (paise: number) => Promise<void>; sampleLines?: ScenarioSummary['customer_lines'] | null; stage?: SpeakStage }) {
+export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null, stage = 'ask', scope = null }: { locale: UiLocale; onSelection: (ids: string[], deferred: string[]) => void; onBudget: (paise: number) => Promise<void>; sampleLines?: ScenarioSummary['customer_lines'] | null; stage?: SpeakStage; scope?: string | null }) {
   const showLineEn = useShowEn();
-  const [heard, setHeard] = useState<{ text: string; draft: string | null; intent: Intent; prov?: ProvenanceView[] } | null>(null);
+  // Finale Phase 1 (fix 6): Deepak's unsent words (what he typed, or what was heard and reviewed) survive a refresh in
+  // this tab only. Restoring calls no provider: the intent is re-read by rules (/api/me/understand).
+  const slot = `speak:${stage}`;
+  const tslot = `typed:${stage}`;
+  const [restored] = useState(() => (scope ? { heard: loadDraft('customer', scope, slot), typed: loadDraft('customer', scope, tslot) } : null));
+  const [heard, setHeard] = useState<{ text: string; draft: string | null; intent: Intent; prov?: ProvenanceView[]; restored?: boolean } | null>(() =>
+    restored?.heard ? { text: restored.heard.text, draft: restored.heard.draft_id ?? null, intent: { kind: 'unclear', reason: 'empty' }, restored: true } : null,
+  );
   const [busy, setBusy] = useState<StringKey | null>(null);
   const [message, setMessage] = useState<StringKey | null>(null);
-  const [typing, setTyping] = useState(false);
-  const [typed, setTyped] = useState('');
-  const lastUpload = useRef<Recording | null>(null);
+  const [typing, setTyping] = useState(!restored?.heard && !!restored?.typed?.text);
+  const [typed, setTyped] = useState(!restored?.heard ? (restored?.typed?.text ?? '') : '');
+  const sendCmd = useRef<string | null>(restored?.heard?.send_cmd ?? null);
+  useEffect(() => {
+    if (!heard) sendCmd.current = null; // a new question always gets a new command id
+    if (!scope) return;
+    if (heard) saveDraft('customer', scope, slot, { text: heard.text, draft_id: heard.draft, send_cmd: sendCmd.current });
+    else clearDraft('customer', scope, slot);
+  }, [scope, slot, heard]);
+  useEffect(() => {
+    if (!scope) return;
+    if (typing && typed && !heard) saveDraft('customer', scope, tslot, { text: typed });
+    else clearDraft('customer', scope, tslot);
+  }, [scope, tslot, typing, typed, heard]);
+  const lastUpload = useRef<{ rec: Recording; id: string } | null>(null);
+  const [canRetry, setCanRetry] = useState(false);
+  const inflight = useRef<UploadHandle<{ transcript?: string; intent?: Intent; provenance?: Provenance[] }> | null>(null);
+  useEffect(() => () => inflight.current?.cancel(), []);
   const s = useTxs();
   const lines = (sampleLines ?? []).filter((l) => l.line_id === LINE_FOR_STAGE[stage]);
 
-  const upload = useCallback(async (r: Recording) => {
-    lastUpload.current = r;
+  const upload = useCallback(async (r: Recording, reuseId?: string) => {
+    inflight.current?.cancel();
+    const commandId = reuseId ?? newCommandId();
+    lastUpload.current = { rec: r, id: commandId };
+    setCanRetry(false);
     setBusy('understanding');
     setMessage(r.capped ? 'capped' : null);
-    const commandId = newCommandId();
-    try {
-      const res = await fetch('/api/me/turns/audio', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': r.mime, 'X-Command-Id': commandId, 'X-Duration-Ms': String(r.durationMs) }, body: r.blob });
-      const json = (await res.json().catch(() => ({}))) as { transcript?: string; intent?: Intent; code?: string; provenance?: Provenance[] };
-      if (!res.ok) setMessage(serverMessage(json.code ?? ''));
-      else setHeard({ text: json.transcript ?? '', draft: commandId, intent: json.intent ?? { kind: 'unclear', reason: 'empty' }, prov: (json.provenance ?? []).map(provenanceView) });
-    } catch {
-      setMessage('speechError');
-    }
+    const h = startUpload<{ transcript?: string; intent?: Intent; provenance?: Provenance[] }>('/api/me/turns/audio', r, commandId);
+    inflight.current = h;
+    const out = await h.done;
+    if (inflight.current !== h) return; // cancelled or replaced: a late answer is never used
+    inflight.current = null;
     setBusy(null);
+    if (out.ok) setHeard({ text: out.data.transcript ?? '', draft: commandId, intent: out.data.intent ?? { kind: 'unclear', reason: 'empty' }, prov: (out.data.provenance ?? []).map(provenanceView) });
+    else {
+      setMessage(CUSTOMER_SPEECH_KEYS[out.failure]);
+      setCanRetry(out.retry);
+    }
   }, []);
+  const cancelUpload = () => {
+    const h = inflight.current;
+    if (!h) return;
+    inflight.current = null;
+    h.cancel();
+    setBusy(null);
+    setMessage('speechCancelled');
+    setCanRetry(false);
+  };
   // B6 Sample mode: a recorded line goes through the same upload path when its audio is here, otherwise the server
   // looks its recorded transcript up by the clip's audio hash. Either way the customer still reviews it.
   const useLine = async (line: ScenarioSummary['customer_lines'][number]) => {
@@ -203,7 +268,7 @@ export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null, 
   // Re-read the intent when the customer edits the text (no state change, no command).
   const reparse = useCallback(async (text: string, draft: string | null) => {
     const r = await api<{ intent: Intent }>('POST', '/api/me/understand', { text });
-    if (r.ok) setHeard({ text, draft, intent: r.data.intent });
+    if (r.ok) setHeard((h) => ({ text, draft, intent: r.data.intent, ...(h?.restored ? { restored: true } : {}) }));
   }, []);
   useEffect(() => {
     if (!heard) return;
@@ -216,10 +281,18 @@ export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null, 
   const send = async () => {
     if (!heard) return;
     setBusy('sending');
-    const r = await command('POST', '/api/me/questions', { text: heard.text, ...(heard.draft ? { draft_id: heard.draft } : {}) });
+    // The id is stored with the draft BEFORE the request, so a refresh mid-send repeats the same command (a duplicate).
+    const c = sendCmd.current ?? newCommandId();
+    sendCmd.current = c;
+    if (scope) saveDraft('customer', scope, slot, { text: heard.text, draft_id: heard.draft, send_cmd: c });
+    const r = await command('POST', '/api/me/questions', { text: heard.text, ...(heard.draft ? { draft_id: heard.draft } : {}) }, c);
     setBusy(null);
-    if (r.ok) setHeard(null);
-    else setMessage('error');
+    if (r.ok) {
+      sendCmd.current = null;
+      setHeard(null);
+      setTyped('');
+      setTyping(false);
+    } else setMessage('error');
   };
 
   const recording = rec.state.kind === 'recording';
@@ -246,6 +319,8 @@ export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null, 
         onClick={() => (recording ? rec.stop() : void rec.start())}
         onCancel={recording ? () => rec.cancel() : undefined}
         cancelLabel={<T k="cancel" inline />}
+        onCancelBusy={busy === 'understanding' && inflight.current ? cancelUpload : undefined}
+        cancelBusyLabel={<T k="cancel" inline />}
         guide={`${stage}-mic`}
       />
       <p className="hint lock-note">
@@ -297,8 +372,8 @@ export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null, 
       {message && (
         <p className={`status ${message === 'capped' ? 'status-pending' : 'status-stale'}`} role="alert">
           <T k={message} />
-          {message !== 'capped' && lastUpload.current && (
-            <button type="button" className="link-inline" onClick={() => lastUpload.current && void upload(lastUpload.current)}>
+          {message !== 'capped' && canRetry && lastUpload.current && (
+            <button type="button" className="link-inline" onClick={() => lastUpload.current && void upload(lastUpload.current.rec, lastUpload.current.id)}>
               <T k="retryAudio" inline />
             </button>
           )}
@@ -331,6 +406,11 @@ export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null, 
                 <ProvChip key={i} p={p} />
               ))}
             </span>
+          )}
+          {heard.restored && (
+            <p className="hint" data-draft-restored={stage}>
+              <Icon name="history" size={16} /> <T k="draftRestored" inline />
+            </p>
           )}
           <textarea lang="hi" value={heard.text} onChange={(e) => setHeard({ ...heard, text: e.target.value })} rows={2} aria-label={s(pair('whatIHeard'))} />
           {intent?.kind === 'question' && (
@@ -814,6 +894,15 @@ export function CustomerApp() {
   const locale: UiLocale = pref === 'en' ? 'en' : 'hi';
   const showEn = pref !== 'native';
   const { view, connection, refetch, accept, transport, updatedAt } = useLiveView<CustomerView>('/api/me', '/api/me/stream');
+  // Finale Phase 1 (fix 6): drafts of another case are dropped when this case loads; all are dropped when the session
+  // ends (revoked, expired or deleted link).
+  const caseRef = view?.case_ref ?? null;
+  useEffect(() => {
+    if (caseRef) clearDrafts('customer', caseRef);
+  }, [caseRef]);
+  useEffect(() => {
+    if (connection === 'unauthorized' || connection === 'gone') clearDrafts('customer');
+  }, [connection]);
   const [step, setStep] = useState<Step>('items');
   const [preset, setPreset] = useState<{ ids: readonly string[]; deferred: readonly string[]; from: 'speech' | 'option' } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -945,6 +1034,7 @@ export function CustomerApp() {
         setStep('choose');
       }}
       sampleLines={scenario?.customer_lines ?? null}
+      scope={view?.mode === 'sample' ? null : (view?.case_ref ?? null)}
     />
   );
 

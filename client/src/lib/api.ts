@@ -25,9 +25,10 @@ export async function api<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: s
   }
 }
 
-/** A state-changing call: adds a new command_id. */
-export function command<T>(method: 'POST' | 'PATCH' | 'DELETE', url: string, body: Record<string, unknown> = {}): Promise<ApiResult<T>> {
-  return api<T>(method, url, { ...body, command_id: newCommandId() });
+/** A state-changing call: adds a new command_id, or the given one (finale Phase 1: a send restored after a
+ * refresh reuses the id it was first sent with, so the server treats a repeat as a duplicate). */
+export function command<T>(method: 'POST' | 'PATCH' | 'DELETE', url: string, body: Record<string, unknown> = {}, commandId?: string): Promise<ApiResult<T>> {
+  return api<T>(method, url, { ...body, command_id: commandId ?? newCommandId() });
 }
 
 export function navigate(path: string): void {

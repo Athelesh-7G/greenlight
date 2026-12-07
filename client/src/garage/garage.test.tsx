@@ -4,7 +4,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MechanicItemView, MechanicQuestionView } from '../../../server/view-types.ts';
-import { QuestionCard, ReasonBlock } from './GarageApp.tsx';
+import { LinkBaseStatus, QuestionCard, ReasonBlock, TamilComposer } from './GarageApp.tsx';
 
 afterEach(() => {
   cleanup();
@@ -110,5 +110,112 @@ describe('B5 reason: plain failure message and Translate again (B4 fix)', () => 
     render(<ReasonBlock caseId="c1" item={item({ status: 'ok', translated: 'Horn बाद में।', message: null, check: { status: 'ok', back: 'Horn அப்புறம்.', ok: true, issues: [] } })} customer="Deepak" />);
     expect(screen.queryByRole('button', { name: /Translate again/ })).toBeNull();
     expect(screen.getByText('Horn அப்புறம்.')).toBeTruthy();
+  });
+});
+
+describe('finale Phase 1 (bugs 1, 2): speech upload messages, Retry and Cancel in the Tamil composer', () => {
+  const clip = { clip_id: 'a1', recorded: true, audio_available: true, voice: 'maintainer' as const, duration_ms: 3840, mime: 'audio/mp4' };
+  const audio = () => new Response(new Blob([new Uint8Array([1, 2])], { type: 'audio/mp4' }), { status: 200 });
+  const uploads = () => (fetch as unknown as { mock: { calls: Array<[string, RequestInit]> } }).mock.calls.filter(([u]) => u.includes('/turns/audio'));
+
+  it('a rejected key shows the key message and NO Retry; a busy provider shows Retry that resends the same command id', async () => {
+    const replies = [() => json({ code: 'PROVIDER_AUTH', category: 'key_rejected', message: 'x' }, 503), () => json({ code: 'PROVIDER_ERROR', category: 'unavailable', message: 'x' }, 503), () => json({ ok: true, transcript: 'பிரேக் உடனே' })];
+    let n = 0;
+    vi.stubGlobal('fetch', vi.fn(async (u: string) => (u.includes('/turns/audio') ? replies[n++]!() : audio())));
+    render(<QuestionCard caseId="c1" q={q} onError={() => {}} sample={{ clip, texts: [] }} />);
+    fireEvent.click(screen.getByRole('button', { name: /voice reply/ }));
+    await screen.findByText(/did not accept the API key/);
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /voice reply/ }));
+    await screen.findByText(/busy or not responding/);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await screen.findByDisplayValue('பிரேக் உடனே');
+    const ids = uploads().map(([, init]) => (init.headers as Record<string, string>)['X-Command-Id']);
+    expect(ids).toHaveLength(3);
+    expect(ids[2]).toBe(ids[1]); // Retry reuses the id: the server can return a result it already has, at no cost
+    expect(ids[1]).not.toBe(ids[0]);
+  });
+
+  it('Cancel while listening stops waiting, says nothing was used, and a late transcript is never shown', async () => {
+    let answer: (r: Response) => void = () => {};
+    vi.stubGlobal('fetch', vi.fn((u: string) => (u.includes('/turns/audio') ? new Promise<Response>((r) => (answer = r)) : Promise.resolve(audio()))));
+    render(<QuestionCard caseId="c1" q={q} onError={() => {}} sample={{ clip, texts: [] }} />);
+    fireEvent.click(screen.getByRole('button', { name: /voice reply/ }));
+    const cancel = await screen.findByRole('button', { name: 'Cancel' });
+    expect(screen.getByText('Listening to the recording…')).toBeTruthy();
+    fireEvent.click(cancel);
+    await screen.findByText(/Cancelled\. Nothing was used/);
+    answer(json({ ok: true, transcript: 'தாமதமான பதில்' }));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByDisplayValue('தாமதமான பதில்')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+  });
+});
+
+describe('finale Phase 1 (fix 6): unsent drafts survive a refresh, with no provider call to restore', () => {
+  afterEach(() => sessionStorage.clear());
+  it('a typed answer is restored into the composer with a note; nothing is fetched to restore it', async () => {
+    const { saveDraft } = await import('../lib/drafts.ts');
+    saveDraft('garage', 'c1', 'answer:q1', { text: 'பிரேக் உடனே மாத்தணும்', original: null, draft_id: null });
+    const f = vi.fn();
+    vi.stubGlobal('fetch', f);
+    const { container } = render(<QuestionCard caseId="c1" q={q} onError={() => {}} persist />);
+    expect(screen.getByDisplayValue('பிரேக் உடனே மாத்தணும்')).toBeTruthy();
+    expect(container.querySelector('[data-draft-restored="answer"]')).not.toBeNull();
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it('a restored preview sends with the SAME command id it was first sent with, then is cleared', async () => {
+    const { loadDraft, saveDraft } = await import('../lib/drafts.ts');
+    saveDraft('garage', 'c1', 'preview:q1', { text: 'பிரேக் உடனே', draft_id: null, send_cmd: 'cmd-first-attempt', preview: { preview_id: 'p1', translated: 'ब्रेक अभी बदलिए।', back: 'பிரேக் இப்பவே', check: { ok: true, issues: [] } } });
+    const calls = mockFetch([() => json({ ok: true, duplicate: true, view: null })]);
+    render(<QuestionCard caseId="c1" q={q} onError={() => {}} persist />);
+    expect(screen.getByText('ब्रेक अभी बदलिए।')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Send answer/ }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]!.body).toMatchObject({ command_id: 'cmd-first-attempt', preview_id: 'p1' });
+    await waitFor(() => expect(loadDraft('garage', 'c1', 'preview:q1')).toBeNull());
+  });
+
+  it('persistence off (Guided demo cases): nothing is read or written', async () => {
+    const { saveDraft } = await import('../lib/drafts.ts');
+    saveDraft('garage', 'c1', 'answer:q1', { text: 'restored?', original: null, draft_id: null });
+    render(<QuestionCard caseId="c1" q={q} onError={() => {}} />);
+    expect(screen.queryByDisplayValue('restored?')).toBeNull();
+  });
+});
+
+describe('finale Phase 1 (fix 7): recorded clip button (GL_LIVE_CLIP)', () => {
+  it('flag off: no recorded-clip button; flag on: it gives a labelled draft and submits nothing by itself', async () => {
+    const onUse = vi.fn(async () => true);
+    const { unmount } = render(<TamilComposer caseId="c1" purpose="findings" onUse={onUse} useLabel="useTranscript" />);
+    expect(screen.queryByRole('button', { name: /recorded clip/i })).toBeNull();
+    unmount();
+    const calls = mockFetch([() => json({ ok: true, draft_id: 'd1', transcript: 'செயின் லூசா இருக்கு', stt: null, provenance: [], input: 'recorded_clip' })]);
+    render(<TamilComposer caseId="c1" purpose="findings" onUse={onUse} useLabel="useTranscript" liveClip />);
+    // The microphone stays available next to the clip button.
+    const mic = screen.getAllByRole('button').filter((b) => b.closest('[data-mic]') || /speak|record/i.test(b.getAttribute('aria-label') ?? b.textContent ?? ''));
+    expect(mic.length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: /Send the recorded clip/ }));
+    await screen.findByDisplayValue('செயின் லூசா இருக்கு');
+    expect(screen.getByText(/Input: the recorded clip/)).toBeTruthy();
+    expect(calls.map((c) => c.url)).toEqual(['/api/cases/c1/live-clip']);
+    expect(onUse).not.toHaveBeenCalled();
+  });
+});
+
+describe('finale Phase 1 (fix 8): link address status', () => {
+  const base = { source: 'request' as const, public_url_ignored: null };
+  it('localhost, private LAN (http: no phone mic), https tunnel, and an ignored GL_PUBLIC_URL', () => {
+    const { container, rerender } = render(<LinkBaseStatus lb={{ ...base, base: 'http://localhost:3104', kind: 'loopback', secure: false, host: 'localhost:3104' }} />);
+    expect(container.textContent).toMatch(/phone cannot open the link/);
+    rerender(<LinkBaseStatus lb={{ ...base, base: 'http://172.20.10.2:3104', kind: 'private_lan', secure: false, host: '172.20.10.2:3104' }} />);
+    expect(container.textContent).toMatch(/may open only on the same Wi-Fi or hotspot/);
+    expect(container.textContent).toMatch(/Safari will not allow the microphone/);
+    expect(container.textContent).not.toMatch(/cannot open/);
+    rerender(<LinkBaseStatus lb={{ ...base, base: 'https://abc.trycloudflare.com', kind: 'https', secure: true, host: 'abc.trycloudflare.com' }} />);
+    expect(container.textContent).toMatch(/abc\.trycloudflare\.com \(https\)\. Suitable/);
+    rerender(<LinkBaseStatus lb={{ ...base, base: 'http://localhost:3104', kind: 'loopback', secure: false, host: 'localhost:3104', public_url_ignored: 'must not contain ? or #' }} />);
+    expect(container.textContent).toMatch(/GL_PUBLIC_URL was ignored \(must not contain \? or #\)/);
   });
 });

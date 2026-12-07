@@ -13,7 +13,7 @@ describe('garage passcode (PLAN 7.4)', () => {
     expect((await kit.garage.post('/api/garage/login').send({ passcode: 'wrong-pass' })).status).toBe(401);
     await login(kit);
     expect((await kit.garage.get('/api/cases')).status).toBe(200);
-    expect((await kit.garage.get('/api/garage/status')).body).toEqual({ login_required: true, logged_in: true, configured: true, sample_case: null });
+    expect((await kit.garage.get('/api/garage/status')).body).toEqual({ login_required: true, logged_in: true, configured: true, sample_case: null, live_clip: false, sample_enabled: false, guided_url: null });
   });
   it('is optional when there is no key and no passcode (keyless dev)', async () => {
     kit = await makeKit({ SARVAM_API_KEY: '', GARAGE_PASSCODE: '' });

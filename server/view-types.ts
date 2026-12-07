@@ -44,6 +44,9 @@ export interface CustomerItemView {
   readonly previous_price_display: string | null;
   /** Selvam's reason, machine-translated (B3); null when there is none or it was not translated. */
   readonly reason: { readonly text: string; readonly chip: Twin; readonly provenance: ProvenanceView | null; readonly gloss: GlossView | null } | null;
+  /** Finale Phase 1 (bug 3): Selvam gave a reason, but no translated text can be shown yet (failed, rejected or not
+   * run); the phone says so instead of showing nothing. A failed translation is never shown as a reason. */
+  readonly reason_pending: boolean;
   /** Templated English item line (shown under the Hindi when the UI locale is English). */
   readonly line_en: string;
   readonly has_audio: boolean;
@@ -130,6 +133,8 @@ export type SpeechStatus = 'available' | 'key_not_set' | 'paused' | 'no_voice';
 
 export interface CustomerView {
   readonly role: 'customer';
+  /** Finale Phase 1: a short hash of the case id, used only to scope this tab's unsent drafts. */
+  readonly case_ref: string;
   readonly revision: number;
   readonly vehicle_label: string | null;
   readonly language: CustomerLanguage;

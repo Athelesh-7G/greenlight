@@ -19,6 +19,8 @@ import { clearSessionCookie, parseCookies, RateLimiter, safeEqual, setSessionCoo
 import { hashSecret } from './sessions.ts';
 import { newId, type Services } from './services.ts';
 import { PREVIEW_TTL_MS, type Lang2 } from './speech.ts';
+import { guidedDemoUrl, linkBaseFor } from './link-base.ts';
+import { LIVE_CLIP, liveClipAudio } from './live-clip.ts';
 import type { CaseListEntry, RateCardEntry } from './view-types.ts';
 import { findingsFor } from './views.ts';
 import { itemSpeech, readbackSpeech } from './spoken.ts';
@@ -31,8 +33,8 @@ const GARAGE_TTL_MS = 12 * 3_600_000;
 const CommandIdField = z.string().regex(/^[A-Za-z0-9_:-]{1,128}$/);
 const Paise = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 
-function fail(res: Response, status: number, code: string, message: string): void {
-  res.status(status).json({ code, message });
+function fail(res: Response, status: number, code: string, message: string, extra: Record<string, string> = {}): void {
+  res.status(status).json({ code, message, ...extra });
 }
 
 const STATUS: Record<string, number> = {
@@ -186,7 +188,8 @@ export function apiRoutes(s: Services): Router {
     const access = garageAccess(s.config);
     const sess = s.sessions.lookup(cookies(req)[GARAGE_COOKIE], 'garage');
     const sample = sess?.case_id && s.isSampleCase(sess.case_id) ? sess.case_id : null;
-    res.json({ login_required: access !== 'open' && !sample, logged_in: access === 'open' || sess !== null, configured: access !== 'misconfigured', sample_case: sample });
+    // Finale Phase 1: the Live garage screen's options (fix 7 recorded clip, fix 10 Guided shortcut); flags only.
+    res.json({ login_required: access !== 'open' && !sample, logged_in: access === 'open' || sess !== null, configured: access !== 'misconfigured', sample_case: sample, live_clip: s.config.liveClip && s.config.mode === 'live', sample_enabled: s.config.sampleEnabled, guided_url: s.config.mode === 'live' && s.config.sampleEnabled ? guidedDemoUrl(req.protocol, req.get('host'), s.config.port) : null });
   });
 
   r.use('/sample', sampleRoutes(s, { garage: GARAGE_COOKIE, customer: CUSTOMER_COOKIE }));
@@ -303,17 +306,17 @@ export function apiRoutes(s: Services): Router {
   const audioHeaders = (req: Request, res: Response): { commandId: string; durationMs: number; mime: string } | null => {
     const commandId = String(req.get('x-command-id') ?? '');
     if (!commandId) {
-      fail(res, 400, 'MISSING_COMMAND_ID', 'Every upload needs an X-Command-Id header');
+      fail(res, 400, 'MISSING_COMMAND_ID', 'Every upload needs an X-Command-Id header', { category: 'invalid_upload' });
       return null;
     }
     if (!CommandIdField.safeParse(commandId).success) {
-      fail(res, 400, 'INVALID_REQUEST', 'Bad X-Command-Id');
+      fail(res, 400, 'INVALID_REQUEST', 'Bad X-Command-Id', { category: 'invalid_upload' });
       return null;
     }
     const durationMs = Number(req.get('x-duration-ms') ?? '0');
     const mime = String(req.get('content-type') ?? 'application/octet-stream');
     if (!/^audio\//.test(mime)) {
-      fail(res, 415, 'UNSUPPORTED_MEDIA', 'Send audio (audio/mp4, audio/webm, audio/ogg, audio/wav)');
+      fail(res, 415, 'UNSUPPORTED_MEDIA', 'This recording format is not supported. Use a current browser, or type instead.', { category: 'unsupported_format' });
       return null;
     }
     return { commandId, durationMs, mime };
@@ -354,7 +357,7 @@ export function apiRoutes(s: Services): Router {
     const out = await s.speechFor(id).transcribe(id, h.commandId, 'customer', lang, audio, h.mime, h.durationMs);
     if (!out.ok) {
       if (out.providerFault) await s.exec(id, { command_id: `fault-${newId()}`, type: 'provider_fault', actor: 'system', source: 'system', provider: 'stt', stage: 'customer_stt', status: out.status, message: out.code });
-      return fail(res, out.status, out.code, out.message);
+      return fail(res, out.status, out.code, out.message, { category: out.category });
     }
     const intent = describeIntent(state, out.transcript);
     if (intent.kind === 'confirm_like') {
@@ -701,7 +704,34 @@ export function apiRoutes(s: Services): Router {
     const token = await s.tokens.issue(id, linkId, s.config.linkTtlHours * 3_600_000);
     await s.sessions.revokeWhere((x) => x.case_id === id && x.kind === 'customer' && x.link_id !== linkId);
     s.hub.endWhere((x) => x.caseId === id && x.role === 'customer', 'revoked');
-    res.json({ ok: true, duplicate: false, link_url: `${req.protocol}://${req.get('host')}/c/${token}`, view: s.mechanicViewFor(id) });
+    // Finale Phase 1 (fix 8): GL_PUBLIC_URL when set and valid (a Host header never overrides it), else this address.
+    const lb = linkBaseFor(s.config.publicUrl, req.protocol, req.get('host'));
+    res.json({ ok: true, duplicate: false, link_url: `${lb.base}/c/${token}`, link_base: lb, view: s.mechanicViewFor(id) });
+  });
+
+  // Finale Phase 1 (fix 8): where a new link would point, so the garage screen can warn before it is created.
+  g.get('/garage/link-base', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ ...linkBaseFor(s.config.publicUrl, req.protocol, req.get('host')), public_url_ignored: s.config.publicUrlError });
+  });
+
+  // Finale Phase 1 (fix 7): GL_LIVE_CLIP=1: the maintainer's committed A1 recording through the REAL speech-to-text
+  // path of a Live case. The result is a draft like any recording (reviewed, never auto-submitted), labelled as a
+  // recorded clip in the response and in its provenance (voice "maintainer", step "recorded-clip:a1").
+  g.post('/cases/:id/live-clip', async (req, res) => {
+    const id = withCase(req, res);
+    if (!id) return;
+    if (!s.config.liveClip || s.config.mode !== 'live' || s.isSampleCase(id)) return fail(res, 404, 'NOT_ENABLED', 'The recorded clip is not enabled on this server');
+    const b = body(req, res, {});
+    if (!b) return;
+    const clip = liveClipAudio(s.config.samplesDir, s.speech.config.max_upload_bytes);
+    if (!clip) return fail(res, 404, 'CLIP_MISSING', 'The recorded clip is not in this copy of Greenlight');
+    const out = await s.speechFor(id).transcribe(id, b.command_id, 'mechanic', 'ta', clip, LIVE_CLIP.mime, LIVE_CLIP.duration_ms, { recordedClip: LIVE_CLIP.id });
+    if (!out.ok) {
+      if (out.providerFault) await s.exec(id, { command_id: `fault-${newId()}`, type: 'provider_fault', actor: 'system', source: 'system', provider: 'stt', stage: 'mechanic_stt', status: out.status, message: out.code });
+      return fail(res, out.status, out.code, out.message, { category: out.category });
+    }
+    res.json({ ok: true, draft_id: b.command_id, transcript: out.transcript, stt: out.stt, provenance: out.provenance, input: 'recorded_clip' });
   });
 
   g.delete('/cases/:id/link', async (req, res) => {
@@ -739,7 +769,7 @@ export function apiRoutes(s: Services): Router {
     const out = await s.speechFor(id).transcribe(id, h.commandId, 'mechanic', 'ta', audio, h.mime, h.durationMs);
     if (!out.ok) {
       if (out.providerFault) await s.exec(id, { command_id: `fault-${newId()}`, type: 'provider_fault', actor: 'system', source: 'system', provider: 'stt', stage: 'mechanic_stt', status: out.status, message: out.code });
-      return fail(res, out.status, out.code, out.message);
+      return fail(res, out.status, out.code, out.message, { category: out.category });
     }
     res.json({ ok: true, draft_id: h.commandId, transcript: out.transcript, stt: out.stt, provenance: out.provenance });
   });

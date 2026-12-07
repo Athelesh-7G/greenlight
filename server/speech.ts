@@ -8,6 +8,7 @@ import type { Provenance } from '../src/engine/provenance.ts';
 import type { RateCard } from '../src/engine/rate-card.ts';
 import { NeedsKeyError, normaliseText, type RecordedSttProvider } from '../src/speech/recorded.ts';
 import { ProviderError } from '../src/speech/http.ts';
+import { speechFailureOf, type SpeechFailure } from '../src/speech/stt-errors.ts';
 import type { SttProvider } from '../src/speech/stt.ts';
 import type { LangCode, TranslateProvider } from '../src/speech/translate.ts';
 import { checkTranslation, type TranslationCheck } from '../src/understand/answer-meaning.ts';
@@ -38,7 +39,7 @@ export function loadSpeechConfig(file = path.resolve('config/speech.json')): Spe
 export type Lang2 = 'hi' | 'ta' | 'en';
 const CODE: Record<Lang2, LangCode> = { hi: 'hi-IN', ta: 'ta-IN', en: 'en-IN' };
 
-export type SpeechError = { readonly ok: false; readonly status: number; readonly code: string; readonly message: string; readonly providerFault: boolean };
+export type SpeechError = { readonly ok: false; readonly status: number; readonly code: string; readonly message: string; readonly providerFault: boolean; readonly category: SpeechFailure };
 
 export interface Draft {
   readonly case_id: string;
@@ -125,6 +126,9 @@ export class SpeechService {
   private readonly limiter: RateLimiter;
   private readonly now: () => number;
   private readonly drafts = new Map<string, Draft>();
+  /** Finale Phase 1: transcriptions in flight by draft key, so a Cancel then Retry with the same command id joins the
+   * running call instead of paying for a second one (the upstream call is never cancelled; its result is kept). */
+  private readonly inflight = new Map<string, Promise<({ ok: true } & Draft) | SpeechError>>();
   private readonly previews = new Map<string, AnswerPreview>();
   private readonly reasonPreviews = new Map<string, ReasonPreview>();
   private readonly reasonChecks = new Map<string, ReasonCheck>();
@@ -280,35 +284,52 @@ export class SpeechService {
     return r;
   }
 
-  private fail(status: number, code: string, message: string, providerFault = false): SpeechError {
-    return { ok: false, status, code, message, providerFault };
+  private fail(status: number, code: string, message: string, providerFault = false, category: SpeechFailure = speechFailureOf({ code }, status)): SpeechError {
+    return { ok: false, status, code, message, providerFault, category };
   }
 
+  /** Plain messages only (never provider text); each with its machine-readable category (finale Phase 1, bugs 1 and 4). */
   private mapError(e: unknown): SpeechError {
     if (e instanceof ProviderError) {
-      // B11 Phase 8: plain messages for a judge running Live with their own key (codes unchanged; never provider text).
-      if (e.kind === 'balance_exhausted') return this.fail(503, 'PROVIDER_BALANCE', 'The speech provider account has no credits left. Top it up, or use the Guided demo (no key).', true);
-      if (e.kind === 'auth') return this.fail(503, 'PROVIDER_AUTH', 'The speech provider rejected the API key. Check the key, or use the Guided demo (no key).', true);
-      if (e.kind === 'rate_limited' || e.kind === 'server' || e.kind === 'timeout' || e.kind === 'network') return this.fail(503, 'PROVIDER_ERROR', 'The speech provider is busy or did not respond. Wait a few seconds and try again.', true);
-      return this.fail(503, 'PROVIDER_ERROR', `Speech service problem (${e.kind}). Try again, or type instead.`, true);
+      // B11 Phase 8: plain messages for a judge running Live with their own key (never provider text).
+      if (e.kind === 'balance_exhausted') return this.fail(503, 'PROVIDER_BALANCE', 'The speech provider account has no credits left. Top it up, or use the Guided demo (no key).', true, 'no_credits');
+      if (e.kind === 'auth') return this.fail(503, 'PROVIDER_AUTH', 'The speech provider rejected the API key. Check the key, or use the Guided demo (no key).', true, 'key_rejected');
+      if (e.kind === 'rate_limited' && e.status === 429) return this.fail(503, 'PROVIDER_ERROR', 'The speech provider is busy or did not respond. Wait a few seconds and try again.', true, 'rate_limited');
+      if (e.kind === 'rate_limited' || e.kind === 'server' || e.kind === 'timeout' || e.kind === 'network' || e.kind === 'bad_response') return this.fail(503, 'PROVIDER_ERROR', 'The speech provider is busy or did not respond. Wait a few seconds and try again.', true, 'unavailable');
+      // HTTP 400/422: the provider could not use this recording (for example over its 30 s limit, or a format it cannot read).
+      return this.fail(422, 'PROVIDER_REJECTED_AUDIO', 'The speech service could not use this recording. Record a shorter, clear clip, or type instead.', true, 'audio_rejected');
     }
-    return this.fail(503, 'PROVIDER_ERROR', 'Speech service problem. Try again, or type instead.', true);
+    return this.fail(503, 'PROVIDER_ERROR', 'The speech provider is busy or did not respond. Wait a few seconds and try again.', true, 'unavailable');
   }
 
   /**
    * Transcribes one recorded turn (memory only) and keeps the result as a draft under its command id, so a repeated
    * upload with the same command id returns the same transcript without a second paid call.
    */
-  async transcribe(caseId: string, commandId: string, role: 'mechanic' | 'customer', lang: Lang2, audio: Uint8Array | { readonly sha256: string }, mime: string, durationMs: number): Promise<({ ok: true } & Draft) | SpeechError> {
+  async transcribe(caseId: string, commandId: string, role: 'mechanic' | 'customer', lang: Lang2, audio: Uint8Array | { readonly sha256: string }, mime: string, durationMs: number, input: { readonly recordedClip?: string } = {}): Promise<({ ok: true } & Draft) | SpeechError> {
     const existing = this.draft(caseId, commandId);
     if (existing) return { ok: true, ...existing };
+    const key = this.draftKey(caseId, commandId);
+    const running = this.inflight.get(key);
+    if (running) return running;
+    const p = this.transcribeOnce(caseId, commandId, role, lang, audio, mime, durationMs, input);
+    this.inflight.set(key, p);
+    try {
+      return await p;
+    } finally {
+      this.inflight.delete(key);
+    }
+  }
+
+  private async transcribeOnce(caseId: string, commandId: string, role: 'mechanic' | 'customer', lang: Lang2, audio: Uint8Array | { readonly sha256: string }, mime: string, durationMs: number, input: { readonly recordedClip?: string }): Promise<({ ok: true } & Draft) | SpeechError> {
     if (!this.stt) return this.fail(503, 'KEY_NOT_SET', 'Speech provider key not set');
     const byHash = !(audio instanceof Uint8Array);
     // B6: a recorded clip whose audio file is not in this checkout is looked up by its audio hash (Sample mode only).
     if (byHash && !('transcribeSha' in this.stt)) return this.fail(400, 'EMPTY_AUDIO', 'No audio was received');
     if (!byHash && audio.length === 0) return this.fail(400, 'EMPTY_AUDIO', 'No audio was received');
     if (!byHash && audio.length > this.config.max_upload_bytes) return this.fail(413, 'AUDIO_TOO_LARGE', 'The recording is too large');
-    if (!Number.isFinite(durationMs) || durationMs <= 0 || durationMs > this.config.max_record_ms + 2000) return this.fail(400, 'BAD_DURATION', 'Recordings can be up to 25 seconds');
+    if (!Number.isFinite(durationMs) || durationMs <= 0) return this.fail(400, 'BAD_DURATION', 'The recording did not arrive correctly. Record again, or type instead.');
+    if (durationMs > this.config.max_record_ms + 2000) return this.fail(400, 'TOO_LONG', `Recordings can be up to ${Math.round(this.config.max_record_ms / 1000)} seconds. Record a shorter clip, or type instead.`);
     const cfg = role === 'mechanic' ? this.config.mechanic_stt : this.config.customer_stt;
     const languageCode = cfg.language_code === 'auto' ? null : role === 'mechanic' ? cfg.language_code : CODE[lang];
     const parallel = role === 'mechanic' && this.config.translation_source === 'transcribe';
@@ -339,8 +360,10 @@ export class SpeechService {
       if ((detected && !allowedCodes.includes(detected)) || scriptMismatch(transcript, role === 'mechanic' ? SCRIPTS.ta : SCRIPTS[lang])) {
         return this.fail(422, 'UNSUPPORTED_LANGUAGE', role === 'mechanic' ? 'I could not understand this language. Please speak Tamil.' : 'I could not understand this language. Please speak Hindi.');
       }
-      const provenance: Provenance[] = [main.provenance ? { ...main.provenance, match: 'scenario-step' } : liveProvenance('stt', cfg.model, cfg.mode)];
-      if (alt) provenance.push(alt.provenance ? { ...alt.provenance, stage: 'stt_translation_source', match: 'scenario-step' } : liveProvenance('stt_translation_source', t.model, t.mode));
+      // Finale Phase 1 (fix 7): a live transcription of the maintainer's committed clip says so (voice + step id).
+      const live = (stage: Provenance['stage'], model: string, mode: string | null): Provenance => ({ ...liveProvenance(stage, model, mode), ...(input.recordedClip ? { voice: 'maintainer' as const, step_id: `recorded-clip:${input.recordedClip}` } : {}) });
+      const provenance: Provenance[] = [main.provenance ? { ...main.provenance, match: 'scenario-step' } : live('stt', cfg.model, cfg.mode)];
+      if (alt) provenance.push(alt.provenance ? { ...alt.provenance, stage: 'stt_translation_source', match: 'scenario-step' } : live('stt_translation_source', t.model, t.mode));
       if (main.provenance) {
         this.addFlow(caseId, transcript);
         this.addFlow(caseId, alt?.transcript);

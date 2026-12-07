@@ -218,7 +218,7 @@ describe('B6 Sample mode over HTTP (fixture library)', () => {
     const { agent, caseId } = await start(kit);
     const own = await agent.post(`/api/cases/${caseId}/turns/audio`).set('content-type', 'audio/webm').set('x-command-id', 'mine').set('x-duration-ms', '3000').send(Buffer.from('my own voice'));
     expect(own.status).toBe(422);
-    expect(own.body).toEqual({ code: 'NEEDS_KEY', message: 'Transcribing a new recording needs a Sarvam key. Use a recorded clip or add a key to run this live.' });
+    expect(own.body).toEqual({ code: 'NEEDS_KEY', category: 'needs_key', message: 'Transcribing a new recording needs a Sarvam key. Use a recorded clip or add a key to run this live.' });
     const edited = TRANSCRIPT.replace('ரொம்ப', 'கொஞ்சம்');
     let m = mv((await agent.post(`/api/cases/${caseId}/turns`).send({ command_id: cmd(), text: edited })).body);
     for (const f of m.findings.filter((x) => x.kind === 'match')) m = mv((await agent.post(`/api/cases/${caseId}/findings/accept`).send({ command_id: cmd(), finding_id: f.finding_id })).body);

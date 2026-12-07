@@ -1,6 +1,7 @@
 // Typed configuration. Environment is read once, at startup, and values are trimmed.
 // Secrets live only in this object on the server; nothing here is ever sent to a client
 // except the derived `liveAvailable` flag (see publicConfig).
+import { parsePublicUrl } from './link-base.ts';
 
 export interface Config {
   readonly port: number;
@@ -32,6 +33,14 @@ export interface Config {
   /** B8: GL_LIVE_DEMO_URL, a hosted Live deployment shown as a "Live demo" link on the home page. https only
    * (anything else is ignored); read at runtime, never baked into the build. null when unset. */
   readonly liveDemoUrl: string | null;
+  /** Finale Phase 1 (fix 8): GL_PUBLIC_URL, the base of Deepak's link (origin, no trailing slash); null when unset or
+   * invalid (then the address the laptop used is the base). */
+  readonly publicUrl: string | null;
+  /** Why GL_PUBLIC_URL was ignored (plain words, never the value); null when it is unset or valid. */
+  readonly publicUrlError: string | null;
+  /** Finale Phase 1 (fix 7): GL_LIVE_CLIP=1 lets a Live case send the maintainer's committed A1 recording through the
+   * real speech-to-text path, labelled "Recorded clip". Default off. */
+  readonly liveClip: boolean;
 }
 
 export interface PublicConfig {
@@ -102,6 +111,9 @@ export function loadConfig(env: Env): Config {
   const mode: 'live' | 'sample' = modeSetting === 'auto' ? (key ? 'live' : 'sample') : modeSetting;
   const sampleFlag = read(env, 'GL_SAMPLE_ENABLED');
   if (sampleFlag !== '' && sampleFlag !== '0' && sampleFlag !== '1') throw new Error(`GL_SAMPLE_ENABLED must be 0 or 1 (got "${sampleFlag}")`);
+  const clipFlag = read(env, 'GL_LIVE_CLIP');
+  if (clipFlag !== '' && clipFlag !== '0' && clipFlag !== '1') throw new Error(`GL_LIVE_CLIP must be 0 or 1 (got "${clipFlag}")`);
+  const publicUrl = parsePublicUrl(read(env, 'GL_PUBLIC_URL'));
   return Object.freeze({
     port: parsePort(read(env, 'PORT')),
     host: read(env, 'HOST') || '0.0.0.0',
@@ -122,6 +134,9 @@ export function loadConfig(env: Env): Config {
     designGallery: read(env, 'GL_DESIGN') === '1',
     glossEnabled: parseEnum(env, 'GL_GLOSS', ['on', 'off'] as const, 'on') === 'on',
     liveDemoUrl: parseLiveDemoUrl(read(env, 'GL_LIVE_DEMO_URL')),
+    publicUrl: publicUrl?.ok ? publicUrl.base : null,
+    publicUrlError: publicUrl && !publicUrl.ok ? publicUrl.reason : null,
+    liveClip: clipFlag === '1',
   });
 }
 

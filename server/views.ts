@@ -2,6 +2,7 @@
 // (templates and numbers.ts) applied to ledger values (GL-9); translated text is shown only as Selvam's reason or
 // answer, labelled machine-translated, and has passed the number guard (DEC-56). Customer views carry no hashes,
 // provider names, other cases or mechanic-only data.
+import { createHash } from 'node:crypto';
 import { budgetOptions } from '../src/engine/budget.ts';
 import type { EngineEvent } from '../src/engine/events.ts';
 import { lineTotal } from '../src/engine/money.ts';
@@ -144,6 +145,9 @@ function hasConfirmation(state: CaseState): boolean {
   return Object.values(state.selections).some((x) => x.status === 'CONFIRMED');
 }
 
+/** Finale Phase 1 (fix 6): a short, non-secret label of the case for the phone's tab-local drafts (never the id). */
+export const caseRef = (caseId: string): string => createHash('sha256').update(`case-ref:${caseId}`).digest('hex').slice(0, 16);
+
 export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
   const lang = state.customer_language;
   const card = ctx.rateCard;
@@ -158,6 +162,7 @@ export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
     const snap = latest?.items.find((s) => s.item_id === i.item_id);
     const prev = snap && snap.version !== i.version ? lineTotal(snap.qty, snap.unit_price_paise) : null;
     const reason = state.reasons[i.item_id];
+    const reasonOk = !!reason && reason.status === 'ok' && !!reason.translated_text && reason.target_language === lang;
     return {
       item_id: i.item_id,
       version: i.version,
@@ -173,7 +178,8 @@ export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
       selectable: i.state === 'SENT' || i.state === 'REAUTH_REQUIRED',
       previous_price_paise: prev !== null && prev !== total ? prev : null,
       previous_price_display: prev !== null && prev !== total ? formatRupees(prev) : null,
-      reason: reason && reason.status === 'ok' && reason.translated_text && reason.target_language === lang ? { text: reason.translated_text, chip: twinFixed('reason_chip', lang), provenance: translationProv(prov.reason.get(i.item_id)), gloss: gl(prov.reasonSent.get(i.item_id), 'ta') } : null,
+      reason: reasonOk && reason.translated_text ? { text: reason.translated_text, chip: twinFixed('reason_chip', lang), provenance: translationProv(prov.reason.get(i.item_id)), gloss: gl(prov.reasonSent.get(i.item_id), 'ta') } : null,
+      reason_pending: !reasonOk && !!i.source_phrase,
       line_en: itemLine('en', i, card).display,
       has_audio: can(itemSpeech(state, i, card)),
     };
@@ -211,6 +217,7 @@ export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
   const b = banners(state);
   return {
     role: 'customer',
+    case_ref: caseRef(state.case_id ?? ""),
     revision: state.event_count,
     vehicle_label: state.vehicle_label,
     language: lang,

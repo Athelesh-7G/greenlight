@@ -95,6 +95,7 @@ describe('B4 fix: reasons from a typed turn (DEC-91)', () => {
     expect(p.body).toMatchObject({ ok: true, translated: HORN_HI, back_translation: HORN_BACK, check: { ok: true, issues: [] } });
     const { customer } = await customerFor(kit, caseId);
     expect(cv(await customer.get('/api/me')).items[0]!.reason).toBeNull();
+    expect(cv(await customer.get('/api/me')).items[0]!.reason_pending).toBe(true); // finale Phase 1 (bug 3): the phone says so
     const before = kit.services.store.get(caseId)!.lines.filter((l) => l.event.type === 'REASON_TRANSLATED');
     const applied = mv(await kit.garage.post(`/api/cases/${caseId}/items/${itemId}/reason/apply`).send({ command_id: cmd(), preview_id: p.body.preview_id }));
     expect(applied.items[0]!.reason).toMatchObject({ status: 'ok', translated: HORN_HI });
@@ -102,6 +103,7 @@ describe('B4 fix: reasons from a typed turn (DEC-91)', () => {
     expect(after).toHaveLength(before.length + 1); // the failed one stays in the ledger
     expect(after[0]!.event.payload).toMatchObject({ status: 'failed' });
     expect(cv(await customer.get('/api/me')).items[0]!.reason?.text).toBe(HORN_HI);
+    expect(cv(await customer.get('/api/me')).items[0]!.reason_pending).toBe(false);
   });
 
   it('429 seat_budget_exhausted_error: one call, no retry, "account needs attention"', async () => {
@@ -251,5 +253,22 @@ describe('B5 mandatory answer preview and meaning gate (DEC-87 closed)', () => {
     const r = await kit.garage.post(`/api/cases/${caseId}/answers`).send({ command_id: cmd(), text: A3, question_id: qid, preview_id: p2.body.preview_id });
     expect(r.status).toBe(200);
     expect(cv(await customer.get('/api/me')).questions[0]!.answers[0]!.text).toBe(GOOD);
+  });
+});
+
+describe('finale Phase 1 (bug 3): bounded waits when a provider hangs', () => {
+  it('a hanging Mayura fails a Send within about 10 s (4.5 s per attempt, one retry, at most 0.75 s backoff)', async () => {
+    const { MAYURA_TIMEOUT_MS } = await import('../src/speech/translate.ts');
+    const { MAX_TIMEOUT_RETRIES, backoffMs } = await import('../src/speech/http.ts');
+    expect(MAYURA_TIMEOUT_MS * (1 + MAX_TIMEOUT_RETRIES) + backoffMs(0, () => 1)).toBeLessThanOrEqual(10_000);
+  });
+  it('a hanging Saaras answers before the browser gives up (35 s), and well under 40 s', async () => {
+    const { STT_TIMEOUT_MS } = await import('../src/speech/stt.ts');
+    const { MAX_TIMEOUT_RETRIES, MAX_RATE_LIMIT_RETRIES, backoffMs } = await import('../src/speech/http.ts');
+    const { UPLOAD_TIMEOUT_MS } = await import('../client/src/lib/upload.ts');
+    let backoff = backoffMs(0, () => 1);
+    for (let i = 0; i < MAX_RATE_LIMIT_RETRIES; i += 1) backoff += backoffMs(i, () => 1);
+    expect(STT_TIMEOUT_MS * (1 + MAX_TIMEOUT_RETRIES) + backoff).toBeLessThan(UPLOAD_TIMEOUT_MS);
+    expect(UPLOAD_TIMEOUT_MS).toBeLessThanOrEqual(40_000);
   });
 });

@@ -165,3 +165,90 @@ describe('B11 Phase 8: own Sarvam key (stub provider, no network, no spend)', ()
     expect(netSpy).not.toHaveBeenCalled();
   });
 });
+
+describe('finale Phase 1 (bugs 1, 2, 4): speech failures carry a safe category and a plain message (stub provider)', () => {
+  let kit: Kit;
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    await kit?.close();
+  });
+  async function liveKit(stub: ReturnType<typeof stubSarvam>) {
+    kit = await makeKit(
+      { GL_MODE: 'auto', GL_SAMPLE_ENABLED: '1', GL_SAMPLE_AUDIO: 'off' },
+      {
+        stt: Object.assign(sarvamStt(FAKE_KEY, stub.http), { calls: [] as SttOptions[] }),
+        translate: Object.assign(sarvamTranslate(FAKE_KEY, stub.http), { calls: [] as Array<{ text: string; source: string; target: string }> }),
+        tts: Object.assign(sarvamTts(FAKE_KEY, stub.http), { calls: [] as string[] }),
+      },
+    );
+    await login(kit);
+    return (await newCase(kit)).case_id;
+  }
+  const post = (caseId: string, body: Uint8Array, h: Record<string, string> = {}) => {
+    let r = kit.garage.post(`/api/cases/${caseId}/turns/audio`).set('Content-Type', 'audio/mp4').set('X-Command-Id', h['id'] ?? cmd()).set('X-Duration-Ms', h['ms'] ?? '4000');
+    if (h['type']) r = r.set('Content-Type', h['type']);
+    return r.send(Buffer.from(body));
+  };
+
+  it('each provider failure maps to its category; no provider text, no "(request)" jargon; 400/422 is "audio_rejected"', async () => {
+    const stub = stubSarvam([{ status: 200, body: {} }]);
+    const caseId = await liveKit(stub);
+    const cases = [
+      [403, REJECTED, 'PROVIDER_AUTH', 'key_rejected'],
+      [402, { error: { code: 'insufficient_quota_error' } }, 'PROVIDER_BALANCE', 'no_credits'],
+      [429, { error: { code: 'rate_limit_exceeded_error' } }, 'PROVIDER_ERROR', 'rate_limited'],
+      [503, { error: { code: 'x' } }, 'PROVIDER_ERROR', 'unavailable'],
+      [500, { error: { code: 'x' } }, 'PROVIDER_ERROR', 'unavailable'],
+      [400, { error: { code: 'invalid_request_error', message: 'Audio duration exceeds 30 seconds' } }, 'PROVIDER_REJECTED_AUDIO', 'audio_rejected'],
+      [422, { error: { code: 'unprocessable' } }, 'PROVIDER_REJECTED_AUDIO', 'audio_rejected'],
+    ] as const;
+    for (const [status, body, code, category] of cases) {
+      stub.set([{ status, body }]);
+      const r = await post(caseId, fakeAudio('chain loose'));
+      expect(r.body).toMatchObject({ code, category });
+      const text = JSON.stringify(r.body);
+      expect(text).not.toMatch(/\(request\)|exceeds 30|invalid_request_error|Invalid API key provided|insufficient_quota/);
+    }
+  });
+
+  it('upload problems are refused before any provider call, each with its own category', async () => {
+    const stub = stubSarvam([{ status: 200, body: { transcript: 'x' } }]);
+    const caseId = await liveKit(stub);
+    expect((await post(caseId, new Uint8Array(0))).body).toMatchObject({ code: 'EMPTY_AUDIO', category: 'empty_audio' });
+    expect((await post(caseId, fakeAudio('a'), { ms: '31915' })).body).toMatchObject({ code: 'TOO_LONG', category: 'too_long' });
+    expect((await post(caseId, fakeAudio('a'), { ms: '0' })).body).toMatchObject({ code: 'BAD_DURATION', category: 'invalid_upload' });
+    expect((await post(caseId, fakeAudio('a'), { type: 'text/plain' })).body).toMatchObject({ code: 'UNSUPPORTED_MEDIA', category: 'unsupported_format' });
+    const big = await post(caseId, new Uint8Array(2_300_000));
+    expect(big.status).toBe(413);
+    expect(big.body).toMatchObject({ category: 'too_large' });
+    expect(stub.calls).toHaveLength(0);
+  });
+
+  it('a Retry with the same command id while the first call is still running joins it: one set of provider calls, one draft', async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    const calls: string[] = [];
+    const http: HttpDeps = {
+      fetch: async (input) => {
+        calls.push(String(input));
+        await gate;
+        return new Response(JSON.stringify({ request_id: 'r', transcript: 'chain loose', language_code: 'ta-IN' }), { status: 200 });
+      },
+      sleep: async () => {},
+      random: () => 0.5,
+    };
+    const stub = { ...stubSarvam([]), http };
+    const caseId = await liveKit(stub);
+    const id = cmd();
+    const first = post(caseId, fakeAudio('chain loose'), { id }).then((r) => r);
+    await new Promise((r) => setTimeout(r, 50));
+    const retry = post(caseId, fakeAudio('chain loose'), { id }).then((r) => r);
+    await new Promise((r) => setTimeout(r, 50));
+    release();
+    const [a, b] = await Promise.all([first, retry]);
+    expect(a.status).toBe(200);
+    expect(b.status).toBe(200);
+    expect(b.body.transcript).toBe(a.body.transcript);
+    expect(calls).toHaveLength(PARALLEL);
+  });
+});
