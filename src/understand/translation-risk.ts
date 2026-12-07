@@ -181,20 +181,21 @@ export const SOURCE_MISMATCH = 'The text that was translated is not the text you
 
 // ---------------- (c) added content ----------------
 const letters = (s: string) => (s.match(/[\p{L}\p{M}\p{N}]/gu) ?? []).length;
-const sentences = (s: string) => s.split(/[.!?।\n]+/u).filter((x) => /\p{L}/u.test(x)).length;
-/** Thresholds (DEC-172): over the 18 recorded Guided pairs Hindi/Tamil letter ratios are 0.70-1.49 and read-back/Tamil
- * 0.68-1.54, and the Hindi never has more sentences than the Tamil. Flag above 2.0 with at least 25 extra letters (a
- * short source cannot trip it), or when the Hindi has more sentences than the Tamil. */
+/** Thresholds (DEC-172, recalibrated in DEC-180): over 48 real Tamil->Hindi pairs (16 recorded Guided, 13 answers-eval,
+ * 19 from live case ledgers) Hindi/Tamil letter ratios are 0.66-1.49 and read-back/Tamil at most 1.50. Flag above 2.0
+ * with at least 25 extra letters (a short source cannot trip it). The former "more Hindi sentences than Tamil"
+ * criterion is gone (DEC-180): Saaras punctuates a spoken answer unevenly, so an unpunctuated Tamil answer translated
+ * into two Hindi sentences was flagged (the 7 Dec 2026 answer, ratio 0.71). Length only. */
 export const ADDED_RATIO = 2.0;
 export const ADDED_MIN_EXTRA = 25;
-export const ADDED_HINDI = 'The Hindi is much longer than what you said, or has an extra sentence.';
+export const ADDED_HINDI = 'The Hindi is much longer than what you said.';
 export const ADDED_BACK = 'Read back into Tamil, it is much longer than what you said.';
 
 export function checkAddedContent(source: string, hindi: string, back: string | null): RiskIssue[] {
   const out: RiskIssue[] = [];
   const s = letters(source);
   const longer = (t: string) => s > 0 && letters(t) / s > ADDED_RATIO && letters(t) - s >= ADDED_MIN_EXTRA;
-  if (longer(hindi) || sentences(hindi) > sentences(source)) out.push({ kind: 'added_content', detail: ADDED_HINDI, where: 'hindi' });
+  if (longer(hindi)) out.push({ kind: 'added_content', detail: ADDED_HINDI, where: 'hindi' });
   if (back !== null && longer(back)) out.push({ kind: 'added_content', detail: ADDED_BACK, where: 'back' });
   return out;
 }

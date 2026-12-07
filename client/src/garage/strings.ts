@@ -144,7 +144,7 @@ const S = {
   riskSensitiveAdded: { ta: 'நீங்கள் சொல்லாத உணர்ச்சிகரமான சொற்கள் இந்த மொழிபெயர்ப்பில் உள்ளன.', en: 'The translation contains sensitive wording that is not in what you said.' },
   riskSensitiveSaid: { ta: 'நீங்கள் சொன்ன உணர்ச்சிகரமான சொற்கள் இதில் உள்ளன. வாடிக்கையாளர் அதை நீங்கள் சொன்னபடியே பார்ப்பார்.', en: 'This contains sensitive wording that you said. The customer will see it as you said it.' },
   riskSource: { ta: 'மொழிபெயர்க்கப்பட்ட உரை நீங்கள் சரிபார்த்த உரை அல்ல.', en: 'The text that was translated is not the text you checked.' },
-  riskAddedHindi: { ta: 'நீங்கள் சொன்னதை விட இந்தி மிக நீளமாக உள்ளது, அல்லது கூடுதல் வாக்கியம் உள்ளது.', en: 'The Hindi is much longer than what you said, or has an extra sentence.' },
+  riskAddedHindi: { ta: 'நீங்கள் சொன்னதை விட இந்தி மிக நீளமாக உள்ளது.', en: 'The Hindi is much longer than what you said.' },
   riskAddedBack: { ta: 'தமிழில் திரும்பப் படிக்கும்போது, நீங்கள் சொன்னதை விட மிக நீளமாக உள்ளது.', en: 'Read back into Tamil, it is much longer than what you said.' },
   riskLeakTamil: { ta: 'இந்தியில் தமிழ் எழுத்துகள் உள்ளன.', en: 'The Hindi contains Tamil letters.' },
   riskLeakTanglish: { ta: 'நீங்கள் சொல்லாத, ஆங்கில எழுத்தில் எழுதிய தமிழ்ச் சொற்கள் மொழிபெயர்ப்பில் உள்ளன.', en: 'The translation contains romanised Tamil words you did not say.' },

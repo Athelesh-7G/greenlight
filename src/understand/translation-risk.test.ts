@@ -140,12 +140,19 @@ describe('A3(a) source consistency: the translated text against the text Selvam 
 });
 
 describe('A3(c) added content', () => {
-  it('flags a Hindi or read-back far longer than the source, and an extra Hindi sentence', () => {
+  it('flags a Hindi or read-back far longer than the source', () => {
     const src = 'horn work ஆகல';
     const long = 'Horn काम नहीं कर रहा है और इसके साथ ही आपकी गाड़ी का पूरा electrical system भी खराब हो चुका है';
     expect(checkAddedContent(src, long, null).map((i) => i.detail)).toEqual([ADDED_HINDI]);
     expect(checkAddedContent(src, 'Horn काम नहीं कर रहा।', `Horn work ஆகல. ${'கூடுதலாக ஏதோ ஒன்று '.repeat(4)}`).map((i) => i.detail)).toEqual([ADDED_BACK]);
-    expect(checkAddedContent('brake மாத்தணும்', 'Brake बदलना है। आज ही करो।', null).map((i) => i.detail)).toEqual([ADDED_HINDI]);
+  });
+  it('DEC-180: an extra Hindi sentence alone is not a warning (the 7 Dec unpunctuated answer); length still is', () => {
+    const ta = 'ஆ இல்லை இல்லை okay தான் ஒன்னும் இல்ல but battery செத்துருச்சு அவ்வளவுதான்.';
+    const hi = 'नहीं, नहीं, कोई बात नहीं, कुछ नहीं। लेकिन battery dead है, बस।';
+    expect(checkAddedContent(ta, hi, null)).toEqual([]);
+    expect(checkAddedContent('brake மாத்தணும்', 'Brake बदलना है। आज ही करो।', null)).toEqual([]);
+    // the whole gate: no warning, no notice (battery "dead" is the garage idiom, not a sensitive concept)
+    expect(checkTranslation({ source: ta, hindi: hi, back: null, card })).toEqual({ ok: true, issues: [] });
   });
   it('does not flag a faithful translation, or a short source with a naturally longer Hindi', () => {
     expect(checkAddedContent(INCIDENT_SOURCE, CLEAN_HINDI, null)).toEqual([]);
@@ -168,11 +175,11 @@ describe('A3(d) script leakage', () => {
 });
 
 describe('A3: the incident and the recorded Guided data', () => {
-  it('the reconstructed incident is flagged by the gate (sensitive wording, an extra trailing sentence, romanised Tamil)', () => {
+  it('the reconstructed incident is flagged by the gate (sensitive wording, romanised Tamil; not by length, DEC-180)', () => {
     const c = checkTranslation({ source: INCIDENT_SOURCE, reviewed: INCIDENT_SOURCE, hindi: `${CLEAN_HINDI} ${INCIDENT_HINDI_GARBLE}`, back: `ஆமாங்க, இன்னைக்கே change பண்ணனும். ${INCIDENT_TANGLISH}`, card });
     expect(c.ok).toBe(false);
-    // appended as a trailing sentence, so the added-content screen fires too
-    expect(c.issues.map((i) => i.kind)).toEqual(['sensitive_added', 'added_content', 'script_leak']);
+    // an appended trailing sentence no longer counts as added content by itself (DEC-180); the other two screens still fire
+    expect(c.issues.map((i) => i.kind)).toEqual(['sensitive_added', 'script_leak']);
   });
 
   const manifest = JSON.parse(readFileSync(path.resolve('samples/recorded/manifest.json'), 'utf8')) as {
