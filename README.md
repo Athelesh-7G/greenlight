@@ -159,7 +159,7 @@ The Decision Receipt is recomputed from the ledger and shows a fingerprint; `/ve
 
 ## Scope and limits
 
-Greenlight runs as one container and one Node process. Speech recognition and machine translation make mistakes, and the recorded samples keep real ones. The Hindi and Tamil interface text still awaits a native-speaker review ([docs/HINDI-REVIEW.md](docs/HINDI-REVIEW.md), [docs/TAMIL-REVIEW.md](docs/TAMIL-REVIEW.md)). The full list is in [docs/KNOWN-LIMITS.md](docs/KNOWN-LIMITS.md); every public claim is mapped to its evidence in [docs/CLAIMS.md](docs/CLAIMS.md). The rate card (15 items, illustrative synthetic prices) is described in [docs/RATE-CARD.md](docs/RATE-CARD.md).
+Greenlight runs as one container and one Node process. Speech recognition and machine translation make mistakes, and the recorded samples keep real ones. Tamil strings reviewed by a native Tamil speaker (the maintainer); Hindi strings reviewed by a native Hindi speaker ([docs/TAMIL-REVIEW.md](docs/TAMIL-REVIEW.md), [docs/HINDI-REVIEW.md](docs/HINDI-REVIEW.md)). The full list is in [docs/KNOWN-LIMITS.md](docs/KNOWN-LIMITS.md); every public claim is mapped to its evidence in [docs/CLAIMS.md](docs/CLAIMS.md). The rate card (15 items, illustrative synthetic prices) is described in [docs/RATE-CARD.md](docs/RATE-CARD.md).
 
 ## Where to look
 

@@ -1,7 +1,7 @@
 // Decision Receipt (B4, PLAN 10). Pure: everything is recomputed by folding the ledger events with the real engine;
 // no stored summary is trusted. Money appears only as ledger values through formatRupees (GL-9). The same module runs
 // on the server (API, trace) and in the browser (/verify), so it imports nothing from Node.
-// Hindi and Tamil wording is a draft pending native-speaker validation.
+// Tamil strings reviewed by a native Tamil speaker (the maintainer); Hindi strings reviewed by a native Hindi speaker.
 import { apply } from '../engine/apply.ts';
 import { EventSchema, type EngineEvent } from '../engine/events.ts';
 import type { Lang, RateCard } from '../engine/rate-card.ts';
@@ -114,7 +114,7 @@ export class ReceiptError extends Error {
   }
 }
 
-// ---------------- wording (en exact; hi/ta draft) ----------------
+// ---------------- wording (en, hi, ta) ----------------
 
 export const DISCLAIMER: Names = {
   en: 'This is a tamper-evident record of what the customer authorised by tapping Confirm. If an entry were changed after the fact, verification fails. Removing the most recent entries cannot be detected without an external reference. It is not a bill, an invoice, a contract or proof of payment.',

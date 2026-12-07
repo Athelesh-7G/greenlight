@@ -77,7 +77,7 @@ describe('Phase 2 A3: honest pass wording, bilingual risk lines, neutral notice 
     const pass = container.querySelector('[data-gate="pass"]')!.textContent!;
     expect(pass).toContain('Automatic check found no known risky pattern. It cannot catch everything. Read the Tamil read-back before you send.');
     expect(container.textContent).not.toMatch(/No meaning problem/);
-    // the Tamil half (shown in the தமிழ் and தமிழ் + English displays) says the same, as a draft for native review
+    // the Tamil half (shown in the தமிழ் and தமிழ் + English displays) says the same
     expect(G.gatePass.ta).toContain('அது எல்லாவற்றையும் கண்டுபிடிக்காது');
     expect(G.gatePass.ta).not.toContain('பொருள் சிக்கல் இல்லை');
   });

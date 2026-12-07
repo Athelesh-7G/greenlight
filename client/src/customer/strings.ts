@@ -38,7 +38,7 @@ const S = {
   reconnecting: { hi: 'दोबारा जुड़ रहे हैं…', en: 'Reconnecting…' },
   invalidLink: { hi: 'यह लिंक अब मान्य नहीं है। कृपया गैराज से नया लिंक माँगिए।', en: 'This link is no longer valid. Please ask the garage for a new link.' },
   waiting: { hi: 'सेल्वम अभी काम भेज रहे हैं।', en: 'Selvam has not sent any work yet.' },
-  // Phase 2 (B5): the link can now come before the items; one line so the waiting screen is not a dead end. Draft.
+  // Phase 2 (B5): the link can now come before the items; one line so the waiting screen is not a dead end.
   waitingNote: { hi: 'काम भेजते ही यहाँ अपने आप दिखेगा। यह पेज खुला रखिए।', en: 'The work appears here by itself as soon as he sends it. Keep this page open.' },
   back: { hi: 'पीछे', en: 'Back' },
   error: { hi: 'कुछ गड़बड़ हुई। फिर से कोशिश कीजिए।', en: 'Something went wrong. Please try again.' },
@@ -108,7 +108,7 @@ const S = {
   retry: { hi: 'फिर से कोशिश करें', en: 'Try again' },
   reasonFrom: { hi: 'सेल्वम की बात, मशीन अनुवाद', en: "Selvam's words, machine-translated" },
   noSpeechApproves: { hi: 'बोलने से कुछ पक्का नहीं होता। सिर्फ़ हरा बटन दबाने से होता है।', en: 'Speaking never confirms anything. Only the green button does.' },
-  // B9 (needs native-speaker review)
+  // B9
   dirAsked: { hi: 'आपने हिंदी में पूछा → सेल्वम इसे तमिल में पढ़ते हैं', en: 'You asked in Hindi → Selvam reads it in Tamil' },
   dirAnswered: { hi: 'सेल्वम ने तमिल में जवाब दिया → आप हिंदी में पढ़ते हैं', en: 'Selvam answered in Tamil → you read it in Hindi' },
   lineYourQuestion: { hi: 'आपका सवाल', en: 'Your question' },
@@ -116,12 +116,12 @@ const S = {
   lineYourChoice: { hi: 'आपकी पसंद', en: 'Your choice' },
   lineSay: { hi: 'यह कहिए', en: 'Say this' },
   lineHearing: { hi: 'सुन रहे हैं…', en: 'Listening…' },
-  // B11 1.3: each recorded line card reads as an action (needs native review)
+  // B11 1.3: each recorded line card reads as an action
   lineAskCta: { hi: 'सेल्वम से यह सवाल पूछें', en: 'Ask Selvam this question' },
   lineBudgetCta: { hi: 'इसे मेरा बजट रखें', en: 'Set this as my budget' },
   lineChoiceCta: { hi: 'ये काम चुनें', en: 'Choose these repairs' },
   provInfo: { hi: 'यह कहाँ से आया', en: 'Where this comes from' },
-  // B8 (needs native-speaker review, DEC-134)
+  // B8 (DEC-134)
   cancel: { hi: 'रद्द कीजिए', en: 'Cancel' },
   stopTimer: { hi: 'रोकिए · {time}', en: 'Stop · {time}' },
   setBudgetAmount: { hi: 'बजट रखिए {amount}', en: 'Set budget {amount}' },

@@ -54,7 +54,7 @@ The headline "India runs on two wheels" rests on the first figure and its stated
 
 | Claim | Evidence |
 |---|---|
-| "Tested today: Tamil/Tanglish mechanic and Hindi customer, with English as a companion." | `results/b3-eval.json`, `results/answers-eval.json` (real Sarvam runs), the recorded library, `scripts/browser-check-b3.ts`. Tested by the maintainer, not reviewed by native speakers |
+| "Tested today: Tamil/Tanglish mechanic and Hindi customer, with English as a companion." | `results/b3-eval.json`, `results/answers-eval.json` (real Sarvam runs), the recorded library, `scripts/browser-check-b3.ts`. Tested by the maintainer. Tamil strings reviewed by a native Tamil speaker (the maintainer); Hindi strings reviewed by a native Hindi speaker |
 | "Designed to extend to more Indian languages, one pair at a time, as each is tested and reviewed by native speakers." (marked **Roadmap**) | A design intent only. No other pair is tested |
 
 The word "validated" is not used for any language pair.
@@ -83,7 +83,7 @@ The only comparison wording allowed is: "The published workflows we found descri
 - It does not prevent overcharging, catch dishonest mechanics, or judge whether a repair is needed or safe. There is no AI diagnosis.
 - The receipt is not legally binding, not a bill, not an invoice, not a contract and not proof of payment.
 - The meaning check does not catch every translation error, and no accuracy figure is claimed for any model.
-- No language pair is validated by native speakers. No accent support is claimed.
+- Tamil strings reviewed by a native Tamil speaker (the maintainer); Hindi strings reviewed by a native Hindi speaker. No accent support is claimed.
 - No market size, garage count, user count, testimonial or adoption figure is claimed.
 - No hosted deployment is claimed: none exists.
 - No WCAG conformance is claimed (axe results only).

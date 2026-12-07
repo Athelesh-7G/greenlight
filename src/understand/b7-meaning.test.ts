@@ -1,5 +1,5 @@
-// B7 Task 0: "बिना delay", "बिना देरी के", "आज ही" and "சீக்கிரம்" (soon) in the meaning check. Needs native-speaker
-// review (DEC-126). சீக்கிரம் is a SOON signal: it keeps urgency in the comparison, never makes a finding Urgent,
+// B7 Task 0: "बिना delay", "बिना देरी के", "आज ही" and "சீக்கிரம்" (soon) in the meaning check
+// (DEC-126). சீக்கிரம் is a SOON signal: it keeps urgency in the comparison, never makes a finding Urgent,
 // and never counts in a clause that also says "later". Inversion checks are unchanged.
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';

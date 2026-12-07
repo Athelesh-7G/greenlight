@@ -122,16 +122,16 @@ Generated files (git-ignored, `out/`): `tts_hi_shubh_hi_customer.wav`, `tts_hi_r
 | `numbers.test.ts` asserts that all of 1-99 equal the source except 4 documented deviations: **5** पाँच (page: पांच; the B1 prompt and PLAN 9.4 expect पाँच), **38** अड़तीस (page: अढ़तीस, but the page's own 48 and 68 use ड़), **49** उनचास (page text "उनचाas" contains Latin letters), **75** पचहत्तर (page: पचहतर, but its own 76 and 77 end in -हत्तर) | 2026-11-28 | test |
 | Kept from the source although other spellings exist: 29 उन्तीस (also written उनतीस) | 2026-11-28 | – |
 | The PLAN 9.4 rows (120, 250, 450, 480, 570, 600, 700, 820) match exactly in Hindi | 2026-11-28 | test |
-| Hindi is still a draft until a native Hindi speaker validates it [VERIFY] | – | – |
+| Hindi number words reviewed by a native Hindi speaker | – | – |
 
-### 7.2 Tamil: **pending native validation** (all values)
+### 7.2 Tamil: reviewed by a native Tamil speaker (the maintainer)
 - The PLAN 9.4 rows match the B1 expectations exactly: நூற்று இருபது, இருநூற்று ஐம்பது, நானூற்று ஐம்பது, நானூற்று எண்பது, ஐநூற்று எழுபது, அறுநூறு, எழுநூறு, எண்ணூற்று இருபது.
 - Composition rules:
   - Hundreds use the sandhi forms when more follows: நூற்று, இருநூற்று, முந்நூற்று, நானூற்று, ஐநூற்று, அறுநூற்று, எழுநூற்று, எண்ணூற்று, தொள்ளாயிரத்து.
   - Thousands use the *-ஆயிரம் forms (ஆயிரம், இரண்டாயிரம், மூவாயிரம் …), which become *-ஆயிரத்து when more follows.
   - Tens before units are joined as separate words: இருபத்து ஒன்று, not the merged இருபத்தொன்று.
-- No external source was used for Tamil. The user (a Tamil speaker) or another native speaker must check [VERIFY].
-- The quantity word எண்ணம் and the Hindi नग in templates are drafts too [VERIFY].
+- No external source was used for Tamil; the values were reviewed by a native Tamil speaker (the maintainer).
+- The quantity word எண்ணம் and the Hindi नग in templates were reviewed with the strings.
 
 ### 7.3 Engine property
 For each of hi, ta and en, every amount 0-99,999 gives a distinct word string, so the spoken amount is unambiguous. This is tested.

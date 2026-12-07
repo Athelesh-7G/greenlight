@@ -1,7 +1,7 @@
 // Finale Phase 3 (C2, DEC-177/178): five new rate-card items. Each is recognised from its Tamil, Tanglish (or
 // English) and Hindi names; no new name maps to an existing item and no existing name maps to a new one; the
 // rejected candidates' collisions are pinned; unknown parts still go to Needs attention; speech hints stay within
-// the provider limit with every item and the rehearsed S1 forms included. All Tamil and Hindi forms are drafts.
+// the provider limit with every item and the rehearsed S1 forms included.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';

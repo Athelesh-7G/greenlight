@@ -1,6 +1,6 @@
 // Customer-facing templates (PLAN Appendix B). Every amount and quantity comes from ledger values (integer paise,
 // integer qty) through numbers.ts; no figure is ever taken from free text or translation (GL-9).
-// Hindi and Tamil wording is a draft pending native-speaker validation.
+// Tamil strings reviewed by a native Tamil speaker (the maintainer); Hindi strings reviewed by a native Hindi speaker.
 import { labelFor, type Lang, type RateCard } from '../engine/rate-card.ts';
 import { countToWords, formatAmountDigits, formatRupees, rupeesToWords } from './numbers.ts';
 

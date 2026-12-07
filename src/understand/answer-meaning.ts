@@ -1,7 +1,7 @@
 // B4 (npm run eval:answers): a code-only meaning check for the demo answer "change the brake now, the horn can wait".
 // It looks for the now/immediately idea, the already/earlier inversion seen in B3 (DEC-63), both item names and the
-// later idea, in the Hindi output and in its Tamil back-translation. Pattern lists are drafts pending a native
-// speaker; a pass here is a screening result, not a translation-quality claim.
+// later idea, in the Hindi output and in its Tamil back-translation. Pattern lists were reviewed by native
+// speakers; a pass here is a screening result, not a translation-quality claim.
 import type { RateCard } from '../engine/rate-card.ts';
 import { normalizeForMatch } from '../engine/phrase.ts';
 import { keysIn, mechanicAliases } from './findings.ts';
@@ -86,10 +86,10 @@ export function rankAnswers<T extends { readonly meaning: AnswerMeaning }>(rows:
 
 // ---------------- B5: the translation meaning gate (answers block; reasons warn) ----------------
 // Compares the mechanic's Tamil with the Hindi the customer would get and with its Tamil back-translation. Patterns
-// are drafts pending a native speaker; a pass is a screening result, not a quality claim (PLAN 17).
+// were reviewed by native speakers; a pass is a screening result, not a quality claim (PLAN 17).
 
 
-// B6 (DEC-117, needs native-speaker review): "today itself" variants, "don't postpone" and "next week / after a month".
+// B6 (DEC-117): "today itself" variants, "don't postpone" and "next week / after a month".
 const POSTPONE_NOT_TA = /(தள்ளிப் ?போடாதீங்க|தள்ளிப் ?போடாதே|தள்ளிப் ?போட வேண்டாம்|don'?t postpone)/i;
 const URGENT_TA = /(இப்பவே|இப்போவே|இப்போதே|இப்பொழுதே|இப்போது|இப்பொழுது|இப்போ(?![஀-௿])|உடனே|உடனடியாக|அவசர|இன்னைக்கே|இன்றைக்கே|இன்னிக்கே|இன்றே|தள்ளிப் ?போடாதீங்க|தள்ளிப் ?போட வேண்டாம்|urgent|immediately|right now)/i;
 const LATER_TA = /(அப்புறம்|அப்பறம்|பிறகு|அடுத்த தடவை|காத்திருக்கலாம்|அடுத்த வாரம்|மாசம் கழிச்சு|மாதம் கழித்து|அடுத்த மாசம்|அடுத்த மாதம்|later|wait|next week)/i;
@@ -99,7 +99,7 @@ const NEG_HI = /(मत|नहीं|न करें|ना करें|don'?t
 // B5 (live tunnel run): Mayura's Tamil read-back of the inversion said "beforehand"; B3 saw "முன்னாடியே".
 const ALREADY_TA = /(ஏற்கனவே|ஏற்கெனவே|முன்பே|முன்னாடியே|already|beforehand)/i;
 const NOW_HI_ANY = new RegExp(`(${START}(अभी|अब|तुरंत|तुरन्त|फ़ौरन|फौरन|आज ही|इसी वक़्त|इसी वक्त|इसी समय)${END}|right now|\\bnow\\b|immediately|urgent|today|(मत|न) टाल|टाल(िए|ें|ना|ो)? (मत|नहीं)|देर (मत|न) कर)`, 'i');
-// B7 (DEC-126, needs native-speaker review): "without delay" and "soon" forms also carry the urgency into Hindi for
+// B7 (DEC-126): "without delay" and "soon" forms also carry the urgency into Hindi for
 // the lost-urgency comparison only (they never create urgency, and every inversion check stays as it was).
 const SOON_HI = new RegExp(`(बिना delay|बिना देरी|बिना देर|जल्दी|जल्द${END}|${START}आज ही${END}|as soon as|without delay|quickly)`, 'i');
 // "சீக்கிரம்" (soon / quickly) is a SOON signal, not "immediately": it asks the Hindi to keep some urgency or soon form,

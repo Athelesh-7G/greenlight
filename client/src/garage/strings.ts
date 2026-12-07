@@ -1,6 +1,6 @@
 // B8 (0.2): every fixed label of Selvam's workspace as an exact Tamil/English pair (never machine-translated).
 // Tamil is primary; the display choice shows Tamil with English beneath, Tamil only, or English only.
-// ALL Tamil strings here were written for B8 and NEED NATIVE-SPEAKER REVIEW (DEC-135). Slots: {name} is the
+// Tamil strings here were reviewed by a native Tamil speaker (the maintainer) (DEC-135). Slots: {name} is the
 // customer's name in English and {nameTa} in Tamil script (falls back to {name}); {n}, {time}, {item}, {days},
 // {hours} are numbers or rate-card names.
 import type { Pair } from '../ui/tx.tsx';
@@ -138,7 +138,7 @@ const S = {
   yourAnswer: { ta: 'உங்கள் பதில்', en: 'Your answer' },
   tamilCheckBack: { ta: 'தமிழ்ச் சரிபார்ப்பு · பொருளைச் சரிபார்க்க மீண்டும் தமிழில்', en: 'Tamil check · Back into Tamil, so you can check the meaning' },
   willSee: { ta: '{nameTa} பார்ப்பது (இயந்திர மொழிபெயர்ப்பு)', en: '{name} will see (machine-translated)' },
-  // Finale Phase 2 (A3): a pass never claims there is no problem (DEC-172). Tamil is a draft for native review.
+  // Finale Phase 2 (A3): a pass never claims there is no problem (DEC-172).
   gatePass: { ta: 'தானியங்கி சரிபார்ப்பில் தெரிந்த ஆபத்தான முறை எதுவும் இல்லை. அது எல்லாவற்றையும் கண்டுபிடிக்காது. அனுப்பும் முன் தமிழ்ச் சரிபார்ப்பைப் படியுங்கள்.', en: 'Automatic check found no known risky pattern. It cannot catch everything. Read the Tamil read-back before you send.' },
   // Finale Phase 2 (A3): one bilingual line per deterministic screen (src/understand/translation-risk.ts). Drafts.
   riskSensitiveAdded: { ta: 'நீங்கள் சொல்லாத உணர்ச்சிகரமான சொற்கள் இந்த மொழிபெயர்ப்பில் உள்ளன.', en: 'The translation contains sensitive wording that is not in what you said.' },
@@ -170,7 +170,7 @@ const S = {
   linkShownBefore: { ta: 'உருவாக்கியபோது இணைப்பு காட்டப்பட்டது. {nameTa}-க்கு மீண்டும் தேவைப்பட்டால் புதிய இணைப்பை உருவாக்குங்கள்.', en: 'The link was shown when it was created. Create a new one if {name} needs it again.' },
   newLink: { ta: 'புதிய இணைப்பு (பழையது வேலை செய்யாது)', en: 'New link (old one stops working)' },
   createLink: { ta: 'வாடிக்கையாளர் இணைப்பை உருவாக்கு', en: 'Create customer link' },
-  // Phase 2 (B5): the Live link card near the top, and the session card without the link. Tamil drafts.
+  // Phase 2 (B5): the Live link card near the top, and the session card without the link.
   linkTopCaption: { ta: 'இணைப்பை இப்போதே உருவாக்கி {nameTa}-க்குக் கொடுங்கள். நீங்கள் அனுப்பும் பழுது வேலைகள் அவருடைய போனில் தானாகத் தோன்றும்.', en: 'Create the link now and give it to {name}. The repair items you send then appear on the phone by themselves.' },
   caseTitle: { ta: 'இந்த வழக்கு', en: 'This case' },
   caseCaption: { ta: 'இந்த வழக்கையும் அதன் பதிவையும் நீக்குதல்.', en: 'Delete this case and its record.' },
@@ -195,7 +195,7 @@ const S = {
   openReceipt: { ta: 'ரசீதைத் திற', en: 'Open the receipt' },
   reconfirmBanner: { ta: '{nameTa} சில பொருட்களை மீண்டும் உறுதி செய்ய வேண்டும்', en: '{name} has items to confirm again' },
   reconfirmBody: { ta: 'ரசீது முந்தைய உறுதியையும் மாற்றத்தையும் காட்டுகிறது.', en: 'The receipt shows the earlier confirmation and the change.' },
-  // B10 Phase 5 (needs native review)
+  // B10 Phase 5
   waitingNewPrice: { ta: '{nameTa} புதிய விலையை உறுதி செய்யக் காத்திருக்கிறது', en: 'Waiting for {name} to confirm the new price' },
   showOnPhone: { ta: '{nameTa}-இன் போனில் காட்டு', en: "Show on {name}'s phone" },
   // misc
@@ -225,7 +225,7 @@ const S = {
   errRate: { ta: 'அதிகக் கோரிக்கைகள். சிறிது நேரம் கழித்து முயலுங்கள்.', en: 'Too many requests. Wait a moment and try again.' },
   errSpeech: { ta: 'பேச்சுச் சேவை பதில் தரவில்லை. மீண்டும் முயலுங்கள், அல்லது தட்டச்சு செய்யுங்கள்.', en: 'The speech service did not answer. Retry, or type instead.' },
   errOffline: { ta: 'இணைப்பு இல்லை. மீண்டும் முயலுங்கள், அல்லது தட்டச்சு செய்யுங்கள்.', en: 'No connection. Retry, or type instead.' },
-  // finale Phase 1 (bugs 1, 2, 4): one plain line per speech failure category (Tamil needs native review)
+  // finale Phase 1 (bugs 1, 2, 4): one plain line per speech failure category
   errKeyRejected: { ta: 'பேச்சுச் சேவை API key-ஐ ஏற்கவில்லை. key-ஐச் சரிபாருங்கள், அல்லது டெமோவைப் பயன்படுத்துங்கள். தட்டச்சும் செய்யலாம்.', en: 'The speech service did not accept the API key. Check the key, or use the Guided demo. You can also type instead.' },
   errNoCredits: { ta: 'இந்தக் கணக்கிலிருந்து வரும் கோரிக்கைகளைப் பேச்சுச் சேவையால் இப்போது செயல்படுத்த முடியவில்லை. தட்டச்சு செய்யுங்கள், அல்லது வழிகாட்டும் டெமோவைப் பயன்படுத்துங்கள்.', en: 'The speech service cannot process requests from this account right now. Type instead, or use the Guided demo.' },
   errTooLong: { ta: 'பதிவு மிக நீளமாக உள்ளது (அதிகபட்சம் 25 விநாடி). சிறிய பதிவு செய்யுங்கள், அல்லது தட்டச்சு செய்யுங்கள்.', en: 'The recording is too long (25 seconds at most). Record a shorter clip, or type instead.' },
@@ -238,7 +238,7 @@ const S = {
   errTimeout: { ta: '35 விநாடியில் பதில் வரவில்லை, காத்திருப்பது நிறுத்தப்பட்டது. மீண்டும் முயலுங்கள் (அதே பதிவு), அல்லது தட்டச்சு செய்யுங்கள்.', en: 'No answer after 35 seconds, so I stopped waiting. Tap Retry (same recording), or type instead.' },
   errCancelled: { ta: 'காத்திருப்பது நிறுத்தப்பட்டது. இந்த வழக்கில் எந்த எழுத்து வடிவமும் சேர்க்கப்படவில்லை. மீண்டும் பதிவு செய்யுங்கள், அல்லது தட்டச்சு செய்யுங்கள்.', en: 'Stopped waiting. No transcript was added to this case. Record again, or type instead.' },
   cancelListening: { ta: 'கேட்பதை ரத்து செய்', en: 'Cancel' },
-  // finale Phase 1 (fix 7): the recorded clip in a Live case (Tamil needs native review)
+  // finale Phase 1 (fix 7): the recorded clip in a Live case
   liveClipTitle: { ta: 'பதிவு செய்த கிளிப் (நேரடிப் பேச்சு அல்ல)', en: 'Recorded clip (not live speech)' },
   liveClipNote: { ta: 'பராமரிப்பாளர் முன்பே பதிவு செய்த தமிழ் கிளிப் (A1), இப்போது Saaras மூலம் எழுத்தாக்கப்படும். மைக்கும் வேலை செய்யும்.', en: "The maintainer's own Tamil recording (A1), transcribed now by the real Saaras service. The microphone still works." },
   liveClipSend: { ta: 'பதிவு செய்த கிளிப்பை அனுப்பு', en: 'Send the recorded clip' },
@@ -256,7 +256,7 @@ const S = {
   guidedShortcut: { ta: 'வழிகாட்டும் டெமோவைத் திற (புதிய tab)', en: 'Open the Guided demo (new tab)' },
   guidedShortcutNote: { ta: 'இந்த நேரடி வழக்கு இந்த tab-இல் அப்படியே திறந்திருக்கும். திரும்ப வர டெமோ tab-ஐ மூடுங்கள்.', en: 'This Live case stays open in this tab. Close the demo tab to come back.' },
   draftRestored: { ta: 'பக்கம் மீண்டும் ஏற்றப்பட்டது: அனுப்பாத உங்கள் எழுத்து மீட்கப்பட்டது. சரிபார்த்து அனுப்புங்கள்.', en: 'The page reloaded: your unsent text is restored. Check it, then send.' },
-  // B9 (needs native review)
+  // B9
   clipSecs: { ta: '{secs} வி', en: '{secs} sec' },
   voiceNotes: { ta: 'குரல் குறிப்புகள்', en: 'Voice notes' },
   voiceNotesCaption: { ta: 'இந்த வழக்கில் கேட்கக்கூடிய ஒவ்வொரு குரலும், யார் பேசுகிறார்கள் என்பதுடன்.', en: 'Every voice you can hear in this case, and who is speaking.' },

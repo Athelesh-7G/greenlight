@@ -11,7 +11,7 @@ All data is synthetic: no real customer, vehicle or garage. Everything below was
 | `samples/s2_mechanic_ta.m4a`, `samples/s2_answer_ta.m4a` | The maintainer's own voice (S2 findings and answer) | iPhone recording | |
 | `samples/s3_mechanic_ta.m4a`, `samples/s3_answer_ta.m4a` | The maintainer's own voice (S3) | iPhone recording | |
 | `samples/s4_mechanic_ta.m4a` | The maintainer's own voice (S4) | iPhone recording | |
-| `samples/scenarios/*.json` | Written for this project | | S1–S4, GATE. Hindi customer lines and their English (`text_en`, B9) are drafts (native check pending) |
+| `samples/scenarios/*.json` | Written for this project | | S1–S4, GATE. Hindi customer lines and their English (`text_en`, B9); Hindi reviewed by a native Hindi speaker |
 | `samples/recorded/takes.json`, `samples/recorded/take-selections.json` | Every recorded take of the S1-S4 Tamil->Hindi reasons and answers (B6b), with its Tamil read-back and meaning-check result, and the human choices with reasons | Mayura v1 | See "Recorded takes" below |
 | `samples/recorded/manifest.json` | Real Sarvam **text** outputs recorded once by `npm run record:samples` through the app's own adapters | Saaras v4 (`saaras:v4`, codemix and transcribe), Mayura v1 (`mayura:v1`, code-mixed) | Transcripts, translations, back-translations and English glosses; Bulbul entries list only text, voice, file name and hash. The GATE scenario's two translations were imported verbatim from `results/answers-eval.json` (the B4 eval run of 28 Nov 2026, row `a3`); the stored Hindi is the output after Greenlight's item-name normalisation (DEC-56), as that eval kept it |
 | `samples/receipt-seed.json` | `npm run trace` (synthetic seed) | Greenlight's own code | |

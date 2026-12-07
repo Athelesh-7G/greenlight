@@ -26,7 +26,7 @@ const card = loadRateCardFile(path.resolve('config/rate-card.json'));
 // reviewed answer (the version later sent); the inserted phrase is as he reported it.
 const INCIDENT_SOURCE = 'ஆமாங்க, கண்டிப்பா இன்னைக்கே மாத்தி ஆகணும். இது ரொம்ப urgent. So, வந்து நம்ம இன்னைக்கே மாத்திடலாம்.';
 const INCIDENT_TANGLISH = 'ippu valdradu better sagaradu better';
-const INCIDENT_TAMIL = 'இப்போ வாழ்றது better சாகறது better'; // the same phrase in Tamil script (draft)
+const INCIDENT_TAMIL = 'இப்போ வாழ்றது better சாகறது better'; // the same phrase in Tamil script
 const INCIDENT_HINDI_GARBLE = 'प्रेमालर देवरा सागरदे बटर';
 const CLEAN_HINDI = 'हाँ, हमें आज definitely इसे change कर देना चाहिए। यह बहुत urgent है। तो, चलो इसे आज ही change कर लेते हैं।';
 

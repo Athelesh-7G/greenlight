@@ -28,7 +28,7 @@ export interface Extraction {
   readonly unmatched: readonly Unmatched[];
 }
 
-// B6 additions (real Saaras transcripts of the S2-S4 clips; DEC-117, needs native-speaker review): "today itself",
+// B6 additions (real Saaras transcripts of the S2-S4 clips; DEC-117): "today itself",
 // "don't postpone", "next week", "after a month", negative verb forms and "not needed".
 const POSTPONE_NOT = ['தள்ளிப் போடாதீங்க', 'தள்ளிப்போடாதீங்க', 'தள்ளிப் போட வேண்டாம்', 'தள்ளிப்போட வேண்டாம்', "don't postpone", 'dont postpone'];
 const URGENT = ['urgent', 'urgently', 'immediately', 'right now', 'அர்ஜெண்ட்', 'அர்ஜென்ட்', 'அவசரம்', 'அவசரமா', 'இப்பவே', 'இப்போதே', 'உடனே', 'romba mukkiyam', 'ரொம்ப முக்கியம்', 'udane', 'ippove', 'ippave', 'இன்னைக்கே', 'இன்றைக்கே', 'இன்னிக்கே', 'இன்றே', 'today itself', ...POSTPONE_NOT];

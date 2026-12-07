@@ -1,5 +1,5 @@
 // B6 Task 3: word-list gaps found in the real Saaras transcripts of the S1-S4 clips (results/record-samples-stt.json).
-// Each addition is tested on the exact transcript; all of them need native-speaker review (DEC-117).
+// Each addition is tested on the exact transcript (DEC-117).
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadRateCardFile } from '../ledger/rate-card-file.ts';

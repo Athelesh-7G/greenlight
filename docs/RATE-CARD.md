@@ -1,6 +1,6 @@
 # Rate card
 
-The rate card is `config/rate-card.json`. Its prices are **illustrative and synthetic** (not market prices) and are stored in integer paise (DEC-32). Every Hindi and Tamil label and alias is a draft that still needs a native-speaker review. The file schema has no category field, so the categories below are given here only (DEC-176).
+The rate card is `config/rate-card.json`. Its prices are **illustrative and synthetic** (not market prices) and are stored in integer paise (DEC-32). Tamil labels and aliases were reviewed by a native Tamil speaker (the maintainer); Hindi labels and aliases by a native Hindi speaker. The file schema has no category field, so the categories below are given here only (DEC-176).
 
 | Key | English | Tamil | Hindi | Price (illustrative) | Category |
 |---|---|---|---|---|---|

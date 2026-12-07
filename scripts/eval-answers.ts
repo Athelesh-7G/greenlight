@@ -69,7 +69,7 @@ const budget = prior ? Math.max(0, CAP_PAISE - prior.spend.estimated_total_paise
 const spend = new SpendGuard({ file: path.join(mkdtempSync(path.join(os.tmpdir(), 'gl-eval-answers-')), 'usage.jsonl'), now: () => new Date(), dailyCapPaise: budget, totalCapPaise: budget });
 const speech = new SpeechService({ stt: null, translate: sarvamTranslate(key), spend, config, rateCard: card, now: () => Date.now() });
 
-/** Tamil phrasings (authored; a native speaker has not yet reviewed them). */
+/** Tamil phrasings (authored). */
 const PHRASINGS: { id: string; style: string; ta: string }[] = [
   { id: 'a3', style: 'A3 demo phrasing, colloquial', ta: 'பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பார்த்துக்கலாம்.' },
   { id: 'a3_vocative', style: 'A3 with vocative அண்ணா (stripped before translation)', ta: 'அண்ணா, பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பார்த்துக்கலாம்.' },

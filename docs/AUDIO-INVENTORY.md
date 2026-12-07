@@ -6,7 +6,7 @@ The rule: a voice is never presented as something it is not. The maintainer's re
 
 ## Playable and committed: the maintainer's own voice
 
-These are the only audio files in the repository. In the guided demo, Selvam's workspace offers **"Play the Tamil recording"** next to each clip. The clip is labelled **"Original mechanic recording (maintainer's own voice)"** (தமிழ் line: "அசல் மெக்கானிக் பதிவு (பராமரிப்பாளரின் சொந்தக் குரல்)", pending native review).
+These are the only audio files in the repository. In the guided demo, Selvam's workspace offers **"Play the Tamil recording"** next to each clip. The clip is labelled **"Original mechanic recording (maintainer's own voice)"** (தமிழ் line: "அசல் மெக்கானிக் பதிவு (பராமரிப்பாளரின் சொந்தக் குரல்)", reviewed by a native Tamil speaker, the maintainer).
 
 | Clip | File | Duration | Scenario / step | Content |
 |---|---|---|---|---|

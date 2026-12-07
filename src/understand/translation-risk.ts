@@ -1,8 +1,8 @@
 // Finale Phase 2 (batch B, A3): deterministic screens around machine translation, added after a live test on
 // 7 Dec 2026 in which a Mayura translation of a clean, reviewed answer carried a phrase the mechanic never said.
 // No AI: word lists, script classes, lengths and counts. They feed the existing meaning gate (a warning Selvam must
-// acknowledge before sending; never an automatic block). Every Tamil, Tanglish and Hindi term below is a DRAFT
-// pending native-speaker review (docs/TAMIL-REVIEW.md, docs/HINDI-REVIEW.md). A pass is a screening result only.
+// acknowledge before sending; never an automatic block). The Tamil and Tanglish terms below were reviewed by
+// a native Tamil speaker (the maintainer) and the Hindi terms by a native Hindi speaker. A pass is a screening result only.
 import { numbersIn } from './numbers.ts';
 
 export type RiskKind = 'source_mismatch' | 'sensitive_added' | 'added_content' | 'script_leak';
@@ -100,7 +100,6 @@ const PART_NAMES = /(kill[\s-]*switch|किल\s*स्विच|கில்\s
 // Finale Phase 3 (C1): garage idioms that use a sensitive verb about a PART, never a person. Each is removed (on both
 // the source and the outputs) before concept matching, so "बैटरी मर गई" for "பேட்டரி போயிடுச்சு" raises nothing,
 // while "तुम मर जाओगे" still does. A part word, at most one filler word, then the verb; nothing else in between.
-// Every Tamil, Tanglish and Hindi form here is a DRAFT for native review.
 const PARTS = ['battery', 'batteri', 'बैटरी', 'பேட்டரி', 'engine', 'इंजन', 'இன்ஜின்', 'இஞ்சின்', 'self', 'सेल्फ', 'செல்ஃப்', 'bulb', 'बल्ब', 'பல்ப்', 'horn', 'हॉर्न', 'ஹாரன்', 'ஹார்ன்'];
 const FILLERS = ['पूरी तरह', 'पूरी', 'पूरा', 'बिल्कुल', 'बिलकुल', 'एकदम', 'completely', 'fully', 'totally', 'already', 'is', 'ரொம்ப', 'முழுசா', 'சுத்தமா'];
 const DEAD = ['dead', 'died', 'dies', 'dying', 'die', 'मर\\s+गई', 'मर\\s+गया', 'मर\\s+गए', 'मर\\s+चुकी', 'मर\\s+चुका', 'मर\\s+जा[\\p{L}\\p{M}]*', 'मरी', 'मरा', 'खत्म', 'ख़त्म', 'செத்து[\\p{L}\\p{M}]*', 'செத்த[\\p{L}\\p{M}]*', 'seth[\\p{L}]*', 'setth[\\p{L}]*', 'seethu[\\p{L}]*', 'seththu[\\p{L}]*'];
@@ -206,7 +205,7 @@ export function checkAddedContent(source: string, hindi: string, back: string | 
 // the Hindi, and romanised TAMIL words (Tanglish) in the Hindi or in the Tamil read-back, which a code-mixed Tamil
 // output writes in Tamil script. Digits, ₹ and units are never flagged.
 const TAMIL_LETTER = /[஀-௿]/u;
-// Common romanised Tamil words (drafts) and verb or noun endings that English words do not have.
+// Common romanised Tamil words and verb or noun endings that English words do not have.
 const TANGLISH_WORDS = new Set(['ippu', 'ippo', 'ippa', 'ippave', 'ippodhu', 'romba', 'rombha', 'illa', 'illai', 'venum', 'vendam', 'vendaam', 'irukku', 'iruku', 'irukkum', 'pannu', 'pannunga', 'pannanum', 'sollu', 'sollunga', 'aagum', 'aachu', 'aayiduchu', 'enna', 'konjam', 'nalladhu', 'nallathu', 'vandi', 'maathu', 'maathanum', 'maathidunga', 'vaanga', 'ponga', 'paaru', 'paarunga', 'theriyum', 'theriyala', 'appuram', 'aprom', 'indha', 'antha', 'andha', 'adhu', 'idhu', 'ithu', 'athu', 'neenga', 'valdradu', 'vaazhradhu']);
 const TANGLISH_END = /(?:[aeiou](?:du|dhu|thu|kku|chu|ngga|laam)|unga)$/;
 const latinWords = (s: string) => s.normalize('NFC').match(/[A-Za-z]+(?:['-][A-Za-z]+)*/g) ?? [];
