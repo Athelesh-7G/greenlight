@@ -133,7 +133,7 @@ All optional; the defaults run the keyless Guided demo. [.env.example](.env.exam
 
 ## Proof
 
-- 590 unit and property tests (66 files), including every consent invariant (GL-1..GL-18) under random event sequences.
+- 634 unit and property tests (67 files), including every consent invariant (GL-1..GL-18) under random event sequences.
 - Browser walkthroughs with real clicks through all scenarios, in light and dark, at laptop and phone sizes, with accessibility checks (axe) and zero outbound requests in the keyless demo.
 - A fresh clone of the pushed commit is built and run with no `.env` before every release.
 - One real-Sarvam Live run of the full spoken loop passed 35/35 ([docs/LIVE-EVIDENCE.md](docs/LIVE-EVIDENCE.md)).
@@ -159,7 +159,7 @@ The Decision Receipt is recomputed from the ledger and shows a fingerprint; `/ve
 
 ## Scope and limits
 
-Greenlight runs as one container and one Node process. Speech recognition and machine translation make mistakes, and the recorded samples keep real ones. The Hindi and Tamil interface text still awaits a native-speaker review ([docs/HINDI-REVIEW.md](docs/HINDI-REVIEW.md), [docs/TAMIL-REVIEW.md](docs/TAMIL-REVIEW.md)). The full list is in [docs/KNOWN-LIMITS.md](docs/KNOWN-LIMITS.md); every public claim is mapped to its evidence in [docs/CLAIMS.md](docs/CLAIMS.md).
+Greenlight runs as one container and one Node process. Speech recognition and machine translation make mistakes, and the recorded samples keep real ones. The Hindi and Tamil interface text still awaits a native-speaker review ([docs/HINDI-REVIEW.md](docs/HINDI-REVIEW.md), [docs/TAMIL-REVIEW.md](docs/TAMIL-REVIEW.md)). The full list is in [docs/KNOWN-LIMITS.md](docs/KNOWN-LIMITS.md); every public claim is mapped to its evidence in [docs/CLAIMS.md](docs/CLAIMS.md). The rate card (15 items, illustrative synthetic prices) is described in [docs/RATE-CARD.md](docs/RATE-CARD.md).
 
 ## Where to look
 

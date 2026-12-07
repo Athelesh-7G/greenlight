@@ -34,7 +34,10 @@ What Greenlight does not do, or does not do well yet. Each limit is stated as pl
 ## Language and text
 - **Tested today:** a Tamil/Tanglish mechanic and a Hindi customer, with English as a companion. Other pairings are available in code but untested. No language pair has had a native-speaker review.
 - **Strings pending native review.** Every Hindi and Tamil interface string is a draft: see `docs/HINDI-REVIEW.md` and `docs/TAMIL-REVIEW.md` (`npm run review-tables`). Customer lines and their English are drafts too. The meaning-check word lists are drafts pending a native-speaker review.
-- **Rules, not an LLM, turn speech into items.** Parts not on the rate card must be mapped or dismissed by the mechanic; free-text custom items are not supported. Rate-card prices are illustrative (DEC-32).
+- **Rules, not an LLM, turn speech into items.** Parts not on the rate card must be mapped or dismissed by the mechanic; free-text custom items are not supported. Rate-card prices are illustrative and synthetic, not market prices (DEC-32); the 15 items are listed in [RATE-CARD.md](RATE-CARD.md).
+- **The five items added in the finale (water wash, general service, tube puncture repair, accelerator cable, carburettor cleaning) were checked against real speech recognition on one synthetic clip only**: a Bulbul Tamil voice reading one Tanglish sentence with two of them. Both items were heard and matched in both Saaras modes (DEC-177). No human speaker, accent or noise was tested, and their prices are synthetic.
+- **A Tamil alias that ends in a virama does not match its suffixed forms** ("பஞ்சர்" does not match "பஞ்சரும்"). This applies to the original items too. Such a clause goes to Needs attention or joins the item before it, and the mechanic reviews it.
+- **The sensitive-wording screen ignores garage idioms about a part** ("battery dead", "बैटरी मर गई", applying the brake, tyre burst, engine seize: a part word, at most one filler word, then the verb; DEC-175). If the wording is put differently, it can still raise a warning, and an idiom is missed if its wording is not on the list. All idiom forms are drafts that need native review.
 
 ## Running it
 - **Single process, single instance.** The per-case write queue is in memory. Running two containers on one data volume is not supported.
