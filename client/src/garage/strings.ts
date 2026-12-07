@@ -241,7 +241,8 @@ const S = {
   errCancelled: { ta: 'காத்திருப்பது நிறுத்தப்பட்டது. இந்த வழக்கில் எந்த எழுத்து வடிவமும் சேர்க்கப்படவில்லை. மீண்டும் பதிவு செய்யுங்கள், அல்லது தட்டச்சு செய்யுங்கள்.', en: 'Stopped waiting. No transcript was added to this case. Record again, or type instead.' },
   cancelListening: { ta: 'கேட்பதை ரத்து செய்', en: 'Cancel' },
   // finale Phase 1 (fix 7): the recorded clip in a Live case
-  liveClipTitle: { ta: 'பதிவு செய்த கிளிப் (நேரடிப் பேச்சு அல்ல)', en: 'Recorded clip (not live speech)' },
+  // Phase 4 D7: the provenance stays visible in five words; the details are in the (i) (liveClipNote, liveClipDraft)
+  liveClipTitle: { ta: 'பதிவு செய்த கிளிப் · நேரடிப் பேச்சு அல்ல', en: 'Recorded clip · not live speech' },
   liveClipNote: { ta: 'பராமரிப்பாளர் முன்பே பதிவு செய்த தமிழ் கிளிப் (A1), இப்போது Saaras மூலம் எழுத்தாக்கப்படும். மைக்கும் வேலை செய்யும்.', en: "The maintainer's own Tamil recording (A1), transcribed now by the real Saaras service. The microphone still works." },
   liveClipSend: { ta: 'பதிவு செய்த கிளிப்பை அனுப்பு', en: 'Send the recorded clip' },
   liveClipDraft: { ta: 'உள்ளீடு: பதிவு செய்த கிளிப் (பராமரிப்பாளரின் குரல்), நேரடிப் பேச்சு அல்ல. சரிபார்த்துப் பயன்படுத்துங்கள்.', en: "Input: the recorded clip (the maintainer's voice), not live speech. Check it, then use it." },
@@ -256,8 +257,11 @@ const S = {
   linkBaseIgnored: { ta: 'GL_PUBLIC_URL பயன்படுத்தப்படவில்லை ({reason}); இணைப்புகள் இந்த முகவரியைப் பயன்படுத்தும்.', en: 'GL_PUBLIC_URL was ignored ({reason}); links use this address instead.' },
   // finale Phase 1 (fix 10): Guided demo shortcut from a Live case
   guidedShortcut: { ta: 'வழிகாட்டும் டெமோவைத் திற (புதிய tab)', en: 'Open the Guided demo (new tab)' },
-  guidedShortcutNote: { ta: 'இந்த நேரடி வழக்கு இந்த tab-இல் அப்படியே திறந்திருக்கும். திரும்ப வர டெமோ tab-ஐ மூடுங்கள்.', en: 'This Live case stays open in this tab. Close the demo tab to come back.' },
-  draftRestored: { ta: 'பக்கம் மீண்டும் ஏற்றப்பட்டது: அனுப்பாத உங்கள் எழுத்து மீட்கப்பட்டது. சரிபார்த்து அனுப்புங்கள்.', en: 'The page reloaded: your unsent text is restored. Check it, then send.' },
+  // Phase 4 D7: short forms from the reviewed sentences; the full sentence is in the (i)
+  guidedShortcutNote: { ta: 'நேரடி வழக்கு இந்த tab-இல் திறந்திருக்கும்.', en: 'Live case stays open here.' },
+  guidedShortcutNoteFull: { ta: 'இந்த நேரடி வழக்கு இந்த tab-இல் அப்படியே திறந்திருக்கும். திரும்ப வர டெமோ tab-ஐ மூடுங்கள்.', en: 'This Live case stays open in this tab. Close the demo tab to come back.' },
+  draftRestored: { ta: 'எழுத்து மீட்கப்பட்டது.', en: 'Draft restored.' },
+  aboutThis: { ta: 'இது பற்றி', en: 'About this' },
   // B9
   clipSecs: { ta: '{secs} வி', en: '{secs} sec' },
   voiceNotes: { ta: 'குரல் குறிப்புகள்', en: 'Voice notes' },

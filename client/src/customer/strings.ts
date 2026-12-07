@@ -70,7 +70,8 @@ const S = {
   unclear: { hi: 'समझ नहीं आया। फिर से बोलिए या बटन इस्तेमाल कीजिए।', en: 'I did not understand. Please try again or use the buttons.' },
   unsupported: { hi: 'मैं यह भाषा नहीं समझ पाया। कृपया हिंदी में बोलिए।', en: 'I could not understand this language, please speak Hindi.' },
   nothingHeard: { hi: 'कुछ सुनाई नहीं दिया। फिर से बोलिए।', en: 'I could not hear anything. Please try again.' },
-  draftRestored: { hi: 'पेज दोबारा खुला: आपका न भेजा गया लिखा हुआ वापस आ गया है। देखकर भेजिए।', en: 'The page reloaded: your unsent text is restored. Check it, then send.' },
+  // Phase 4 D7: short form from the reviewed sentence
+  draftRestored: { hi: 'लिखा हुआ वापस आ गया है।', en: 'Draft restored.' },
   reasonNotYet: { hi: 'सेल्वम का कारण अभी उपलब्ध नहीं है। आप काम और दाम देखकर चुन सकते हैं।', en: "Selvam's reason is not available yet. You can still see the work and price and choose." },
   speechError: { hi: 'आवाज़ सेवा में दिक्कत है। फिर कोशिश कीजिए या लिखकर बताइए।', en: 'Speech service problem. Retry, or type instead.' },
   // finale Phase 1 (bugs 1, 2): specific lines for Deepak's speech uploads

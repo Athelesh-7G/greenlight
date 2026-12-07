@@ -540,10 +540,10 @@ export function TamilComposer({
               <div className="sample-clip">
                 <span className="sample-clip-title">
                   <Icon name="history" size={16} /> <GT k="liveClipTitle" inline />
+                  <InfoTip label={s('provInfo')}>
+                    <GT k="liveClipNote" />
+                  </InfoTip>
                 </span>
-                <p className="hint">
-                  <GT k="liveClipNote" />
-                </p>
                 <Button variant="secondary" icon="history" disabled={busy !== null} onClick={() => void sendLiveClip()} data-action="send-live-clip">
                   <GT k="liveClipSend" />
                 </Button>
@@ -594,7 +594,10 @@ export function TamilComposer({
           {draft.clip && (
             <p className="status status-pending" data-input="recorded-clip">
               <Icon name="history" size={18} className="status-icon" />
-              <GT k="liveClipDraft" />
+              <GT k="liveClipTitle" inline />
+              <InfoTip label={s('provInfo')}>
+                <GT k="liveClipDraft" />
+              </InfoTip>
             </p>
           )}
           {draft.restored && (
@@ -884,17 +887,32 @@ function Module({ id, accent, icon, title, caption, children, guide, anchor }: {
           <Icon name={icon} size={18} />
         </span>
         <h2 id={hid}>{title}</h2>
+        {/* Phase 4 D7: the section caption is a helpful instruction, so it lives in the (i), not in the flow */}
+        {caption && (
+          <InfoTip label={s('aboutThis')}>
+            <span className="ws-caption">{caption}</span>
+          </InfoTip>
+        )}
         <button type="button" className="ghost small ws-mod-toggle" aria-expanded={open} aria-controls={`${hid}-body`} onClick={toggle} aria-label={s(open ? 'collapse' : 'expand')}>
           <span className={`ws-chev${open ? ' open' : ''}`} aria-hidden="true" />
         </button>
       </header>
       {open && (
         <div className="ws-mod-body" id={`${hid}-body`}>
-          {caption && <p className="ws-caption">{caption}</p>}
           {children}
         </div>
       )}
     </section>
+  );
+}
+
+/** Phase 4 D7: a reviewed sentence moved out of the flow into an (i). */
+function NoteTip({ k }: { k: GKey }) {
+  const { s } = useG();
+  return (
+    <InfoTip label={s('aboutThis')}>
+      <GT k={k} />
+    </InfoTip>
   );
 }
 
@@ -2171,6 +2189,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
                         <Icon name="play" size={16} /> <GT k="guidedShortcut" inline />
                       </a>{' '}
                       <GT k="guidedShortcutNote" inline />
+                      <NoteTip k="guidedShortcutNoteFull" />
                     </p>
                   )}
                 </div>
