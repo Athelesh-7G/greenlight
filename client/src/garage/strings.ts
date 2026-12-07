@@ -125,6 +125,8 @@ const S = {
   translating: { ta: 'மொழிபெயர்க்கிறது…', en: 'Translating…' },
   newWouldSee: { ta: 'புதிய மொழிபெயர்ப்பு · {nameTa} பார்ப்பது', en: 'New translation · {name} would see' },
   noTamilCheck: { ta: '(தமிழ்ச் சரிபார்ப்பு கிடைக்கவில்லை)', en: '(Tamil check not available)' },
+  // Phase 4 D6: the same reviewed words as noTamilCheck, without the brackets; followed by the Retry control
+  tamilCheckUnavailable: { ta: 'தமிழ்ச் சரிபார்ப்பு கிடைக்கவில்லை', en: 'Tamil check unavailable' },
   useThisTranslation: { ta: 'இந்த மொழிபெயர்ப்பைப் பயன்படுத்து', en: 'Use this translation' },
   keepCurrent: { ta: 'இப்போதையதையே வை', en: 'Keep the current one' },
   // questions and answers

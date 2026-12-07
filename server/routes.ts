@@ -614,9 +614,11 @@ export function apiRoutes(s: Services): Router {
     // B5: the Tamil check of each translated reason, after the response (never blocks sending).
     const checks = outcomes.filter((o) => o.tr.status === 'ok' && o.tr.text);
     if (checks.length > 0) {
-      void mapLimit(checks, REASON_CONCURRENCY, (o) => s.speechFor(id).checkReason(id, o.item.item_id, o.tr.sent_text, o.tr.text!, lang === 'ta' ? 'ta' : lang, false, o.item.source_phrase))
-        .then(() => s.hub.publish(id))
-        .catch(() => {});
+      // Phase 4 D6: every reason, in parallel (the provider concurrency), each shown as soon as its check lands
+      void mapLimit(checks, REASON_CONCURRENCY, async (o) => {
+        await s.speechFor(id).checkReason(id, o.item.item_id, o.tr.sent_text, o.tr.text!, lang === 'ta' ? 'ta' : lang, false, o.item.source_phrase);
+        s.hub.publish(id);
+      }).catch(() => {});
     }
   });
 

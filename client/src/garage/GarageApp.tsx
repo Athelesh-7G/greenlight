@@ -1077,13 +1077,12 @@ export function ReasonBlock({ caseId, item }: { caseId: string; item: MechanicIt
             </span>
           )}
           {r.check && r.check.status !== 'ok' && (
-            <span className="hint">
-              {r.check.message}{' '}
-              {r.check.status === 'skipped_cost' && (
-                <button type="button" className="link-inline" disabled={busy} onClick={() => void checkTamil()}>
-                  <GT k={phase.kind === 'busy' && phase.what === 'check' ? 'checking' : 'checkInTamil'} inline />
-                </button>
-              )}
+            // Phase 4 D6: one calm line for a check that did not run or failed; Retry runs it now (never blocks Send)
+            <span className="hint" data-reason-check="unavailable">
+              <GT k="tamilCheckUnavailable" inline /> ·{' '}
+              <button type="button" className="link-inline" disabled={busy} data-action="reason-check-retry" onClick={() => void checkTamil()}>
+                <GT k={phase.kind === 'busy' && phase.what === 'check' ? 'checking' : 'retry'} inline />
+              </button>
             </span>
           )}
         </div>

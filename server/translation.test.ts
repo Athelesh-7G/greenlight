@@ -152,16 +152,27 @@ describe('B5 reason Tamil check (non-blocking)', () => {
     expect(m.items[0]!.reason.check!.issues.map((i) => i.kind)).toEqual(['later_lost']);
   });
 
-  it('a reason longer than the 12-paise estimate is not checked automatically; a tap runs it', async () => {
+  it('Phase 4 D6: a longer reason (the former 12-paise limit) is now checked automatically', async () => {
     const long = 'Horn काम नहीं कर रहा है, इसलिए हम इसे बाद में अगली सर्विस के समय ठीक से देखेंगे।';
     kit = await makeKit({}, { translate: stubTranslate({ [TYPED]: long, [long]: HORN_BACK }) });
+    const { caseId } = await typedHornSent(kit);
+    await flush();
+    const m = mv(await kit.garage.get(`/api/cases/${caseId}`));
+    expect(m.items[0]!.reason.check).toMatchObject({ status: 'ok', back: HORN_BACK, ok: true });
+    expect(kit.translate.calls.filter((c) => c.source === 'hi-IN')).toHaveLength(1);
+  });
+
+  it('Phase 4 D6: a reason over the 500-character limit is not checked automatically; "Tamil check unavailable", and a tap runs it', async () => {
+    const long = `Horn काम नहीं कर रहा है। ${'इसके बारे में और जानकारी। '.repeat(25)}`;
+    expect(long.trim().length).toBeGreaterThan(500);
+    kit = await makeKit({}, { translate: stubTranslate({ [TYPED]: long, [long.trim()]: HORN_BACK, [long]: HORN_BACK }) });
     const { caseId, view } = await typedHornSent(kit);
     await flush();
     let m = mv(await kit.garage.get(`/api/cases/${caseId}`));
-    expect(m.items[0]!.reason.check).toMatchObject({ status: 'skipped_cost' });
+    expect(m.items[0]!.reason.check).toMatchObject({ status: 'skipped_cost', message: 'Tamil check unavailable.' });
     expect(kit.translate.calls.filter((c) => c.source === 'hi-IN')).toHaveLength(0);
     m = mv(await kit.garage.post(`/api/cases/${caseId}/items/${view.items[0]!.item_id}/reason/check`).send({}));
-    expect(m.items[0]!.reason.check).toMatchObject({ status: 'ok', back: HORN_BACK, ok: true });
+    expect(m.items[0]!.reason.check).toMatchObject({ status: 'ok', back: HORN_BACK }) // it ran (the padded Hindi rightly warns);
   });
 });
 

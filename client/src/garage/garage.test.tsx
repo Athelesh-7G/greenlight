@@ -355,3 +355,20 @@ describe('finale Phase 4 D1: a sent answer leaves no draft behind (every gate st
     release(json({ ok: true, view: null }));
   });
 });
+
+describe('finale Phase 4 D6: a Tamil check that did not run is one calm line with Retry', () => {
+  for (const check of [
+    { status: 'failed' as const, back: null, ok: null, issues: [], message: 'The translation service did not respond.' },
+    { status: 'skipped_cost' as const, back: null, ok: null, issues: [], message: 'Tamil check unavailable.' },
+  ])
+    it(`${check.status}: "Tamil check unavailable · Retry", no "longer reason", no provider text; Retry runs the check`, async () => {
+      const calls = mockFetch([() => json({ ok: true, check: { status: 'ok' }, view: null })]);
+      const { container } = render(<ReasonBlock caseId="c1" item={item({ status: 'ok', translated: 'Front brake pad खराब हो गया है।', message: null, check })} customer="Deepak" />);
+      const line = container.querySelector('[data-reason-check="unavailable"]')!;
+      expect(line.textContent).toMatch(/Tamil check unavailable · Retry/);
+      expect(container.textContent).not.toMatch(/longer reason|Check in Tamil|did not respond/);
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      await waitFor(() => expect(calls).toHaveLength(1));
+      expect(calls[0]!.url).toBe('/api/cases/c1/items/i1/reason/check');
+    });
+});

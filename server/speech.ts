@@ -83,8 +83,10 @@ const SCRIPTS: Record<Lang2, ('Latin' | 'Devanagari' | 'Tamil')[]> = { hi: ['Dev
 
 /** B5: an answer preview lives 5 minutes and belongs to exactly one Tamil text (by hash). */
 export const PREVIEW_TTL_MS = 5 * 60_000;
-/** B5: the automatic Tamil check of a reason costs at most this much (estimate, DEC-67); longer ones run on a tap. */
-export const REASON_CHECK_MAX_PAISE = 12;
+/** Finale Phase 4 D6 (DEC-184): EVERY reason's Tamil check runs automatically up to this many Hindi characters (about
+ * 100 paise at the DEC-67 estimate; the longest real reason so far is 73). Above it, or on a failure, the garage shows
+ * "Tamil check unavailable · Retry"; it never blocks Send (the check runs after Send has answered). Was 12 paise. */
+export const REASON_CHECK_MAX_CHARS = 500;
 
 export interface AnswerPreview {
   readonly id: string;
@@ -264,15 +266,15 @@ export class SpeechService {
   }
 
   /**
-   * B5: back-translate a reason the customer sees and run the meaning gate. Never blocks sending. Automatic runs cost at
-   * most REASON_CHECK_MAX_PAISE (estimate); a longer reason is checked only when Selvam taps (force).
+   * B5: back-translate a reason the customer sees and run the meaning gate. Never blocks sending. Automatic for every
+   * reason up to REASON_CHECK_MAX_CHARS (Phase 4 D6); a longer one is checked only when Selvam taps Retry (force).
    */
   async checkReason(caseId: string, itemId: string, source: string, hindi: string, lang: Lang2, force = false, reviewed: string | null = null): Promise<ReasonCheck> {
     const key = this.reasonKey(caseId, itemId, hindi);
     const cached = this.reasonChecks.get(key);
     if (cached && cached.status === 'ok') return cached;
     const est = estimatePaise(hindi.trim().length);
-    if (!force && est > REASON_CHECK_MAX_PAISE) {
+    if (!force && hindi.trim().length > REASON_CHECK_MAX_CHARS) {
       const r: ReasonCheck = { status: 'skipped_cost', est_paise: est };
       this.reasonChecks.set(key, r);
       return r;
