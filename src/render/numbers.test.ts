@@ -60,7 +60,7 @@ describe('rupeesToWords Hindi', () => {
   });
 });
 
-describe('rupeesToWords Tamil (pending native validation)', () => {
+describe('rupeesToWords Tamil (reviewed by a native Tamil speaker)', () => {
   it.each(TABLE)('PLAN 9.4 row %i -> %s / %s', (n, _hi, ta) => {
     expect(rupeesToWords(n, 'ta')).toBe(ta);
   });

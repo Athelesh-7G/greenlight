@@ -12,7 +12,7 @@ const ex = (t: string) => {
   return { f: r.findings.map((x) => [x.key, x.urgency]), u: r.unmatched.map((x) => x.text) };
 };
 
-describe('B6 findings phrases (needs native-speaker review)', () => {
+describe('B6 findings phrases (reviewed by native speakers)', () => {
   it('S2: "இன்னைக்கே" (today itself) after a symptom with "ஆகலை" makes the battery urgent; nothing is left over', () => {
     expect(ex('Sir, battery ரொம்ப weak-ஆக இருக்குது. காலையில் self start ஆகலை. இது இன்னைக்கே மாற்றிடலாம். Headlight bulb-உம் மங்கலாக எரியுது. ராத்திரியும் ஓட்டுனா கஷ்டம். அதையும் மாற்றினா நல்லது.')).toEqual({
       f: [
@@ -56,11 +56,12 @@ describe('B6 findings phrases (needs native-speaker review)', () => {
   });
 
   it('only ONE part-less clause may sit between a finding and the clause that continues it (otherwise Needs attention)', () => {
-    expect(ex('brake pad தேஞ்சிருக்கு. seat கிழிஞ்சிருக்கு. mirror உடைஞ்சிருக்கு. உடனே மாத்தணும்.')).toEqual({ f: [['brake_pad_set', 'unspecified']], u: ['seat கிழிஞ்சிருக்கு', 'mirror உடைஞ்சிருக்கு', 'உடனே மாத்தணும்'] });
+    // Phase 4 D3 (DEC-181): the repair-only clause now joins the unknown part next to it (one entry per unknown part)
+    expect(ex('brake pad தேஞ்சிருக்கு. seat கிழிஞ்சிருக்கு. mirror உடைஞ்சிருக்கு. உடனே மாத்தணும்.')).toEqual({ f: [['brake_pad_set', 'unspecified']], u: ['seat கிழிஞ்சிருக்கு', 'mirror உடைஞ்சிருக்கு. உடனே மாத்தணும்'] });
   });
 });
 
-describe('B6 meaning gate phrases (needs native-speaker review)', () => {
+describe('B6 meaning gate phrases (reviewed by native speakers)', () => {
   it('S2 negation: "don\'t postpone" translated as "postpone" is an inversion; "मत टालिए" passes the urgency check', () => {
     const source = 'தள்ளிப் போடாதீங்க. வண்டி நடுவுல நின்னுடும். Headlight bulb-அ அடுத்த வாரம் மாத்திக்கலாம்.';
     const bad = checkTranslation({ source, hindi: 'इसे टाल दीजिए। गाड़ी बीच रास्ते में रुक जाएगी। Headlight bulb अगले हफ़्ते बदल सकते हैं।', back: null, card });

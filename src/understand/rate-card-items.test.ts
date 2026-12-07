@@ -160,3 +160,37 @@ describe('C2: speech hints within the provider limit (DEC-178)', () => {
     for (const f of used) expect(k.has(f), f).toBe(true);
   });
 });
+
+// Finale Phase 4 D3 (DEC-181): the mechanic's real sentences from the 7 Dec re-test (case c750d06ba25b1643 and others).
+// Fillers and discourse words create no Needs-attention entry; one entry per unknown part; card items unchanged.
+describe('Phase 4 D3: Needs attention only for an unknown part or a repair word', () => {
+  const run = (t: string) => {
+    const ex = extractFindings(t, card);
+    return { items: ex.findings.map((f) => f.key), na: ex.unmatched.map((u) => u.text) };
+  };
+  it('silencer said twice with "So" between: ONE entry, covering both clauses', () => {
+    const t = 'Sir, actually silencer-லயும் problem இருக்கு. So, silencer-உம் மாத்துனா better-ன்னு நினைக்கிறேன்.';
+    expect(run(t)).toEqual({ items: [], na: ['actually silencer-லயும் problem இருக்கு. So, silencer-உம் மாத்துனா better-ன்னு நினைக்கிறேன்'] });
+  });
+  it('water wash, general service and the puncture still map; "Also", "So", "பண்ணிடலாம் அண்ணா" and "பிரச்சனை இல்ல" create nothing', () => {
+    const t = 'அண்ணா, also water wash-உம் இன்னைக்கே பண்ணிடலாம். அது general service கீழதான் வரும். So, உங்களுக்கு பிரச்சனை இல்ல. Also, வண்டி puncture-ஆ இருக்குன்னு நினைக்கிறேன். So, puncture-உம் சரி பண்ணனும். பண்ணிடலாம் அண்ணா, பிரச்சனை இல்ல.';
+    expect(run(t)).toEqual({ items: ['water_wash', 'general_service', 'puncture_repair'], na: [] });
+  });
+  it('acknowledgements and discourse create nothing; the items around them are unchanged', () => {
+    expect(run("Yes, yes, that's, that's.")).toEqual({ items: [], na: [] });
+    expect(run('Okay, அப்போ chain set-ஐ மாத்திடலாம்.')).toEqual({ items: ['chain_set'], na: [] });
+    expect(run('Actually இப்ப பாத்தீங்கன்னா, brake-ஐயும் மாத்தணும், chain set-ஐயும் மாத்தணும், எல்லாத்தையும் நாளைக்குள்ள முடிக்கணும்.')).toEqual({ items: ['brake_pad_set', 'chain_set'], na: [] });
+  });
+  it('the rear-tyre puncture fix holds: one puncture repair, no front tyre, nothing left over', () => {
+    expect(run('அண்ணா, வண்டிக்கு general service பண்ணணும். பின் tyre-ல puncture இருக்கு. அதை இன்னைக்கே ஒட்டிடலாம்.')).toEqual({ items: ['general_service', 'puncture_repair'], na: [] });
+  });
+  it('a repair word with no part and no neighbour still goes to Needs attention (never dropped)', () => {
+    expect(run('horn work ஆகல. இன்னொன்னும் மாத்தணும்.').na).toEqual(['இன்னொன்னும் மாத்தணும்']);
+  });
+  it('a later, separate mention of the same unknown part adds no second entry', () => {
+    expect(run('silencer அடைச்சிருக்கு. horn work ஆகல. silencer மாத்தணும்.')).toEqual({ items: ['horn'], na: ['silencer அடைச்சிருக்கு'] });
+  });
+  it('"stand" inside an English word is not a part', () => {
+    expect(run('I understand, okay.')).toEqual({ items: [], na: [] });
+  });
+});

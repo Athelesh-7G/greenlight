@@ -112,7 +112,7 @@ function write(): void {
     runs_per_phrasing: 1,
     config: { translate: config.translate, guards: 'DEC-56: strip leading vocative; normalise item names; number guard' },
     spend: { estimated_total_paise: spent(), cap_paise: CAP_PAISE, method: 'Mayura 2 paise per 10 characters of input (estimate, DEC-67)' },
-    meaning_check: 'code only (src/understand/answer-meaning.ts): now/immediately idea, no already/earlier inversion, brake and horn names, later idea; penalties for "can" softening and for the back-translation. Patterns are drafts; a native speaker must still read every output.',
+    meaning_check: 'code only (src/understand/answer-meaning.ts): now/immediately idea, no already/earlier inversion, brake and horn names, later idea; penalties for "can" softening and for the back-translation. Patterns were reviewed by native speakers; a screening result, not a translation-quality claim.',
     rows,
     repeats: [],
     ranking: finalRanking(rows, []),

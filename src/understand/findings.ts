@@ -43,6 +43,14 @@ const SUPPRESSED_BY_TOPIC = new Set(['engine_oil']);
 /** Finale Phase 3 (DEC-177): within ONE clause, naming the second item means the first is only its location ("பின் டயர்ல
  * பஞ்சர்", "tyre-ல puncture": a puncture repair, not a new front tyre). Inert if a key is not on the card. */
 const SUPPRESSED_IN_CLAUSE_BY: Readonly<Record<string, readonly string[]>> = { front_tyre: ['puncture_repair'] };
+/** Finale Phase 4 D3 (DEC-181): what makes a clause with no card item worth a Needs-attention entry. A PART word (a
+ * two-wheeler part that is not on the card) or a REPAIR word (a change or repair verb, or a fault word). A clause with
+ * neither ("So", "Also", "Okay", "பண்ணிடலாம் அண்ணா", "பிரச்சனை இல்ல") creates nothing; its words stay in the turn. Tamil
+ * forms are loanword spellings of the English part names plus the verbs already used in this file's tests. */
+const PART_WORDS = ['silencer', 'சைலன்சர்', 'சைலென்சர்', 'mirror', 'மிரர்', 'seat', 'சீட்', 'stand', 'ஸ்டாண்ட்', 'handle', 'ஹேண்டில்', 'gear', 'கியர்', 'meter', 'மீட்டர்', 'speedometer', 'wiring', 'வயரிங்', 'indicator', 'இண்டிகேட்டர்', 'mudguard', 'suspension', 'shock absorber', 'ஷாக்', 'wheel', 'வீல்', 'rim', 'ரிம்', 'spoke', 'bearing', 'பேரிங்', 'kick', 'கிக்', 'self start', 'piston', 'பிஸ்டன்', 'valve', 'gasket', 'radiator', 'tank', 'டேங்க்', 'lock', 'லாக்', 'disc', 'டிஸ்க்', 'fork', 'tail light', 'light', 'லைட்'];
+const REPAIR_WORDS = ['மாத்த', 'மாற்ற', 'மாத்து', 'மாத்தி', 'ரிப்பேர்', 'சரி பண்ண', 'சரிபண்ண', 'ஒட்ட', 'சர்வீஸ்', 'repair', 'change', 'replace', 'fix', 'service', 'பிரச்சனை', 'பிரச்னை', 'problem', 'சத்தம்', 'noise', 'லூஸ்', 'loose', 'தேஞ்ச', 'worn', 'உடைஞ்ச', 'உடைந்த', 'broken', 'கிழிஞ்ச', 'அடைச்ச', 'போச்சு', 'போயிடுச்சு', 'வேலை செய்யல', 'work ஆகல', 'damage'];
+/** "no problem" is reassurance, not a fault */
+const NO_PROBLEM = ['பிரச்சனை இல்லை', 'பிரச்சனை இல்ல', 'பிரச்னை இல்ல', 'problem இல்ல', 'no problem', 'problem illa'];
 const VOCATIVES = ['அண்ணா', 'அண்ணே', 'அண்ணன்', 'anna', 'annan', 'anne', 'bro', 'sir', 'சார்'];
 const REFERENCES = ['இதை', 'அதை', 'இது', 'அது', 'இத', 'அத', 'idhu', 'adhu', 'idha', 'adha', 'this', 'it', 'that'];
 
@@ -218,6 +226,41 @@ export function extractFindings(transcript: string, card: RateCard): Extraction 
 
   return {
     findings: findings.map((f, index) => ({ index, key: f.key, source_phrase: transcript.slice(f.start, f.end), start: f.start, end: f.end, urgency: f.urgency, urgency_phrase: f.urgency_phrase })),
-    unmatched: unmatched.map((u, index) => ({ ...u, index })),
+    unmatched: needsAttention(transcript, unmatched, findings).map((u, index) => ({ ...u, index })),
   };
+}
+
+/** The first listed word in a clause (word starts respected; Latin words must also end: "stand" is not in "understand"). */
+function hasWord(norm: string, list: readonly string[]): string | null {
+  for (const w of list) {
+    const n = normalizeForMatch(w);
+    if (findPhrase(norm, n) >= 0) return n;
+  }
+  return null;
+}
+
+/** Finale Phase 4 D3 (DEC-181), after the clause pass: (1) an entry with no part word, no repair word and no topic
+ * creates nothing; (2) a repair-only entry next to an unknown-part entry joins it; (3) one entry per unknown part
+ * (the next clause about the same part joins it; a later, separate mention adds nothing). "Next to" means no card
+ * item and no other kept entry in between (dropped fillers may be). Every entry stays an exact transcript slice. */
+function needsAttention(transcript: string, list: readonly Unmatched[], found: ReadonlyArray<{ start: number }>): Unmatched[] {
+  type E = { start: number; end: number; part: string | null; verb: boolean; topic: boolean };
+  const kept: E[] = [];
+  for (const u of list) {
+    const norm = normalizeForMatch(u.text);
+    const part = hasWord(norm, PART_WORDS);
+    const topic = has(norm, TOPIC);
+    const verb = hasWord(without(norm, NO_PROBLEM), REPAIR_WORDS) !== null;
+    if (!part && !verb && !topic) continue;
+    const prev = kept[kept.length - 1];
+    const adjacent = prev !== undefined && !found.some((f) => f.start > prev.end && f.start < u.start);
+    if (prev && adjacent && !topic && !prev.topic && ((part && (prev.part === part || prev.part === null)) || (!part && prev.part))) {
+      prev.end = u.end;
+      prev.part = prev.part ?? part;
+      continue;
+    }
+    if (part && !topic && kept.some((k) => k.part === part)) continue;
+    kept.push({ start: u.start, end: u.end, part, verb, topic });
+  }
+  return kept.map((k, index) => ({ index, text: transcript.slice(k.start, k.end), start: k.start, end: k.end }));
 }

@@ -10,7 +10,7 @@ import { extractFindings } from './findings.ts';
 const card = loadRateCardFile(path.resolve('config/rate-card.json'));
 const kinds = (source: string, hindi: string, back: string | null = null) => checkTranslation({ source, hindi, back, card }).issues.map((i) => i.kind);
 
-describe('B7 meaning check: without-delay and soon forms (needs native-speaker review)', () => {
+describe('B7 meaning check: without-delay and soon forms (reviewed by native speakers)', () => {
   it('the recorded S1 answer take ("बिना delay", read back as "சீக்கிரம்") no longer raises false warnings', () => {
     expect(kinds('break-ஐ உடனே மாற்றணும். horn பிறகு பார்க்கலாம்.', 'Brake को बिना delay repair करवाना है। हम बाद में horn observe कर सकते हैं।', 'Brake-அ சீக்கிரம் repair பண்ணனும். நம்ம horn-அ அப்பறமா observe பண்ணலாம்.')).toEqual([]);
   });
