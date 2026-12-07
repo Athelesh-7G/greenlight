@@ -264,3 +264,94 @@ describe('finale Phase 1 (fix 8): link address status', () => {
     expect(container.textContent).toMatch(/GL_PUBLIC_URL was ignored \(must not contain \? or #\)/);
   });
 });
+
+// Finale Phase 4 D1: the 7 Dec re-test. After "Check translation" the composer unmounts (the preview replaces it), so
+// its own "clear my draft" never ran and the answer:<qid> slot kept the sent words; a reload (or the composer coming
+// back after Send) restored them, and a second Check + Send wrote a second ANSWER_SENT. Every gate state is covered.
+describe('finale Phase 4 D1: a sent answer leaves no draft behind (every gate state, override path, duplicate)', () => {
+  afterEach(() => sessionStorage.clear());
+  const words = 'ஆ இல்லை இல்லை okay தான் ஒன்னும் இல்ல but battery செத்துருச்சு அவ்வளவுதான்.';
+  const hindi = 'नहीं, नहीं, कोई बात नहीं, कुछ नहीं। लेकिन battery dead है, बस।';
+  const cases: Array<{ name: string; check: { ok: boolean; issues: Array<{ kind: string; detail: string }>; notices?: Array<{ kind: string; detail: string; concepts: string[] }> } }> = [
+    { name: 'clean answer', check: { ok: true, issues: [] } },
+    { name: 'original meaning-gate warning', check: { ok: false, issues: [{ kind: 'inversion', detail: 'The Hindi says "पहले ही".' }] } },
+    { name: 'added-content warning', check: { ok: false, issues: [{ kind: 'added_content', detail: 'The Hindi is much longer than what you said.' }] } },
+    { name: 'sensitive-wording strong warning', check: { ok: false, issues: [{ kind: 'sensitive_added', detail: 'The translation contains sensitive wording that is not in what you said.' }] } },
+    { name: 'script-leak warning', check: { ok: false, issues: [{ kind: 'script_leak', detail: 'The translation contains Tamil script.' }] } },
+    { name: 'neutral "as you said" notice', check: { ok: true, issues: [], notices: [{ kind: 'sensitive_as_said', detail: 'x', concepts: ['death'] }] } },
+  ];
+  for (const c of cases)
+    for (const duplicate of [false, true])
+      it(`${c.name}${duplicate ? ' (server answers duplicate:true)' : ''}: Check, ${c.check.ok ? '' : 'tick send anyway, '}Send; both draft slots cleared; a reload restores nothing`, async () => {
+        const { loadDraft } = await import('../lib/drafts.ts');
+        const calls = mockFetch([
+          () => json({ ok: true, preview_id: 'p-d1', translated: hindi, back_translation: 'இல்லை, இல்லை', check: c.check }),
+          () => json({ ok: true, ...(duplicate ? { duplicate: true } : {}), view: null }),
+        ]);
+        const first = render(<QuestionCard caseId="c1" q={q} customer="Deepak" onError={() => {}} persist />);
+        await typeAndCheck(words);
+        await waitFor(() => expect(screen.getByText(hindi)).toBeTruthy());
+        // the typed words now live in the preview slot only
+        expect(loadDraft('garage', 'c1', 'answer:q1')).toBeNull();
+        const send = screen.getByRole('button', { name: /Send answer to Deepak/ });
+        if (!c.check.ok) {
+          expect(send).toHaveProperty('disabled', true);
+          fireEvent.click(screen.getByRole('checkbox'));
+        }
+        expect(send).toHaveProperty('disabled', false);
+        fireEvent.click(send);
+        await waitFor(() => expect(calls).toHaveLength(2));
+        expect(calls[1]).toMatchObject({ url: '/api/cases/c1/answers', body: { preview_id: 'p-d1', ...(c.check.ok ? {} : { override: true }) } });
+        await waitFor(() => expect(screen.queryByText(hindi)).toBeNull());
+        // the composer is back, EMPTY (no restored note, no old words)
+        expect(first.container.querySelector('[data-draft-restored]')).toBeNull();
+        expect(screen.queryByDisplayValue(words)).toBeNull();
+        expect(loadDraft('garage', 'c1', 'answer:q1')).toBeNull();
+        expect(loadDraft('garage', 'c1', 'preview:q1')).toBeNull();
+        // reload: a fresh mount restores nothing and fetches nothing
+        first.unmount();
+        const f = vi.fn();
+        vi.stubGlobal('fetch', f);
+        const again = render(<QuestionCard caseId="c1" q={q} customer="Deepak" onError={() => {}} persist />);
+        expect(again.container.querySelector('[data-draft-restored]')).toBeNull();
+        expect(screen.queryByDisplayValue(words)).toBeNull();
+        expect(screen.queryByText(hindi)).toBeNull();
+        expect(f).not.toHaveBeenCalled();
+      });
+
+  it('a reload DURING the send restores the preview with the same command id; the repeat gets duplicate:true and clears everything', async () => {
+    const { loadDraft } = await import('../lib/drafts.ts');
+    let release: (r: Response) => void = () => {};
+    const bodies: unknown[] = [];
+    let n = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_u: string, init?: RequestInit) => {
+        bodies.push(init?.body ? JSON.parse(String(init.body)) : null);
+        n += 1;
+        if (n === 1) return json({ ok: true, preview_id: 'p-mid', translated: hindi, back_translation: 'இல்லை', check: { ok: false, issues: [{ kind: 'added_content', detail: 'longer' }] } });
+        if (n === 2) return new Promise<Response>((r) => (release = r)); // the send hangs: the page reloads under it
+        return json({ ok: true, duplicate: true, view: null });
+      }),
+    );
+    const first = render(<QuestionCard caseId="c1" q={q} customer="Deepak" onError={() => {}} persist />);
+    await typeAndCheck(words);
+    await waitFor(() => expect(screen.getByText(hindi)).toBeTruthy());
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: /Send answer to Deepak/ }));
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    const cmd = (bodies[1] as { command_id: string }).command_id;
+    first.unmount(); // the reload
+    expect(loadDraft('garage', 'c1', 'answer:q1')).toBeNull();
+    expect(loadDraft('garage', 'c1', 'preview:q1')?.send_cmd).toBe(cmd);
+    render(<QuestionCard caseId="c1" q={q} customer="Deepak" onError={() => {}} persist />);
+    expect(screen.getByText(hindi)).toBeTruthy();
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: /Send answer to Deepak/ }));
+    await waitFor(() => expect(bodies).toHaveLength(3));
+    expect((bodies[2] as { command_id: string }).command_id).toBe(cmd);
+    await waitFor(() => expect(loadDraft('garage', 'c1', 'preview:q1')).toBeNull());
+    expect(loadDraft('garage', 'c1', 'answer:q1')).toBeNull();
+    release(json({ ok: true, view: null }));
+  });
+});

@@ -623,6 +623,9 @@ export function TamilComposer({
                 setBusy(null);
                 if (ok) {
                   sendCmd.current = null;
+                  // Phase 4 D1: clear the stored draft HERE, not only through the effect: the parent may already have
+                  // unmounted this composer (the answer preview replaces it), and an unmounted setDraft never runs.
+                  if (persist) clearDraft('garage', caseId, persist);
                   setDraft(null);
                 }
               }}
@@ -1306,6 +1309,8 @@ export function QuestionCard({ caseId, q, onError, sample = null, primary = fals
     const r = await api<{ preview_id: string; translated: string; back_translation: string | null; check: CheckView; provenance?: Provenance | null }>('POST', `/api/cases/${caseId}/answers/preview`, { text, question_id: q.question_id });
     onError(r.ok ? null : r.message);
     if (r.ok) {
+      // Phase 4 D1: the words now live in the preview slot only; the composer's slot must not bring them back later
+      if (persist) clearDraft('garage', caseId, `answer:${q.question_id}`);
       setPreview({ text, draftId, preview_id: r.data.preview_id, translated: r.data.translated, back: r.data.back_translation, check: r.data.check, provenance: r.data.provenance ? provenanceView(r.data.provenance) : null });
       setOverride(false);
       setEdit(null);

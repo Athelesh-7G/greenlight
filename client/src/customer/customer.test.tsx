@@ -206,3 +206,39 @@ describe('finale Phase 1 (fix 6): Deepak\'s unsent question survives a refresh',
     await vi.waitFor(() => expect(loadDraft('customer', 'ref-a', 'speak:ask')).toBeNull());
   });
 });
+
+// Finale Phase 4 D1: Selvam's answer arrived (it was in /api/me) while Deepak's ACTIVE selection held the phone on the
+// Review screen, which never drew the questions; the answer was invisible until the selection changed.
+describe('finale Phase 4 D1: an answer is visible on every step the phone can be held on', () => {
+  const answered = (): ReturnType<typeof reviewView> =>
+    reviewView({
+      questions: [
+        {
+          question_id: 'q-d1',
+          at: '2026-12-07T10:00:00Z',
+          text: 'बैटरी में क्या दिक्कत है?',
+          status: 'answered',
+          provenance: [],
+          gloss: null,
+          answers: [{ answer_id: 'a-d1', at: '2026-12-07T10:01:00Z', text: 'नहीं, नहीं, कोई बात नहीं, कुछ नहीं। लेकिन battery dead है, बस।', label: { text: 'सेल्वम का जवाब', en: "Selvam's answer" }, has_audio: false, provenance: null, gloss: null }],
+        },
+      ],
+    });
+  it('Review (forced while the selection is ACTIVE) shows the question and the answer, and the confirm bar stays', () => {
+    const { container } = render(<ReviewScreen view={answered()} locale="hi" connection="live" busy={false} onConfirm={vi.fn()} onChange={() => undefined} />);
+    expect(container.textContent).toContain('battery dead है');
+    expect(container.textContent).toContain('बैटरी में क्या दिक्कत है?');
+    // the confirm bar is still the last block of the screen (sticky at the bottom)
+    expect(container.querySelector('section.screen')!.lastElementChild!.className).toContain('confirm-bar');
+  });
+  it('Choose (forced on a stale selection or a re-confirmation) shows the answer too', async () => {
+    const { ChooseScreen } = await import('./CustomerApp.tsx');
+    const { container } = render(<ChooseScreen view={answered()} locale="hi" preset={null} go={() => undefined} review={() => undefined} />);
+    expect(container.textContent).toContain('battery dead है');
+    expect(container.querySelector('section.screen')!.lastElementChild!.className).toContain('action-bar');
+  });
+  it('the Review screen without questions is unchanged (no empty block)', () => {
+    const { container } = render(<ReviewScreen view={reviewView()} locale="hi" connection="live" busy={false} onConfirm={vi.fn()} onChange={() => undefined} />);
+    expect(container.querySelector('#q-title')).toBeNull();
+  });
+});

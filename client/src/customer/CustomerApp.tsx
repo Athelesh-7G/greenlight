@@ -674,7 +674,7 @@ function BudgetScreen({ view, locale, go, onPreset, setBudget, speak }: { view: 
   );
 }
 
-function ChooseScreen({ view, locale, preset, go, review }: { view: CustomerView; locale: UiLocale; preset: { ids: readonly string[]; deferred: readonly string[]; from: 'speech' | 'option' } | null; go: (s: Step) => void; review: (ids: string[], deferred: string[], basis: 'taps' | 'speech') => void }) {
+export function ChooseScreen({ view, locale, preset, go, review }: { view: CustomerView; locale: UiLocale; preset: { ids: readonly string[]; deferred: readonly string[]; from: 'speech' | 'option' } | null; go: (s: Step) => void; review: (ids: string[], deferred: string[], basis: 'taps' | 'speech') => void }) {
   const s = useTxs();
   const selectable = view.items.filter((i) => i.selectable);
   const others = view.items.filter((i) => !i.selectable);
@@ -719,6 +719,8 @@ function ChooseScreen({ view, locale, preset, go, review }: { view: CustomerView
           <T k="overBudget" />
         </p>
       )}
+      {/* Phase 4 D1: a stale selection or a re-confirmation holds the phone here; an answer must still be seen */}
+      <Questions view={view} locale={locale} />
       <div className="action-bar">
         <p className="running-total" data-guide-target="running-total">
           <L k="runningTotal" locale={locale} /> <strong>{formatRupees(total)}</strong>
@@ -807,6 +809,8 @@ export function ReviewScreen({ view, locale, connection, onConfirm, busy, onChan
           </button>
         </>
       )}
+      {/* Phase 4 D1: an ACTIVE selection holds the phone on Review; Selvam's answer arriving now must be shown here */}
+      <Questions view={view} locale={locale} />
       <div className="confirm-bar" data-guide-target="confirm-bar">
         <p className="neutral-line">
           <Bi hi={sel ? sel.review_line.text : view.texts.review_selection.text} en={sel ? sel.review_line.en : view.texts.review_selection.en} />
