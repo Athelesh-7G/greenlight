@@ -108,7 +108,9 @@ All optional; the defaults run the keyless Guided demo. [.env.example](.env.exam
 | `GL_PORT` | No | `3000` | Host port in `docker-compose.yml` (the container listens on 3000) | No |
 | `GL_TRUST_PROXY` | No | `loopback,linklocal,uniquelocal` | Which proxies may set `X-Forwarded-*` (Express "trust proxy" syntax); set it for your host | No |
 | `GL_LIVE_DEMO_URL` | No | empty | An https URL of a Live deployment you run yourself; when set, the home page links to it | No |
-| `GL_SAMPLE_ENABLED` | No | empty | `1` adds the Guided demo to a Live server | No |
+| `GL_SAMPLE_ENABLED` | No | empty | `1` adds the Guided demo to a Live server (the Live garage screen then links to it, opened in a new tab on this computer's other local address so the Live session stays signed in) | No |
+| `GL_PUBLIC_URL` | No | empty | Live: the base of Deepak's link, e.g. your https tunnel address. https only (plain http only for localhost or a private LAN address); no credentials, path, `?` or `#`; invalid values are ignored and the garage screen says so. Empty = the address the laptop used. The garage screen shows whether that address suits a phone (localhost: no; private LAN: same Wi-Fi or hotspot only, and no microphone over http; https tunnel: yes) | No |
+| `GL_LIVE_CLIP` | No | empty | Live: `1` adds "Send the recorded clip": the maintainer's committed Tamil recording through the real speech-to-text path (a paid call), labelled "Recorded clip" on screen and in the record's provenance; reviewed like any recording, never submitted by itself | No |
 | `GL_SAMPLE_AUDIO` | No | `auto` | `auto` plays recorded audio when its file exists locally; `off` never does | No |
 | `GL_SPEND_DAILY_PAISE` | No | `20000` | Server-side daily cap on estimated Live speech spend (paise) | No |
 | `GL_SPEND_TOTAL_PAISE` | No | `100000` | Server-side total cap (paise) | No |
@@ -124,14 +126,14 @@ All optional; the defaults run the keyless Guided demo. [.env.example](.env.exam
 > 1. `cp .env.example .env`, then set `SARVAM_API_KEY` and a `GARAGE_PASSCODE` of your choice. Passcode rules (from `server/config.ts` and the login route): any characters, up to 200, surrounding spaces trimmed, not one of the `.env.example` placeholders; 6+ characters recommended. With a key and no passcode the garage stays locked. A wrong passcode gets "That passcode is not right."; the value is never logged or echoed, and attempts are rate-limited.
 > 2. Your Sarvam account needs access to **Saaras v4** (speech-to-text), **Mayura** (translation) and **Bulbul v4-flash** (text-to-speech), and some credits.
 > 3. `docker compose up --build`. With `GL_MODE=auto` a key means Live; without one you get the Guided demo. Add `GL_SAMPLE_ENABLED=1` to keep the Guided demo available on the Live server too.
-> 4. Open http://localhost:3000/garage and sign in with your passcode. A microphone works on `http://localhost` on a computer; **a phone needs HTTPS**: `brew install cloudflared`, then `npm run tunnel` (or `cloudflared tunnel --no-autoupdate --url http://localhost:3000`), open the printed `https://…/garage`, and create the customer link there.
+> 4. Open http://localhost:3000/garage and sign in with your passcode. A microphone works on `http://localhost` on a computer; **a phone needs HTTPS**: `brew install cloudflared`, then `npm run tunnel` (or `cloudflared tunnel --no-autoupdate --url http://localhost:3000`), open the printed `https://…/garage`, and create the customer link there (or set `GL_PUBLIC_URL` to the tunnel address). Before going on stage, `npm run preflight -- --tunnel https://…` checks the server, key and passcode (yes/no only), link address, spend headroom, disk, Docker and the tunnel, with no paid calls.
 > 5. Cost: the measured runs in [docs/LIVE-EVIDENCE.md](docs/LIVE-EVIDENCE.md) used about 16 provider calls and an estimated ₹2.17 for one full run, and 51 calls (₹6.24) across four runs. Greenlight's own spend caps (`GL_SPEND_*`) and the meaning gate apply whichever key you use.
 >
 > If Live shows a provider error ("The speech provider rejected the API key", no credits, a model not enabled), remove the key or set `GL_MODE=sample` to use the Guided demo, which needs no key. A rejected key is not retried and costs nothing; a busy provider is retried at most twice with backoff. `/api/config` and `/diag` show only "key set: yes/no". Translations can differ from run to run; when the meaning gate asks Selvam to review a translation, that is the safety check working.
 
 ## Proof
 
-- 490 unit and property tests, including every consent invariant (GL-1..GL-18) under random event sequences.
+- 552 unit and property tests (61 files), including every consent invariant (GL-1..GL-18) under random event sequences.
 - Browser walkthroughs with real clicks through all scenarios, in light and dark, at laptop and phone sizes, with accessibility checks (axe) and zero outbound requests in the keyless demo.
 - A fresh clone of the pushed commit is built and run with no `.env` before every release.
 - One real-Sarvam Live run of the full spoken loop passed 35/35 ([docs/LIVE-EVIDENCE.md](docs/LIVE-EVIDENCE.md)).
