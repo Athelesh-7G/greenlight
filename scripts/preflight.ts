@@ -15,14 +15,17 @@ import { execFile } from 'node:child_process';
 import { lookup } from 'node:dns/promises';
 import { Resolver } from 'node:dns/promises';
 import { existsSync, readFileSync, statfsSync } from 'node:fs';
-import https from 'node:https';
 import path from 'node:path';
 import { loadConfig } from '../server/config.ts';
 import { parsePublicUrl } from '../server/link-base.ts';
 import { LIVE_CLIP } from '../server/live-clip.ts';
 import { istDay, sttEstimatePaise } from '../server/spend.ts';
 import { loadSpeechConfig } from '../server/speech.ts';
+import { installSafetyNet, probeHealth } from './lib/net-check.ts';
 import { sarvamProbe } from './lib/probe.ts';
+
+// Phase 4 D4: nothing unexpected may crash the preflight; it prints one FAIL line and exits 1 instead.
+installSafetyNet();
 
 type Level = 'PASS' | 'WARN' | 'FAIL';
 const rows: Array<{ level: Level; name: string; detail: string }> = [];
@@ -78,8 +81,14 @@ const keySet = config.sarvamApiKey.length > 0;
 const passSet = config.garagePasscode.length > 0;
 add(keySet ? 'PASS' : live ? 'FAIL' : 'WARN', 'SARVAM_API_KEY set', keySet ? 'yes' : live ? 'no (Live cannot transcribe)' : 'no (Guided demo only)');
 add(passSet ? 'PASS' : live ? 'FAIL' : 'WARN', 'GARAGE_PASSCODE set', passSet ? 'yes' : live ? 'no (the garage stays locked with a key and no passcode)' : 'no (keyless: garage open)');
-add(config.sampleEnabled ? 'PASS' : 'WARN', 'GL_SAMPLE_ENABLED', config.sampleEnabled ? (live ? '1 (Guided demo available as the fallback)' : 'sample mode') : '0 (no Guided fallback on this server; set GL_SAMPLE_ENABLED=1)');
-if (live) add('PASS', 'GL_LIVE_CLIP', config.liveClip ? '1 (Recorded clip button shown in Live cases)' : '0 (no Recorded clip button)');
+// Phase 4 D4: the Guided flag is read from the RUNNING server (/api/config, read-only, no provider call); when that
+// is not available, and for the two flags the server does not publish, the line says it is this shell's value.
+const pc = await getJson(`${base}/api/config`);
+const served = !('error' in pc) && pc.status === 200 && typeof pc.json['sampleEnabled'] === 'boolean' ? (pc.json['sampleEnabled'] as boolean) : null;
+const sampleOn = served ?? config.sampleEnabled;
+const sampleFrom = served === null ? ' (from this shell)' : ' (running server)';
+add(sampleOn ? 'PASS' : 'WARN', 'GL_SAMPLE_ENABLED', `${sampleOn ? (live ? '1: Guided demo available as the fallback' : '1: sample mode') : '0: no Guided fallback on this server; set GL_SAMPLE_ENABLED=1'}${sampleFrom}`);
+if (live) add('PASS', 'GL_LIVE_CLIP', `${config.liveClip ? '1: Recorded clip button shown in Live cases' : '0: no Recorded clip button'} (from this shell)`);
 
 // 5. Client bundle
 const dist = path.resolve(config.clientDist);
@@ -88,10 +97,10 @@ add(bundleOk ? 'PASS' : 'FAIL', 'client bundle', bundleOk ? `${config.clientDist
 
 // 6. Link base
 const pu = parsePublicUrl(process.env['GL_PUBLIC_URL']);
-if (pu === null) add('WARN', 'link base', 'GL_PUBLIC_URL not set: links use the address the laptop opened; open /garage through the https tunnel before making the link');
-else if (!pu.ok) add('WARN', 'link base', `GL_PUBLIC_URL ignored (${pu.reason}); links use the laptop's address`);
-else if (pu.base.startsWith('https://')) add('PASS', 'link base', `GL_PUBLIC_URL ${new URL(pu.base).host} (https)`);
-else add('WARN', 'link base', `GL_PUBLIC_URL ${new URL(pu.base).host} is plain http: iPhone Safari will not allow the microphone`);
+if (pu === null) add('WARN', 'link base', 'GL_PUBLIC_URL not set (from this shell): links use the address the laptop opened; open /garage through the https tunnel before making the link');
+else if (!pu.ok) add('WARN', 'link base', `GL_PUBLIC_URL ignored (${pu.reason}) (from this shell); links use the laptop's address`);
+else if (pu.base.startsWith('https://')) add('PASS', 'link base', `GL_PUBLIC_URL ${new URL(pu.base).host} (https) (from this shell)`);
+else add('WARN', 'link base', `GL_PUBLIC_URL ${new URL(pu.base).host} is plain http (from this shell): iPhone Safari will not allow the microphone`);
 
 // 7. Spend headroom (estimates from DATA_DIR/usage.jsonl; numbers only here, never in the app)
 {
@@ -154,28 +163,15 @@ if (tunnel) {
     const viaCf = await cf.resolve4(host).then((a) => a[0] ?? null).catch(() => null);
     add(sys ? 'PASS' : 'WARN', 'tunnel DNS (system)', sys ? `${host} -> ${sys}` : `${host} does not resolve on this Mac yet (new quick-tunnel names can take a minute; macOS may cache the miss)`);
     add(viaCf ? 'PASS' : 'FAIL', 'tunnel DNS (1.1.1.1)', viaCf ? `${host} -> ${viaCf}` : `${host} does not resolve at 1.1.1.1 (the tunnel is not up, or the name is wrong)`);
-    const ip = sys ?? viaCf;
-    if (ip) {
-      const t0 = performance.now();
-      const res = await new Promise<{ status: number; body: string } | { error: string }>((resolve) => {
-        const req = https.get({ host, servername: host, path: '/api/health', timeout: 8000, lookup: (_h, o, cb) => (o && (o as { all?: boolean }).all ? cb(null, [{ address: ip, family: 4 }]) : cb(null, ip, 4)), headers: { 'cache-control': 'no-store' } }, (r) => {
-          let body = '';
-          r.on('data', (c) => (body += c));
-          r.on('end', () => resolve({ status: r.statusCode ?? 0, body }));
-        });
-        req.on('timeout', () => req.destroy(new Error('timeout')));
-        req.on('error', (e) => resolve({ error: e.message === 'timeout' ? 'no answer in 8 s' : 'not reachable' }));
-      });
-      const ms = Math.round(performance.now() - t0);
-      if ('error' in res) add('FAIL', 'tunnel /api/health', res.error);
-      else {
-        let mode = '?';
-        try {
-          mode = String((JSON.parse(res.body) as { mode?: string }).mode);
-        } catch {
-          /* not json */
-        }
-        add(res.status === 200 ? 'PASS' : 'FAIL', 'tunnel /api/health', `HTTP ${res.status}, mode ${mode}, round trip ${ms} ms${sys ? '' : ' (via the 1.1.1.1 address)'}`);
+    if (!sys && !viaCf) add('FAIL', 'tunnel /api/health', 'not checked: the name does not resolve');
+    else if (!sys) add('WARN', 'tunnel /api/health', "not checked from this Mac: its resolver does not know the name yet (the phone uses its own DNS); run again in a minute");
+    if (sys || viaCf) {
+      // Phase 4 D4: fetch with a timeout (system DNS); on any failure ONE more attempt with IPv4 preferred
+      if (sys) {
+        const res = await probeHealth(`https://${u.host}/api/health`, { timeoutMs: 8000 });
+        const how = res.via === 'ipv4' ? ` (IPv4 after "${res.first_error}")` : '';
+        if (!res.ok) add('FAIL', 'tunnel /api/health', `${res.error}${how}`);
+        else add(res.status === 200 ? 'PASS' : 'FAIL', 'tunnel /api/health', `HTTP ${res.status}, mode ${res.mode ?? '?'}, round trip ${res.ms} ms${how}`);
       }
       if (pu?.ok && new URL(pu.base).host !== u.host) add('WARN', 'tunnel vs link base', `GL_PUBLIC_URL is ${new URL(pu.base).host}, not this tunnel: links would point elsewhere`);
       console.log('      note: quick tunnels buffer live updates (SSE), so the phone falls back to polling every 2 s: changes appear within about 2 s.');
