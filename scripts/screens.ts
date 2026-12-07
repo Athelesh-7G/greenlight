@@ -280,7 +280,12 @@ try {
   await sleep(600);
   await garage.goto(`${BASE}${await garage.eval<string>('location.pathname')}`);
   await garage.waitFor(`document.body.innerText.includes('Tamil check')`);
-  if (await garage.eval<boolean>(`!!document.querySelector('[data-guide-target="tab-session"]')`)) await garage.click('[data-guide-target="tab-session"]');
+  {
+    // Phase 2 (B5, DEC-174): in a Live case the link card sits in the findings panel (narrow) or at the top (wide); open
+    // whichever tab holds the create-link button, if the layout has tabs at all.
+    const linkTab = await garage.eval<string | null>(`document.querySelector('[data-action="create-link"]')?.closest('[data-panel="findings"], [data-panel="session"]')?.getAttribute('data-panel') ?? null`);
+    if (linkTab && (await garage.eval<boolean>(`!!document.querySelector('[data-guide-target="tab-${linkTab}"]')`))) await garage.click(`[data-guide-target="tab-${linkTab}"]`);
+  }
   await garage.click('button.primary', 'Create customer link');
   await garage.waitFor(`document.querySelector('.link-once input')`);
   const link = await garage.eval<string>(`document.querySelector('.link-once input').value`);
