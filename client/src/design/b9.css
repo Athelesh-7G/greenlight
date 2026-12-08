@@ -738,6 +738,18 @@ html[data-embedded] .ws-full {
 .hero9 .hero-concrete {
   font-size: 16px;
   margin: 0 0 var(--s2);
+  /* Batch F (F3, DEC-199): when it wraps (narrow screens), no single word alone on the last line */
+  text-wrap: balance;
+}
+@media (min-width: 1100px) {
+  /* Batch F (F3): two columns: the sentence is sized to its column so it stays on one line (558 px at 16 px; the
+   * column is 460-540 px): 2.7% of the column, at most 16 px, at least 12 px */
+  .hero9 .hero-visual {
+    container-type: inline-size;
+  }
+  .hero9 .hero-concrete {
+    font-size: clamp(12px, 2.7cqi, 16px);
+  }
 }
 @media (min-width: 1100px) {
   .hero9 .h2-flow .h2-stage {
