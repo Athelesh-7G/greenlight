@@ -77,28 +77,23 @@ const STEPS: ReadonlyArray<{ who: 'mechanic' | 'customer' | 'conversation' | 'co
 ];
 
 export interface HeroCta {
-  readonly key: 'live-garage' | 'new-live-case' | 'open-sample';
+  readonly key: 'live-garage' | 'open-sample';
   readonly href: string;
   readonly label: string;
   readonly icon: IconName;
   readonly variant: 'primary' | 'secondary';
 }
 export const OPEN_LIVE_GARAGE = 'Open the Live garage';
-export const NEW_LIVE_CASE = 'Start a new case in the Live garage';
 
-/** The hero's actions. Batch F (F2, DEC-198; was E8, DEC-195): on a Live server the actions are always "Open the Live
- * garage" and "Start a new case in the Live garage", whatever was opened earlier in this browser, plus "Explore the
- * demo" only when the Guided demo is enabled (GL_SAMPLE_ENABLED=1; /sample is a 404 otherwise). The keyless app, or
- * while the mode is unknown: only "Explore the demo", as before. */
+/** The hero's actions. Batch G (G1, DEC-200; was F2, DEC-198): on a Live server "Open the Live garage", with
+ * "Explore the demo" beside it only when the Guided demo is enabled (GL_SAMPLE_ENABLED=1; /sample is a 404 otherwise).
+ * The keyless app, or while the mode is unknown: only "Explore the demo", as before. */
 export function heroCtas(live: LiveState): HeroCta[] {
   const isLive = live.kind === 'known' && live.mode === 'live';
   const sampleOn = live.kind !== 'known' || live.sampleEnabled;
   const demo = (variant: HeroCta['variant']): HeroCta => ({ key: 'open-sample', href: '/sample', label: 'Explore the demo', icon: 'play', variant });
   if (!isLive) return sampleOn ? [demo('primary')] : [];
-  const out: HeroCta[] = [
-    { key: 'live-garage', href: '/garage', label: OPEN_LIVE_GARAGE, icon: 'wrench', variant: 'primary' },
-    { key: 'new-live-case', href: '/garage#new-case', label: NEW_LIVE_CASE, icon: 'plus', variant: 'secondary' },
-  ];
+  const out: HeroCta[] = [{ key: 'live-garage', href: '/garage', label: OPEN_LIVE_GARAGE, icon: 'wrench', variant: 'primary' }];
   if (sampleOn) out.push(demo('secondary'));
   return out;
 }

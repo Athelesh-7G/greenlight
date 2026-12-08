@@ -235,11 +235,6 @@ function CaseList() {
   const [busy, setBusy] = useState(false);
   const load = () => void api<{ cases: CaseListEntry[] }>('GET', '/api/cases').then((r) => (r.ok ? (setCases(r.data.cases), setLoadError(false)) : setLoadError(true)));
   useEffect(load, []);
-  // Batch E (E8): the home page's "Start a new case in the Live garage" lands here (/garage#new-case): focus the form.
-  const vehicleRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (window.location.hash === '#new-case') vehicleRef.current?.focus();
-  }, []);
   return (
     <>
       <AppBar role="Garage" />
@@ -259,7 +254,6 @@ function CaseList() {
         )}
         <form
           className="card"
-          id="new-case"
           onSubmit={async (e) => {
             e.preventDefault();
             setBusy(true);
@@ -277,7 +271,7 @@ function CaseList() {
           <h2>New case</h2>
           <label className="field">
             <span>Vehicle</span>
-            <input ref={vehicleRef} value={vehicle} onChange={(e) => setVehicle(e.target.value)} maxLength={80} />
+            <input value={vehicle} onChange={(e) => setVehicle(e.target.value)} maxLength={80} />
           </label>
           <label className="field">
             <span>Customer name</span>
