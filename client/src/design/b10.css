@@ -436,3 +436,26 @@ html[data-ws-scaled] [data-side='customer'] .infotip > summary.prov-i[class][cla
   color: var(--ink-2);
   font-weight: 600;
 }
+
+/* Batch E (E6, DEC-193): the Live case header is two lines when wide: (1) crumb, name, chips, status; (2) the Guided
+   shortcut and, right-aligned, the decision summary. It wraps naturally when narrow. The Guided demo has no header. */
+.ws-head-row2 {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s3);
+  min-width: 0;
+}
+.ws-head-row2 > .guided-shortcut {
+  margin: 0;
+}
+.ws-head-row2 > .ws-summary {
+  margin-left: auto;
+  flex-wrap: wrap;
+  gap: 2px var(--s3);
+}
+.ws-full[data-wide='yes'] > .ws-head-live {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}

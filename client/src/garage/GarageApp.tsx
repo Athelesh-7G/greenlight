@@ -2131,6 +2131,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
     </div>
   );
 
+  const liveHead = view.mode !== 'sample' && !EMBEDDED;
   return (
     <NamesCtx.Provider value={names}>
       <AcceptCtx.Provider value={accept}>
@@ -2145,7 +2146,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
           <main className="page wide ws ws-full" data-wide={wide ? 'yes' : 'no'} ref={wsRef}>
             {EMBEDDED && <h1 className="sr-only">{view.vehicle_label ?? G.caseWord.en}: Selvam's garage workspace</h1>}
             {!EMBEDDED && (
-              <header className="ws-head" data-guide-target="case-header">
+              <header className={`ws-head${liveHead ? ' ws-head-live' : ''}`} data-guide-target="case-header">
                 <div className="ws-head-main">
                   <p className="crumb">
                     <a
@@ -2181,28 +2182,37 @@ function CaseScreen({ caseId }: { caseId: string }) {
                       </StatusPill>
                     )}
                   </div>
-                  {view.mode !== 'sample' && flags.guided_url && (
-                    <p className="hint guided-shortcut" data-guided-shortcut>
-                      <a className="button secondary small" href={flags.guided_url} target="_blank" rel="noopener noreferrer" data-action="open-guided">
-                        <Icon name="play" size={16} /> <GT k="guidedShortcut" inline />
-                      </a>{' '}
-                      <GT k="guidedShortcutNote" inline />
-                      <NoteTip k="guidedShortcutNoteFull" />
-                    </p>
-                  )}
                 </div>
+                {/* Batch E (E6, DEC-193): Live cases: line 2 is the Guided-demo shortcut and, right-aligned, the decision
+                    summary (Sent / Selection / Authorised / Receipt), so the header is two lines when wide. */}
+                {liveHead && (
+                  <div className="ws-head-row2">
+                    {flags.guided_url && (
+                      <p className="hint guided-shortcut" data-guided-shortcut>
+                        <a className="button secondary small" href={flags.guided_url} target="_blank" rel="noopener noreferrer" data-action="open-guided">
+                          <Icon name="play" size={16} /> <GT k="guidedShortcut" inline />
+                        </a>{' '}
+                        <GT k="guidedShortcutNote" inline />
+                        <NoteTip k="guidedShortcutNoteFull" />
+                      </p>
+                    )}
+                    <DecisionSummary view={view} caseId={caseId} />
+                  </div>
+                )}
               </header>
             )}
             {/* Persistent context: the decision summary (and the tabs when narrow) stay pinned while the work scrolls. */}
-            <div className="ws-bar">
-              <DecisionSummary view={view} caseId={caseId} />
-              {EMBEDDED && (
-                <div className="ws-head-display">
-                  <DisplayToggle side="mechanic" pref={pref} onChange={setPref} />
-                </div>
-              )}
-              {!wide && tabBar}
-            </div>
+            {(!liveHead || !wide) && (
+              <div className="ws-bar">
+                {!liveHead && <DecisionSummary view={view} caseId={caseId} />}
+                {EMBEDDED && (
+                  <div className="ws-head-display">
+                    <DisplayToggle side="mechanic" pref={pref} onChange={setPref} />
+                  </div>
+                )}
+                {!wide && tabBar}
+              </div>
+            )}
 
             {view.mode === 'sample' && !EMBEDDED && <SampleBanner onWhatsReal={() => setWhatsReal((x) => !x)} />}
             {whatsReal && <WhatsReal onClose={() => setWhatsReal(false)} />}
