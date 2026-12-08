@@ -1,5 +1,6 @@
 import { createApp } from './app.ts';
 import { garageAccess, isLiveAvailable, loadConfig } from './config.ts';
+import { linkBaseStartupLine } from './link-base.ts';
 import { installNetGuard } from './net-guard.ts';
 import { createServices } from './services.ts';
 
@@ -17,6 +18,8 @@ const server = app.listen(config.port, config.host, () => {
   const access = garageAccess(config);
   if (access === 'misconfigured') console.log('Garage locked: SARVAM_API_KEY is set but GARAGE_PASSCODE is not. Set a passcode to use the garage.');
   else console.log(`Garage access: ${access === 'open' ? 'open (no key, no passcode)' : 'passcode required'}`);
+  // Batch F (F1, DEC-197): where customer links point, in the terminal only (the garage screen never shows the address).
+  console.log(linkBaseStartupLine(process.env['GL_PUBLIC_URL']));
 });
 
 // Single process, single instance (PLAN 7.4 deployment contract). Shut down cleanly on container stop.

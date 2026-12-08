@@ -9,7 +9,8 @@
 //                                                       # cap-checked first and recorded in DATA_DIR/usage.jsonl
 //
 // Exit code: 1 only when the selected mode cannot work (Live without a key or passcode, no client bundle, server not
-// answering, spend cap reached in Live, the --tunnel address not reaching the server, a failed --sarvam-probe).
+// answering, spend cap reached in Live, the --tunnel address not reaching the server, a failed --sarvam-probe, a
+// GL_PUBLIC_URL or --tunnel value the link-base validator rejects).
 // Missing optional information is WARN.
 import { execFile } from 'node:child_process';
 import { lookup } from 'node:dns/promises';
@@ -17,7 +18,7 @@ import { Resolver } from 'node:dns/promises';
 import { existsSync, readFileSync, statfsSync } from 'node:fs';
 import path from 'node:path';
 import { loadConfig } from '../server/config.ts';
-import { parsePublicUrl } from '../server/link-base.ts';
+import { parsePublicUrl, publicUrlRejectedMessage } from '../server/link-base.ts';
 import { LIVE_CLIP } from '../server/live-clip.ts';
 import { istDay, sttEstimatePaise } from '../server/spend.ts';
 import { loadSpeechConfig } from '../server/speech.ts';
@@ -98,7 +99,7 @@ add(bundleOk ? 'PASS' : 'FAIL', 'client bundle', bundleOk ? `${config.clientDist
 // 6. Link base
 const pu = parsePublicUrl(process.env['GL_PUBLIC_URL']);
 if (pu === null) add('WARN', 'link base', 'GL_PUBLIC_URL not set (from this shell): links use the address the laptop opened; open /garage through the https tunnel before making the link');
-else if (!pu.ok) add('WARN', 'link base', `GL_PUBLIC_URL ignored (${pu.reason}) (from this shell); links use the laptop's address`);
+else if (!pu.ok) add('FAIL', 'link base', `${publicUrlRejectedMessage(process.env['GL_PUBLIC_URL'] ?? '', pu.reason)} (from this shell); fix it and restart the server, or links use the laptop's address`);
 else if (pu.base.startsWith('https://')) add('PASS', 'link base', `GL_PUBLIC_URL ${new URL(pu.base).host} (https) (from this shell)`);
 else add('WARN', 'link base', `GL_PUBLIC_URL ${new URL(pu.base).host} is plain http (from this shell): iPhone Safari will not allow the microphone`);
 
@@ -148,13 +149,11 @@ add(docker ? 'PASS' : 'WARN', 'Docker', docker ? `engine ${docker} running` : 'n
 // 10. Optional tunnel
 const tunnel = opt('--tunnel');
 if (tunnel) {
-  let u: URL | null = null;
-  try {
-    u = new URL(tunnel);
-  } catch {
-    /* below */
-  }
-  if (!u || u.protocol !== 'https:') add('FAIL', 'tunnel', 'give an https:// address');
+  // Batch F (F1, DEC-197): the same validator as GL_PUBLIC_URL (a real host name, no path, query or credentials).
+  const tp = parsePublicUrl(tunnel);
+  const u = tp?.ok ? new URL(tp.base) : null;
+  if (tp && !tp.ok) add('FAIL', 'tunnel', publicUrlRejectedMessage(tunnel, tp.reason, '--tunnel'));
+  else if (!u || u.protocol !== 'https:') add('FAIL', 'tunnel', 'give an https:// address');
   else {
     const host = u.hostname;
     const sys = await lookup(host).then((a) => a.address).catch(() => null);
