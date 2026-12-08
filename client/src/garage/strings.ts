@@ -173,9 +173,6 @@ const S = {
   newLink: { ta: 'புதிய இணைப்பு (பழையது வேலை செய்யாது)', en: 'New link (old one stops working)' },
   createLink: { ta: 'வாடிக்கையாளர் இணைப்பை உருவாக்கு', en: 'Create customer link' },
   // Phase 2 (B5): the Live link card near the top, and the session card without the link.
-  linkTopCaption: { ta: 'இணைப்பை இப்போதே உருவாக்கி {nameTa}-க்குக் கொடுங்கள். நீங்கள் அனுப்பும் பழுது வேலைகள் அவருடைய போனில் தானாகத் தோன்றும்.', en: 'Create the link now and give it to {name}. The repair items you send then appear on the phone by themselves.' },
-  caseTitle: { ta: 'இந்த வழக்கு', en: 'This case' },
-  caseCaption: { ta: 'இந்த வழக்கையும் அதன் பதிவையும் நீக்குதல்.', en: 'Delete this case and its record.' },
   revokeLink: { ta: 'இணைப்பை ரத்து செய்', en: 'Revoke link' },
   working: { ta: 'செயலாக்குகிறது…', en: 'Working…' },
   linkLifetime: { ta: 'ஒவ்வொரு இணைப்பும் {hours} மணி நேரம் செல்லும்.', en: 'Each link works for {hours} hours.' },

@@ -1971,16 +1971,6 @@ function CaseScreen({ caseId }: { caseId: string }) {
     </Module>
   );
 
-  // Phase 2 (B5): in a Live case the customer link is a card near the top (find, then make the link, then send the
-  // items), so Deepak's phone can be connected early. The Guided demo makes its link itself and keeps it in the session
-  // panel. Same LinkModule, same endpoints: only its place changes.
-  const liveLinkTop = view.mode !== 'sample' && !readOnly;
-  const linkTopModule = liveLinkTop && (
-    <Module id="link-top" accent="teal" icon="link" title={<GT k="customerLink" />} caption={<GT k="linkTopCaption" />} guide="link-card">
-      <LinkModule view={view} onError={setError} toast={toast} />
-    </Module>
-  );
-
   const addModule = !readOnly && (
     <Module id="add" accent="violet" icon="plus" title={<GT k="addByTap" />} caption={<GT k="addCaption" />} guide="add-module">
       <AddFinding caseId={caseId} card={card} onError={setError} />
@@ -2029,8 +2019,9 @@ function CaseScreen({ caseId }: { caseId: string }) {
   );
 
   const sessionModule = (
-    <Module id="session" accent="teal" icon="link" title={<GT k={liveLinkTop ? 'caseTitle' : 'customerLink'} />} caption={<GT k={liveLinkTop ? 'caseCaption' : 'sessionCaption'} />} guide="link-module">
-      {!readOnly && !liveLinkTop && <LinkModule view={view} onError={setError} toast={toast} />}
+    // Batch E (E2, DEC-189): the customer link is back in this card for Live cases too (its place before Phase 2).
+    <Module id="session" accent="teal" icon="link" title={<GT k="customerLink" />} caption={<GT k="sessionCaption" />} guide="link-module">
+      {!readOnly && <LinkModule view={view} onError={setError} toast={toast} />}
       {view.speech === 'paused' && (
         <p className="status status-pending" data-speech="paused">
           <Icon name="alert" size={18} className="status-icon" />
@@ -2084,13 +2075,11 @@ function CaseScreen({ caseId }: { caseId: string }) {
     <>
       <div className="ws-col ws-col-left" data-panel="findings" {...(wide ? {} : { role: 'tabpanel', id: 'ws-panel-findings', 'aria-labelledby': 'ws-tab-findings' })} hidden={!wide && tab !== 'findings'}>
         {findingsModule}
-        {!wide && linkTopModule}
         {itemsModule}
         {!wide && addModule}
       </div>
       <div className="ws-col ws-col-right" data-panel="context" hidden={!wide && tab === 'findings'}>
         <div className="ws-panel" data-panel="conversation" {...(wide ? {} : { role: 'tabpanel', id: 'ws-panel-conversation', 'aria-labelledby': 'ws-tab-conversation' })} hidden={!wide && tab !== 'conversation'}>
-          {wide && linkTopModule}
           {wide && addModule}
           {voiceModule}
           {conversationModule}
