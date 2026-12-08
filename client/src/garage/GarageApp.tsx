@@ -2138,12 +2138,13 @@ function CaseScreen({ caseId }: { caseId: string }) {
         <DisplayProvider side="mechanic" pref={pref}>
           {/* In the guided demo the pane is the workspace itself: no second app bar; the display toggle sits in the pinned bar. */}
           {!EMBEDDED && (
-            <AppBar role={<Tx p={G.garage} inline />}>
+            <AppBar role={<Tx p={G.garage} inline />} wide={liveHead}>
               <UpdatedAgo transport={transport} updatedAt={updatedAt} />
               <DisplayToggle side="mechanic" pref={pref} onChange={setPref} />
             </AppBar>
           )}
-          <main className="page wide ws ws-full" data-wide={wide ? 'yes' : 'no'} ref={wsRef}>
+          {/* Batch E (E7, DEC-194): a Live case uses the available width (ws-live); the Guided demo pane is unchanged. */}
+          <main className={`page wide ws ws-full${liveHead ? ' ws-live' : ''}`} data-wide={wide ? 'yes' : 'no'} ref={wsRef}>
             {EMBEDDED && <h1 className="sr-only">{view.vehicle_label ?? G.caseWord.en}: Selvam's garage workspace</h1>}
             {!EMBEDDED && (
               <header className={`ws-head${liveHead ? ' ws-head-live' : ''}`} data-guide-target="case-header">

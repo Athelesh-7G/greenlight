@@ -459,3 +459,15 @@ html[data-ws-scaled] [data-side='customer'] .infotip > summary.prov-i[class][cla
   border-bottom: 1px solid var(--border);
   padding-bottom: 6px;
 }
+
+/* Batch E (E7, DEC-194): the Live garage workspace (header and both columns, and its app bar to match) uses the
+   available width: 24 px each side, up to 1800 px (CSS pixels of the page, which is drawn at 0.8 when wide). Phones are unchanged; the Guided demo
+   pane and sample cases never get .ws-live. */
+@media (min-width: 1024px) {
+  main.page.wide.ws-live,
+  .appbar-wide .appbar-inner {
+    max-width: 1800px;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}

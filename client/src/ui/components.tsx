@@ -8,7 +8,7 @@ import { ThemeMenu, ThemeToggle } from './ds.tsx';
 
 // ---------------- AppBar ----------------
 const EMBEDDED_PANE = typeof window !== 'undefined' && /^\/sample\/(garage|customer|verify)/.test(window.location.pathname);
-export function AppBar({ role, children, home = '/' }: { role?: ReactNode; children?: ReactNode; home?: string }) {
+export function AppBar({ role, children, home = '/', wide = false }: { role?: ReactNode; children?: ReactNode; home?: string; wide?: boolean }) {
   // B8: publish the bar's real height so sticky context below it (the garage case header) sits right under it.
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -22,7 +22,7 @@ export function AppBar({ role, children, home = '/' }: { role?: ReactNode; child
     };
   }, []);
   return (
-    <header className="appbar" ref={ref}>
+    <header className={wide ? 'appbar appbar-wide' : 'appbar'} ref={ref}>
       <div className="appbar-inner">
         <a className="appbar-brand" href={home} aria-label="Greenlight home">
           <Wordmark size={20} />
