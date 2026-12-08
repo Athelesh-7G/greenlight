@@ -1948,7 +1948,11 @@ function CaseScreen({ caseId }: { caseId: string }) {
 
   // Phase 2 (B3): the repair items are their own card, like the other sections.
   const itemsModule = (
-    <Module id="items" accent="neutral" icon="wrench" title={<GT k="itemsFor" />} caption={<ComputedChip />} guide="items-module">
+    <Module id="items" accent="neutral" icon="wrench" title={<GT k="itemsFor" />} guide="items-module">
+      {/* provenance (class A), so it stays in the flow, not in an (i) (Phase 4 D7) */}
+      <p className="ws-caption">
+        <ComputedChip />
+      </p>
       <div className="ws-items" data-guide-target="items">
         {view.items.length === 0 ? (
           <p className="hint">
