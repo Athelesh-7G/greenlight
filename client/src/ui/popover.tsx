@@ -2,8 +2,8 @@
 // popover (`.ws-col` has container-type, so even position: fixed stayed inside it), and it closed only when its own (i)
 // was tapped again. In Live pages the open body is rendered into document.body (a React portal, so context and
 // handlers stay), placed next to its icon and kept inside the viewport with 12 px on each side (flipping left or up),
-// width min(320 px, 100vw - 24 px), text wrapping. The Guided demo and the keyless app never enable this: their markup
-// is unchanged.
+// width min(320 px, 100vw - 24 px), text wrapping. It closes on a pointerdown outside it (iOS Safari included), on
+// Escape, and when another (i) opens. The Guided demo and the keyless app never enable this: their markup is unchanged.
 // The Live garage is drawn at CSS zoom 0.8 when wide (DEC-154): placement is done in CSS pixels of the zoomed page.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode, type RefObject, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
@@ -68,8 +68,28 @@ interface OpenEntry {
   readonly body: () => HTMLElement | null;
 }
 const open = new Set<OpenEntry>();
+let installed = false;
+function closeEntry(e: OpenEntry, focus = false): void {
+  open.delete(e);
+  if (e.details.open) e.details.open = false;
+  if (focus) e.details.querySelector('summary')?.focus();
+}
 function installListeners(): void {
-  /* E5 adds the outside-tap, Escape and one-at-a-time listeners here */
+  if (installed || typeof document === 'undefined') return;
+  installed = true;
+  document.addEventListener(
+    'pointerdown',
+    (ev) => {
+      const t = ev.target as Node | null;
+      for (const e of [...open]) if (!(t && (e.details.contains(t) || e.body()?.contains(t)))) closeEntry(e);
+    },
+    true,
+  );
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Escape' || open.size === 0) return;
+    const all = [...open];
+    all.forEach((e, i) => closeEntry(e, i === all.length - 1));
+  });
 }
 
 /** Test helper: forget every open popover (the DOM is torn down between tests). */
@@ -94,6 +114,7 @@ export function useInfoPopover(align: 'start' | 'end' = 'start'): {
       if (!live) return;
       const d = e.currentTarget;
       if (d.open) {
+        for (const other of [...open]) if (other.details !== d) closeEntry(other);
         const en: OpenEntry = { details: d, body: () => wrap.current };
         entry.current = en;
         open.add(en);
