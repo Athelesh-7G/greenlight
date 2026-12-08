@@ -24,8 +24,8 @@ function setup() {
   const dist = path.join(dir, 'dist');
   mkdirSync(dist, { recursive: true });
   writeFileSync(path.join(dist, 'index.html'), '<!doctype html><html><body><div id="root"></div><!--gl:live-status--></body></html>');
-  const config = loadConfig({ SARVAM_API_KEY: FAKE_KEY, GARAGE_PASSCODE: PASSCODE, DATA_DIR: path.join(dir, 'data'), CLIENT_DIST: dist });
-  const boot = async () => {
+  const boot = async (passcode = PASSCODE) => {
+    const config = loadConfig({ SARVAM_API_KEY: FAKE_KEY, GARAGE_PASSCODE: passcode, DATA_DIR: path.join(dir, 'data'), CLIENT_DIST: dist });
     const s = await createServices(config, { ttsProvider: stubTts(), sttProvider: stubStt(), translateProvider: stubTranslate(), log: () => {} });
     running.push(s);
     return { s, app: createApp(s) };
@@ -94,5 +94,27 @@ describe('B5 session expiry', () => {
     await request(app).delete(`/api/cases/${caseId}/link`).set("Cookie", garage).send({ command_id: cmd() });
     const after = await request(app).get('/api/me').set('Cookie', customer);
     expect([after.status, after.body.code]).toEqual([401, 'NO_SESSION']);
+  });
+});
+
+// Batch E (D8, DEC-187): a restart under a different GARAGE_PASSCODE signs out the garage, never Deepak.
+describe('D8 restart with a changed GARAGE_PASSCODE', () => {
+  it('the old garage cookie gets 401 and the new passcode logs in; the customer cookie still opens the case', async () => {
+    const env = setup();
+    let { s, app } = await env.boot();
+    const garage = cookieOf(await request(app).post('/api/garage/login').send({ passcode: PASSCODE }));
+    const caseId = (await request(app).post('/api/cases').set('Cookie', garage).send({ command_id: cmd(), vehicle_label: 'Passcode bike', customer_language: 'hi', customer_name: 'Deepak' })).body.case_id as string;
+    const link = (await request(app).post(`/api/cases/${caseId}/link`).set('Cookie', garage).send({ command_id: cmd() })).body.link_url as string;
+    const customer = cookieOf(await request(app).get(`/c/${link.split('/c/')[1]}`));
+    s.stop();
+    ({ s, app } = await env.boot('a-different-passcode'));
+    expect((await request(app).get(`/api/cases/${caseId}`).set('Cookie', garage)).status).toBe(401);
+    expect((await request(app).get('/api/me').set('Cookie', customer)).status).toBe(200);
+    expect((await request(app).post('/api/garage/login').send({ passcode: 'a-different-passcode' })).status).toBe(200);
+    // Same passcode again: a fresh garage login survives the next restart.
+    const g2 = cookieOf(await request(app).post('/api/garage/login').send({ passcode: 'a-different-passcode' }));
+    s.stop();
+    ({ s, app } = await env.boot('a-different-passcode'));
+    expect((await request(app).get(`/api/cases/${caseId}`).set('Cookie', g2)).status).toBe(200);
   });
 });

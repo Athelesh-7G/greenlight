@@ -91,7 +91,7 @@ export async function createServices(config: Config, overrides: ServiceOverrides
   const store = new CaseStore({ dir: path.join(dataDir, 'cases'), deps: { rateCard, now: () => now().toISOString(), newId } });
   const reports = await store.boot();
   for (const r of reports) if (r.integrity === 'BROKEN') log(`case ${r.case_id} is read-only: ${r.reason ?? 'failed verification'}`);
-  const sessions = await SessionStore.open(path.join(dataDir, 'sessions.json'), now);
+  const sessions = await SessionStore.open(path.join(dataDir, 'sessions.json'), now, { passcode: config.garagePasscode, log });
   const tokens = await TokenStore.open(path.join(dataDir, 'tokens.json'), now);
   const spend = new SpendGuard({ file: path.join(dataDir, 'usage.jsonl'), now, dailyCapPaise: config.spendCapDailyPaise, totalCapPaise: config.spendCapTotalPaise });
   await spend.load();
