@@ -2,7 +2,7 @@
 
 Every public statement Greenlight makes (home page, README, guided demo, receipt, /verify, /diag), mapped to the test, script, file or primary source that supports it. A statement with no evidence is not made: see "What Greenlight does not claim" at the end.
 
-Re-check commands are in the README (Tests and verification). "Tests" means `npm run check` (675 unit and property tests in 69 files at the finale-polish Phase 4 commit; the same count as README and docs/TESTING.md).
+Re-check commands are in the README (Tests and verification). "Tests" means `npm run check` (702 unit and property tests in 72 files at the finale-polish batch E commit; the same count as README and docs/TESTING.md).
 
 ## Product behaviour
 
