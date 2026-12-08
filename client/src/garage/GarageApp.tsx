@@ -1508,28 +1508,16 @@ export function QuestionCard({ caseId, q, onError, sample = null, primary = fals
 // ---------------- Customer & session ----------------
 /** Finale Phase 1 (fix 8): where Deepak's link points (server/link-base.ts). */
 export type LinkBaseView = { base: string; source: 'GL_PUBLIC_URL' | 'request'; kind: 'loopback' | 'private_lan' | 'https' | 'public_http'; secure: boolean; host: string; public_url_ignored?: string | null };
+/** Batch E (E1, DEC-188): a line only when the link would NOT open on Deepak's phone (a localhost address, or plain http
+ * on a public address); an https or private-network address shows nothing (the tunnel host changes every restart). */
 export function LinkBaseStatus({ lb }: { lb: LinkBaseView }) {
-  const tone = lb.kind === 'https' ? 'status-neutral' : lb.kind === 'private_lan' ? 'status-pending' : 'status-stale';
-  const warn = lb.kind === 'loopback' || lb.kind === 'public_http';
+  if (lb.kind !== 'loopback' && lb.kind !== 'public_http') return null;
   return (
     <div className="link-base" data-link-base={lb.kind}>
-      <p className={`status ${tone}`} {...(warn ? { role: 'alert' } : {})}>
-        <Icon name={lb.kind === 'https' ? 'check' : 'alert'} size={18} className="status-icon" />
-        {lb.kind === 'loopback' && <GT k="linkBaseLoopback" />}
-        {lb.kind === 'private_lan' && <GT k="linkBaseLan" vars={{ host: lb.host }} />}
-        {lb.kind === 'https' && <GT k="linkBaseHttps" vars={{ host: lb.host }} />}
-        {lb.kind === 'public_http' && <GT k="linkBasePublicHttp" vars={{ host: lb.host }} />}
+      <p className="status status-stale" role="alert">
+        <Icon name="alert" size={18} className="status-icon" />
+        <span>{lb.kind === 'loopback' ? <GT k="linkBaseLoopback" /> : <GT k="linkBasePublicHttp" vars={{ host: lb.host }} />}</span>
       </p>
-      {lb.kind === 'private_lan' && !lb.secure && (
-        <p className="hint">
-          <GT k="linkBaseNoMic" />
-        </p>
-      )}
-      {lb.source === 'GL_PUBLIC_URL' && (
-        <p className="hint">
-          <GT k="linkBaseFixed" />
-        </p>
-      )}
       {lb.public_url_ignored && (
         <p className="hint">
           <GT k="linkBaseIgnored" vars={{ reason: lb.public_url_ignored }} />

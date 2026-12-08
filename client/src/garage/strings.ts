@@ -249,11 +249,7 @@ const S = {
   liveClipChip: { ta: 'பதிவு செய்த கிளிப்', en: 'Recorded clip' },
   // finale Phase 1 (fix 8): where Deepak's link points
   linkBaseLoopback: { ta: 'இந்த முகவரி localhost: {nameTa}-இன் போனில் இணைப்பு திறக்காது. https tunnel முகவரி வழியாக /garage-ஐத் திறந்து, பிறகு இணைப்பை உருவாக்குங்கள்.', en: "This address is localhost: {name}'s phone cannot open the link. Open /garage through the https tunnel address, then create the link." },
-  linkBaseLan: { ta: 'தனியார் நெட்வொர்க் முகவரி ({host}): அதே Wi-Fi அல்லது hotspot-இல் மட்டும் இணைப்பு திறக்கலாம்.', en: 'Private network address ({host}): the link may open only on the same Wi-Fi or hotspot.' },
-  linkBaseNoMic: { ta: 'இது http மட்டும்: iPhone Safari மைக்கை அனுமதிக்காது. குரலுக்கு https tunnel முகவரியைப் பயன்படுத்துங்கள்.', en: 'This is plain http: iPhone Safari will not allow the microphone. Use the https tunnel address for voice.' },
-  linkBaseHttps: { ta: 'இணைப்பு முகவரி: {host} (https). {nameTa}-இன் போனுக்கு ஏற்றது.', en: "Link address: {host} (https). Suitable for {name}'s phone." },
   linkBasePublicHttp: { ta: 'பொது முகவரியில் http மட்டும் ({host}): போனின் மைக் வேலை செய்யாது. https tunnel முகவரியைப் பயன்படுத்துங்கள்.', en: "Plain http on a public address ({host}): the phone's microphone will not work. Use the https tunnel address." },
-  linkBaseFixed: { ta: 'இணைப்புகள் GL_PUBLIC_URL முகவரியைப் பயன்படுத்துகின்றன.', en: 'Links use the GL_PUBLIC_URL address.' },
   linkBaseIgnored: { ta: 'GL_PUBLIC_URL பயன்படுத்தப்படவில்லை ({reason}); இணைப்புகள் இந்த முகவரியைப் பயன்படுத்தும்.', en: 'GL_PUBLIC_URL was ignored ({reason}); links use this address instead.' },
   // finale Phase 1 (fix 10): Guided demo shortcut from a Live case
   guidedShortcut: { ta: 'வழிகாட்டும் டெமோவைத் திற (புதிய tab)', en: 'Open the Guided demo (new tab)' },

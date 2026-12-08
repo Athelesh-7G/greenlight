@@ -249,17 +249,20 @@ describe('finale Phase 1 (fix 7): recorded clip button (GL_LIVE_CLIP)', () => {
   });
 });
 
-describe('finale Phase 1 (fix 8): link address status', () => {
+describe('finale Phase 1 (fix 8) + batch E (E1): link address status only when the link would not open on a phone', () => {
   const base = { source: 'request' as const, public_url_ignored: null };
-  it('localhost, private LAN (http: no phone mic), https tunnel, and an ignored GL_PUBLIC_URL', () => {
+  it('localhost and plain http on a public address warn; https (tunnel or GL_PUBLIC_URL) and a private LAN show nothing, never the host', () => {
     const { container, rerender } = render(<LinkBaseStatus lb={{ ...base, base: 'http://localhost:3104', kind: 'loopback', secure: false, host: 'localhost:3104' }} />);
     expect(container.textContent).toMatch(/phone cannot open the link/);
-    rerender(<LinkBaseStatus lb={{ ...base, base: 'http://172.20.10.2:3104', kind: 'private_lan', secure: false, host: '172.20.10.2:3104' }} />);
-    expect(container.textContent).toMatch(/may open only on the same Wi-Fi or hotspot/);
-    expect(container.textContent).toMatch(/Safari will not allow the microphone/);
-    expect(container.textContent).not.toMatch(/cannot open/);
+    expect(container.querySelector('[role="alert"] svg')).toBeTruthy();
+    rerender(<LinkBaseStatus lb={{ ...base, base: 'http://203.0.113.9:3104', kind: 'public_http', secure: false, host: '203.0.113.9:3104' }} />);
+    expect(container.textContent).toMatch(/Plain http on a public address/);
     rerender(<LinkBaseStatus lb={{ ...base, base: 'https://abc.trycloudflare.com', kind: 'https', secure: true, host: 'abc.trycloudflare.com' }} />);
-    expect(container.textContent).toMatch(/abc\.trycloudflare\.com \(https\)\. Suitable/);
+    expect(container.innerHTML).toBe('');
+    rerender(<LinkBaseStatus lb={{ base: 'https://abc.trycloudflare.com', source: 'GL_PUBLIC_URL', public_url_ignored: null, kind: 'https', secure: true, host: 'abc.trycloudflare.com' }} />);
+    expect(container.innerHTML).toBe('');
+    rerender(<LinkBaseStatus lb={{ ...base, base: 'http://172.20.10.2:3104', kind: 'private_lan', secure: false, host: '172.20.10.2:3104' }} />);
+    expect(container.innerHTML).toBe('');
     rerender(<LinkBaseStatus lb={{ ...base, base: 'http://localhost:3104', kind: 'loopback', secure: false, host: 'localhost:3104', public_url_ignored: 'must not contain ? or #' }} />);
     expect(container.textContent).toMatch(/GL_PUBLIC_URL was ignored \(must not contain \? or #\)/);
   });
