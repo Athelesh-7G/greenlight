@@ -359,6 +359,44 @@ describe('finale Phase 4 D1: a sent answer leaves no draft behind (every gate st
   });
 });
 
+// Batch E (E3, DEC-190): in a Live case a passing Tamil check is one tap away (the (i) of "Machine-translated ·
+// Deepak sees"), not an inline line; a warning, a missing or failed check, or no (i) keeps it inline. Guided unchanged.
+describe('batch E E3: the Tamil check of a sent reason lives in the (i) unless something needs attention', () => {
+  const LIVE = { source: 'live' as const, label: 'Live · Mayura v1', match_label: null, voice_label: null, voice: null, takes: null, model: 'mayura:v1', mode: 'code-mixed', captured_at: null, scenario_id: null, step_id: null, stage: 'translation' as const };
+  const pass = { status: 'ok' as const, back: 'முன் பிரேக் பேட் தேய்ந்துவிட்டது.', ok: true, issues: [] };
+  const inline = (c: HTMLElement) => [...c.querySelectorAll('.seen > .hint')].some((e) => /Tamil check/.test(e.textContent ?? ''));
+  it('Live, passing: no inline line; the (i) holds "Tamil check" and the Tamil text; the check is unchanged', () => {
+    const { container } = render(<ReasonBlock caseId="c1" item={item({ status: 'ok', translated: 'Front brake pad खराब है।', message: null, check: pass, provenance: LIVE })} foldCheck />);
+    expect(inline(container)).toBe(false);
+    const dd = container.querySelector('.prov details [data-reason-check="in-info"]')!;
+    expect(dd.textContent).toBe('முன் பிரேக் பேட் தேய்ந்துவிட்டது.');
+    expect(dd.getAttribute('lang')).toBe('ta');
+    expect(dd.previousElementSibling!.textContent).toMatch(/Tamil check/);
+    expect(container.querySelector('.status-stale')).toBeNull();
+  });
+  it('Live, a detector warns: the Tamil check stays inline with the warning and Translate again', () => {
+    const check = { status: 'ok' as const, back: 'Horn கெட்டுப் போச்சு.', ok: false, issues: [{ kind: 'later_lost', detail: 'You said something can wait; the Hindi does not say "later".' }] };
+    const { container } = render(<ReasonBlock caseId="c1" item={item({ status: 'ok', translated: 'Horn ख़राब है।', message: null, check, provenance: LIVE })} foldCheck />);
+    expect(inline(container)).toBe(true);
+    expect(container.querySelector('[data-reason-check="in-info"]')).toBeNull();
+    expect(screen.getByText(/This translation may change the meaning/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Translate again/ })).toBeTruthy();
+  });
+  it('Live, check failed or skipped: the calm unavailable line stays inline', () => {
+    const { container } = render(<ReasonBlock caseId="c1" item={item({ status: 'ok', translated: 'Front brake pad खराब है।', message: null, check: { status: 'failed', back: null, ok: null, issues: [], message: 'x' }, provenance: LIVE })} foldCheck />);
+    expect(container.querySelector('[data-reason-check="unavailable"]')).toBeTruthy();
+    expect(container.querySelector('[data-reason-check="in-info"]')).toBeNull();
+  });
+  it('Live without provenance (no (i)), and the Guided demo (foldCheck off): the passing check stays inline', () => {
+    const a = render(<ReasonBlock caseId="c1" item={item({ status: 'ok', translated: 'Front brake pad खराब है।', message: null, check: pass, provenance: null })} foldCheck />);
+    expect(inline(a.container)).toBe(true);
+    a.unmount();
+    const b = render(<ReasonBlock caseId="c1" item={item({ status: 'ok', translated: 'Front brake pad खराब है।', message: null, check: pass, provenance: LIVE })} />);
+    expect(inline(b.container)).toBe(true);
+    expect(b.container.querySelector('[data-reason-check="in-info"]')).toBeNull();
+  });
+});
+
 describe('finale Phase 4 D6: a Tamil check that did not run is one calm line with Retry', () => {
   for (const check of [
     { status: 'failed' as const, back: null, ok: null, issues: [], message: 'The translation service did not respond.' },

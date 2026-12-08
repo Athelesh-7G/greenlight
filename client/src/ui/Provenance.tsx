@@ -11,7 +11,7 @@ import { Tx } from './tx.tsx';
 
 /** B9: provenance is one tap away (an ⓘ), not a repeated chip in the flow. The details are unchanged: label, model,
  * capture date, scenario/step, selection, and "recorded result, not a live request". */
-export function ProvChip({ p, extra, note }: { p: ProvenanceView | null | undefined; extra?: ReactNode; note?: string }) {
+export function ProvChip({ p, extra, note, details }: { p: ProvenanceView | null | undefined; extra?: ReactNode; note?: string; details?: ReactNode }) {
   if (!p) return null;
   return (
     <span className="prov" data-prov={p.source} data-match={p.match_label ? 'exact-text-match' : undefined} data-prov-label={p.label}>
@@ -49,6 +49,8 @@ export function ProvChip({ p, extra, note }: { p: ProvenanceView | null | undefi
             <dd className="prov-note">A request made now to Sarvam.</dd>
           )}
           {note && <dd className="prov-note" data-prov-caveat>{note}</dd>}
+          {/* Batch E (E3): extra rows for this block (the Live reason's Tamil check); none in the Guided demo */}
+          {details}
         </dl>
       </details>
       {extra}

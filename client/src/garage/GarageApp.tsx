@@ -1033,7 +1033,9 @@ function Notices({ check }: { check: CheckView | null | undefined }) {
   );
 }
 
-export function ReasonBlock({ caseId, item }: { caseId: string; item: MechanicItemView; customer?: string }) {
+/** Batch E (E3, DEC-190): `foldCheck` (Live cases) puts a passing Tamil check inside the (i) of "Machine-translated ·
+ * Deepak sees"; it stays inline when a detector warns, when the check did not run or failed, or when there is no (i). */
+export function ReasonBlock({ caseId, item, foldCheck = false }: { caseId: string; item: MechanicItemView; customer?: string; foldCheck?: boolean }) {
   const cmd = useCmd();
   const r = item.reason;
   const [phase, setPhase] = useState<{ kind: 'idle' } | { kind: 'busy'; what: 'preview' | 'apply' | 'check' } | { kind: 'preview'; preview_id: string; translated: string; back: string | null; check: CheckView } | { kind: 'error'; message: string; retry: () => void }>({ kind: 'idle' });
@@ -1058,6 +1060,7 @@ export function ReasonBlock({ caseId, item }: { caseId: string; item: MechanicIt
   const warn = r.check?.status === 'ok' && r.check.ok === false;
   const showAgain = r.status === 'failed' || r.status === 'rejected' || warn;
   const busy = phase.kind === 'busy';
+  const folded = foldCheck && r.check?.status === 'ok' && !warn && !!r.provenance;
   return (
     <div className="reason-pair">
       <div className="said">
@@ -1072,11 +1075,25 @@ export function ReasonBlock({ caseId, item }: { caseId: string; item: MechanicIt
             <Chip kind="machine">
               <GT k="machineSees" inline />
             </Chip>
-            <ProvChip p={r.provenance} />
+            <ProvChip
+              p={r.provenance}
+              details={
+                folded && r.check?.status === 'ok' ? (
+                  <>
+                    <dt>
+                      <GT k="tamilCheck" inline />
+                    </dt>
+                    <dd lang="ta" data-reason-check="in-info">
+                      {r.check.back}
+                    </dd>
+                  </>
+                ) : undefined
+              }
+            />
           </span>
           <span lang="hi">{r.translated}</span>
           {r.provenance?.match_label && <span className="hint">{EXACT_MATCH_NOTE}</span>}
-          {r.check?.status === 'ok' && (
+          {r.check?.status === 'ok' && !folded && (
             <span className="hint">
               <strong>
                 <GT k="tamilCheck" inline />:
@@ -1171,7 +1188,7 @@ export function ReasonBlock({ caseId, item }: { caseId: string; item: MechanicIt
   );
 }
 
-function ItemCard({ caseId, item, inSelection, onError }: { caseId: string; item: MechanicItemView; inSelection: boolean; customer?: string; onError: (s: string | null) => void }) {
+function ItemCard({ caseId, item, inSelection, onError, foldCheck = false }: { caseId: string; item: MechanicItemView; inSelection: boolean; customer?: string; onError: (s: string | null) => void; foldCheck?: boolean }) {
   const cmd = useCmd();
   const { s } = useG();
   const [editing, setEditing] = useState(false);
@@ -1218,7 +1235,7 @@ function ItemCard({ caseId, item, inSelection, onError }: { caseId: string; item
           {item.qty > 1 && <span className="muted">×{item.qty}</span>}
         </div>
       </div>
-      <ReasonBlock caseId={caseId} item={item} />
+      <ReasonBlock caseId={caseId} item={item} foldCheck={foldCheck} />
       {editing ? (
         <div className="edit">
           {sensitive && (
@@ -1949,7 +1966,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
         ) : (
           <ul className="plain-list">
             {view.items.map((i) => (
-              <ItemCard key={`${i.item_id}-${i.version}`} caseId={caseId} item={i} inSelection={inSel(i.item_id)} onError={setError} />
+              <ItemCard key={`${i.item_id}-${i.version}`} caseId={caseId} item={i} inSelection={inSel(i.item_id)} onError={setError} foldCheck={view.mode !== 'sample'} />
             ))}
           </ul>
         )}
