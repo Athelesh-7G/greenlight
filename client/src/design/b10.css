@@ -397,3 +397,42 @@ html[data-ws-scaled] [data-side='customer'] .infotip > summary.prov-i[class][cla
   min-width: 60px;
   min-height: 60px;
 }
+
+/* Batch E (E4, DEC-191): a Live (i) popover, portalled to <body> by client/src/ui/popover.tsx and placed inside the
+   viewport (left/top/width set there). Only Live pages create .infotip-pop; the Guided demo keeps the rules above. */
+.infotip-pop {
+  z-index: 1000;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.infotip-pop > .infotip-body {
+  position: static;
+  display: block;
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.infotip-pop[data-infotip-pop='prov'] > dl.infotip-body {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px var(--s3);
+  font-size: var(--fs-sm);
+}
+.infotip-pop[data-infotip-pop='prov'] > dl.infotip-body dt {
+  font-weight: 650;
+  font-size: 14px;
+  color: var(--muted);
+}
+.infotip-pop[data-infotip-pop='prov'] > dl.infotip-body dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.infotip-pop[data-infotip-pop='prov'] > dl.infotip-body .prov-note {
+  grid-column: 1 / -1;
+  color: var(--ink-2);
+  font-weight: 600;
+}

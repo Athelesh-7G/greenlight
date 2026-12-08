@@ -7,51 +7,56 @@ import type { ProvenanceView } from '../../../server/view-types.ts';
 import { audioLabel, COMPUTED_LABEL, EXACT_MATCH_NOTE, RECORDED_NOTE } from '../../../src/render/provenance-label.ts';
 import { speakWithBrowser, useBrowserHindiVoice } from '../lib/sample.ts';
 import { Icon } from './Icon.tsx';
+import { useInfoPopover } from './popover.tsx';
 import { Tx } from './tx.tsx';
 
 /** B9: provenance is one tap away (an ⓘ), not a repeated chip in the flow. The details are unchanged: label, model,
  * capture date, scenario/step, selection, and "recorded result, not a live request". */
 export function ProvChip({ p, extra, note, details }: { p: ProvenanceView | null | undefined; extra?: ReactNode; note?: string; details?: ReactNode }) {
+  const pop = useInfoPopover();
   if (!p) return null;
   return (
     <span className="prov" data-prov={p.source} data-match={p.match_label ? 'exact-text-match' : undefined} data-prov-label={p.label}>
-      <details className="prov-details infotip">
+      <details className="prov-details infotip" ref={pop.ref} onToggle={pop.onToggle}>
         <summary className={`prov-i chip-prov-${p.source}`} aria-label={`Where this comes from: ${p.label}`} title={p.label}>
           <Icon name="info" size={16} />
         </summary>
-        <dl className="infotip-body">
-          <dt>Source</dt>
-          <dd>{p.label}</dd>
-          <dt>Model</dt>
-          <dd>
-            {p.model}
-            {p.mode ? ` · ${p.mode}` : ''}
-          </dd>
-          {p.source === 'recorded' ? (
-            <>
-              <dt>Captured</dt>
-              <dd>{p.captured_at ? new Date(p.captured_at).toLocaleString() : 'unknown'}</dd>
-              <dt>Scenario / step</dt>
-              <dd>
-                {p.scenario_id ?? '-'} / {p.step_id ?? '-'}
-              </dd>
-              {p.takes && (
-                <>
-                  <dt>Selection</dt>
-                  <dd data-prov-takes={p.takes}>Selected from {p.takes} recorded {p.stage === 'stt' ? 'transcription attempts' : p.stage === 'translation' ? 'translation candidates' : 'takes'}</dd>
-                </>
-              )}
-              {p.match_label && <dd>{p.match_label}</dd>}
-              {p.voice_label && <dd>{p.voice_label}</dd>}
-              <dd className="prov-note">{p.match_label ? EXACT_MATCH_NOTE : RECORDED_NOTE}</dd>
-            </>
-          ) : (
-            <dd className="prov-note">A request made now to Sarvam.</dd>
-          )}
-          {note && <dd className="prov-note" data-prov-caveat>{note}</dd>}
-          {/* Batch E (E3): extra rows for this block (the Live reason's Tamil check); none in the Guided demo */}
-          {details}
-        </dl>
+        {pop.renderBody(
+          <dl className="infotip-body">
+            <dt>Source</dt>
+            <dd>{p.label}</dd>
+            <dt>Model</dt>
+            <dd>
+              {p.model}
+              {p.mode ? ` · ${p.mode}` : ''}
+            </dd>
+            {p.source === 'recorded' ? (
+              <>
+                <dt>Captured</dt>
+                <dd>{p.captured_at ? new Date(p.captured_at).toLocaleString() : 'unknown'}</dd>
+                <dt>Scenario / step</dt>
+                <dd>
+                  {p.scenario_id ?? '-'} / {p.step_id ?? '-'}
+                </dd>
+                {p.takes && (
+                  <>
+                    <dt>Selection</dt>
+                    <dd data-prov-takes={p.takes}>Selected from {p.takes} recorded {p.stage === 'stt' ? 'transcription attempts' : p.stage === 'translation' ? 'translation candidates' : 'takes'}</dd>
+                  </>
+                )}
+                {p.match_label && <dd>{p.match_label}</dd>}
+                {p.voice_label && <dd>{p.voice_label}</dd>}
+                <dd className="prov-note">{p.match_label ? EXACT_MATCH_NOTE : RECORDED_NOTE}</dd>
+              </>
+            ) : (
+              <dd className="prov-note">A request made now to Sarvam.</dd>
+            )}
+            {note && <dd className="prov-note" data-prov-caveat>{note}</dd>}
+            {/* Batch E (E3): extra rows for this block (the Live reason's Tamil check); none in the Guided demo */}
+            {details}
+          </dl>,
+          'prov',
+        )}
       </details>
       {extra}
     </span>
@@ -68,13 +73,14 @@ export function ComputedChip() {
 }
 
 export function AudioChip({ sample }: { sample: boolean }) {
+  const pop = useInfoPopover();
   return (
     <span className="prov" data-prov={sample ? 'recorded' : 'live'} data-prov-label={audioLabel(sample)}>
-      <details className="infotip">
+      <details className="infotip" ref={pop.ref} onToggle={pop.onToggle}>
         <summary className="prov-i" aria-label={`Where this voice comes from: ${audioLabel(sample)}`} title={audioLabel(sample)}>
           <Icon name="info" size={16} />
         </summary>
-        <div className="infotip-body">{audioLabel(sample)}</div>
+        {pop.renderBody(<div className="infotip-body">{audioLabel(sample)}</div>)}
       </details>
     </span>
   );
