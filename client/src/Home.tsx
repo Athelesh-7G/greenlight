@@ -25,7 +25,7 @@ export const BENEFITS: ReadonlyArray<{ icon: IconName; who: string; text: string
 const README_URL = '/README.md';
 
 const PublicConfig = z.object({ liveAvailable: z.boolean(), mode: z.enum(['live', 'sample']).optional(), sampleEnabled: z.boolean().optional(), liveDemoUrl: z.string().nullable().optional() });
-type LiveState = { kind: 'checking' } | { kind: 'known'; liveAvailable: boolean; mode: 'live' | 'sample'; sampleEnabled: boolean; liveDemoUrl: string | null } | { kind: 'unreachable' };
+export type LiveState = { kind: 'checking' } | { kind: 'known'; liveAvailable: boolean; mode: 'live' | 'sample'; sampleEnabled: boolean; liveDemoUrl: string | null } | { kind: 'unreachable' };
 
 function useLiveState(initialLive: boolean | null): LiveState {
   const [state, setState] = useState<LiveState>(initialLive === null ? { kind: 'checking' } : { kind: 'known', liveAvailable: initialLive, mode: initialLive ? 'live' : 'sample', sampleEnabled: !initialLive, liveDemoUrl: null });
@@ -77,9 +77,10 @@ const STEPS: ReadonlyArray<{ who: 'mechanic' | 'customer' | 'conversation' | 'co
   { who: 'consent', icon: 'check', title: 'The customer chooses and confirms', text: 'Deepak chooses work within a budget, reviews the exact items, prices and versions, and confirms with his own tap. The decision is recorded and can be verified.' },
 ];
 
-/** Phase 2 (B1): the Live case this browser can return to (its garage session is still active), else null. */
-function useBackToLive(): string | null {
-  const [href, setHref] = useState<string | null>(null);
+/** Phase 2 (B1): the Live case this browser can return to (its garage session is still active), else null;
+ * undefined while it is still being checked. */
+function useBackToLive(): string | null | undefined {
+  const [href, setHref] = useState<string | null | undefined>(undefined);
   useEffect(() => {
     let on = true;
     void activeLiveCase().then((h) => on && setHref(h));
@@ -90,12 +91,42 @@ function useBackToLive(): string | null {
   return href;
 }
 
+export interface HeroCta {
+  readonly key: 'live-garage' | 'back-to-live' | 'new-live-case' | 'open-sample';
+  readonly href: string;
+  readonly label: string;
+  readonly icon: IconName;
+  readonly variant: 'primary' | 'secondary';
+}
+export const OPEN_LIVE_GARAGE = 'Open the Live garage';
+export const NEW_LIVE_CASE = 'Start a new case in the Live garage';
+export const BACK_TO_LIVE = 'Back to the Live garage';
+
+/** The hero's actions. Batch E (E8, DEC-195): on a Live server (with or without the Guided demo) the first action is
+ * "Open the Live garage"; then "Back to the Live garage" when this browser has an open Live case, or "Start a new case
+ * in the Live garage" once it is clear there is none; the Guided demo stays as a second option. Anything else (the
+ * keyless app, or while the mode is unknown) is unchanged. `back` is undefined while it is being checked. */
+export function heroCtas(live: LiveState, back: string | null | undefined): HeroCta[] {
+  const isLive = live.kind === 'known' && live.mode === 'live';
+  const sampleOn = live.kind !== 'known' || live.sampleEnabled;
+  const demo = (variant: HeroCta['variant']): HeroCta => ({ key: 'open-sample', href: '/sample', label: 'Explore the demo', icon: 'play', variant });
+  if (!isLive) {
+    const out: HeroCta[] = sampleOn ? [demo('primary')] : [];
+    if (back) out.push({ key: 'back-to-live', href: back, label: BACK_TO_LIVE, icon: 'wrench', variant: 'secondary' });
+    return out;
+  }
+  const out: HeroCta[] = [{ key: 'live-garage', href: '/garage', label: OPEN_LIVE_GARAGE, icon: 'wrench', variant: 'primary' }];
+  if (back) out.push({ key: 'back-to-live', href: back, label: BACK_TO_LIVE, icon: 'arrow-right', variant: 'secondary' });
+  else if (back === null) out.push({ key: 'new-live-case', href: '/garage#new-case', label: NEW_LIVE_CASE, icon: 'plus', variant: 'secondary' });
+  if (sampleOn) out.push(demo('secondary'));
+  return out;
+}
+
 export function Home({ initialLive }: { initialLive: boolean | null }) {
   const live = useLiveState(initialLive);
   const backToLive = useBackToLive();
   const hostedDemo = hostedDemoLink(HOSTED_DEMO_URL, typeof window === 'undefined' ? '' : window.location.origin);
-  const sampleOn = live.kind !== 'known' || live.sampleEnabled;
-  const isLive = live.kind === 'known' && live.mode === 'live';
+  const ctas = heroCtas(live, backToLive);
   return (
     <>
       <AppBar>
@@ -128,25 +159,12 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
               ))}
             </ul>
             <div className="hero-ctas">
-              {sampleOn ? (
-                <a className="button primary large" href="/sample" data-action="open-sample">
-                  <Icon name="play" />
-                  <span>Explore the demo</span>
+              {ctas.map((c) => (
+                <a key={c.key} className={`button ${c.variant} large`} href={c.href} data-action={c.key}>
+                  <Icon name={c.icon} />
+                  <span>{c.label}</span>
                 </a>
-              ) : (
-                isLive && (
-                  <a className="button primary large" href="/garage">
-                    <Icon name="wrench" />
-                    <span>Open the garage workspace</span>
-                  </a>
-                )
-              )}
-              {backToLive && (
-                <a className="button secondary large" href={backToLive} data-action="back-to-live">
-                  <Icon name="wrench" />
-                  <span>Back to the Live garage</span>
-                </a>
-              )}
+              ))}
               <a className="button quiet large" href="#how">
                 <span>See how it works</span>
                 <Icon name="arrow-right" />
