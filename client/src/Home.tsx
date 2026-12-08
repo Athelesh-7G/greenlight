@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { FOOTER_CREDIT, HOSTED_DEMO_LABEL, HOSTED_DEMO_TITLE, HOSTED_DEMO_URL, hostedDemoLink, REPO_URL } from '../../config/branding.ts';
 import { DISCLAIMER } from '../../src/render/receipt.ts';
-import { activeLiveCase } from './lib/live-case.ts';
 import { Icon, type IconName } from './ui/Icon.tsx';
 import { AppBar } from './ui/components.tsx';
 import { HeroDemo } from './ui/HeroDemo.tsx';
@@ -77,22 +76,8 @@ const STEPS: ReadonlyArray<{ who: 'mechanic' | 'customer' | 'conversation' | 'co
   { who: 'consent', icon: 'check', title: 'The customer chooses and confirms', text: 'Deepak chooses work within a budget, reviews the exact items, prices and versions, and confirms with his own tap. The decision is recorded and can be verified.' },
 ];
 
-/** Phase 2 (B1): the Live case this browser can return to (its garage session is still active), else null;
- * undefined while it is still being checked. */
-function useBackToLive(): string | null | undefined {
-  const [href, setHref] = useState<string | null | undefined>(undefined);
-  useEffect(() => {
-    let on = true;
-    void activeLiveCase().then((h) => on && setHref(h));
-    return () => {
-      on = false;
-    };
-  }, []);
-  return href;
-}
-
 export interface HeroCta {
-  readonly key: 'live-garage' | 'back-to-live' | 'new-live-case' | 'open-sample';
+  readonly key: 'live-garage' | 'new-live-case' | 'open-sample';
   readonly href: string;
   readonly label: string;
   readonly icon: IconName;
@@ -100,33 +85,28 @@ export interface HeroCta {
 }
 export const OPEN_LIVE_GARAGE = 'Open the Live garage';
 export const NEW_LIVE_CASE = 'Start a new case in the Live garage';
-export const BACK_TO_LIVE = 'Back to the Live garage';
 
-/** The hero's actions. Batch E (E8, DEC-195): on a Live server (with or without the Guided demo) the first action is
- * "Open the Live garage"; then "Back to the Live garage" when this browser has an open Live case, or "Start a new case
- * in the Live garage" once it is clear there is none; the Guided demo stays as a second option. Anything else (the
- * keyless app, or while the mode is unknown) is unchanged. `back` is undefined while it is being checked. */
-export function heroCtas(live: LiveState, back: string | null | undefined): HeroCta[] {
+/** The hero's actions. Batch F (F2, DEC-198; was E8, DEC-195): on a Live server the actions are always "Open the Live
+ * garage" and "Start a new case in the Live garage", whatever was opened earlier in this browser, plus "Explore the
+ * demo" only when the Guided demo is enabled (GL_SAMPLE_ENABLED=1; /sample is a 404 otherwise). The keyless app, or
+ * while the mode is unknown: only "Explore the demo", as before. */
+export function heroCtas(live: LiveState): HeroCta[] {
   const isLive = live.kind === 'known' && live.mode === 'live';
   const sampleOn = live.kind !== 'known' || live.sampleEnabled;
   const demo = (variant: HeroCta['variant']): HeroCta => ({ key: 'open-sample', href: '/sample', label: 'Explore the demo', icon: 'play', variant });
-  if (!isLive) {
-    const out: HeroCta[] = sampleOn ? [demo('primary')] : [];
-    if (back) out.push({ key: 'back-to-live', href: back, label: BACK_TO_LIVE, icon: 'wrench', variant: 'secondary' });
-    return out;
-  }
-  const out: HeroCta[] = [{ key: 'live-garage', href: '/garage', label: OPEN_LIVE_GARAGE, icon: 'wrench', variant: 'primary' }];
-  if (back) out.push({ key: 'back-to-live', href: back, label: BACK_TO_LIVE, icon: 'arrow-right', variant: 'secondary' });
-  else if (back === null) out.push({ key: 'new-live-case', href: '/garage#new-case', label: NEW_LIVE_CASE, icon: 'plus', variant: 'secondary' });
+  if (!isLive) return sampleOn ? [demo('primary')] : [];
+  const out: HeroCta[] = [
+    { key: 'live-garage', href: '/garage', label: OPEN_LIVE_GARAGE, icon: 'wrench', variant: 'primary' },
+    { key: 'new-live-case', href: '/garage#new-case', label: NEW_LIVE_CASE, icon: 'plus', variant: 'secondary' },
+  ];
   if (sampleOn) out.push(demo('secondary'));
   return out;
 }
 
 export function Home({ initialLive }: { initialLive: boolean | null }) {
   const live = useLiveState(initialLive);
-  const backToLive = useBackToLive();
   const hostedDemo = hostedDemoLink(HOSTED_DEMO_URL, typeof window === 'undefined' ? '' : window.location.origin);
-  const ctas = heroCtas(live, backToLive);
+  const ctas = heroCtas(live);
   return (
     <>
       <AppBar>

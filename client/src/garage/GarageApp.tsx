@@ -17,7 +17,6 @@ import { useLiveView } from '../lib/live.ts';
 import { fmtSeconds, MAX_RECORD_MS, useRecorder, type Recording, type RecorderError } from '../lib/recorder.ts';
 import { startSpeechJson, startUpload, type UploadHandle } from '../lib/upload.ts';
 import { clearDraft, clearDrafts, loadDraft, saveDraft } from '../lib/drafts.ts';
-import { rememberLiveCase } from '../lib/live-case.ts';
 import type { SpeechFailure } from '../../../src/speech/stt-errors.ts';
 import { ReceiptLoader } from '../receipt/ReceiptLoader.tsx';
 import { Icon, type IconName } from '../ui/Icon.tsx';
@@ -1822,11 +1821,6 @@ function CaseScreen({ caseId }: { caseId: string }) {
   const { view, connection, accept, transport, updatedAt, refetch } = useLiveView<MechanicView>(`/api/cases/${caseId}`, `/api/cases/${caseId}/stream`);
   // Finale Phase 1 (fix 6): opening a case clears unsent drafts of any other case in this tab.
   useEffect(() => clearDrafts('garage', caseId), [caseId]);
-  // Phase 2 (B1): the home page offers "Back to the Live garage" for this case (Live cases only).
-  const liveMode = view?.mode;
-  useEffect(() => {
-    if (liveMode === 'live') rememberLiveCase(caseId);
-  }, [liveMode, caseId]);
   const flags = useGarageFlags();
   const scenario = useScenario(view?.scenario_id ?? null);
   const [whatsReal, setWhatsReal] = useState(false);
