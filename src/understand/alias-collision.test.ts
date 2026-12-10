@@ -112,6 +112,20 @@ describe('B2 RO extraction (RO card and RO pack)', () => {
       expect(ex.unmatched.map((u) => u.text)).toEqual([t]);
     } else expect(ex.findings.map((f) => [f.key, f.urgency])).toEqual(want);
   });
+  it('the R1 guided scene (samples/scenarios/ro/R1.json): findings, budget and selection read as scripted', () => {
+    const r1 = JSON.parse(readFileSync('samples/scenarios/ro/R1.json', 'utf8')) as { findings_clip: { text_ta: string }; customer_lines: Array<{ line_id: string; text_hi: string }>; price_edit: { key: string } };
+    expect(extractFindings(r1.findings_clip.text_ta, ro).findings.map((f) => [f.key, f.urgency])).toEqual([
+      ['ro_membrane', 'urgent'],
+      ['ro_sediment_filter', 'can_wait'],
+      ['ro_visit', 'unspecified'],
+    ]);
+    const line = (id: string) => parseCustomerIntent(r1.customer_lines.find((l) => l.line_id === id)!.text_hi, ro);
+    expect(line('question').kind).toBe('question');
+    expect(line('budget')).toEqual({ kind: 'budget', amount_paise: 220000 });
+    expect(line('selection')).toEqual({ kind: 'selection', keys: ['ro_membrane', 'ro_visit'], deferred_keys: ['ro_sediment_filter'] });
+    expect(cust('मेम्ब्रेन और सर्विस विजिट कर दो, स्पन फिल्टर बाद में।', ro)).toEqual(['ro_membrane', 'ro_visit', 'ro_sediment_filter']);
+    expect(ro.items.some((i) => i.key === r1.price_edit.key)).toBe(true);
+  });
   it('RO cases never see garage items, and the RO Hindi side selects RO items', () => {
     expect(mech('பிரேக் பேட் தேஞ்சிருக்கு', ro)).toEqual('Needs attention');
     expect(cust('मेम्ब्रेन और स्पन फ़िल्टर बदल दो', ro)).toEqual(['ro_membrane', 'ro_sediment_filter']);

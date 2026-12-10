@@ -1,0 +1,58 @@
+{
+  "id": "R1",
+  "order": 1,
+  "title": "Membrane urgent, filter later",
+  "summary": "The RO service scene, shaped like S1: the RO membrane is clogged and urgent, the spun (sediment) filter can wait, and the service visit is charged today. Priya asks, Murugan answers, Priya keeps within ₹2,200, then Murugan changes the membrane price and Priya confirms again (₹2,199 in total).",
+  "vehicle_label": "Kitchen RO purifier: membrane, filter, visit",
+  "customer_name": "Priya",
+  "customer_name_ta": "ப்ரியா",
+  "customer_language": "hi",
+  "findings_clip": {
+    "clip_id": "r1-findings",
+    "file": "samples/ro/r1_technician_ta.m4a",
+    "voice": "maintainer",
+    "text_ta": "அக்கா, RO membrane ரொம்ப அடைச்சிருக்கு, தண்ணி ரொம்ப மெதுவா வருது, இதை உடனே மாத்தணும். ஸ்பன் ஃபில்டர் அழுக்கா இருக்கு, அதை அப்புறம் மாத்திக்கலாம். இன்னைக்கு சர்வீஸ் விசிட் சார்ஜ் மட்டும் இருக்கு.",
+    "text_en": "Sister, the RO membrane is badly clogged and the water comes out very slowly; it must be changed right away. The spun filter is dirty; we can change it later. Today there is only the service visit charge."
+  },
+  "answer": {
+    "clip": {
+      "clip_id": "r1-answer",
+      "file": "samples/ro/r1_answer_ta.m4a",
+      "voice": "maintainer",
+      "text_ta": "மெம்பரேனை உடனே மாத்தணும். ஸ்பன் ஃபில்டர் அப்புறம் பார்க்கலாம்.",
+      "text_en": "The membrane must be changed right away. The spun filter can be looked at later."
+    }
+  },
+  "customer_lines": [
+    {
+      "line_id": "question",
+      "text_hi": "मेम्ब्रेन अभी बदलना ज़रूरी है क्या? और फ़िल्टर बाद में बदल सकते हैं?",
+      "text_en": "Does the membrane need changing now? And can the filter wait?",
+      "clip_id": "r1-question"
+    },
+    {
+      "line_id": "budget",
+      "text_hi": "मेरे पास बाईस सौ रुपये हैं।",
+      "text_en": "I have twenty-two hundred rupees.",
+      "clip_id": "r1-budget"
+    },
+    {
+      "line_id": "selection",
+      "text_hi": "मेम्ब्रेन और सर्विस विज़िट कर दो, स्पन फ़िल्टर बाद में।",
+      "text_en": "Do the membrane and the service visit; the spun filter later.",
+      "clip_id": "r1-selection"
+    }
+  ],
+  "texts": [],
+  "price_edit": {
+    "key": "ro_membrane",
+    "to_paise": 190000
+  },
+  "note": null,
+  "oneline": "Membrane now, visit today, filter later; then a price change asks Priya to confirm again.",
+  "parts": [
+    "RO membrane",
+    "Service visit / inspection",
+    "Sediment (spun) filter"
+  ]
+}
