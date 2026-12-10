@@ -1,0 +1,25 @@
+# Render Blueprint: Greenlight on Render's FREE web service, Guided demo only. See docs/DEPLOY.md (Target R).
+# - No speech key on this target (no SARVAM_API_KEY): Live speech is unavailable and no paid call can be made.
+# - GARAGE_PASSCODE is REQUIRED and is entered in the Render dashboard (sync: false); its value is never in this file.
+#   Without it the Live garage is open to anyone.
+# - Free instances have no persistent disk: DATA_DIR is a temp path and every case is lost on restart or redeploy.
+# - Exactly one instance (the per-case write queue is in-process). Do not scale this service.
+# Field names follow Render's Blueprint spec as the maintainer must confirm it: see the [UNVERIFIED] list in DEPLOY.md.
+services:
+  - type: web
+    name: greenlight
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: "3000"
+      - key: GL_SAMPLE_ENABLED
+        value: "1"
+      - key: DATA_DIR
+        value: /tmp/greenlight-data
+      - key: GARAGE_PASSCODE
+        sync: false

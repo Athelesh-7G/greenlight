@@ -1,0 +1,62 @@
+# Greenlight CI. No secrets: nothing here reads a secret, and the container runs keyless (Guided demo only).
+name: check
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: typecheck, tests, secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - name: Dockerfile.fly starts with an exact copy of Dockerfile
+        run: head -n "$(wc -l < Dockerfile)" Dockerfile.fly | cmp - Dockerfile
+
+  keyless-container:
+    name: keyless container (no .env, no keys)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Host port for both the compose run and scripts/keyless-check.sh (the container listens on 3000 inside).
+      GL_PORT: '3130'
+    steps:
+      - uses: actions/checkout@v4
+      - name: No .env in the checkout
+        run: test ! -e .env
+      - name: Build and start the container (no .env, no keys)
+        run: env -u SARVAM_API_KEY -u GARAGE_PASSCODE docker compose up --build -d
+      - name: Wait for /api/health
+        run: |
+          for i in $(seq 1 90); do
+            curl -fsS --max-time 2 "http://localhost:${GL_PORT}/api/health" && exit 0
+            sleep 1
+          done
+          docker compose ps -a; docker compose logs --no-color --tail=200; exit 1
+      - name: Smoke test (open garage allowed only because Live speech is unavailable)
+        run: bash scripts/hosted-smoke.sh --allow-open "http://localhost:${GL_PORT}"
+      - name: Stop the container and remove its volume (frees the port for the keyless check)
+        run: docker compose down -v
+      - name: Keyless check (fresh clone of this commit, its own build, start and assertions)
+        run: bash scripts/keyless-check.sh
+      - name: Clean up
+        if: always()
+        run: |
+          docker compose down -v --remove-orphans || true
+          docker compose -p greenlight-keyless down -v --remove-orphans || true
