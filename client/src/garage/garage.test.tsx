@@ -100,6 +100,21 @@ describe('Phase 2 A3: honest pass wording, bilingual risk lines, neutral notice 
     expect(container.querySelector('[data-gate-notice]')!.textContent).toContain('The customer will see it as you said it.');
     expect(screen.getByRole('button', { name: /Send answer to Deepak/ })).toHaveProperty('disabled', false);
   });
+
+  it('GL_SECOND_TRANSLATOR: the "Cross-check" notice names the anchor, is warn-only, and Send stays enabled (no override)', async () => {
+    const detail = 'A second translation differs on: amount or number (450 vs 540)';
+    mockFetch([() => json({ ok: true, preview_id: 'p6', translated: 'हॉर्न 450 रुपये', back_translation: 'ஹாரன் 450 ரூபாய்', check: { ok: true, issues: [], notices: [{ kind: 'anchor_cross_check', detail }] } })]);
+    const { container } = render(<QuestionCard caseId="c1" q={q} customer="Deepak" onError={() => {}} />);
+    await typeAndCheck('ஹாரன் 450 ரூபாய்');
+    await waitFor(() => expect(container.querySelector('[data-gate-notice="anchor_cross_check"]')).toBeTruthy());
+    const note = container.querySelector('[data-gate-notice="anchor_cross_check"]')!;
+    expect(note.textContent).toContain('Cross-check');
+    expect(note.textContent).toContain(detail);
+    expect(container.querySelector('[data-gate-notice="sensitive_as_said"]')).toBeNull();
+    expect(container.querySelector('[data-gate="pass"]')).toBeTruthy();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.getByRole('button', { name: /Send answer to Deepak/ })).toHaveProperty('disabled', false);
+  });
 });
 
 const item = (reason: Partial<MechanicItemView['reason']>): MechanicItemView => ({

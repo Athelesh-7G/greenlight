@@ -6,7 +6,10 @@ import type { RateCard } from '../engine/rate-card.ts';
 import { normalizeForMatch } from '../engine/phrase.ts';
 import { packOf } from './domain-pack.ts';
 import { keysIn, mechanicAliases } from './findings.ts';
+import type { CrossCheckNotice } from './cross-check.ts';
 import { translationRisks, type RiskKind, type RiskNotice } from './translation-risk.ts';
+
+export type CheckNotice = RiskNotice | CrossCheckNotice;
 
 // Devanagari has no \b in JS regexes: a word ends at whitespace, danda or punctuation.
 const END = '(?=[\\s।.,!?]|$)';
@@ -124,8 +127,9 @@ export interface MeaningIssue {
 export interface TranslationCheck {
   readonly ok: boolean;
   readonly issues: readonly MeaningIssue[];
-  /** Neutral notices that never block (sensitive wording he said himself); present only when there is one. */
-  readonly notices?: readonly RiskNotice[];
+  /** Neutral notices that never block (sensitive wording he said himself; the optional anchor cross-check, which is
+   * shown only and never recorded); present only when there is one. */
+  readonly notices?: readonly CheckNotice[];
 }
 export const isRecordedKind = (k: string): k is RecordedKind => (RECORDED_KINDS as readonly string[]).includes(k);
 
@@ -147,7 +151,33 @@ function tamilAliases(card: RateCard): Array<{ key: string; alias: string }> {
   return [...base, ...stems].sort((a, b) => b.alias.length - a.alias.length);
 }
 
-const enName = (card: RateCard, key: string) => card.items.find((i) => i.key === key)?.labels.en.replace(/\s*\(.*\)$/, '') ?? key;
+/** Rate-card item keys named in a Hindi text (the same alias table the meaning gate uses; used by the cross-check). */
+export function hindiItemKeys(text: string, card: RateCard): Set<string> {
+  return new Set(keysIn(normalizeForMatch(text), hindiAliases(card)));
+}
+
+/** The urgency ideas a Hindi text carries: "now" (now / urgent / soon) and "later" (can wait / later). */
+export function hindiUrgency(text: string): Set<'now' | 'later'> {
+  const out = new Set<'now' | 'later'>();
+  if (NOW_HI_ANY.test(text) || SOON_HI.test(text)) out.add('now');
+  if (LATER_HI.test(text)) out.add('later');
+  return out;
+}
+
+/** Rate-card item keys named in a Tamil text (the gate's Tamil alias table; used by scripts/cross-check-eval.ts). */
+export function tamilItemKeys(text: string, card: RateCard): Set<string> {
+  return new Set(keysIn(normalizeForMatch(text), tamilAliases(card)));
+}
+
+/** The urgency ideas a Tamil text carries (the gate's Tamil patterns). */
+export function tamilUrgency(text: string): Set<'now' | 'later'> {
+  const out = new Set<'now' | 'later'>();
+  if (URGENT_TA.test(text) || soonWithoutLater(text)) out.add('now');
+  if (LATER_TA.test(text)) out.add('later');
+  return out;
+}
+
+export const enName = (card: RateCard, key: string) => card.items.find((i) => i.key === key)?.labels.en.replace(/\s*\(.*\)$/, '') ?? key;
 
 /** `source` is the text sent to translation; `reviewed` (optional) the text Selvam checked, for the consistency screen. */
 export function checkTranslation(input: { source: string; hindi: string; back: string | null; card: RateCard; reviewed?: string | null }): TranslationCheck {

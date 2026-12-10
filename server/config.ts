@@ -50,6 +50,9 @@ export interface Config {
   readonly domainRo: boolean;
   /** Upgrade prep (DEC-202): GL_TELUGU=1 offers Telugu as a customer language. Default off. */
   readonly telugu: boolean;
+  /** GL_SECOND_TRANSLATOR=1: the anchor cross-check ("Cross-check") with a second Sarvam translation model. Default off;
+   * server-only (not in /api/config). Live mode with a key only. */
+  readonly secondTranslator: boolean;
 }
 
 export interface PublicConfig {
@@ -160,6 +163,7 @@ export function loadConfig(env: Env): Config {
     voiceDebug: flag01('GL_VOICE_DEBUG'),
     domainRo: flag01('GL_DOMAIN_RO'),
     telugu: flag01('GL_TELUGU'),
+    secondTranslator: flag01('GL_SECOND_TRANSLATOR'),
   });
 }
 

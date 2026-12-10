@@ -12,6 +12,8 @@ import { speechFailureOf, type SpeechFailure } from '../src/speech/stt-errors.ts
 import { STT_OPERATION_DEADLINE_MS, type SttProvider } from '../src/speech/stt.ts';
 import type { LangCode, TranslateProvider } from '../src/speech/translate.ts';
 import { checkTranslation, type TranslationCheck } from '../src/understand/answer-meaning.ts';
+import { compareAnchors, crossCheckNotice, type CrossCheckNotice } from '../src/understand/cross-check.ts';
+import { CROSS_CHECK_TIMEOUT_MS, SECOND_MAX_CHARS, type SecondTranslator } from '../src/speech/translate-second.ts';
 import { keytermsFor } from '../src/understand/keyterms.ts';
 import { guardNumbers, normaliseItemNames, stripVocative } from '../src/understand/translation.ts';
 import { formatDetail, translationMessage, type TranslationCategory } from '../src/render/translation-status.ts';
@@ -117,6 +119,9 @@ export type ReasonCheck =
 
 export const liveProvenance = (stage: Provenance['stage'], model: string, mode: string | null): Provenance => ({ stage, source: 'live', provider: 'sarvam', model, mode, captured_at: null, scenario_id: null, step_id: null, match: null, voice: null });
 
+/** The anchor cross-check, when it produced a notice, joins the check's non-blocking notices (never its issues). */
+const withCross = (check: TranslationCheck, cross: CrossCheckNotice | null): TranslationCheck => (cross ? { ...check, notices: [...(check.notices ?? []), cross] } : check);
+
 const textHash = (caseId: string, text: string) => createHash('sha256').update(`${caseId}\n${text.trim()}`, 'utf8').digest('hex');
 const newPreviewId = () => `p${createHash('sha256').update(`${Math.random()}:${process.hrtime.bigint()}`).digest('hex').slice(0, 20)}`;
 
@@ -132,6 +137,11 @@ export class SpeechService {
   readonly config: SpeechConfig;
   private readonly stt: SttProvider | null;
   private readonly tr: TranslateProvider | null;
+  /** Optional second translator for the anchor cross-check (GL_SECOND_TRANSLATOR=1); null = off, no second call. */
+  private readonly second: SecondTranslator | null;
+  private readonly crossCheckTimeoutMs: number;
+  /** Second-translator calls started (tests prove the flag off never makes one). */
+  crossCheckCalls = 0;
   private readonly spend: SpendGuard;
   private readonly card: RateCard;
   /** DEC-230: the rate card of a case's domain (keyterms, meaning gate); default: the one card. */
@@ -151,11 +161,13 @@ export class SpeechService {
   /** B6: recorded providers are replayed from files: no spend reservation, no usage line. */
   readonly recorded: boolean;
 
-  constructor(opts: { stt: SttProvider | null; translate: TranslateProvider | null; spend: SpendGuard; config: SpeechConfig; rateCard: RateCard; cardFor?: (caseId: string) => RateCard; now: () => number; log?: (line: string) => void }) {
+  constructor(opts: { stt: SttProvider | null; translate: TranslateProvider | null; second?: SecondTranslator | null; crossCheckTimeoutMs?: number; spend: SpendGuard; config: SpeechConfig; rateCard: RateCard; cardFor?: (caseId: string) => RateCard; now: () => number; log?: (line: string) => void }) {
     this.log = opts.log ?? (() => {});
     this.recorded = (opts.stt !== null && 'recorded' in opts.stt) || (opts.translate !== null && 'recorded' in opts.translate);
     this.stt = opts.stt;
     this.tr = opts.translate;
+    this.second = opts.second ?? null;
+    this.crossCheckTimeoutMs = opts.crossCheckTimeoutMs ?? CROSS_CHECK_TIMEOUT_MS;
     this.spend = opts.spend;
     this.config = opts.config;
     this.card = opts.rateCard;
@@ -230,11 +242,14 @@ export class SpeechService {
    * delivers exactly this Hindi (no second translation reaches the customer).
    */
   async previewAnswer(caseId: string, text: string, target: Lang2): Promise<{ ok: true; preview: AnswerPreview } | { ok: false; outcome: TranslationOutcome }> {
+    // The optional second translation starts with the main one (same Tamil) and runs alongside the back-translation.
+    const second = this.secondTranslation(caseId, text, target);
     const fwd = await this.translate(caseId, text, 'ta', target);
     if (fwd.status !== 'ok' || !fwd.text) return { ok: false, outcome: fwd };
-    const back = target === 'ta' ? { status: 'ok' as const, text: fwd.text } : await this.translate(caseId, fwd.text, target, 'ta');
+    const [back, cross] = await Promise.all([target === 'ta' ? { status: 'ok' as const, text: fwd.text } : this.translate(caseId, fwd.text, target, 'ta'), this.crossCheck(caseId, fwd.text, second)]);
     const backText = back.status === 'ok' ? back.text : null;
-    const preview: AnswerPreview = { id: newPreviewId(), case_id: caseId, text_hash: textHash(caseId, text), target, translated: fwd.text, back: backText, check: checkTranslation({ source: fwd.sent_text, hindi: fwd.text, back: backText, card: this.cardOf(caseId), reviewed: text }), provenance: fwd.provenance, at: this.now() };
+    const check = withCross(checkTranslation({ source: fwd.sent_text, hindi: fwd.text, back: backText, card: this.cardOf(caseId), reviewed: text }), cross);
+    const preview: AnswerPreview = { id: newPreviewId(), case_id: caseId, text_hash: textHash(caseId, text), target, translated: fwd.text, back: backText, check, provenance: fwd.provenance, at: this.now() };
     this.previews.set(preview.id, preview);
     if (this.previews.size > 500) this.previews.delete(this.previews.keys().next().value!);
     return { ok: true, preview };
@@ -251,13 +266,16 @@ export class SpeechService {
 
   /** B4 fix 5: a new translation of an item's reason, shown to Selvam (Hindi + Tamil check) before it replaces anything. */
   async previewReason(caseId: string, item: { item_id: string; version: number }, sourceText: string, target: Lang2, reviewed: string | null = null): Promise<ReasonPreview> {
+    const second = this.secondTranslation(caseId, sourceText, target);
     const outcome = await this.translate(caseId, sourceText, 'ta', target);
     let back: string | null = null;
-    if (outcome.status === 'ok' && outcome.text && target !== 'ta') {
-      const b = await this.translate(caseId, outcome.text, target, 'ta');
-      back = b.status === 'ok' ? b.text : null;
+    let cross: CrossCheckNotice | null = null;
+    if (outcome.status === 'ok' && outcome.text) {
+      const [b, c] = await Promise.all([target !== 'ta' ? this.translate(caseId, outcome.text, target, 'ta') : null, this.crossCheck(caseId, outcome.text, second)]);
+      back = b && b.status === 'ok' ? b.text : null;
+      cross = c;
     }
-    const check = outcome.status === 'ok' && outcome.text ? checkTranslation({ source: outcome.sent_text, hindi: outcome.text, back, card: this.cardOf(caseId), reviewed }) : { ok: true, issues: [] };
+    const check = outcome.status === 'ok' && outcome.text ? withCross(checkTranslation({ source: outcome.sent_text, hindi: outcome.text, back, card: this.cardOf(caseId), reviewed }), cross) : { ok: true, issues: [] };
     const p: ReasonPreview = { id: newPreviewId(), case_id: caseId, item_id: item.item_id, item_version: item.version, source_text: sourceText, outcome, back, check, at: this.now() };
     this.reasonPreviews.set(p.id, p);
     if (this.reasonPreviews.size > 500) this.reasonPreviews.delete(this.reasonPreviews.keys().next().value!);
@@ -294,11 +312,54 @@ export class SpeechService {
       this.reasonChecks.set(key, r);
       return r;
     }
-    const b = await this.translate(caseId, hindi, lang, 'ta');
-    const r: ReasonCheck = b.status === 'ok' && b.text ? { status: 'ok', back: b.text, check: checkTranslation({ source, hindi, back: b.text, card: this.cardOf(caseId), reviewed }) } : { status: 'failed', message: translationMessage(b.category) };
+    const [b, cross] = await Promise.all([this.translate(caseId, hindi, lang, 'ta'), this.crossCheck(caseId, hindi, this.secondTranslation(caseId, source, lang))]);
+    const r: ReasonCheck = b.status === 'ok' && b.text ? { status: 'ok', back: b.text, check: withCross(checkTranslation({ source, hindi, back: b.text, card: this.cardOf(caseId), reviewed }), cross) } : { status: 'failed', message: translationMessage(b.category) };
     this.reasonChecks.set(key, r);
     if (this.reasonChecks.size > 2000) this.reasonChecks.delete(this.reasonChecks.keys().next().value!);
     return r;
+  }
+
+  /**
+   * Anchor cross-check, second half: the second translator's Hindi for the same Tamil source, or null. Only for a
+   * mechanic message into Hindi, only with GL_SECOND_TRANSLATOR=1 (this.second set) and never for recorded (Sample)
+   * providers. Fails open: a timeout (2.5 s), an error, the rate limit or the spend cap all give null (no notice).
+   * Through the spend guard like every paid call. Never throws.
+   */
+  private async secondTranslation(caseId: string, tamil: string, target: Lang2): Promise<string | null> {
+    if (!this.second || this.recorded || target !== 'hi') return null;
+    const sent = stripVocative(tamil).trim() || tamil.trim();
+    if (!sent || sent.length > SECOND_MAX_CHARS) return null;
+    if (!this.limiter.hit(caseId)) return null;
+    const reservation = await this.reserve({ chars: sent.length });
+    if (!reservation) return null;
+    this.crossCheckCalls += 1;
+    const ctl = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        ctl.abort();
+        reject(new Error('cross-check timeout'));
+      }, this.crossCheckTimeoutMs);
+    });
+    const t0 = this.now();
+    try {
+      const raw = await Promise.race([this.second.translate(sent, CODE.ta, CODE[target], ctl.signal), deadline]);
+      await this.commitR(reservation, this.second.label);
+      return normaliseItemNames(raw.trim(), this.cardOf(caseId)) || null;
+    } catch (e) {
+      this.releaseR(reservation);
+      const kind = e instanceof ProviderError ? e.kind : ctl.signal.aborted ? 'timeout' : 'unknown';
+      this.log(`cross-check skipped: kind=${kind} latency_ms=${this.now() - t0}`);
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** Anchor cross-check, comparison: the notice when the two Hindi outputs differ on an anchor, else null. */
+  private async crossCheck(caseId: string, primaryHindi: string, second: Promise<string | null>): Promise<CrossCheckNotice | null> {
+    const other = await second;
+    return other ? crossCheckNotice(compareAnchors(primaryHindi, other, this.cardOf(caseId))) : null;
   }
 
   private fail(status: number, code: string, message: string, providerFault = false, category: SpeechFailure = speechFailureOf({ code }, status)): SpeechError {
