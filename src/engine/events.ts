@@ -10,7 +10,7 @@ const Paise = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 const Qty = z.number().int().min(1).max(999);
 const Text = z.string().max(4000);
 const NonBlank = z.string().trim().min(1).max(4000);
-const Lang = z.enum(['hi', 'ta', 'en']);
+const Lang = z.enum(['hi', 'ta', 'en', 'te']);
 const Urgency = z.enum(['urgent', 'can_wait', 'unspecified']);
 const Key = z.string().regex(/^[a-z][a-z0-9_]{1,40}$/);
 
@@ -70,7 +70,7 @@ const CaseOpened = z.strictObject({
   payload: z.strictObject({
     garage_name: z.string().max(200).nullable(),
     vehicle_label: z.string().max(80).nullable(),
-    customer_language: z.enum(['hi', 'en', 'ta']),
+    customer_language: z.enum(['hi', 'en', 'ta', 'te']),
     customer_name: z.string().max(60).nullable().optional(),
     customer_name_ta: z.string().max(60).nullable().optional(),
   }),

@@ -56,7 +56,7 @@ const reject = (code: RejectionCode, message: string): never => {
   throw new Rejection(code, message);
 };
 
-const SUPPORTED_LANGS = ['hi', 'ta', 'en'] as const;
+const SUPPORTED_LANGS = ['hi', 'ta', 'en', 'te'] as const;
 type SupportedLang = (typeof SUPPORTED_LANGS)[number];
 
 function language(value: string | null): SupportedLang {
