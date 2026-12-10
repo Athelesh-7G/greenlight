@@ -30,7 +30,7 @@ import { fill, Tx, txs, type Pair } from '../ui/tx.tsx';
 import { DOMAIN_FORM, DOMAIN_LABEL, forDomain, G, type GarageDomain, type GKey } from './strings.ts';
 import { domainOfCase } from '../../../src/understand/domain-pack.ts';
 import { InfoTip } from '../ui/InfoTip.tsx';
-import { getVoiceSource, voiceBody } from '../lib/voice/source.ts';
+import { getVoiceRun, reportVoiceResult, voiceBody } from '../lib/voice/source.ts';
 import { VoiceLayer } from '../lib/voice/VoiceLayer.tsx';
 
 /** B6: what a sample scenario offers to a composer: a recorded clip and/or scenario texts (for example GATE's answer). */
@@ -217,7 +217,7 @@ function Login({ onDone }: { onDone: () => void }) {
             <span>Garage passcode</span>
             <input type="password" autoComplete="current-password" value={passcode} onChange={(e) => setPasscode(e.target.value)} />
           </label>
-          <Button variant="primary" type="submit" icon="lock" loading={busy} loadingText="Checking…" disabled={passcode.length === 0}>
+          <Button variant="primary" type="submit" icon="lock" loading={busy} loadingText="Checking…" disabled={passcode.length === 0} data-action="login">
             Open the garage
           </Button>
           <ErrorLine text={error} />
@@ -708,8 +708,8 @@ function FindingCard({ caseId, f, transcript, card, onError }: { caseId: string;
   const [mapKey, setMapKey] = useState('');
   const [busy, setBusy] = useState(false);
   const act = async (path: string, body: Record<string, unknown>) => {
-    // DEC-203 (D4): read synchronously at call time; dismiss is tap-only and never carries a source.
-    const voice = path === 'dismiss' ? {} : voiceBody(getVoiceSource());
+    // DEC-203 (D4), DEC-301/305: read synchronously at call time; accept, map and dismiss may be voice-run.
+    const voice = voiceBody(getVoiceRun());
     setBusy(true);
     const r = await cmd('POST', `/api/cases/${caseId}/findings/${path}`, { finding_id: f.finding_id, ...body, ...voice });
     setBusy(false);
@@ -874,8 +874,12 @@ function AddFinding({ caseId, card, onError }: { caseId: string; card: RateCard;
         disabled={!chosen}
         data-action="add-item"
         onClick={async () => {
-          const voice = voiceBody(getVoiceSource());
-          if (!chosen) return;
+          const run = getVoiceRun();
+          const voice = voiceBody(run);
+          if (!chosen) {
+            if (run) reportVoiceResult(run.commandId, { ok: false, code: 'NO_ITEM', message: 'Pick an item first' });
+            return;
+          }
           setBusy(true);
           const r = await cmd('POST', `/api/cases/${caseId}/items`, { key: chosen.key, qty, urgency, ...voice });
           setBusy(false);
@@ -932,7 +936,7 @@ function Module({ id, accent, icon, title, caption, children, guide, anchor }: {
             <span className="ws-caption">{caption}</span>
           </InfoTip>
         )}
-        <button type="button" className="ghost small ws-mod-toggle" aria-expanded={open} aria-controls={`${hid}-body`} onClick={toggle} aria-label={s(open ? 'collapse' : 'expand')}>
+        <button type="button" className="ghost small ws-mod-toggle" data-action="module-toggle" aria-expanded={open} aria-controls={`${hid}-body`} onClick={toggle} aria-label={s(open ? 'collapse' : 'expand')}>
           <span className={`ws-chev${open ? ' open' : ''}`} aria-hidden="true" />
         </button>
       </header>
@@ -1085,8 +1089,10 @@ export function ReasonBlock({ caseId, item, foldCheck = false }: { caseId: strin
     else setPhase({ kind: 'error', message: res.message, retry: () => void again() });
   };
   const apply = async (previewId: string) => {
+    // DEC-303: applying a previewed reason translation may be voice-run (read synchronously, before the first await).
+    const voice = voiceBody(getVoiceRun());
     setPhase({ kind: 'busy', what: 'apply' });
-    const res = await cmd('POST', `/api/cases/${caseId}/items/${item.item_id}/reason/apply`, { preview_id: previewId });
+    const res = await cmd('POST', `/api/cases/${caseId}/items/${item.item_id}/reason/apply`, { preview_id: previewId, ...voice });
     if (res.ok) setPhase({ kind: 'idle' });
     else setPhase({ kind: 'error', message: res.message, retry: () => void again() });
   };
@@ -1237,16 +1243,27 @@ function ItemCard({ caseId, item, inSelection, onError, foldCheck = false }: { c
   const [confirmRemove, setConfirmRemove] = useState(false);
   const sensitive = item.state === 'APPROVED' || inSelection;
   const save = async () => {
-    const voice = getVoiceSource();
+    const voice = getVoiceRun();
     const rupees = Number(price);
-    if (!Number.isFinite(rupees) || rupees < 0) return onError(s('enterPrice'));
+    if (!Number.isFinite(rupees) || rupees < 0) {
+      if (voice) reportVoiceResult(voice.commandId, { ok: false, code: 'INVALID_MONEY', message: s('enterPrice') });
+      return onError(s('enterPrice'));
+    }
     const paise = Math.round(rupees * 100);
     const body: Record<string, unknown> = { expected_version: item.version };
     if (paise !== item.unit_price_paise) body['unit_price_paise'] = paise;
     if (qty !== item.qty) body['qty'] = qty;
-    if (Object.keys(body).length === 1) return setEditing(false);
-    // D4 / GL-6: a voice-run save is recorded 'stt' only when the quantity is the only change.
-    if (voice && body['qty'] !== undefined && body['unit_price_paise'] === undefined) body['source'] = voice;
+    if (Object.keys(body).length === 1) {
+      if (voice) reportVoiceResult(voice.commandId, { ok: false, code: 'NO_CHANGE', message: 'Nothing changed' });
+      return setEditing(false);
+    }
+    // GL-6, DEC-302: a voice-run save may change the quantity only. A changed price is committed by a tap (or Enter),
+    // never by voice: the voice save is refused here and nothing is sent.
+    if (voice && body['unit_price_paise'] !== undefined) {
+      reportVoiceResult(voice.commandId, { ok: false, code: 'VOICE_QTY_ONLY', message: 'A price is typed.' });
+      return;
+    }
+    if (voice) Object.assign(body, voiceBody(voice));
     setBusy(true);
     const r = await cmd('PATCH', `/api/cases/${caseId}/items/${item.item_id}`, body);
     setBusy(false);
@@ -1254,7 +1271,7 @@ function ItemCard({ caseId, item, inSelection, onError, foldCheck = false }: { c
     if (r.ok) setEditing(false);
   };
   return (
-    <li className="item-card" data-item-state={item.state}>
+    <li className="item-card" data-item-state={item.state} data-item-id={item.item_id}>
       <div className="item-head">
         <div className="item-main">
           <strong>
@@ -1293,7 +1310,17 @@ function ItemCard({ caseId, item, inSelection, onError, foldCheck = false }: { c
             <span>
               <GT k="unitPrice" inline />
             </span>
-            <input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9.]/g, ''))} data-field="price" data-initial={String(item.unit_price_paise / 100)} />
+            <input
+              inputMode="decimal"
+              value={price}
+              onChange={(e) => setPrice(e.target.value.replace(/[^0-9.]/g, ''))}
+              onKeyDown={(e) => {
+                // DEC-302: Enter commits like the Set tap (a voice-filled price is committed only by the person).
+                if (e.key === 'Enter' && !busy) void save();
+              }}
+              data-field="price"
+              data-initial={String(item.unit_price_paise / 100)}
+            />
           </label>
           <div className="field">
             <span>
@@ -1324,8 +1351,10 @@ function ItemCard({ caseId, item, inSelection, onError, foldCheck = false }: { c
               disabled={busy}
               data-action="confirm-remove-item"
               onClick={async () => {
+                // DEC-301: removal may be spoken (read synchronously, before the first await).
+                const voice = voiceBody(getVoiceRun());
                 setBusy(true);
-                const r = await cmd('DELETE', `/api/cases/${caseId}/items/${item.item_id}`);
+                const r = await cmd('DELETE', `/api/cases/${caseId}/items/${item.item_id}`, voice);
                 setBusy(false);
                 onError(r.ok ? null : r.message);
               }}
@@ -1943,8 +1972,11 @@ function CaseScreen({ caseId }: { caseId: string }) {
           liveClip={view.mode !== 'sample' && flags.live_clip}
           useLabel="useTranscript"
           onUse={async (text, draftId, commandId) => {
-            const voice = draftId ? voiceBody(getVoiceSource()) : {};
+            const run = getVoiceRun();
+            const voice = draftId ? voiceBody(run) : {};
             const r = await cmd('POST', `/api/cases/${caseId}/turns`, { text, ...(draftId ? { draft_id: draftId } : {}), ...voice }, commandId);
+            // DEC-305: without a draft the turn is sent as a tap would be; the voice queue still learns the outcome.
+            if (run && !draftId) reportVoiceResult(run.commandId, r.ok ? { ok: true } : { ok: false, code: r.code, message: r.message });
             setError(r.ok ? null : r.message);
             return r.ok;
           }}
@@ -2095,6 +2127,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
         <button
           type="button"
           className="danger small"
+          data-action="delete-case"
           onClick={async () => {
             if (!deleting) return setDeleting(true);
             const r = await cmd('DELETE', `/api/cases/${caseId}`);

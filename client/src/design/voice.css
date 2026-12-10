@@ -112,70 +112,124 @@
   }
 }
 
-/* Heard -> Doing toast */
-.voice-toast {
-  padding: var(--s3) var(--s4);
+/* DEC-306: the persistent voice feed */
+.voice-feed {
+  border: 1px solid var(--border);
   border-radius: var(--r-card);
-  background: var(--toast-bg);
-  color: var(--toast-fg);
-  box-shadow: var(--shadow-3);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-2);
   font-size: var(--fs-sm);
+  max-height: min(60vh, 520px);
+  display: flex;
+  flex-direction: column;
 }
-.voice-toast p {
+.voice-feed-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 44px;
+  padding: var(--s2) var(--s3);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+.voice-feed-count {
+  margin-left: auto;
+  min-width: 24px;
+  padding: 0 var(--s1);
+  border-radius: 12px;
+  background: var(--mod-violet-tint);
+  color: var(--mod-violet-ink);
+  text-align: center;
+}
+.voice-feed-body {
+  overflow-y: auto;
+  padding: 0 var(--s3) var(--s3);
+}
+.voice-feed-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.voice-entry {
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+}
+.voice-entry p {
   margin: 0;
 }
-.voice-toast p + p {
-  margin-top: var(--s1);
+.voice-entry-top {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
 }
-.voice-toast q {
+.voice-entry-heard {
+  flex: 1;
+}
+.voice-entry q {
   quotes: '“' '”';
   line-height: var(--lh-indic);
 }
-.voice-toast-key {
+.voice-entry-key {
   font-weight: 700;
 }
-.voice-toast-hint {
-  opacity: 0.85;
-}
-.voice-toast-wait {
-  display: flex;
-  align-items: center;
-  gap: var(--s3);
-  margin-top: var(--s2);
-}
-.voice-countdown {
-  flex: 1;
-  height: 6px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.25);
-  overflow: hidden;
-}
-.voice-countdown > span {
-  display: block;
-  height: 100%;
-  background: #ffffff;
-  transform-origin: left;
-  animation: voice-countdown linear forwards;
-}
-.voice-countdown.paused > span {
-  animation-play-state: paused;
-}
-@keyframes voice-countdown {
-  from {
-    transform: scaleX(1);
-  }
-  to {
-    transform: scaleX(0);
-  }
-}
-.voice-toast .voice-cancel {
+.voice-entry-close {
+  min-width: 44px;
   min-height: 44px;
-  background: var(--surface);
-  color: var(--ink);
+  margin: calc(-1 * var(--s2)) calc(-1 * var(--s2)) 0 auto;
+}
+.voice-entry-note {
+  color: var(--muted);
+}
+.voice-entry-actions {
+  list-style: none;
+  margin: var(--s1) 0 0;
+  padding: 0;
+}
+.voice-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s2);
+  padding: 2px 0;
+}
+.voice-action-icon {
+  width: 1.2em;
+  text-align: center;
+}
+.voice-action-status {
+  margin-left: auto;
+  font-weight: 600;
+}
+.voice-action-msg {
+  flex-basis: 100%;
+  padding-left: calc(1.2em + var(--s2));
+  color: var(--muted);
+}
+.voice-action-done .voice-action-status {
+  color: var(--confirm-ink, var(--ink));
+}
+.voice-action-failed .voice-action-status {
+  color: var(--stale);
+}
+.voice-action-needs-tap .voice-action-status {
+  color: var(--pending-ink);
+}
+.voice-undo {
+  margin-top: var(--s2);
+  min-height: 44px;
 }
 
-/* prepare: the tap-only control voice points at */
-.voice-pulse {
+/* A control voice points at but must not press: stays until tapped, the screen changes, or 60 s */
+.voice-highlight {
   outline: 3px solid var(--mod-violet) !important;
   outline-offset: 3px;
   animation: voice-pulse 800ms ease-in-out 3;
@@ -185,12 +239,18 @@
     outline-offset: 7px;
   }
 }
+/* A place voice navigated to: a soft outline for 1.2 s */
+.voice-nav {
+  outline: 2px solid var(--mod-violet-tint, var(--mod-violet));
+  outline-offset: 2px;
+  transition: outline-color 300ms ease;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .voice-bar-col,
   .voice-bar-thinking .voice-bar-col,
-  .voice-pulse,
-  .voice-countdown > span {
+  .voice-highlight,
+  .voice-nav {
     animation: none;
     transition: none;
   }

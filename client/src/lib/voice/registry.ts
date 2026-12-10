@@ -52,7 +52,7 @@ export const VOICE_ACTIONS: readonly VoiceAction[] = [
   a('edit_finding', 'mechanic', 'edit-finding', 'navigate'),
   a('edit_item', 'mechanic', 'edit-item', 'navigate'),
   a('remove_item', 'mechanic', 'remove-item', 'navigate'),
-  a('go_panel', 'mechanic', 'ws-mod-toggle', 'navigate'),
+  a('go_panel', 'mechanic', 'module-toggle', 'navigate'),
   a('go_questions', 'mechanic', 'go-questions', 'navigate'),
   a('tab_findings', 'mechanic', 'tab-findings', 'navigate'),
   a('tab_conversation', 'mechanic', 'tab-conversation', 'navigate'),

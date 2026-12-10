@@ -1,4 +1,5 @@
 // Fetch helpers. Every change carries a fresh client-generated command_id (idempotency, A2).
+import { reportVoiceResult } from './voice/source.ts';
 export type ApiResult<T> = { ok: true; status: number; data: T } | { ok: false; status: number; code: string; message: string };
 
 export function newCommandId(): string {
@@ -27,8 +28,12 @@ export async function api<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: s
 
 /** A state-changing call: adds a new command_id, or the given one (finale Phase 1: a send restored after a
  * refresh reuses the id it was first sent with, so the server treats a repeat as a duplicate). */
-export function command<T>(method: 'POST' | 'PATCH' | 'DELETE', url: string, body: Record<string, unknown> = {}, commandId?: string): Promise<ApiResult<T>> {
-  return api<T>(method, url, { ...body, command_id: commandId ?? newCommandId() });
+export async function command<T>(method: 'POST' | 'PATCH' | 'DELETE', url: string, body: Record<string, unknown> = {}, commandId?: string): Promise<ApiResult<T>> {
+  const r = await api<T>(method, url, { ...body, command_id: commandId ?? newCommandId() });
+  // DEC-305: a voice-cited request reports its outcome to the voice queue (per-action done / failed in the feed).
+  const voiceId = body['source'] === 'stt' && typeof body['commandId'] === 'string' ? body['commandId'] : null;
+  if (voiceId) reportVoiceResult(voiceId, r.ok ? { ok: true } : { ok: false, code: r.code, message: r.message });
+  return r;
 }
 
 export function navigate(path: string): void {

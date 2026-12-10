@@ -1,13 +1,14 @@
-// The voice dispatcher (lane A, DEC-203): turns one parsed command into a plan over the REAL controls on screen.
-// `do` presses the control inside runAsVoice (so the seven voice-capable handlers send source 'stt'); `navigate`
-// presses a control that only moves the screen or changes local UI state; `prepare` focuses and pulses a tap-only
-// control and never presses it. A price is never typed by voice: the price editor is opened and focused only.
+// The voice dispatcher (DEC-203, policy v2 DEC-303/305): turns each parsed command into a queued job over the REAL
+// controls. A job finds its target when it RUNS. `do` controls that write the ledger are pressed inside
+// runAsVoice(commandId), so the request carries {source:'stt', commandId}, and the job awaits the server's answer;
+// navigation presses controls that only move the screen; tap-only controls and a spoken price are only highlighted
+// (persistently) for the person to tap. Nothing here decides an approval, a send or a price (GL-1, GL-6).
 import type { Command, CommandContext, CustomerScreen, MechanicScreen, Panel, Urgency } from '../../../../src/understand/commands.ts';
+import { highlight, navOutline } from './highlight.ts';
+import { NOTHING_TO_PRESS, humanError } from './feed.ts';
+import { ACTION_TIMEOUT_MS, type Job, type Outcome, type Undo } from './queue.ts';
 import { TAP_NAMES, voiceAction, type VoiceSide } from './registry.ts';
-
-type Tab = 'findings' | 'conversation' | 'session';
-const TAB_OF: Record<Panel, Tab> = { findings: 'findings', items: 'findings', add: 'findings', conversation: 'conversation', decision: 'conversation', log: 'conversation', session: 'session' };
-import { runAsVoice } from './source.ts';
+import { awaitVoiceResult, runAsVoice } from './source.ts';
 
 export interface LexiconItem {
   readonly key: string;
@@ -22,15 +23,13 @@ export interface Lexicon {
   readonly case_items: readonly { readonly item_id: string; readonly key: string }[];
 }
 
-export type Step = () => Promise<void> | void;
-export type Plan =
-  | { readonly kind: 'act'; readonly label: string; readonly wait: boolean; readonly prep: readonly Step[]; readonly commit: Step | null }
-  | { readonly kind: 'refuse'; readonly message: string }
-  | { readonly kind: 'none'; readonly hint?: string };
-
-export const NO_COMMAND = 'No command recognised';
-export const WAIT_MS = 1500;
-const PULSE_MS = 2400;
+/** What a job needs when it runs: who is speaking, the spoken command's id, and a fresh lexicon. */
+export interface RunEnv {
+  readonly side: VoiceSide;
+  readonly commandId: string;
+  readonly lexicon: () => Promise<Lexicon>;
+  readonly path: () => string;
+}
 
 // ---------------------------------------------------------------- DOM helpers
 
@@ -46,36 +45,56 @@ export function find(action: string, scope: ParentNode = document): HTMLElement 
   for (const el of Array.from(scope.querySelectorAll(`[data-action="${CSS.escape(action)}"]`))) if (usable(el)) return el as HTMLElement;
   return null;
 }
-const findAll = (action: string, scope: ParentNode = document) => Array.from(scope.querySelectorAll(`[data-action="${CSS.escape(action)}"]`)).filter(usable);
+const findAll = (action: string, scope: ParentNode = document) => Array.from(scope.querySelectorAll(`[data-action="${CSS.escape(action)}"]`)).filter(usable) as HTMLElement[];
 
 /** Lets React render between two presses (a stepper's onClick reads the value of the last render). */
 export const settle = () => new Promise<void>((r) => window.setTimeout(r, 30));
-
-/** Presses a registry control: `do` inside runAsVoice, `navigate` plainly. `prepare` never comes here. */
-function press(id: string, el: HTMLElement): void {
-  const a = voiceAction(id);
-  if (a.kind === 'prepare') throw new Error(`voice may not press ${a.dataAction}`);
-  if (el.dataset['action'] !== a.dataAction) throw new Error(`voice action ${id} expects ${a.dataAction}`);
-  if (a.kind === 'do') runAsVoice(() => el.click());
-  else el.click();
-}
-/** Focuses and pulses a control so a tap can finish it. Never clicks. */
-export function pulse(el: HTMLElement): void {
-  el.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
-  el.focus({ preventScroll: true });
-  el.classList.add('voice-pulse');
-  window.setTimeout(() => el.classList.remove('voice-pulse'), PULSE_MS);
-}
-function prepare(id: string, el: HTMLElement): void {
-  if (voiceAction(id).kind !== 'prepare') throw new Error(`${id} is not a prepare action`);
-  pulse(el);
-}
 
 /** Sets a React-controlled input as typing would (the native setter, then an input event). */
 function typeInto(input: HTMLInputElement, value: string): void {
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
   setter?.call(input, value);
   input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+/** Presses a control that writes nothing (navigation, local UI state, or a provider preview). */
+function press(id: string, el: HTMLElement): void {
+  const a = voiceAction(id);
+  if (a.kind === 'prepare' || a.ledger) throw new Error(`voice may not press ${a.dataAction} plainly`);
+  if (el.dataset['action'] !== a.dataAction) throw new Error(`voice action ${id} expects ${a.dataAction}`);
+  el.click();
+}
+
+const done = (message?: string, extra: { changed?: boolean; undo?: Undo } = {}): Outcome => ({ status: 'done', ...(message ? { message } : {}), ...extra });
+const failed = (message: string): Outcome => ({ status: 'failed', message });
+const ignored = (message: string = NOTHING_TO_PRESS): Outcome => ({ status: 'ignored', message });
+const needsTap = (message: string): Outcome => ({ status: 'needs-tap', message });
+
+/**
+ * Presses a ledger-writing control as voice (commandId) and waits for the server's answer; or, with commandId null
+ * (the person tapped Undo), presses it as their own tap.
+ */
+async function voiceDo(id: string, el: HTMLElement, commandId: string | null): Promise<Outcome> {
+  const a = voiceAction(id);
+  if (a.kind !== 'do' || !a.ledger || el.dataset['action'] !== a.dataAction) throw new Error(`voice action ${id} expects ${a.dataAction}`);
+  if (commandId === null) {
+    el.click();
+    await settle();
+    return done('Pressed: check the screen', { changed: true });
+  }
+  const wait = awaitVoiceResult(commandId, ACTION_TIMEOUT_MS - 250);
+  runAsVoice(() => el.click(), commandId);
+  const r = await wait;
+  if (r === 'timeout') return failed('No answer from the server. Check the screen');
+  return r.ok ? done(undefined, { changed: true }) : failed(humanError(r.code, r.message));
+}
+
+/** A tap-only control: highlighted until tapped. */
+function pointAt(dataAction: keyof typeof TAP_NAMES): Outcome {
+  const el = find(dataAction);
+  if (!el) return ignored(`${NOTHING_TO_PRESS} (${TAP_NAMES[dataAction]})`);
+  highlight(el);
+  return needsTap(`Tap ${TAP_NAMES[dataAction]}`);
 }
 
 // ---------------------------------------------------------------- screen and context
@@ -102,14 +121,47 @@ export function contextFor(side: VoiceSide, lex: Lexicon, screen: MechanicScreen
   };
 }
 
-// ---------------------------------------------------------------- plans
+// ---------------------------------------------------------------- labels (what the feed lists, from the lexicon at parse time)
 
-const labelOf = (lex: Lexicon, key: string | undefined) => (key ? (lex.items.find((i) => i.key === key)?.label_en ?? key) : '');
 const URGENCY_WORD: Record<Urgency, string> = { urgent: 'urgent', can_wait: 'can wait', unspecified: 'urgency not set' };
-const describe = (verb: string, name: string, u?: Urgency, q?: number) => [`${verb}${name ? `: ${name}` : ''}`, u ? URGENCY_WORD[u] : null, q ? `qty ${q}` : null].filter(Boolean).join(', ');
+const PANEL_NAME: Record<Panel, string> = { findings: 'Findings', items: 'Repair items', add: 'Add item', conversation: 'Questions', decision: 'Authorised work', session: 'Customer link', log: 'Conversation log' };
+const nameOf = (lex: Lexicon, key: string | undefined) => (key ? (lex.items.find((i) => i.key === key)?.label_en ?? key) : '');
+const withParts = (verb: string, name: string, u?: Urgency, q?: number) => [`${verb}${name ? ` ${name}` : ''}`, u ? URGENCY_WORD[u] : null, q ? `qty ${q}` : null].filter(Boolean).join(', ');
 
-const act = (label: string, wait: boolean, prep: Step[], commit: Step | null): Plan => ({ kind: 'act', label, wait, prep, commit });
-const none = (hint?: string): Plan => ({ kind: 'none', ...(hint ? { hint } : {}) });
+export function labelFor(cmd: Command, lex: Lexicon): string {
+  switch (cmd.command) {
+    case 'use_transcript': return 'Use the transcript';
+    case 'discard': return 'Discard the transcript';
+    case 'accept': return withParts('Accept', nameOf(lex, cmd.args.key), cmd.args.urgency, cmd.args.qty);
+    case 'accept_all': return 'Accept all';
+    case 'add_item': return withParts('Add', nameOf(lex, cmd.args.key), cmd.args.urgency, cmd.args.qty);
+    case 'add_more': return `One more ${nameOf(lex, cmd.args.key)}`;
+    case 'set_urgency': return `Urgency: ${URGENCY_WORD[cmd.args.urgency]}`;
+    case 'set_qty': return `Quantity ${cmd.args.qty}`;
+    case 'dismiss': return `Dismiss ${nameOf(lex, cmd.args.key) || 'the finding'}`;
+    case 'remove_item': return `Remove ${nameOf(lex, cmd.args.key) || 'the item'}`;
+    case 'edit_price': return `Price of ${nameOf(lex, cmd.args.key) || 'the item'}${cmd.args.rupees !== undefined ? `: ₹${cmd.args.rupees.toLocaleString('en-IN')}` : ''}`;
+    case 'change_qty': return withParts('Quantity of', nameOf(lex, cmd.args.key), undefined, cmd.args.qty);
+    case 'translate_again': return 'Translate again';
+    case 'check_translation': return 'Check the translation';
+    case 'apply_reason': return 'Use this translation';
+    case 'go_panel': return `Go to ${PANEL_NAME[cmd.args.panel]}`;
+    case 'open_receipt': return 'Open the receipt';
+    case 'replay': return cmd.args.what === 'answer' ? 'Play the answer again' : `Play again${cmd.args.key ? `: ${nameOf(lex, cmd.args.key)}` : ''}`;
+    case 'record_question': return cmd.args.on ? 'Record a question' : 'Stop recording';
+    case 'budget': return `Budget ₹${(cmd.args.amount_paise / 100).toLocaleString('en-IN')}`;
+    case 'choose': return cmd.args.keys.length ? `Tick ${cmd.args.keys.map((k) => nameOf(lex, k)).join(', ')}` : 'Choose the work';
+    case 'unchoose': return `Untick ${cmd.args.keys.map((k) => nameOf(lex, k)).join(', ')}`;
+    case 'locale': return cmd.args.locale === 'en' ? 'English screen' : 'Hindi screen';
+    case 'tap': return `Tap ${TAP_NAMES[cmd.args.target]}`;
+    case 'next': return 'Next';
+    case 'back': return 'Back';
+    case 'undo': return 'Undo';
+    case 'stop_listening': return 'Stop listening';
+  }
+}
+
+// ---------------------------------------------------------------- mechanic building blocks
 
 /** The finding card for a key (or the only card when no key was said). */
 function findingCard(lex: Lexicon, key: string | undefined): HTMLElement | null {
@@ -118,14 +170,30 @@ function findingCard(lex: Lexicon, key: string | undefined): HTMLElement | null 
   const ids = new Set((lex.findings ?? []).filter((f) => f.key === key).map((f) => f.finding_id));
   return cards.find((li) => ids.has(li.dataset['finding'] ?? '')) ?? null;
 }
-function itemCard(key: string | undefined): HTMLElement | null {
+const cardById = (itemId: string) => document.querySelector<HTMLElement>(`li.item-card[data-item-id="${CSS.escape(itemId)}"]`);
+/** The repair-item card for a key (the first), or the only card when no key was said. */
+function itemCard(lex: Lexicon, key: string | undefined): HTMLElement | null {
+  if (key) {
+    for (const ci of lex.case_items) {
+      if (ci.key !== key) continue;
+      const c = cardById(ci.item_id);
+      if (c) return c;
+    }
+    const edit = findAll('edit-item').find((e) => e.dataset['key'] === key);
+    return (edit?.closest('li') as HTMLElement | null) ?? null;
+  }
   const edits = findAll('edit-item');
-  const cards = Array.from(document.querySelectorAll<HTMLElement>('li.item-card'));
-  if (key) return (edits.find((e) => e.dataset['key'] === key)?.closest('li') as HTMLElement | null) ?? cards.find((c) => c.querySelector(`[data-item-key="${CSS.escape(key)}"]`)) ?? null;
   return edits.length === 1 ? (edits[0]!.closest('li') as HTMLElement | null) : null;
 }
+const stepperValue = (scope: ParentNode): number | null => {
+  const n = Number(scope.querySelector('.qty-stepper output')?.textContent ?? NaN);
+  return Number.isFinite(n) ? n : null;
+};
+const pressedUrgency = (scope: ParentNode): Urgency | null => {
+  for (const u of ['urgent', 'can_wait', 'unspecified'] as const) if (scope.querySelector(`[data-action="urgency-${u}"][aria-pressed="true"]`)) return u;
+  return null;
+};
 
-/** Local steps: urgency and quantity inside one scope (a finding card, the add panel or an item editor). */
 async function setUrgency(scope: ParentNode, u: Urgency) {
   const el = find(`urgency-${u}`, scope);
   if (el && el.getAttribute('aria-pressed') !== 'true') press(`urgency_${u}`, el);
@@ -133,262 +201,377 @@ async function setUrgency(scope: ParentNode, u: Urgency) {
 }
 async function setQty(scope: ParentNode, qty: number) {
   for (let guard = 0; guard < 100; guard += 1) {
-    const out = scope.querySelector('.qty-stepper output');
-    const now = Number(out?.textContent ?? NaN);
-    if (!Number.isFinite(now) || now === qty) return;
-    const dir = now < qty ? 'qty_more' : 'qty_less';
-    const el = find(dir === 'qty_more' ? 'qty-more' : 'qty-less', scope);
+    const now = stepperValue(scope);
+    if (now === null || now === qty) return;
+    const more = now < qty;
+    const el = find(more ? 'qty-more' : 'qty-less', scope);
     if (!el) return;
-    press(dir, el);
+    press(more ? 'qty_more' : 'qty_less', el);
     await settle();
   }
 }
-
-export function planFor(cmd: Command, side: VoiceSide, lex: Lexicon, path: string): Plan {
-  if (cmd.command === 'tap') return { kind: 'refuse', message: `Tap ${TAP_NAMES[cmd.args.target]}` };
-  return side === 'mechanic' ? planMechanic(cmd, lex, path) : planCustomer(cmd, lex);
+/** Opens a repair item's editor (Edit); returns the (re-rendered) card. */
+async function openEditor(card: HTMLElement): Promise<HTMLElement> {
+  const id = card.dataset['itemId'];
+  const edit = find('edit-item', card);
+  if (edit) press('edit_item', edit);
+  await settle();
+  return (id ? cardById(id) : null) ?? card;
 }
 
-function planMechanic(cmd: Command, lex: Lexicon, path: string): Plan {
-  const tabs: Tab[] = ['findings', 'conversation', 'session'];
-  const toTab = (t: Tab): Step | null => {
-    const el = find(`tab-${t}`);
-    if (!el) return null;
-    return async () => {
-      if (el.getAttribute('aria-selected') !== 'true') press(`tab_${t}`, el);
-      await settle();
-    };
+/** Sets a repair item's quantity and saves it (voice, or the person's tap for an Undo chip). */
+async function changeQty(itemId: string, qty: number, commandId: string | null, undoable: boolean): Promise<Outcome> {
+  let card = cardById(itemId);
+  if (!card) return ignored('That item is no longer on the case');
+  card = await openEditor(card);
+  const prev = stepperValue(card);
+  await setQty(card, qty);
+  const save = find('apply-change', card);
+  if (!save) return ignored();
+  const out = await voiceDo('change_qty', save, commandId);
+  if (out.status !== 'done' || !undoable || prev === null || prev === qty) return out;
+  return done(out.message, { changed: true, undo: (cid) => changeQty(itemId, prev, cid, false) });
+}
+
+/** Removes a repair item: Remove opens the confirm step, then the confirm control writes. */
+async function removeItem(itemId: string, commandId: string | null): Promise<Outcome> {
+  const card = cardById(itemId);
+  if (!card) return ignored('That item is no longer on the case');
+  const open = find('remove-item', card);
+  if (open) {
+    press('remove_item', open);
+    await settle();
+  }
+  const confirm = find('confirm-remove-item', cardById(itemId) ?? card);
+  return confirm ? voiceDo('confirm_remove', confirm, commandId) : ignored();
+}
+
+/** After a write that adds items: the undo removes exactly the items it added (diffed by item id). */
+async function addedUndo(env: RunEnv, before: Lexicon, key: string): Promise<Undo | undefined> {
+  const had = new Set(before.case_items.map((i) => i.item_id));
+  const after = await env.lexicon();
+  const added = after.case_items.filter((i) => i.key === key && !had.has(i.item_id)).map((i) => i.item_id);
+  if (added.length === 0) return undefined;
+  return async (cid) => {
+    for (const id of added) {
+      const r = await removeItem(id, cid);
+      if (r.status !== 'done') return r;
+    }
+    return done('Removed');
   };
+}
+
+const withUndo = (out: Outcome, undo: Undo | undefined): Outcome => (out.status === 'done' ? done(out.message, { changed: true, ...(undo ? { undo } : {}) }) : out);
+
+// ---------------------------------------------------------------- mechanic navigation
+
+const TABS = ['findings', 'conversation', 'session'] as const;
+type Tab = (typeof TABS)[number];
+const TAB_OF: Record<Panel, Tab> = { findings: 'findings', items: 'findings', add: 'findings', conversation: 'conversation', decision: 'conversation', log: 'conversation', session: 'session' };
+const PANEL_ORDER: readonly Panel[] = ['findings', 'items', 'add', 'conversation', 'decision', 'session', 'log'];
+let lastPanel: Panel | null = null;
+
+async function toTab(t: Tab): Promise<boolean> {
+  const el = find(`tab-${t}`);
+  if (!el) return false;
+  if (el.getAttribute('aria-selected') !== 'true') press(`tab_${t}`, el);
+  await settle();
+  return true;
+}
+async function goPanel(panel: Panel): Promise<Outcome> {
+  await toTab(TAB_OF[panel]);
+  const section = document.querySelector<HTMLElement>(`section[data-module="${panel}"]`);
+  if (!section) return ignored();
+  const toggle = section.querySelector<HTMLElement>('[data-action="module-toggle"]');
+  if (toggle && toggle.getAttribute('aria-expanded') === 'false') {
+    press('go_panel', toggle);
+    await settle();
+  }
+  navOutline(section);
+  lastPanel = panel;
+  return done();
+}
+async function stepPanel(dir: 1 | -1): Promise<Outcome> {
+  const present = TABS.filter((t) => find(`tab-${t}`));
+  if (present.length > 0) {
+    const cur = present.findIndex((t) => find(`tab-${t}`)?.getAttribute('aria-selected') === 'true');
+    const to = present[cur + dir];
+    if (!to) return ignored();
+    await toTab(to);
+    return done(`Open ${to}`);
+  }
+  const panels = PANEL_ORDER.filter((p) => document.querySelector(`section[data-module="${p}"]`));
+  const at = lastPanel ? panels.indexOf(lastPanel) : -1;
+  const to = panels[at < 0 ? (dir === 1 ? 0 : panels.length - 1) : at + dir];
+  return to ? goPanel(to) : ignored();
+}
+
+// ---------------------------------------------------------------- jobs
+
+/** The queued job for one command (labels from the lexicon the words were parsed with). */
+export function jobFor(cmd: Command, env: RunEnv, lexAtParse: Lexicon): Job {
+  const label = labelFor(cmd, lexAtParse);
+  const run = env.side === 'mechanic' ? () => runMechanic(cmd, env) : () => runCustomer(cmd, env);
+  return { label, run };
+}
+
+async function runMechanic(cmd: Command, env: RunEnv): Promise<Outcome> {
+  const cid = env.commandId;
+  const lex = await env.lexicon();
   switch (cmd.command) {
-    case 'use_transcript':
+    case 'use_transcript': {
+      const el = document.querySelector<HTMLElement>('[data-action="use-transcript"][data-guide-target="use-transcript"]') ?? find('use-transcript');
+      return usable(el) ? voiceDo('use_transcript', el, cid) : ignored();
+    }
     case 'check_translation': {
-      const el = find('use-transcript');
-      if (!el) return none('No transcript to use on this screen.');
-      const id = cmd.command;
-      return act(id === 'use_transcript' ? 'Use the transcript' : 'Check the translation', true, [], () => press(id, el));
+      const el = document.querySelector<HTMLElement>('[data-guide-target="check-translation"]');
+      if (!usable(el)) return ignored();
+      press('check_translation', el);
+      return done();
     }
-    case 'discard': {
-      const el = find('discard');
-      return el ? act('Discard the transcript', true, [], () => press('discard', el)) : none('Nothing to discard on this screen.');
-    }
+    case 'discard':
     case 'translate_again': {
-      const el = find('translate-again');
-      return el ? act('Translate again', true, [], () => press('translate_again', el)) : none('Nothing to translate again on this screen.');
+      const el = find(cmd.command === 'discard' ? 'discard' : 'translate-again');
+      if (!el) return ignored();
+      press(cmd.command, el);
+      return done();
     }
     case 'accept': {
       const card = findingCard(lex, cmd.args.key);
-      if (!card) return none(cmd.args.key ? `No waiting finding for ${labelOf(lex, cmd.args.key)}.` : 'Say which item to accept.');
-      const key = cmd.args.key ?? (lex.findings ?? []).find((f) => f.finding_id === card.dataset['finding'])?.key ?? undefined;
+      if (!card) return ignored(cmd.args.key ? `No waiting finding for ${nameOf(lex, cmd.args.key)}` : 'Say which item to accept');
+      const key = cmd.args.key ?? lex.findings?.find((f) => f.finding_id === card.dataset['finding'])?.key ?? undefined;
       const { urgency, qty } = cmd.args;
-      const prep: Step[] = [];
       if (urgency || qty) {
-        prep.push(async () => {
-          const edit = find('edit-finding', card);
-          if (edit && edit.getAttribute('aria-expanded') !== 'true') press('edit_finding', edit);
-          await settle();
-        });
-        if (urgency) prep.push(() => setUrgency(card, urgency));
-        if (qty) prep.push(() => setQty(card, qty));
+        const edit = find('edit-finding', card);
+        if (edit && edit.getAttribute('aria-expanded') !== 'true') press('edit_finding', edit);
+        await settle();
+        if (urgency) await setUrgency(card, urgency);
+        if (qty) await setQty(card, qty);
       }
-      return act(describe('Accept', labelOf(lex, key), urgency, qty), true, prep, () => {
-        const el = find('accept-finding', card);
-        if (el) press('accept', el);
-      });
+      const btn = find('accept-finding', card);
+      if (!btn) return ignored();
+      const out = await voiceDo('accept', btn, cid);
+      return withUndo(out, out.status === 'done' && key ? await addedUndo(env, lex, key) : undefined);
     }
-    case 'add_item': {
-      const item = lex.items.find((i) => i.key === cmd.args.key);
-      if (!item) return none();
-      const { urgency, qty } = cmd.args;
-      const panel = () => document.querySelector<HTMLElement>('[data-guide-target="add-item"]');
-      const prep: Step[] = [];
-      if (!panel()) {
-        const t = toTab('findings');
-        if (t) prep.push(t);
-      }
-      prep.push(async () => {
-        const p = panel();
-        const search = p?.querySelector<HTMLInputElement>('input.search');
-        if (!p || !search) return;
-        typeInto(search, item.label_en.replace(/\s*\(.*\)$/u, ''));
-        await settle();
-        const picks = Array.from(p.querySelectorAll<HTMLElement>('button.pick')).filter(usable);
-        const pick = picks.find((b) => b.textContent?.includes(item.label_en) || b.textContent?.includes(item.label_ta)) ?? (picks.length === 1 ? picks[0] : undefined);
-        if (pick && pick.getAttribute('aria-pressed') !== 'true') pick.click();
-        await settle();
-      });
-      if (urgency) prep.push(async () => setUrgency(panel() ?? document, urgency));
-      if (qty) prep.push(async () => setQty(panel() ?? document, qty));
-      return act(describe('Add', item.label_en, urgency, qty), true, prep, () => {
-        const p = panel();
-        const el = p ? find('add-item', p) ?? find('add-item') : null;
-        if (el) press('add_item', el);
-      });
+    case 'accept_all':
+      // parseUtterance expands this into one accept per finding; a lone one has nothing to do.
+      return ignored('No waiting findings');
+    case 'add_item':
+      return addItem(cmd.args.key, cmd.args.urgency, cmd.args.qty, env, lex);
+    case 'add_more': {
+      const existing = lex.case_items.find((i) => i.key === cmd.args.key);
+      if (!existing) return addItem(cmd.args.key, undefined, undefined, env, lex);
+      const card = cardById(existing.item_id);
+      if (!card) return ignored();
+      const opened = await openEditor(card);
+      const now = stepperValue(opened);
+      return now === null ? ignored() : changeQty(existing.item_id, now + 1, cid, true);
     }
     case 'set_urgency': {
-      const scope = find(`urgency-${cmd.args.urgency}`)?.closest('li, .ws-add') ?? null;
-      if (!scope) return none('Open an item first (say its name), then the urgency.');
-      return act(`Urgency: ${URGENCY_WORD[cmd.args.urgency]}`, false, [], () => setUrgency(scope, cmd.args.urgency));
+      const scope = find(`urgency-${cmd.args.urgency}`)?.closest<HTMLElement>('li, .ws-add') ?? null;
+      if (!scope) return ignored('Open an item first (say its name), then the urgency');
+      const prev = pressedUrgency(scope);
+      await setUrgency(scope, cmd.args.urgency);
+      const undo: Undo | undefined = prev ? async () => (await setUrgency(scope, prev), done()) : undefined;
+      return done(undefined, { changed: true, ...(undo ? { undo } : {}) });
     }
     case 'set_qty': {
-      const scope = document.querySelector('.qty-stepper')?.closest('li, .ws-add') ?? null;
-      if (!scope || !usable(scope.querySelector('[data-action="qty-more"]'))) return none('Open an item first (say its name), then the quantity.');
-      return act(`Quantity: ${cmd.args.qty}`, false, [], () => setQty(scope, cmd.args.qty));
+      const scope = document.querySelector('.qty-stepper')?.closest<HTMLElement>('li, .ws-add') ?? null;
+      if (!scope || !usable(scope.querySelector('[data-action="qty-more"]'))) return ignored('Open an item first (say its name), then the quantity');
+      const prev = stepperValue(scope);
+      await setQty(scope, cmd.args.qty);
+      const undo: Undo | undefined = prev !== null ? async () => (await setQty(scope, prev), done()) : undefined;
+      return done(undefined, { changed: true, ...(undo ? { undo } : {}) });
     }
     case 'dismiss': {
       const card = findingCard(lex, cmd.args.key);
       const el = card ? find('dismiss-finding', card) : null;
-      return el ? act(`Dismiss: ${labelOf(lex, cmd.args.key) || 'this finding'}`, true, [], () => press('dismiss', el)) : none('Say which finding.');
+      return el ? voiceDo('dismiss', el, cid) : ignored(cmd.args.key ? `No waiting finding for ${nameOf(lex, cmd.args.key)}` : 'Say which finding');
     }
     case 'remove_item': {
-      const card = itemCard(cmd.args.key);
-      const el = card ? find('remove-item', card) : null;
-      return el ? act(`Remove: ${labelOf(lex, cmd.args.key) || 'this item'}`, false, [], () => press('remove_item', el)) : none('Say which item.');
+      const card = itemCard(lex, cmd.args.key);
+      const id = card?.dataset['itemId'];
+      return id ? removeItem(id, cid) : ignored(cmd.args.key ? NOTHING_TO_PRESS : 'Say which item');
     }
     case 'edit_price': {
-      const card = itemCard(cmd.args.key);
-      if (!card) return none('Say which item.');
-      return act(`Open the price of ${labelOf(lex, cmd.args.key) || 'this item'}: type the new price`, false, [], async () => {
-        const edit = find('edit-item', card);
-        if (edit) press('edit_price', edit);
+      // Prepare only (GL-6, DEC-302): open the editor, fill the number, focus it, highlight Set. The tap commits.
+      const card = itemCard(lex, cmd.args.key);
+      if (!card) return ignored(cmd.args.key ? NOTHING_TO_PRESS : 'Say which item');
+      const opened = await openEditor(card);
+      const input = opened.querySelector<HTMLInputElement>('input[data-field="price"]');
+      const set = find('apply-change', opened);
+      if (!input || !set) return ignored();
+      if (cmd.args.rupees !== undefined) {
+        typeInto(input, String(cmd.args.rupees));
         await settle();
-        const input = card.querySelector<HTMLInputElement>('input[data-field="price"]');
-        if (input) {
-          pulse(input);
-          input.select();
-        }
-      });
+      }
+      highlight(set, { focus: false });
+      input.focus();
+      input.select?.();
+      return cmd.args.rupees !== undefined
+        ? needsTap(`₹${cmd.args.rupees.toLocaleString('en-IN')} filled in: tap Set or press Enter`)
+        : needsTap('No price heard: type the price, then tap Set');
     }
     case 'change_qty': {
-      const card = itemCard(cmd.args.key);
-      if (!card) return none('Say which item.');
-      const { key, qty } = cmd.args;
-      return act(describe('Change quantity', labelOf(lex, key), undefined, qty), true, [
-        async () => {
-          const edit = find('edit-item', card);
-          if (edit) press('edit_price', edit);
-          await settle();
-        },
-        () => setQty(card, qty),
-      ], () => {
-        const el = find('apply-change', card);
-        if (el) press('change_qty', el);
-      });
+      const card = itemCard(lex, cmd.args.key);
+      const id = card?.dataset['itemId'];
+      return id ? changeQty(id, cmd.args.qty, cid, true) : ignored();
     }
-    case 'go_panel': {
-      const tab = TAB_OF[cmd.args.panel];
-      const step = toTab(tab);
-      return step ? act(`Open ${tab}`, false, [], step) : none();
+    case 'apply_reason': {
+      const el = find('apply-reason');
+      return el ? voiceDo('apply_reason', el, cid) : ignored('Translate again first: the preview has the button');
     }
+    case 'go_panel':
+      return goPanel(cmd.args.panel);
     case 'open_receipt': {
       const el = find('garage-receipt');
-      return el ? act('Open the receipt', false, [], () => press('open_receipt', el)) : none('The receipt appears after the customer confirms.');
+      if (!el) return ignored('The receipt appears after the customer confirms');
+      press('open_receipt', el);
+      return done();
     }
     case 'next':
-    case 'back': {
-      if (mechanicScreen(path) === 'list') return none();
-      const present = tabs.filter((t) => find(`tab-${t}`));
-      const cur = present.findIndex((t) => find(`tab-${t}`)?.getAttribute('aria-selected') === 'true');
-      const to = present[cur + (cmd.command === 'next' ? 1 : -1)];
-      const step = to ? toTab(to) : null;
-      return step && to ? act(`Open ${to}`, false, [], step) : none();
-    }
+    case 'back':
+      return mechanicScreen(env.path()) === 'list' ? ignored() : stepPanel(cmd.command === 'next' ? 1 : -1);
+    case 'tap':
+      return pointAt(cmd.args.target);
     default:
-      return none();
+      return ignored();
   }
 }
 
-function planCustomer(cmd: Command, lex: Lexicon): Plan {
+async function addItem(key: string, urgency: Urgency | undefined, qty: number | undefined, env: RunEnv, lex: Lexicon): Promise<Outcome> {
+  const item = lex.items.find((i) => i.key === key);
+  if (!item) return ignored();
+  const panel = () => document.querySelector<HTMLElement>('[data-guide-target="add-item"]');
+  if (!panel()) await goPanel('add');
+  const p = panel();
+  const search = p?.querySelector<HTMLInputElement>('input.search');
+  if (!p || !search) return ignored();
+  typeInto(search, item.label_en.replace(/\s*\(.*\)$/u, ''));
+  await settle();
+  const picks = Array.from(p.querySelectorAll<HTMLElement>('button.pick')).filter(usable);
+  const pick = picks.find((b) => b.textContent?.includes(item.label_en) || b.textContent?.includes(item.label_ta)) ?? (picks.length === 1 ? picks[0] : undefined);
+  if (!pick) return ignored(`${item.label_en} is not in the list`);
+  if (pick.getAttribute('aria-pressed') !== 'true') pick.click();
+  await settle();
+  if (urgency) await setUrgency(panel() ?? document, urgency);
+  if (qty) await setQty(panel() ?? document, qty);
+  const btn = find('add-item', panel() ?? document);
+  if (!btn) return ignored();
+  const out = await voiceDo('add_item', btn, env.commandId);
+  return withUndo(out, out.status === 'done' ? await addedUndo(env, lex, key) : undefined);
+}
+
+// ---------------------------------------------------------------- customer
+
+async function runCustomer(cmd: Command, env: RunEnv): Promise<Outcome> {
+  const lex = await env.lexicon();
   const screen = customerScreen();
-  const nav = (id: string, action: string, label: string): Plan => {
+  const nav = (id: string, action: string): Outcome => {
     const el = find(action);
-    return el ? act(label, false, [], () => press(id, el)) : none();
+    if (!el) return ignored();
+    press(id, el);
+    return done();
   };
-  const itemIdOf = (key: string) => lex.case_items.find((i) => i.key === key)?.item_id;
+  const go = async (id: string, action: string): Promise<boolean> => {
+    const el = find(action);
+    if (!el) return false;
+    press(id, el);
+    await settle();
+    return true;
+  };
+  const rowOf = (key: string) => {
+    const id = lex.case_items.find((i) => i.key === key)?.item_id;
+    return id ? document.querySelector<HTMLElement>(`li[data-item="${CSS.escape(id)}"]`) : null;
+  };
   switch (cmd.command) {
     case 'next':
-      if (screen === 'choose') {
-        const el = find('review');
-        return el ? act('Review is a tap: the button is highlighted', false, [], () => prepare('review', el)) : none('Pick the work first.');
-      }
-      return nav('go_choose', 'choose', 'Choose the work');
+      if (screen === 'choose') return pointAt('review');
+      return nav('go_choose', 'choose');
     case 'back':
       for (const [id, action] of [['back', 'back'], ['change_selection', 'change-selection'], ['see_all_work', 'see-all-work']] as const) {
         const el = find(action);
-        if (el) return act('Back', false, [], () => press(id, el));
+        if (el) {
+          press(id, el);
+          return done();
+        }
       }
-      return none();
+      return ignored();
     case 'replay': {
-      const id = cmd.args.key ? itemIdOf(cmd.args.key) : undefined;
-      const row = id ? document.querySelector(`li[data-item="${CSS.escape(id)}"]`) : null;
-      if (row) {
-        const el = find('listen-item', row);
-        return el ? act(`Play again: ${labelOf(lex, cmd.args.key)}`, false, [], () => press('replay_item', el)) : none();
+      if (cmd.args.what === 'answer') {
+        const answers = findAll('listen-answer');
+        if (!answers.length) return ignored('No answer to play yet');
+        press('replay_answer', answers.at(-1)!);
+        return done();
       }
+      const row = cmd.args.key ? rowOf(cmd.args.key) : null;
+      const own = row ? find('listen-item', row) : null;
+      if (own) {
+        press('replay_item', own);
+        return done();
+      }
+      // Fallback: the selection, then the latest answer, then the first item with audio.
       const sel = find('listen-selection');
-      if (sel) return act('Play again', false, [], () => press('replay_selection', sel));
+      if (sel) {
+        press('replay_selection', sel);
+        return done('Played the selection');
+      }
       const answers = findAll('listen-answer');
-      if (answers.length) return act('Play the answer again', false, [], () => press('replay_answer', answers.at(-1)!));
-      const item = find('listen-item');
-      return item ? act('Play again', false, [], () => press('replay_item', item)) : none();
+      if (answers.length) {
+        press('replay_answer', answers.at(-1)!);
+        return done('Played the latest answer');
+      }
+      const first = find('listen-item');
+      if (!first) return ignored('Nothing to play on this screen');
+      press('replay_item', first);
+      return done();
     }
     case 'record_question': {
-      const prep: Step[] = [];
-      if (screen !== 'items') {
-        const back = find('back');
-        if (!back) return none();
-        prep.push(async () => {
-          press('back', back);
-          await settle();
-        });
+      if (!cmd.args.on) {
+        const mic = document.querySelector<HTMLElement>('[data-action="mic"][aria-pressed="true"]');
+        if (!usable(mic)) return ignored('Not recording');
+        press('record_question', mic);
+        return done();
       }
-      return act('Ask a question: tap the microphone', false, prep, () => {
-        const mic = document.querySelector<HTMLElement>('[data-guide-target="ask-mic"]');
-        if (mic && usable(mic)) pulse(mic);
-      });
+      if (!find('mic') && !(await go('back', 'back'))) return ignored();
+      const mic = find('mic');
+      if (!mic) return ignored();
+      if (mic.getAttribute('aria-pressed') !== 'true') press('record_question', mic);
+      return done('Recording: say your question, then tap Send question');
     }
     case 'budget': {
-      const rupees = String(cmd.args.amount_paise / 100);
-      const prep: Step[] = [];
-      if (screen !== 'budget') {
-        const go = find('budget');
-        if (!go) return none();
-        prep.push(async () => {
-          press('go_budget', go);
-          await settle();
-        });
-      }
-      prep.push(async () => {
-        const input = document.querySelector<HTMLInputElement>('[data-guide-target="budget-input"] input');
-        if (input) typeInto(input, rupees);
-        await settle();
-      });
-      return act(`Set the budget: ₹${Number(rupees).toLocaleString('en-IN')}`, true, prep, () => {
-        const el = find('save-budget');
-        if (el) press('budget', el);
-      });
+      if (screen !== 'budget' && !(await go('go_budget', 'budget'))) return ignored();
+      const input = document.querySelector<HTMLInputElement>('[data-guide-target="budget-input"] input');
+      if (!input) return ignored();
+      typeInto(input, String(cmd.args.amount_paise / 100));
+      await settle();
+      const save = find('save-budget');
+      return save ? voiceDo('budget', save, env.commandId) : ignored();
     }
-    case 'choose': {
-      const prep: Step[] = [];
-      if (screen !== 'choose') {
-        const go = find('choose');
-        if (!go) return none();
-        prep.push(async () => {
-          press('go_choose', go);
-          await settle();
-        });
+    case 'choose':
+    case 'unchoose': {
+      if (screen !== 'choose' && !(await go('go_choose', 'choose'))) return ignored();
+      const want = cmd.command === 'choose';
+      const missing: string[] = [];
+      for (const key of cmd.args.keys) {
+        const box = rowOf(key)?.querySelector<HTMLInputElement>('[data-action="tick-item"]');
+        if (!box || !usable(box)) {
+          missing.push(nameOf(lex, key));
+          continue;
+        }
+        if (box.checked !== want) press('tick_item', box);
+        await settle();
       }
-      const key = cmd.args.keys[0];
-      return act(key ? `Choosing is a tap: ${cmd.args.keys.map((k) => labelOf(lex, k)).join(' + ')} highlighted` : 'Choosing is a tap: the list is highlighted', false, prep, () => {
-        const list = document.querySelector<HTMLElement>('[data-guide-target="choose-items"]');
-        const id = key ? itemIdOf(key) : undefined;
-        const row = id ? list?.querySelector<HTMLElement>(`li[data-item="${CSS.escape(id)}"]`) : null;
-        const box = row?.querySelector<HTMLElement>('input') ?? list?.querySelector<HTMLElement>('input');
-        if (box) pulse(box);
-      });
+      if (missing.length) return ignored(`Not in the list: ${missing.join(', ')}`);
+      const review = find('review');
+      if (review && want) highlight(review);
+      return done(want && review ? 'Tap Review when the list is right' : undefined);
     }
     case 'locale':
-      return nav(`locale_${cmd.args.locale}`, `locale-${cmd.args.locale}`, cmd.args.locale === 'en' ? 'English screen' : 'Hindi screen');
+      return nav(`locale_${cmd.args.locale}`, `locale-${cmd.args.locale}`);
+    case 'tap':
+      return pointAt(cmd.args.target);
     default:
-      return none();
+      return ignored();
   }
 }

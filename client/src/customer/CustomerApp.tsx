@@ -25,7 +25,7 @@ import { AudioChip, ComputedChip, DeviceVoice, ProvChip, SampleAudioNote, Sample
 import { InfoTip } from '../ui/InfoTip.tsx';
 import { Banners } from './Banners.tsx';
 import { ConfirmButton } from './ConfirmButton.tsx';
-import { getVoiceSource, voiceBody } from '../lib/voice/source.ts';
+import { getVoiceRun, voiceBody } from '../lib/voice/source.ts';
 import { VoiceLayer } from '../lib/voice/VoiceLayer.tsx';
 import { both, pair, pairFor, t, type CustomerDomain, type StringKey } from './strings.ts';
 
@@ -287,15 +287,15 @@ export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [heard?.text]);
 
+  // Policy v2 (DEC-303): sending a question is a tap. Voice only highlights this button; it never carries a source.
   const send = async () => {
-    const voice = getVoiceSource();
     if (!heard) return;
     setBusy('sending');
     // The id is stored with the draft BEFORE the request, so a refresh mid-send repeats the same command (a duplicate).
     const c = sendCmd.current ?? newCommandId();
     sendCmd.current = c;
     if (scope) saveDraft('customer', scope, slot, { text: heard.text, draft_id: heard.draft, send_cmd: c });
-    const r = await command('POST', '/api/me/questions', { text: heard.text, ...(heard.draft ? { draft_id: heard.draft, ...voiceBody(voice) } : {}) }, c);
+    const r = await command('POST', '/api/me/questions', { text: heard.text, ...(heard.draft ? { draft_id: heard.draft } : {}) }, c);
     setBusy(null);
     if (r.ok) {
       sendCmd.current = null;
@@ -712,7 +712,7 @@ export function ChooseScreen({ view, locale, preset, go, review }: { view: Custo
         {selectable.map((i) => (
           <ItemRow key={i.item_id} item={i} locale={locale}>
             <label className="check">
-              <input type="checkbox" checked={picked.has(i.item_id)} onChange={() => setPicked((p) => toggle(p, i.item_id))} />
+              <input type="checkbox" checked={picked.has(i.item_id)} onChange={() => setPicked((p) => toggle(p, i.item_id))} data-action="tick-item" />
               <span className="sr-only">{s({ hi: i.label, en: i.label_en })}</span>
             </label>
             {!picked.has(i.item_id) && (
@@ -1003,7 +1003,7 @@ export function CustomerApp() {
 
   // Writes return the new view: apply it directly (no refetch). Errors re-read state (DEC-30).
   const setBudget = async (paise: number): Promise<boolean> => {
-    const voice = voiceBody(getVoiceSource());
+    const voice = voiceBody(getVoiceRun());
     const done = startTiming('budget');
     const r = await command<{ view: CustomerView }>('POST', '/api/me/budget', { amount_paise: paise, ...voice });
     if (r.ok) accept(r.data.view);
