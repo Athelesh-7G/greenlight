@@ -303,3 +303,39 @@ Start the app with `GL_SIGNING_KEY_FILE=<a path outside DATA_DIR>` (for example 
     Expect: "This server does not sign records."; `/api/signing-key` answers 404; everything else works as before.
 
 Wording: the signature shows origin only (this server signed this head). Its time is this server's own clock, not an independent time source. Automated: `npm run build && node scripts/verify-showcase-check.ts` (port 3210, Chrome debug port 3211; screenshots in /tmp/gl-verify/).
+
+## 17. Telugu customer language (GL_TELUGU, default off; draft until native review; about 10 minutes)
+Telugu is offered only in Live mode with a key. It is never offered in keyless Sample mode, because no recorded Telugu exists. Hindi stays the stage language. Start a Live server by hand on a port from 3250 to 3259: `GL_PORT=3250 GL_TELUGU=1 GL_TELUGU_UNREVIEWED=1 node --env-file=.env server/index.ts` (dev mode: draft translations). Keep the garage on a laptop and the customer link on a phone.
+
+1. **Gate off.** Restart without `GL_TELUGU`. Open /garage and look at "Customer language".
+   Expect: only हिन्दी and English; `/api/config` has no `telugu`.
+2. **Gate, flag only.** Restart with `GL_TELUGU=1` but without `GL_TELUGU_UNREVIEWED`.
+   Expect: still no Telugu choice. The committed tables are drafts, so the review gate holds.
+3. **Dev mode.** Restart with both flags. Open /garage.
+   Expect: a third choice "తెలుగు · தெலுங்கு (draft)"; हिन्दी is still selected by default.
+4. **Create.** Choose Telugu, enter a vehicle, tap New case.
+   Expect: the case opens; its chip shows తెలుగు.
+5. **Findings.** Type a Tamil turn that names the horn and "later". Accept the finding, add Brake pad set from the rate card, then tap Send.
+   Expect: each item shows a Telugu reason with a Tamil check under it, in the same place the Hindi reason appears today.
+6. **Customer link.** Create the link and open it on the phone.
+   Expect: an orange "Draft translation, not yet reviewed by a native speaker" note at the top. It has no close button.
+7. **Item names.** Read the item cards.
+   Expect: the item names are the Telugu label-table names (draft); English names sit beneath when "తెలుగు + English" is on. Prices are digits from the rate card.
+8. **Display toggle.** Tap the display control.
+   Expect: three choices, "తెలుగు + English", "తెలుగు" and "English". The draft note stays in every choice.
+9. **Ask.** Type a short Telugu question and send it.
+   Expect: the garage shows it in Tamil, marked machine-translated.
+10. **Answer.** In the garage, type a Tamil answer and tap Check translation.
+    Expect: the preview shows Telugu and a Tamil read-back. Send works after the check; with no read-back, Send needs "I checked it, send anyway".
+11. **Budget.** On the phone, set a budget of 1000.
+    Expect: a budget line with "1,000" and a Telugu currency word.
+12. **Choose and confirm.** Choose two items, tap Review, then tap the green button.
+    Expect: the read-back lists the Telugu names and the total; the button shows a Telugu label with the same amount; after the tap the work is confirmed.
+13. **Receipt and verify.** Open Receipt, tap Download record, and check the file at /verify.
+    Expect: Telugu item names on the receipt; /verify says VALID.
+14. **Audio.** Look for a Listen button on any item.
+    Expect: no Listen button. This build has no Telugu voice, so you read the text and confirm by tap.
+15. **Keyless.** Start keyless (`docker compose up`, no `.env`) with both flags in the environment.
+    Expect: Sample mode as before. No Telugu choice anywhere.
+
+Review: the native Telugu speaker edits `telugu-labels-review.csv` and `telugu-strings-review.csv` (column `ok` = y or n; `corrected_telugu` when the draft is wrong). Then run `node scripts/apply-telugu-review.ts <file>` for each file. Only when every row is ok=y does step 2 offer Telugu, and step 6 then has no draft note. Automated: `server/telugu-flow.test.ts`, `server/telugu-speech.test.ts`, `client/src/customer/telugu.test.tsx`, `scripts/lib/telugu-review.test.ts`, `src/engine/telugu-locale.test.ts`.
