@@ -14,6 +14,7 @@ import { sarvamStt, type SttProvider } from '../src/speech/stt.ts';
 import { sarvamTranslate, type TranslateProvider } from '../src/speech/translate.ts';
 import { sarvamTts, type TtsProvider } from '../src/speech/tts.ts';
 import { parseVoices, type Voices } from '../src/speech/voices.ts';
+import { CommandRegistry } from './command-registry.ts';
 import { ReadbackAudio } from './audio.ts';
 import type { Config } from './config.ts';
 import { loadScenarios, type Scenario } from './sample.ts';
@@ -69,6 +70,8 @@ export interface Services {
   readonly gloss: GlossService | null;
   /** Results of delete-case commands, so a repeated command_id is idempotent (in memory). */
   readonly deletedCommands: Map<string, string>;
+  /** DEC-304: transcripts of voice command clips, by commandId (in memory, 5 min, 200 entries). */
+  readonly commands: CommandRegistry;
   exec(caseId: string, command: Command): Promise<ExecuteResult>;
   customerViewFor(caseId: string): CustomerView | null;
   mechanicViewFor(caseId: string): MechanicView | null;
@@ -142,6 +145,7 @@ export async function createServices(config: Config, overrides: ServiceOverrides
   const services: Services = {
     config,
     now,
+    commands: new CommandRegistry(() => now().getTime()),
     log,
     rateCard,
     cardFor,

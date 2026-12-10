@@ -288,3 +288,24 @@ function parseCustomer(norm: string, ctx: CommandContext): ParseResult {
   if (any(norm, L.ask) && words.length <= 4) return { command: 'ask', args: {} };
   return NONE;
 }
+
+// ---------------------------------------------------------------- DEC-300: the urgency words of a spoken command
+
+const URGENCY_NEGATION = N(['இல்லை', 'இல்ல', 'வேண்டாம்', 'வேணாம்', 'தேவையில்லை', 'தேவை இல்லை', 'not', 'no need', 'illa', 'नहीं', 'नही']);
+
+/**
+ * The urgency a spoken command states and the exact list word that states it (the server records the command as a
+ * mechanic turn and the engine checks the word against it, GL-10). Conservative: none when the command negates
+ * ("அவசரம் இல்லை") or says both urgent and can-wait.
+ */
+export function spokenUrgency(text: string): { readonly urgency: 'urgent' | 'can_wait'; readonly phrase: string } | null {
+  const norm = normCommand(text);
+  if (!norm || any(norm, URGENCY_NEGATION)) return null;
+  const longest = (list: readonly string[]) => [...list].sort((a, b) => b.length - a.length).find((p) => hasPhrase(norm, p));
+  const urgent = longest(L.urgent);
+  const later = longest(L.canWait);
+  if (urgent && later) return null;
+  if (urgent) return { urgency: 'urgent', phrase: urgent };
+  if (later) return { urgency: 'can_wait', phrase: later };
+  return null;
+}

@@ -365,6 +365,9 @@ function customerSees(state: CaseState, card: RateCard, integrity: 'OK' | 'BROKE
   return { text: '', en: 'Nothing has been sent to the customer yet.' };
 }
 
+/** DEC-300: turns the server records for a spoken command (turn_id vc-<commandId>); evidence only, never dictation. */
+export const isCommandTurn = (turnId: string): boolean => turnId.startsWith('vc-');
+
 /** Findings from every mechanic turn (recomputed from the corrected transcript; deterministic). */
 export function findingsFor(state: CaseState, card: RateCard, lines: readonly LedgerLine[] = []): FindingView[] {
   // B8: a finding stays accepted once an item was proposed from it. An edited item's new version does not carry
@@ -377,6 +380,8 @@ export function findingsFor(state: CaseState, card: RateCard, lines: readonly Le
   }
   const out: FindingView[] = [];
   for (const turnId of state.turn_order) {
+    // DEC-300: a spoken command recorded as its own turn (urgency evidence) is not dictation: it yields no findings.
+    if (isCommandTurn(turnId)) continue;
     const turn = state.turns[turnId]!;
     const ex = extractFindings(turn.corrected_transcript, card);
     const status = (id: string): FindingView['status'] => (accepted.has(id) ? 'accepted' : state.dismissed_findings[id] ? 'dismissed' : 'pending');
@@ -454,7 +459,7 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
     opened_at: state.opened_at,
     integrity: ctx.integrity,
     integrity_reason: ctx.integrityReason,
-    turns: state.turn_order.map((id) => {
+    turns: state.turn_order.filter((id) => !isCommandTurn(id)).map((id) => {
       const t = state.turns[id]!;
       return { turn_id: id, at: t.at, input: t.input, original_transcript: t.original_transcript, corrected_transcript: t.corrected_transcript, provenance: (prov.turn.get(id) ?? []).map(provenanceView) };
     }),

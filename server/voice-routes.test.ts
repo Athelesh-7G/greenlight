@@ -4,6 +4,7 @@ import request from 'supertest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cmd, customerFor, fakeAudio, ledgerLines, login, makeKit, seededCase, type Kit } from './test-kit.ts';
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const upload = (agent: ReturnType<typeof request.agent>, url: string, text: string) =>
   agent.post(url).set('Content-Type', 'audio/mp4').set('X-Command-Id', cmd()).set('X-Duration-Ms', '1500').send(fakeAudio(text));
 
@@ -19,7 +20,7 @@ describe('voice command routes (DEC-203)', () => {
     expect(r.status).toBe(404);
   });
 
-  it('GL_VOICE=1: mechanic and customer get {transcript} only; no ledger line; auth applies', async () => {
+  it('GL_VOICE=1: mechanic and customer get {transcript, commandId} only (DEC-304); no ledger line; auth applies', async () => {
     kit = await makeKit({ GL_VOICE: '1' });
     await login(kit);
     const { caseId } = await seededCase(kit);
@@ -28,11 +29,11 @@ describe('voice command routes (DEC-203)', () => {
 
     const m = await upload(kit.garage, `/api/cases/${caseId}/command-audio`, 'பிரேக் பேட் சேர்');
     expect(m.status).toBe(200);
-    expect(m.body).toEqual({ transcript: 'பிரேக் பேட் சேர்' });
+    expect(m.body).toEqual({ transcript: 'பிரேக் பேட் சேர்', commandId: expect.stringMatching(UUID) });
 
     const c = await upload(customer, '/api/me/command-audio', 'फिर से सुनाओ');
     expect(c.status).toBe(200);
-    expect(c.body).toEqual({ transcript: 'फिर से सुनाओ' });
+    expect(c.body).toEqual({ transcript: 'फिर से सुनाओ', commandId: expect.stringMatching(UUID) });
 
     const lex = await kit.garage.get(`/api/cases/${caseId}/command-lexicon`);
     expect(lex.status).toBe(200);

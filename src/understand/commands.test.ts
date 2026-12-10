@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { COMMAND_ACTIONS, VOICE_NEVER, voiceAction } from '../../client/src/lib/voice/registry.ts';
-import { parseCommand, type CommandContext, type CommandItem, type CustomerScreen, type MechanicScreen, type ParseResult } from './commands.ts';
+import { phraseInTranscript } from '../engine/phrase.ts';
+import { parseCommand, type CommandContext, type CommandItem, type CustomerScreen, type MechanicScreen, type ParseResult, spokenUrgency } from './commands.ts';
 
 interface CardItem {
   key: string;
@@ -124,5 +125,18 @@ describe('A.4 property: no text ever resolves to a VOICE_NEVER control', () => {
       }),
       { seed: Number(process.env['FC_SEED'] ?? 20261128), numRuns: Number(process.env['FC_RUNS'] ?? 400) },
     );
+  });
+});
+
+describe('DEC-300: spokenUrgency (the urgency words of a spoken command, GL-10)', () => {
+  it('returns the stated urgency and a phrase the engine finds in the same words', () => {
+    for (const [text, urgency] of [['பிரேக் பேட் அவசரம் ரெண்டு எடுத்துக்கோ', 'urgent'], ['Chain urgent.', 'urgent'], ['horn அப்புறம் பார்த்துக்கலாம், accept பண்ணு', 'can_wait'], ['Brake pad, can wait!', 'can_wait']] as const) {
+      const r = spokenUrgency(text);
+      expect(r?.urgency).toBe(urgency);
+      expect(phraseInTranscript(r!.phrase, text)).toBe(true);
+    }
+  });
+  it('is conservative: nothing for no urgency word, a negation, or both signals', () => {
+    for (const text of ['Accept brake pad.', 'அவசரம் இல்லை', 'chain urgent இல்ல', 'urgent or later', '']) expect(spokenUrgency(text)).toBeNull();
   });
 });

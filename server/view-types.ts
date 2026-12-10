@@ -172,7 +172,7 @@ export interface MechanicItemView {
   readonly price_display: string;
   readonly price_source: 'rate_card' | 'mechanic_override';
   readonly urgency: 'urgent' | 'can_wait' | 'unspecified';
-  readonly urgency_source: 'transcript' | 'mechanic_tap' | null;
+  readonly urgency_source: 'transcript' | 'mechanic_tap' | 'mechanic_command' | null;
   readonly urgency_phrase: string | null;
   readonly state: ItemStateName;
   readonly source_phrase: string | null;

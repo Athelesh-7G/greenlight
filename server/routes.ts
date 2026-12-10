@@ -13,6 +13,7 @@ import type { CaseState } from '../src/engine/state.ts';
 import { formatRupees } from '../src/render/numbers.ts';
 import { buildExport, buildReceipt, ReceiptError } from '../src/render/receipt.ts';
 import { formatDetail, parseDetail, translationMessage } from '../src/render/translation-status.ts';
+import { spokenUrgency } from '../src/understand/commands.ts';
 import { extractFindings } from '../src/understand/findings.ts';
 import { isRecordedKind } from '../src/understand/answer-meaning.ts';
 import { parseCustomerIntent } from '../src/understand/intent.ts';
@@ -28,7 +29,8 @@ import type { CaseListEntry, RateCardEntry } from './view-types.ts';
 import { findingsFor } from './views.ts';
 import { itemSpeech, readbackSpeech } from './spoken.ts';
 import { sampleRoutes, scenarioIdOf } from './sample.ts';
-import { registerVoiceRoutes } from './voice-routes.ts';
+import { type CommandEntry, VOICE_COMMAND_UNKNOWN, VOICE_COMMAND_UNKNOWN_MESSAGE, type VoiceRole } from './command-registry.ts';
+import { registerVoiceRoutes, voiceSessionKey } from './voice-routes.ts';
 import { CUSTOMER_COOKIE, GARAGE_COOKIE, makeGuards } from './guards.ts';
 
 export { CUSTOMER_COOKIE, GARAGE_COOKIE } from './guards.ts';
@@ -72,6 +74,21 @@ function failExec(res: Response, r: Extract<ExecuteResult, { ok: false }>): void
 }
 
 /** Validates a body: command_id first (MISSING_COMMAND_ID), then the strict shape (INVALID_REQUEST). */
+/** DEC-303: tap-only routes (method, path below /api). Customer Decline has no route yet (D4); it stays tap-only. */
+const TAP_ONLY_ROUTES: ReadonlyArray<readonly [string, RegExp]> = [
+  ['POST', /^\/garage\/login$/],
+  ['POST', /^\/garage\/logout$/],
+  ['POST', /^\/cases\/[^/]+\/send$/],
+  ['POST', /^\/cases\/[^/]+\/answers$/],
+  ['POST', /^\/cases\/[^/]+\/link$/],
+  ['DELETE', /^\/cases\/[^/]+\/link$/],
+  ['DELETE', /^\/cases\/[^/]+$/],
+  ['POST', /^\/me\/logout$/],
+  ['POST', /^\/me\/confirm$/],
+  ['POST', /^\/me\/selection$/],
+  ['POST', /^\/me\/questions$/],
+];
+
 function body<T extends z.ZodRawShape>(req: Request, res: Response, shape: T, { needsCommand = true } = {}): (z.infer<z.ZodObject<T>> & { command_id: string }) | null {
   const raw: unknown = req.body ?? {};
   if (needsCommand && (typeof raw !== 'object' || raw === null || !('command_id' in raw))) {
@@ -132,8 +149,22 @@ export function apiRoutes(s: Services): Router {
   // DEC-203 (D4): the optional `source` a voice-run request may carry. Only 'stt', only on the seven routes that use
   // it, and only with GL_VOICE=1; with the flag off any `source` is rejected (byte-identical to before).
   const voiceSource = s.config.voice ? z.literal('stt').optional() : z.undefined().optional();
+  // DEC-304: a voice-sourced action cites the commandId its command clip was registered under (flag off: refused).
+  const voiceCommandId = s.config.voice ? z.string().min(1).max(64).optional() : z.undefined().optional();
   const guards = makeGuards(s);
-  if (s.config.voice) registerVoiceRoutes(r, s, guards);
+  if (s.config.voice) {
+    // DEC-303 (tap-only policy v2): these never act by voice. Any `source` on them is refused up front with one clear
+    // code; the routes still work for taps. Flag off: the strict bodies reject it exactly as before.
+    r.use((req, res, next) => {
+      const b: unknown = req.body;
+      const hasSource = typeof b === 'object' && b !== null && Object.hasOwn(b, 'source');
+      if (hasSource && TAP_ONLY_ROUTES.some(([m, re]) => m === req.method && re.test(req.path))) {
+        return fail(res, 400, 'VOICE_TAP_ONLY', 'This is a tap, not a voice action. Voice can point at it; your tap does it.');
+      }
+      next();
+    });
+    registerVoiceRoutes(r, s, guards);
+  }
   const nowMs = () => s.now().getTime();
   // DEC-231: POST /api/cases takes `domain` only with GL_DOMAIN_RO=1 (strict body: without the flag it is rejected,
   // so the route is unchanged); 'garage' is the default.
@@ -176,6 +207,46 @@ export function apiRoutes(s: Services): Router {
   const cookies = (req: Request) => parseCookies(req.headers.cookie);
   // Shared with voice-routes.ts (server/guards.ts): one definition of each guard.
   const { customerSession, requireGarage } = guards;
+
+  /**
+   * DEC-304: a voice-sourced request (source 'stt') must cite a commandId that the command-audio route registered for
+   * this session and role. Returns null when the request is not voice-sourced, false when it was refused (response sent).
+   */
+  const voiceCommand = (req: Request, res: Response, b: { source?: 'stt' | undefined; commandId?: string | undefined }, role: VoiceRole, caseId: string): { id: string; entry: CommandEntry } | null | false => {
+    if (!b.source) {
+      if (b.commandId === undefined) return null;
+      fail(res, 400, 'VOICE_SOURCE_REQUIRED', 'A commandId comes only with a voice action (source stt).');
+      return false;
+    }
+    const entry = s.commands.lookup(b.commandId, voiceSessionKey(req, role, caseId, guards), role);
+    if (!entry) {
+      fail(res, 409, VOICE_COMMAND_UNKNOWN, VOICE_COMMAND_UNKNOWN_MESSAGE);
+      return false;
+    }
+    return { id: b.commandId!, entry };
+  };
+
+  /**
+   * DEC-300: urgency by voice. The urgency word is taken from the REGISTERED transcript (never from the request body),
+   * must match the urgency asked for, and the transcript is recorded first as an ordinary mechanic turn (MECHANIC_TURN,
+   * source stt, turn_id vc-<commandId>; once per command). The engine then checks the word against that turn (GL-10).
+   */
+  const commandUrgency = async (res: Response, caseId: string, vc: { id: string; entry: CommandEntry }, urgency: 'urgent' | 'can_wait'): Promise<{ urgency_source_phrase: string; urgency_turn_id: string } | false> => {
+    const spoken = spokenUrgency(vc.entry.transcript);
+    if (!spoken || spoken.urgency !== urgency) {
+      fail(res, 409, 'VOICE_URGENCY_NOT_SAID', 'Say the urgency in the same command (for example "அவசரம்" or "அப்புறம்"), or tap it.');
+      return false;
+    }
+    const turnId = `vc-${vc.id}`;
+    if (!s.store.get(caseId)!.state.turns[turnId]) {
+      const r = await s.exec(caseId, { command_id: `vc-turn-${vc.id}`, case_id: caseId, type: 'record_turn', actor: 'mechanic', source: 'stt', turn_id: turnId, original_transcript: vc.entry.transcript, corrected_transcript: vc.entry.transcript, provider: 'stt' });
+      if (!r.ok) {
+        failExec(res, r);
+        return false;
+      }
+    }
+    return { urgency_source_phrase: spoken.phrase, urgency_turn_id: turnId };
+  };
 
   r.get('/garage/status', (req, res) => {
     const access = garageAccess(s.config);
@@ -235,8 +306,9 @@ export function apiRoutes(s: Services): Router {
 
   c.post('/budget', async (req, res) => {
     if (!writeLimit(res)) return;
-    const b = body(req, res, { amount_paise: z.number(), source: voiceSource });
+    const b = body(req, res, { amount_paise: z.number(), source: voiceSource, commandId: voiceCommandId });
     if (!b) return;
+    if (voiceCommand(req, res, b, 'customer', caseOf(res)) === false) return;
     // B3 fix 2: the same amount again (for example a repeated tap) is a no-op: current view, no ledger line.
     const st = s.store.get(caseOf(res))?.state;
     if (st?.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.customerViewFor(caseOf(res)) });
@@ -374,8 +446,8 @@ export function apiRoutes(s: Services): Router {
     if (!writeLimit(res)) return;
     const b = body(req, res, { text: z.string().trim().min(1).max(2000), draft_id: CommandIdField.optional(), source: voiceSource });
     if (!b) return;
-    // D4: a spoken "send" records 'stt' only when the question itself is a speech draft; typed text sent by voice is ambiguous: rejected.
-    if (b.source && !b.draft_id) return fail(res, 400, 'VOICE_NEEDS_DRAFT', 'A spoken send needs a speech draft');
+    // DEC-303: sending a question is a tap (the ASK_QUESTION source still says whether its text was a speech draft).
+    if (b.source) return fail(res, 400, 'VOICE_TAP_ONLY', 'This is a tap, not a voice action. Voice can point at it; your tap does it.');
     const id = caseOf(res);
     const state = s.store.get(id)!.state;
     if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.customerViewFor(id) });
@@ -537,19 +609,28 @@ export function apiRoutes(s: Services): Router {
   g.post('/cases/:id/items', async (req, res) => {
     const id = withCase(req, res);
     if (!id) return;
-    const b = body(req, res, { key: z.string().min(1).max(64), qty: z.number(), urgency: z.enum(['urgent', 'can_wait', 'unspecified']), source: voiceSource });
+    const b = body(req, res, { key: z.string().min(1).max(64), qty: z.number(), urgency: z.enum(['urgent', 'can_wait', 'unspecified']), source: voiceSource, commandId: voiceCommandId });
     if (!b) return;
-    await run(res, id, { command_id: b.command_id, case_id: id, type: 'propose_item', actor: 'mechanic', source: b.source ?? 'tap', key: b.key, qty: b.qty, item_origin: 'mechanic_manual', urgency: b.urgency });
+    const vc = voiceCommand(req, res, b, 'mechanic', id);
+    if (vc === false) return;
+    const urg = vc && b.urgency !== 'unspecified' ? await commandUrgency(res, id, vc, b.urgency) : null;
+    if (urg === false) return;
+    await run(res, id, { command_id: b.command_id, case_id: id, type: 'propose_item', actor: 'mechanic', source: b.source ?? 'tap', key: b.key, qty: b.qty, item_origin: 'mechanic_manual', urgency: b.urgency, ...(urg ?? {}) });
   });
 
   g.patch('/cases/:id/items/:item_id', async (req, res) => {
     const id = withCase(req, res);
     if (!id) return;
-    const b = body(req, res, { qty: z.number().optional(), unit_price_paise: z.number().optional(), urgency: z.enum(['urgent', 'can_wait', 'unspecified']).optional(), expected_version: z.number().int().optional(), source: voiceSource });
+    const b = body(req, res, { qty: z.number().optional(), unit_price_paise: z.number().optional(), urgency: z.enum(['urgent', 'can_wait', 'unspecified']).optional(), expected_version: z.number().int().optional(), source: voiceSource, commandId: voiceCommandId });
     if (!b) return;
-    // D4 / GL-6: voice may change the quantity only; a spoken price (or any other change) is never entered.
-    if (b.source && (b.qty === undefined || b.unit_price_paise !== undefined || b.urgency !== undefined)) return fail(res, 400, 'VOICE_QTY_ONLY', 'Voice can change only the quantity');
-    const changes = { ...(b.qty === undefined ? {} : { qty: b.qty }), ...(b.unit_price_paise === undefined ? {} : { unit_price_paise: b.unit_price_paise }), ...(b.urgency === undefined ? {} : { urgency: b.urgency }) };
+    // GL-6 (unchanged, DEC-302): a price is never spoken. Voice may change the quantity and, from the command's own
+    // words, the urgency (DEC-300).
+    if (b.source && (b.unit_price_paise !== undefined || (b.qty === undefined && b.urgency === undefined))) return fail(res, 400, 'VOICE_QTY_ONLY', 'Voice can change the quantity or the urgency; a price is typed.');
+    const vc = voiceCommand(req, res, b, 'mechanic', id);
+    if (vc === false) return;
+    const urg = vc && b.urgency !== undefined && b.urgency !== 'unspecified' ? await commandUrgency(res, id, vc, b.urgency) : null;
+    if (urg === false) return;
+    const changes = { ...(b.qty === undefined ? {} : { qty: b.qty }), ...(b.unit_price_paise === undefined ? {} : { unit_price_paise: b.unit_price_paise }), ...(b.urgency === undefined ? {} : { urgency: b.urgency }), ...(urg ?? {}) };
     await run(res, id, {
       command_id: b.command_id,
       case_id: id,
@@ -565,9 +646,11 @@ export function apiRoutes(s: Services): Router {
   g.delete('/cases/:id/items/:item_id', async (req, res) => {
     const id = withCase(req, res);
     if (!id) return;
-    const b = body(req, res, {});
+    const b = body(req, res, { source: voiceSource, commandId: voiceCommandId });
     if (!b) return;
-    await run(res, id, { command_id: b.command_id, case_id: id, type: 'remove_item', actor: 'mechanic', source: 'tap', item_id: String(req.params['item_id']) });
+    // DEC-301: removal may be spoken (source stt, with its commandId).
+    if (voiceCommand(req, res, b, 'mechanic', id) === false) return;
+    await run(res, id, { command_id: b.command_id, case_id: id, type: 'remove_item', actor: 'mechanic', source: b.source ?? 'tap', item_id: String(req.params['item_id']) });
   });
 
   g.post('/cases/:id/send', async (req, res) => {
@@ -655,8 +738,11 @@ export function apiRoutes(s: Services): Router {
   g.post('/cases/:id/items/:item_id/reason/apply', async (req, res) => {
     const id = withCase(req, res);
     if (!id) return;
-    const b = body(req, res, { preview_id: z.string().min(1).max(64) });
+    const b = body(req, res, { preview_id: z.string().min(1).max(64), source: voiceSource, commandId: voiceCommandId });
     if (!b) return;
+    // DEC-303: applying a previewed translation may be spoken. REASON_TRANSLATED is a system event (source 'translation')
+    // for a tap and for voice alike, so the ledger line is the same; the commandId check proves the request was spoken.
+    if (voiceCommand(req, res, b, 'mechanic', id) === false) return;
     const state = s.store.get(id)!.state;
     if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
     const item = reasonItem(req, res, id);
@@ -784,10 +870,11 @@ export function apiRoutes(s: Services): Router {
   g.post('/cases/:id/turns', async (req, res) => {
     const id = withCase(req, res);
     if (!id) return;
-    const b = body(req, res, { text: z.string().trim().min(1).max(4000), draft_id: CommandIdField.optional(), source: voiceSource });
+    const b = body(req, res, { text: z.string().trim().min(1).max(4000), draft_id: CommandIdField.optional(), source: voiceSource, commandId: voiceCommandId });
     if (!b) return;
     // D4: record_turn's source names where the transcript came from; a spoken "use this" on typed text is ambiguous: rejected.
     if (b.source && !b.draft_id) return fail(res, 400, 'VOICE_NEEDS_DRAFT', 'A spoken "use this" needs a speech draft');
+    if (voiceCommand(req, res, b, 'mechanic', id) === false) return;
     const draft = b.draft_id ? s.speechFor(id).draft(id, b.draft_id) : undefined;
     await run(res, id, {
       command_id: b.command_id,
@@ -808,8 +895,10 @@ export function apiRoutes(s: Services): Router {
   g.post('/cases/:id/findings/accept', async (req, res) => {
     const id = withCase(req, res);
     if (!id) return;
-    const b = body(req, res, { finding_id: z.string().max(160), qty: z.number().optional(), urgency: z.enum(['urgent', 'can_wait', 'unspecified']).optional(), source: voiceSource });
+    const b = body(req, res, { finding_id: z.string().max(160), qty: z.number().optional(), urgency: z.enum(['urgent', 'can_wait', 'unspecified']).optional(), source: voiceSource, commandId: voiceCommandId });
     if (!b) return;
+    const vc = voiceCommand(req, res, b, 'mechanic', id);
+    if (vc === false) return;
     const state = s.store.get(id)!.state;
     if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
     const f = findingOf(state, b.finding_id, id);
@@ -817,6 +906,9 @@ export function apiRoutes(s: Services): Router {
     const turn = state.turns[f.turn_id]!;
     const urgency = b.urgency ?? f.urgency;
     const fromSpeech = urgency === f.urgency;
+    // DEC-300: a spoken urgency that the dictated words do not carry comes from the command's own words.
+    const urg = vc && !fromSpeech && urgency !== 'unspecified' ? await commandUrgency(res, id, vc, urgency) : null;
+    if (urg === false) return;
     await run(res, id, {
       command_id: b.command_id,
       case_id: id,
@@ -832,6 +924,7 @@ export function apiRoutes(s: Services): Router {
       ...(turn.original_transcript ? { original_transcript: turn.original_transcript } : {}),
       urgency,
       ...(fromSpeech && f.urgency_phrase ? { urgency_source_phrase: f.urgency_phrase } : {}),
+      ...(urg ?? {}),
       turn_id: f.turn_id,
       finding_id: f.finding_id,
     });
@@ -840,13 +933,17 @@ export function apiRoutes(s: Services): Router {
   g.post('/cases/:id/findings/map', async (req, res) => {
     const id = withCase(req, res);
     if (!id) return;
-    const b = body(req, res, { finding_id: z.string().max(160), key: z.string().min(1).max(64), qty: z.number().optional(), urgency: z.enum(['urgent', 'can_wait', 'unspecified']).optional(), source: voiceSource });
+    const b = body(req, res, { finding_id: z.string().max(160), key: z.string().min(1).max(64), qty: z.number().optional(), urgency: z.enum(['urgent', 'can_wait', 'unspecified']).optional(), source: voiceSource, commandId: voiceCommandId });
     if (!b) return;
+    const vc = voiceCommand(req, res, b, 'mechanic', id);
+    if (vc === false) return;
     const state = s.store.get(id)!.state;
     if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
     const f = findingOf(state, b.finding_id, id);
     if (!f || f.status !== 'pending') return fail(res, 409, 'FINDING_NOT_PENDING', 'This finding is not waiting for a decision');
     const turn = state.turns[f.turn_id]!;
+    const urg = vc && b.urgency !== undefined && b.urgency !== 'unspecified' ? await commandUrgency(res, id, vc, b.urgency) : null;
+    if (urg === false) return;
     await run(res, id, {
       command_id: b.command_id,
       case_id: id,
@@ -859,6 +956,7 @@ export function apiRoutes(s: Services): Router {
       source_phrase: f.text,
       corrected_transcript: turn.corrected_transcript,
       urgency: b.urgency ?? 'unspecified',
+      ...(urg ?? {}),
       turn_id: f.turn_id,
       finding_id: f.finding_id,
     });
@@ -867,13 +965,15 @@ export function apiRoutes(s: Services): Router {
   g.post('/cases/:id/findings/dismiss', async (req, res) => {
     const id = withCase(req, res);
     if (!id) return;
-    const b = body(req, res, { finding_id: z.string().max(160) });
+    const b = body(req, res, { finding_id: z.string().max(160), source: voiceSource, commandId: voiceCommandId });
     if (!b) return;
+    // DEC-301: a dismissal may be spoken (source stt, with its commandId).
+    if (voiceCommand(req, res, b, 'mechanic', id) === false) return;
     const state = s.store.get(id)!.state;
     if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
     const f = findingOf(state, b.finding_id, id);
     if (!f || f.status !== 'pending') return fail(res, 409, 'FINDING_NOT_PENDING', 'This finding is not waiting for a decision');
-    await run(res, id, { command_id: b.command_id, case_id: id, type: 'dismiss_finding', actor: 'mechanic', source: 'tap', turn_id: f.turn_id, finding_id: f.finding_id, text: f.text });
+    await run(res, id, { command_id: b.command_id, case_id: id, type: 'dismiss_finding', actor: 'mechanic', source: b.source ?? 'tap', turn_id: f.turn_id, finding_id: f.finding_id, text: f.text });
   });
 
   g.post('/cases/:id/answers/preview', async (req, res) => {

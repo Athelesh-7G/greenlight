@@ -1,12 +1,15 @@
 // Voice-command routes (lane A, DEC-203). Mounted by server/routes.ts only when GL_VOICE=1.
-// A command endpoint NEVER writes the ledger: it returns {transcript} and nothing else. The client parses the
+// A command endpoint NEVER writes the ledger: it returns {transcript, commandId} and nothing else (DEC-304: the
+// commandId names the transcript in the in-memory command registry; voice-sourced action routes must cite it). The client parses the
 // transcript with the pure grammar (src/understand/commands.ts) and, for a voice-capable action, presses the real
 // control, whose existing route records source 'stt' (D4). Audio stays in memory (GL-13); the spend guard and the
 // per-case provider-call limit inside SpeechService apply exactly as for dictation.
 //
 // Auth: the same requireGarage / requireCustomer as every other route (server/guards.ts, passed in by routes.ts).
+import { createHash } from 'node:crypto';
 import express, { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
+import type { VoiceRole } from './command-registry.ts';
 import type { Guards } from './guards.ts';
 import { RateLimiter } from './security.ts';
 import type { Services } from './services.ts';
@@ -44,6 +47,16 @@ export function lexiconFor(s: Services, caseId: string, role: 'mechanic' | 'cust
   }));
 }
 
+/**
+ * DEC-304: who a voice command belongs to. Mechanic: the case (the garage session is shared by the workspace's tabs).
+ * Customer: this customer cookie on this case (hashed; the raw cookie is never kept).
+ */
+export function voiceSessionKey(req: Request, role: VoiceRole, caseId: string, guards: Pick<Guards, 'customerSession'>): string {
+  if (role === 'mechanic') return `m:${caseId}`;
+  const raw = guards.customerSession(req)?.raw ?? '';
+  return `c:${caseId}:${createHash('sha256').update(raw).digest('hex').slice(0, 32)}`;
+}
+
 export function registerVoiceRoutes(router: Router, s: Services, guards: Guards): void {
   const nowMs = () => s.now().getTime();
   const limiter = new RateLimiter(30, 60_000, nowMs);
@@ -78,7 +91,7 @@ export function registerVoiceRoutes(router: Router, s: Services, guards: Guards)
   };
 
   /** Transcribe only. No s.exec, no provider_fault line: a command clip never touches the case's ledger. */
-  const transcribe = async (req: Request, res: Response, caseId: string, role: 'mechanic' | 'customer', lang: Lang2) => {
+  const transcribe = async (req: Request, res: Response, caseId: string, role: VoiceRole, lang: Lang2) => {
     if (!limiter.hit(`${role}:${caseId}`)) return fail(res, 429, 'RATE_LIMITED', 'Too many requests. Wait a moment and try again.');
     const h = headers(req, res);
     if (!h) return;
@@ -86,7 +99,9 @@ export function registerVoiceRoutes(router: Router, s: Services, guards: Guards)
     const out = await s.speechFor(caseId).transcribe(caseId, `vc-${h.commandId}`, role, lang, audio, h.mime, h.durationMs, { commandOnly: true });
     if (!out.ok) return fail(res, out.status, out.code, out.message, { category: out.category });
     res.setHeader('Cache-Control', 'no-store');
-    res.json({ transcript: out.transcript });
+    // DEC-304 (additive): the transcript is registered for this session and role; voice actions cite its commandId.
+    const commandId = s.commands.issue(voiceSessionKey(req, role, caseId, guards), role, out.transcript);
+    res.json({ transcript: out.transcript, commandId });
   };
 
   router.post('/cases/:id/command-audio', requireGarage, raw, async (req, res) => {
