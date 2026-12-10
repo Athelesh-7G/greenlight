@@ -191,3 +191,68 @@ describe('signed heads through the app (DEC-320)', () => {
     expect(existsSync(path.join(kit.dir, 'data', 'heads', `${fresh.caseId}.jsonl`))).toBe(true);
   });
 });
+
+describe('signing API (DEC-321)', () => {
+  async function confirmedReceipt(k: Kit) {
+    const s = await seededCase(k);
+    const c = await customerFor(k, s.caseId);
+    const sel = await c.customer.post('/api/me/selection').send({ command_id: cmd(), item_ids: [s.ids.brake], deferred_item_ids: [] });
+    await c.customer.post('/api/me/confirm').send({ command_id: cmd(), selection_id: sel.body.view.selection.selection_id, expected_total_paise: 45000 });
+    await k.services.signer.flush();
+    return { ...s, ...c };
+  }
+
+  it('GET /api/signing-key: 404 when signing is disabled (keyless)', async () => {
+    kit = await makeKit();
+    const r = await kit.garage.get('/api/signing-key');
+    expect(r.status).toBe(404);
+    expect(r.body).toEqual({ code: 'SIGNING_DISABLED', message: 'This server does not sign records' });
+  });
+
+  it('GET /api/signing-key: key_id, SPKI public PEM, Ed25519; never the private key', async () => {
+    const d = tempDir();
+    kit = await makeKit({ GL_SIGNING_KEY_FILE: path.join(d, 'k.pem') });
+    const r = await kit.garage.get('/api/signing-key');
+    expect(r.status).toBe(200);
+    expect(Object.keys(r.body).sort()).toEqual(['algorithm', 'key_id', 'public_key_pem']);
+    expect(r.body.algorithm).toBe('Ed25519');
+    expect(r.body.key_id).toBe(kit.services.signer.key!.keyId);
+    expect(r.body.public_key_pem).toMatch(/^-----BEGIN PUBLIC KEY-----/);
+    expect(r.text).not.toMatch(/PRIVATE/);
+    expect(kit.logs.join('\n')).not.toMatch(/PRIVATE KEY/);
+  });
+
+  it('receipt API: additive signature field for both roles; the receipt object is unchanged; disabled when keyless', async () => {
+    const d = tempDir();
+    kit = await makeKit({ GL_SIGNING_KEY_FILE: path.join(d, 'k.pem') });
+    await login(kit);
+    const r = await confirmedReceipt(kit);
+    const me = await r.customer.get('/api/me/receipt');
+    const g = await kit.garage.get(`/api/cases/${r.caseId}/receipt`);
+    const n = kit.services.store.get(r.caseId)!.lines.length;
+    for (const res of [me, g]) {
+      expect(res.status).toBe(200);
+      expect(Object.keys(res.body).sort()).toEqual(['receipt', 'signature']);
+      expect(res.body.signature).toMatchObject({ status: 'valid', seq: n, key_id: kit.services.signer.key!.keyId });
+      expect(Object.keys(res.body.signature).sort()).toEqual(['key_id', 'seq', 'signed_at', 'status']);
+    }
+    expect(me.body.receipt.verification).toEqual(g.body.receipt.verification);
+    // the download file (receipt format) carries no signature
+    expect((await r.customer.get('/api/me/receipt.json')).text).not.toMatch(/"signature"|"sig"/);
+    await kit.close();
+    kit = await makeKit();
+    await login(kit);
+    const k2 = await confirmedReceipt(kit);
+    expect((await k2.customer.get('/api/me/receipt')).body.signature).toEqual({ status: 'disabled' });
+  });
+
+  it('access unchanged: no cookie or session, no receipt or signature', async () => {
+    const d = tempDir();
+    kit = await makeKit({ GL_SIGNING_KEY_FILE: path.join(d, 'k.pem') });
+    await login(kit);
+    const r = await confirmedReceipt(kit);
+    const anon = await import('supertest').then((m) => m.default(kit!.app));
+    expect((await anon.get('/api/me/receipt')).status).toBe(401);
+    expect([401, 403]).toContain((await anon.get(`/api/cases/${r.caseId}/receipt`)).status);
+  });
+});
