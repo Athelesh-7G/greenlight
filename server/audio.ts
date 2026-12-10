@@ -28,17 +28,22 @@ export class ReadbackAudio {
   private readonly spend: SpendGuard;
   private readonly limiter: RateLimiter;
   private readonly cache = new Map<string, Entry>();
+  /** DEC-371: Telugu voice follows the Telugu review gate (DEC-367), read at call time; absent = no Telugu voice. */
+  private readonly teluguVoice: () => boolean;
 
-  constructor(opts: { provider: TtsProvider | null; voices: Voices; spend: SpendGuard; now: () => number }) {
+  constructor(opts: { provider: TtsProvider | null; voices: Voices; spend: SpendGuard; now: () => number; teluguVoice?: () => boolean }) {
     this.provider = opts.provider;
+    this.teluguVoice = opts.teluguVoice ?? (() => false);
     this.voices = opts.voices;
     this.spend = opts.spend;
     this.limiter = new RateLimiter(TTS_CALLS_PER_MINUTE, 60_000, opts.now);
   }
 
   voiceFor(lang: CustomerLanguage): Voice | undefined {
-    // Lane T (DEC-364): no Telugu voice in stage 1, so a Telugu case reports 'no_voice' (read and confirm by tap).
-    return lang === 'te' ? undefined : this.voices[lang];
+    // DEC-371 (stage 2, supersedes DEC-364): a Telugu voice only while the Telugu review gate is open; otherwise a
+    // Telugu case reports 'no_voice' (read and confirm by tap) and no Telugu TTS call is made.
+    if (lang === 'te') return this.teluguVoice() ? this.voices.te : undefined;
+    return this.voices[lang];
   }
 
   /** B6: recorded (Sample mode) audio is replayed from files; it is never metered and never falls back to a call. */

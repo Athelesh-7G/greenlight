@@ -154,7 +154,8 @@ describe('DEC-360..366: a Telugu case end to end (fake translators)', () => {
     expect(horn.reason?.text).toBe(TE_REASON);
     expect(horn.reason?.chip.text).toBe(teluguTables().strings.entries['t.reason_chip']!.text);
     expect(brake.urgency_chip?.text).toBe(teluguTables().strings.entries['t.urgent_chip']!.text);
-    expect(brake.has_audio).toBe(false);
+    // DEC-371: the gate is open here (dev mode), so the Telugu read-back can be spoken.
+    expect(brake.has_audio).toBe(true);
 
     // A Telugu question reaches Selvam in Tamil; his Tamil answer reaches the customer in Telugu.
     const q = await customer.post('/api/me/questions').send({ command_id: cmd(), text: TE_Q });

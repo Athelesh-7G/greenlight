@@ -142,6 +142,8 @@ export class SpeechService {
   private readonly second: SecondTranslator | null;
   /** Lane T (DEC-360): Sarvam-Translate for every translation to or from Telugu; null = Telugu translation unavailable. */
   private readonly te: TeluguTranslator | null;
+  /** DEC-371: a Telugu customer's spoken question is transcribed only while the Telugu review gate is open. */
+  private readonly teluguSpeech: () => boolean;
   private readonly crossCheckTimeoutMs: number;
   /** Second-translator calls started (tests prove the flag off never makes one). */
   crossCheckCalls = 0;
@@ -164,13 +166,14 @@ export class SpeechService {
   /** B6: recorded providers are replayed from files: no spend reservation, no usage line. */
   readonly recorded: boolean;
 
-  constructor(opts: { stt: SttProvider | null; translate: TranslateProvider | null; second?: SecondTranslator | null; telugu?: TeluguTranslator | null; crossCheckTimeoutMs?: number; spend: SpendGuard; config: SpeechConfig; rateCard: RateCard; cardFor?: (caseId: string) => RateCard; now: () => number; log?: (line: string) => void }) {
+  constructor(opts: { stt: SttProvider | null; translate: TranslateProvider | null; second?: SecondTranslator | null; telugu?: TeluguTranslator | null; teluguSpeech?: () => boolean; crossCheckTimeoutMs?: number; spend: SpendGuard; config: SpeechConfig; rateCard: RateCard; cardFor?: (caseId: string) => RateCard; now: () => number; log?: (line: string) => void }) {
     this.log = opts.log ?? (() => {});
     this.recorded = (opts.stt !== null && 'recorded' in opts.stt) || (opts.translate !== null && 'recorded' in opts.translate);
     this.stt = opts.stt;
     this.tr = opts.translate;
     this.second = opts.second ?? null;
     this.te = opts.telugu ?? null;
+    this.teluguSpeech = opts.teluguSpeech ?? (() => false);
     this.crossCheckTimeoutMs = opts.crossCheckTimeoutMs ?? CROSS_CHECK_TIMEOUT_MS;
     this.spend = opts.spend;
     this.config = opts.config;
@@ -419,8 +422,13 @@ export class SpeechService {
     if (!byHash && audio.length > this.config.max_upload_bytes) return this.fail(413, 'AUDIO_TOO_LARGE', 'The recording is too large');
     if (!Number.isFinite(durationMs) || durationMs <= 0) return this.fail(400, 'BAD_DURATION', 'The recording did not arrive correctly. Record again, or type instead.');
     if (durationMs > this.config.max_record_ms + 2000) return this.fail(400, 'TOO_LONG', `Recordings can be up to ${Math.round(this.config.max_record_ms / 1000)} seconds. Record a shorter clip, or type instead.`);
+    // DEC-371: Telugu speech only behind the Telugu review gate; refused before any spend or provider call.
+    const teCustomer = role === 'customer' && lang === 'te';
+    if (teCustomer && !this.teluguSpeech()) return this.fail(503, 'NO_VOICE', 'Telugu speech is not available on this server. Please type instead.', false, 'key_not_set');
     const cfg = role === 'mechanic' ? this.config.mechanic_stt : this.config.customer_stt;
-    const languageCode = cfg.language_code === 'auto' ? null : role === 'mechanic' ? cfg.language_code : CODE[lang];
+    // A Telugu customer: the same Saaras model and mode, language_code te-IN (no auto-detect) and no keyterms (the
+    // customer keyterms are Hindi forms, DEC-178). Every other call is unchanged.
+    const languageCode = teCustomer ? CODE.te : cfg.language_code === 'auto' ? null : role === 'mechanic' ? cfg.language_code : CODE[lang];
     // A voice-command clip (commandOnly) is never translated, so it skips the parallel transcribe-mode call: ONE call.
     const parallel = role === 'mechanic' && this.config.translation_source === 'transcribe' && !input.commandOnly;
     const calls = parallel ? 2 : 1;
@@ -435,7 +443,7 @@ export class SpeechService {
       reservations.push(r);
     }
     const t0 = this.now();
-    const opts = { model: cfg.model, mode: cfg.mode, language_code: languageCode, ...(cfg.keyterms ? { keyterms: this.keyterms(role, caseId) } : {}) } as const;
+    const opts = { model: cfg.model, mode: cfg.mode, language_code: languageCode, ...(cfg.keyterms && !teCustomer ? { keyterms: this.keyterms(role, caseId) } : {}) } as const;
     const t = this.config.translation_stt;
     const altOpts = { model: t.model, mode: t.mode, language_code: t.language_code === 'auto' ? null : t.language_code, ...(t.keyterms ? { keyterms: this.keyterms('mechanic', caseId) } : {}) } as const;
     const stt = this.stt;
@@ -458,7 +466,7 @@ export class SpeechService {
       const detected = main.language_code;
       const allowedCodes = role === 'mechanic' ? ['ta-IN', 'en-IN'] : [CODE[lang], 'en-IN'];
       if ((detected && !allowedCodes.includes(detected)) || scriptMismatch(transcript, role === 'mechanic' ? SCRIPTS.ta : SCRIPTS[lang])) {
-        return this.fail(422, 'UNSUPPORTED_LANGUAGE', role === 'mechanic' ? 'I could not understand this language. Please speak Tamil.' : 'I could not understand this language. Please speak Hindi.');
+        return this.fail(422, 'UNSUPPORTED_LANGUAGE', role === 'mechanic' ? 'I could not understand this language. Please speak Tamil.' : teCustomer ? 'I could not understand this language. Please speak Telugu.' : 'I could not understand this language. Please speak Hindi.');
       }
       // Finale Phase 1 (fix 7): a live transcription of the maintainer's committed clip says so (voice + step id).
       const live = (stage: Provenance['stage'], model: string, mode: string | null): Provenance => ({ ...liveProvenance(stage, model, mode), ...(input.recordedClip ? { voice: 'maintainer' as const, step_id: `recorded-clip:${input.recordedClip}` } : {}) });

@@ -14,11 +14,12 @@ import { sarvamStt, type SttProvider } from '../src/speech/stt.ts';
 import { sarvamTranslate, type TranslateProvider } from '../src/speech/translate.ts';
 import { sarvamTranslateSecond, type SecondTranslator } from '../src/speech/translate-second.ts';
 import { sarvamTranslateTelugu, type TeluguTranslator } from '../src/speech/translate-telugu.ts';
+import { teluguReviewState } from '../src/render/telugu.ts';
 import { sarvamTts, type TtsProvider } from '../src/speech/tts.ts';
 import { parseVoices, type Voices } from '../src/speech/voices.ts';
 import { CommandRegistry } from './command-registry.ts';
 import { ReadbackAudio } from './audio.ts';
-import type { Config } from './config.ts';
+import { teluguOffer, type Config } from './config.ts';
 import { loadScenarios, type Scenario } from './sample.ts';
 import { SessionStore } from './sessions.ts';
 import { loadSpeechConfig, SpeechService, type SpeechConfig } from './speech.ts';
@@ -119,7 +120,9 @@ export async function createServices(config: Config, overrides: ServiceOverrides
   // B6: live providers exist only in live mode with a key; sample mode never builds a Sarvam client (no network).
   const key = config.mode === 'live' ? config.sarvamApiKey : '';
   const provider = key ? (overrides.ttsProvider === undefined ? sarvamTts(key) : overrides.ttsProvider) : null;
-  const audio = new ReadbackAudio({ provider, voices, spend, now: () => now().getTime() });
+  // DEC-371: Telugu voice (listen and spoken questions) follows the same review gate as the Telugu offer (DEC-367).
+  const teluguGate = () => teluguOffer(config, teluguReviewState().complete) !== 'off';
+  const audio = new ReadbackAudio({ provider, voices, spend, now: () => now().getTime(), teluguVoice: teluguGate });
   const pick = <T>(override: T | null | undefined, make: () => T): T | null => (key ? (override === undefined ? make() : override) : null);
   const speechConfig = overrides.speechConfig ?? loadSpeechConfig();
   const speech = new SpeechService({
@@ -129,6 +132,7 @@ export async function createServices(config: Config, overrides: ServiceOverrides
     second: config.secondTranslator ? pick(overrides.secondTranslator, () => sarvamTranslateSecond(key)) : null,
     // Lane T (DEC-360): GL_TELUGU=1 with a Live key builds the Telugu path (Sarvam-Translate); otherwise no Telugu call.
     telugu: config.telugu ? pick(overrides.teluguTranslator, () => sarvamTranslateTelugu(key)) : null,
+    teluguSpeech: teluguGate,
     spend,
     config: speechConfig,
     rateCard,

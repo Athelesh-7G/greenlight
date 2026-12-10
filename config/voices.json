@@ -1,7 +1,8 @@
 {
-  "note": "Bulbul voices per customer language (DEC-37). hi chosen by the user after listening to the B0 auditions; ta is the B0 out/tts_ta.wav speaker. Change a voice here, not in code.",
+  "note": "Bulbul voices per customer language (DEC-37). hi chosen by the user after listening to the B0 auditions; ta is the B0 out/tts_ta.wav speaker. Change a voice here, not in code. te (DEC-371): kavitha_te_conversation, a documented bulbul:v4-flash Telugu persona; used only while the Telugu review gate is open.",
   "voices": {
     "hi": { "model": "bulbul:v4-flash", "speaker": "aparna_hi_customer", "pace": 1.0, "language_code": "hi-IN", "alternative": "shubh_hi_customer" },
-    "ta": { "model": "bulbul:v4-flash", "speaker": "gokul_ta_narration", "pace": 1.0, "language_code": "ta-IN" }
+    "ta": { "model": "bulbul:v4-flash", "speaker": "gokul_ta_narration", "pace": 1.0, "language_code": "ta-IN" },
+    "te": { "model": "bulbul:v4-flash", "speaker": "kavitha_te_conversation", "pace": 1.0, "language_code": "te-IN" }
   }
 }
