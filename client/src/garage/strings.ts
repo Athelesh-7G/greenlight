@@ -80,6 +80,8 @@ const S = {
   mapTo: { ta: 'ரேட் கார்டு பொருளுடன் இணையுங்கள்…', en: 'Map to a rate-card item…' },
   fromRateCard: { ta: 'ரேட் கார்டிலிருந்து', en: 'From rate card' },
   yourPrice: { ta: 'உங்கள் விலை', en: 'Your price' },
+  // DEC-350: price-sanity note (Tamil is a draft for native review).
+  priceSanity: { ta: 'ரேட் கார்டு: {card}. நீங்கள் வைத்தது: {set}.', en: 'Rate card: {card}. You set {set}.' },
   proposed: { ta: 'முன்மொழிவு', en: 'Proposed' },
   // items
   itemsFor: { ta: '{nameTa}-க்கான பழுது வேலைகள்', en: 'Repair items for {name}' },

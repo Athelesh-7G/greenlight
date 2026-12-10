@@ -173,6 +173,9 @@ export interface MechanicItemView {
   readonly price_paise: number;
   readonly price_display: string;
   readonly price_source: 'rate_card' | 'mechanic_override';
+  /** DEC-350: the case's rate-card unit price for this key (read from the per-case card at view time, never stored);
+   *  null when the card has no price for the key. Mechanic view only: drives the price-sanity note. */
+  readonly card_unit_price_paise: number | null;
   readonly urgency: 'urgent' | 'can_wait' | 'unspecified';
   readonly urgency_source: 'transcript' | 'mechanic_tap' | 'mechanic_command' | null;
   readonly urgency_phrase: string | null;

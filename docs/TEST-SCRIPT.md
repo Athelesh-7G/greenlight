@@ -303,3 +303,31 @@ Start the app with `GL_SIGNING_KEY_FILE=<a path outside DATA_DIR>` (for example 
     Expect: "This server does not sign records."; `/api/signing-key` answers 404; everything else works as before.
 
 Wording: the signature shows origin only (this server signed this head). Its time is this server's own clock, not an independent time source. Automated: `npm run build && node scripts/verify-showcase-check.ts` (port 3210, Chrome debug port 3211; screenshots in /tmp/gl-verify/).
+
+## 16. Price-sanity note on the mechanic's item card (DEC-350; about 5 minutes)
+Use a Live or Sample garage case on a laptop, with the customer link open on a phone. The note is for the mechanic only: it never blocks anything and is never stored.
+
+1. **Card price.** Accept a brake pad set finding (rate card ₹450).
+   Expect: the item card shows ₹450 and no amber "Rate card" line.
+2. **Typo.** Tap Edit on that item, type 4500 as the unit price and tap Set.
+   Expect: the card shows ₹4,500, and inside it an amber line with a warning icon: "Rate card: ₹450. You set ₹4,500." (Tamil above it in the Tamil + EN display).
+3. **Just below the line.** Edit the price to 1349.
+   Expect: no amber line (1349 is under 3 × 450 = 1350).
+4. **On the line.** Edit the price to 1350.
+   Expect: the amber line returns with "You set ₹1,350".
+5. **Low side.** Edit the price to 150.
+   Expect: the amber line shows "You set ₹150" (150 × 3 = 450).
+6. **Just above the low line.** Edit the price to 151.
+   Expect: no amber line.
+7. **Never blocks.** Edit the price back to 4500, then tap Send.
+   Expect: Send works as usual; the amber line stays on the mechanic card.
+8. **Customer side.** Look at the item on the phone, then open the receipt after a confirm.
+   Expect: the phone and the receipt show ₹4,500 with no "Rate card" line and no mention of ₹450.
+9. **Voice only prepares a price.** With GL_VOICE=1, say a new price for the item.
+   Expect: the edit form opens with the spoken price filled in, but nothing is saved and the amber line does not change until you tap Set.
+10. **Phone width.** Open the garage on a phone (about 390 × 844) with the amber line showing, and scroll the item list.
+    Expect: the amber line is never under the mic button, and it rests above the Send bar when scrolled into view.
+11. **RO case** (GL_DOMAIN_RO=1). Add an RO membrane (card ₹1,800) and set it to 180.
+    Expect: "Rate card: ₹1,800. You set ₹180."
+
+Automated: `npm run build && node scripts/price-sanity-mobile-check.ts` (port 3240, Chrome debug port 9491; screenshots and JSON in /tmp/gl-price-sanity/).
