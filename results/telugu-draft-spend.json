@@ -400,6 +400,1262 @@
       "est_paise": 6,
       "ok": true,
       "at": "2026-12-10T20:21:12.668Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.title",
+      "chars": 19,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:22:40.021Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.fromSelvam",
+      "chars": 17,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:22:40.841Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.chipSelvam",
+      "chars": 11,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:22:41.426Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.chipRateCard",
+      "chars": 14,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:22:42.016Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.chipConfirmed",
+      "chars": 13,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:22:42.683Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.setBudget",
+      "chars": 12,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:22:43.303Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.chooseWork",
+      "chars": 15,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:22:43.971Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.budgetTitle",
+      "chars": 11,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:22:44.629Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.budgetHelp",
+      "chars": 25,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:22:45.346Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.saveBudget",
+      "chars": 11,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:22:46.065Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.options",
+      "chars": 26,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:22:46.779Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.noOptions",
+      "chars": 63,
+      "est_paise": 14,
+      "ok": true,
+      "at": "2026-12-10T20:22:47.447Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.narrow",
+      "chars": 58,
+      "est_paise": 12,
+      "ok": true,
+      "at": "2026-12-10T20:22:48.213Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.chooseTitle",
+      "chars": 26,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:22:48.849Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.later",
+      "chars": 5,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:22:49.437Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.runningTotal",
+      "chars": 22,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:22:50.158Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.overBudget",
+      "chars": 55,
+      "est_paise": 12,
+      "ok": true,
+      "at": "2026-12-10T20:22:50.875Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.review",
+      "chars": 6,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:22:51.446Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.reviewTitle",
+      "chars": 14,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:22:52.104Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.change",
+      "chars": 6,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:22:52.720Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.confirmWord",
+      "chars": 7,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:22:53.308Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.doneTitle",
+      "chars": 23,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:22:53.928Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.laterTitle",
+      "chars": 12,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:22:54.562Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.total",
+      "chars": 5,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:22:55.279Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.priceChanged",
+      "chars": 67,
+      "est_paise": 14,
+      "ok": true,
+      "at": "2026-12-10T20:22:56.006Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.wasPrice",
+      "chars": 3,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:22:56.612Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.needsReconfirm",
+      "chars": 29,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:22:57.239Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.approved",
+      "chars": 9,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:22:57.826Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.deferred",
+      "chars": 5,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:22:58.453Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.declined",
+      "chars": 8,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:22:59.169Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.waiting",
+      "chars": 33,
+      "est_paise": 8,
+      "ok": true,
+      "at": "2026-12-10T20:22:59.888Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.waitingNote",
+      "chars": 76,
+      "est_paise": 16,
+      "ok": true,
+      "at": "2026-12-10T20:23:00.575Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.back",
+      "chars": 4,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:01.219Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.error",
+      "chars": 39,
+      "est_paise": 8,
+      "ok": true,
+      "at": "2026-12-10T20:23:01.934Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.seeAllWork",
+      "chars": 12,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:23:02.556Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.selvamSees",
+      "chars": 33,
+      "est_paise": 8,
+      "ok": true,
+      "at": "2026-12-10T20:23:03.269Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.preparingReview",
+      "chars": 17,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:23:04.139Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.saving",
+      "chars": 7,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:04.804Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.tapToConfirm",
+      "chars": 69,
+      "est_paise": 14,
+      "ok": true,
+      "at": "2026-12-10T20:23:05.504Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.reasonNotYet",
+      "chars": 86,
+      "est_paise": 18,
+      "ok": true,
+      "at": "2026-12-10T20:23:06.186Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.stepFindings",
+      "chars": 8,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:06.785Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.stepAsk",
+      "chars": 3,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:07.347Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.stepChoose",
+      "chars": 6,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:07.919Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.stepReview",
+      "chars": 6,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:08.523Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.stepDone",
+      "chars": 9,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:09.205Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.progress",
+      "chars": 13,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:23:09.819Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.role",
+      "chars": 8,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:10.426Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.reasonFrom",
+      "chars": 34,
+      "est_paise": 8,
+      "ok": true,
+      "at": "2026-12-10T20:23:11.049Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.noSpeechApproves",
+      "chars": 61,
+      "est_paise": 14,
+      "ok": true,
+      "at": "2026-12-10T20:23:11.870Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.budgetSaved",
+      "chars": 6,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:12.448Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.selectedCount",
+      "chars": 8,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:13.095Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.nextStepChoose",
+      "chars": 21,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:23:13.780Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.questionsTitle",
+      "chars": 14,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:23:15.759Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.waitingSelvam",
+      "chars": 19,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:23:16.423Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.sendQuestion",
+      "chars": 13,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:23:17.013Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.yourText",
+      "chars": 24,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:23:17.704Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.askHint",
+      "chars": 53,
+      "est_paise": 12,
+      "ok": true,
+      "at": "2026-12-10T20:23:18.370Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.dirAsked",
+      "chars": 46,
+      "est_paise": 10,
+      "ok": true,
+      "at": "2026-12-10T20:23:19.083Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.dirAnswered",
+      "chars": 48,
+      "est_paise": 10,
+      "ok": true,
+      "at": "2026-12-10T20:23:19.854Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.invalidLink",
+      "chars": 67,
+      "est_paise": 14,
+      "ok": true,
+      "at": "2026-12-10T20:23:20.578Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.openLinkAgain",
+      "chars": 42,
+      "est_paise": 10,
+      "ok": true,
+      "at": "2026-12-10T20:23:21.289Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.loading",
+      "chars": 8,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:21.902Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.retry",
+      "chars": 9,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:22.485Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.next",
+      "chars": 4,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:23.132Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.sending",
+      "chars": 8,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:23.846Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.audioUnavailable",
+      "chars": 50,
+      "est_paise": 10,
+      "ok": true,
+      "at": "2026-12-10T20:23:24.512Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.x_confirm_amount",
+      "chars": 7,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:25.180Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.x_confirming",
+      "chars": 11,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:23:25.896Z"
+    },
+    {
+      "category": "strings",
+      "key": "c.x_preparing",
+      "chars": 10,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:26.470Z"
+    },
+    {
+      "category": "strings",
+      "key": "t.rupees",
+      "chars": 6,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:27.125Z"
+    },
+    {
+      "category": "strings",
+      "key": "t.paise",
+      "chars": 5,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:27.737Z"
+    },
+    {
+      "category": "strings",
+      "key": "t.pieces",
+      "chars": 6,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:28.355Z"
+    },
+    {
+      "category": "strings",
+      "key": "t.budget",
+      "chars": 14,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:23:28.932Z"
+    },
+    {
+      "category": "strings",
+      "key": "t.readback",
+      "chars": 13,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:23:29.577Z"
+    },
+    {
+      "category": "strings",
+      "key": "t.readback",
+      "chars": 7,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:30.197Z"
+    },
+    {
+      "category": "strings",
+      "key": "t.readback",
+      "chars": 34,
+      "est_paise": 8,
+      "ok": true,
+      "at": "2026-12-10T20:23:30.914Z"
+    },
+    {
+      "category": "strings",
+      "key": "t.confirmed",
+      "chars": 24,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:23:31.530Z"
+    },
+    {
+      "category": "strings",
+      "key": "t.greeting",
+      "chars": 47,
+      "est_paise": 10,
+      "ok": true,
+      "at": "2026-12-10T20:23:32.245Z"
+    },
+    {
+      "category": "strings",
+      "key": "t.review_prompt",
+      "chars": 78,
+      "est_paise": 16,
+      "ok": true,
+      "at": "2026-12-10T20:23:33.065Z"
+    },
+    {
+      "category": "strings",
+      "key": "t.review_selection",
+      "chars": 80,
+      "est_paise": 16,
+      "ok": true,
+      "at": "2026-12-10T20:23:33.790Z"
+    },
+    {
+      "category": "strings",
+      "key": "t.answer_label",
+      "chars": 59,
+      "est_paise": 12,
+      "ok": true,
+      "at": "2026-12-10T20:23:34.495Z"
+    },
+    {
+      "category": "strings",
+      "key": "t.reason_chip",
+      "chars": 32,
+      "est_paise": 8,
+      "ok": true,
+      "at": "2026-12-10T20:23:35.215Z"
+    },
+    {
+      "category": "strings",
+      "key": "t.stale",
+      "chars": 49,
+      "est_paise": 10,
+      "ok": true,
+      "at": "2026-12-10T20:23:35.875Z"
+    },
+    {
+      "category": "strings",
+      "key": "t.urgent_chip",
+      "chars": 27,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:23:36.507Z"
+    },
+    {
+      "category": "strings",
+      "key": "t.machine_label",
+      "chars": 18,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:23:37.161Z"
+    },
+    {
+      "category": "strings",
+      "key": "t.retry",
+      "chars": 27,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:23:37.778Z"
+    },
+    {
+      "category": "strings",
+      "key": "t.ro_greeting",
+      "chars": 55,
+      "est_paise": 12,
+      "ok": true,
+      "at": "2026-12-10T20:23:38.570Z"
+    },
+    {
+      "category": "strings",
+      "key": "t.ro_answer_label",
+      "chars": 60,
+      "est_paise": 12,
+      "ok": true,
+      "at": "2026-12-10T20:23:39.311Z"
+    },
+    {
+      "category": "strings",
+      "key": "t.ro_reason_chip",
+      "chars": 33,
+      "est_paise": 8,
+      "ok": true,
+      "at": "2026-12-10T20:23:40.028Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.title",
+      "chars": 17,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:23:40.642Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.receipt",
+      "chars": 7,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:41.233Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.case_label",
+      "chars": 4,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:41.828Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.vehicle",
+      "chars": 7,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:42.437Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.made",
+      "chars": 4,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:43.022Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.confirmed_heading",
+      "chars": 14,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:23:43.717Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.total",
+      "chars": 5,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:44.329Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.budget_fits",
+      "chars": 6,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:45.044Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.budget_fits",
+      "chars": 16,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:23:45.762Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.budget_over",
+      "chars": 6,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:46.424Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.budget_over",
+      "chars": 30,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:23:47.034Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.later",
+      "chars": 5,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:47.618Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.declined",
+      "chars": 9,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:49.472Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.pending",
+      "chars": 41,
+      "est_paise": 10,
+      "ok": true,
+      "at": "2026-12-10T20:23:50.127Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.history",
+      "chars": 16,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:23:50.700Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.rate_card",
+      "chars": 9,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:51.270Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.mechanic_typed",
+      "chars": 14,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:23:51.867Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.urgent",
+      "chars": 21,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:23:52.623Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.can_wait",
+      "chars": 23,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:23:53.343Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.each",
+      "chars": 4,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:53.953Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.confirmed_at",
+      "chars": 9,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:54.568Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.confirmed_at",
+      "chars": 15,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:23:55.164Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.history_confirmed",
+      "chars": 9,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:55.902Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.history_confirmed",
+      "chars": 15,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:23:56.486Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.voided_price",
+      "chars": 8,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:57.129Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.voided_price",
+      "chars": 21,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:23:57.744Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.voided_qty",
+      "chars": 8,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:58.360Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.voided_qty",
+      "chars": 24,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:23:58.989Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.voided_removed",
+      "chars": 8,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:23:59.689Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.voided_removed",
+      "chars": 25,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:24:00.303Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.voided_other",
+      "chars": 8,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:24:01.021Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.voided_other",
+      "chars": 29,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:24:01.637Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.updated_record",
+      "chars": 15,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:24:02.351Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.updated_record",
+      "chars": 22,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:24:03.068Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.someone",
+      "chars": 12,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:24:03.741Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.check_sentence",
+      "chars": 39,
+      "est_paise": 8,
+      "ok": true,
+      "at": "2026-12-10T20:24:04.424Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.technical",
+      "chars": 17,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:24:05.002Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.t_entries",
+      "chars": 21,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:24:05.627Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.t_code",
+      "chars": 11,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:24:06.345Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.t_head",
+      "chars": 9,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:24:06.941Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.t_genesis",
+      "chars": 12,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:24:07.575Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.t_method",
+      "chars": 6,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:24:08.190Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.share_intro",
+      "chars": 42,
+      "est_paise": 10,
+      "ok": true,
+      "at": "2026-12-10T20:24:08.905Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.share_total",
+      "chars": 5,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:24:09.484Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.share_later",
+      "chars": 6,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:24:10.135Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.share_pending",
+      "chars": 30,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:24:10.851Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.share_code",
+      "chars": 11,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:24:11.432Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.a_print",
+      "chars": 20,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:24:12.080Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.a_share",
+      "chars": 17,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:24:12.754Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.a_copy",
+      "chars": 12,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:24:13.411Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.a_copied",
+      "chars": 6,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:24:14.026Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.a_download",
+      "chars": 23,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:24:14.743Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.a_verify",
+      "chars": 18,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:24:15.427Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.a_back",
+      "chars": 4,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:24:16.073Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.a_working",
+      "chars": 8,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:24:16.688Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.a_error",
+      "chars": 32,
+      "est_paise": 8,
+      "ok": true,
+      "at": "2026-12-10T20:24:17.404Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.a_loading",
+      "chars": 20,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:24:18.019Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.none_yet",
+      "chars": 84,
+      "est_paise": 18,
+      "ok": true,
+      "at": "2026-12-10T20:24:18.815Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.sealed",
+      "chars": 13,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:24:19.457Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.approved_by",
+      "chars": 42,
+      "est_paise": 10,
+      "ok": true,
+      "at": "2026-12-10T20:24:20.169Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.fingerprint",
+      "chars": 11,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:24:20.784Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.copy_fp",
+      "chars": 16,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:24:21.429Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.fp_copied",
+      "chars": 18,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:24:22.114Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.check_fp",
+      "chars": 19,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:24:22.832Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.short_note",
+      "chars": 71,
+      "est_paise": 16,
+      "ok": true,
+      "at": "2026-12-10T20:24:23.651Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.disclaimer",
+      "chars": 289,
+      "est_paise": 58,
+      "ok": true,
+      "at": "2026-12-10T20:24:24.880Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.privacy",
+      "chars": 84,
+      "est_paise": 18,
+      "ok": true,
+      "at": "2026-12-10T20:24:25.699Z"
+    },
+    {
+      "category": "strings",
+      "key": "r.ro_vehicle",
+      "chars": 14,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:24:26.414Z"
     }
   ]
 }
