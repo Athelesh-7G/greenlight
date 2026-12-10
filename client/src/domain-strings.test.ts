@@ -35,6 +35,7 @@ describe('DEC-236 per-domain words', () => {
     expect(forDomain(G.useClip, 'garage')).toBe(G.useClip);
     expect(forDomain(G.useClip, 'ro')).toEqual({ ta: 'முருகனின் குரல் குறிப்பை அனுப்பு', en: "Send Murugan's voice note" });
     expect(forDomain(G.saidTranscript, 'ro').ta).toBe('முருகன் சொன்னது (எழுத்து வடிவம்)');
+    expect(forDomain(G.searchCard, 'ro').en).toBe('Search: membrane, filter, மெம்பரேன்…');
     expect(DOMAIN_FORM.ro).toMatchObject({ customer: 'Priya', customerTa: 'ப்ரியா' });
     expect(DOMAIN_FORM.garage).toMatchObject({ customer: 'Deepak', subjectDefault: 'Demo bike' });
   });

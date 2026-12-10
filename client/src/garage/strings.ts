@@ -300,6 +300,7 @@ export const DOMAIN_FORM: Readonly<Record<GarageDomain, { readonly subject: Pair
 };
 export const TECHNICIAN: Readonly<Record<GarageDomain, Pair>> = { garage: { ta: 'செல்வம்', en: 'Selvam' }, ro: { ta: 'முருகன்', en: 'Murugan' } };
 const RO_SWAPS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/brake, chain, பிரேக்/g, 'membrane, filter, மெம்பரேன்'],
   [/செல்வத்தின்/g, 'முருகனின்'],
   [/செல்வம்/g, 'முருகன்'],
   [/Selvam/g, 'Murugan'],
