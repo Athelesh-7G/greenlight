@@ -257,3 +257,16 @@ Note anything that is clipped, overlapping, untranslated (Hindi or Tamil with no
    - Open the LAN URL and run S2 to Deepak's confirm. The phone layout is unscaled and readable.
    - English is the default.
    - The theme follows iOS.
+
+## 14. Voice commands on a phone (GL_VOICE=1; narrow layout, DEC-309; about 5 minutes)
+
+Start the app with `GL_VOICE=1` (add `GL_VOICE_DEBUG=1` locally to type commands instead of speaking; never on a host). Open the customer link on the phone, and the garage case in a window narrower than 1100 px.
+
+1. **One round mic.** At the bottom right sits one round mic button, icon only, just above the page's bottom buttons ("Choose the work", "Set a budget", "Save budget", or "Send N to <customer>"). There is no "Voice N" bar. Scroll to the end: the last content clears the mic, and the bottom buttons are never covered.
+2. **Listening.** Tap the mic: it fills purple with a pulsing ring (a steady ring with reduced motion). Tap again to stop.
+3. **Toast.** Say (or type) a command: a short note appears to the left of the mic for 4 seconds, "Heard: …" over "Doing: …", "Not understood" or "Tap <button>". It never sits on the bottom buttons.
+4. **History.** A small history button with a count sits above the mic once there is an entry (or the debug box). Tap it: a sheet opens above the bottom buttons (at most 45% of the screen), with the feed and Close. The budget field and the bottom buttons stay visible below it.
+5. **Highlight.** Say "send" on the garage case (or "confirm" on the phone's review screen): the button is outlined and stays fully visible; the mic never hides it.
+6. **Wide screens unchanged.** On a laptop wider than 1100 px, the voice panel is the expandable "Voice N" panel with the labelled mic pill, exactly as before.
+
+Automated: `npm run build && node scripts/voice-mobile-check.ts` asserts by bounding boxes, at 390x844 and 360x740, that the mic, toast and sheet never meet the primary bottom button or its bar (screenshots in /tmp/gl-mobile-voice/).
