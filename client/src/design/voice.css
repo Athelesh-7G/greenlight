@@ -293,3 +293,192 @@
     display: none;
   }
 }
+
+/* ---------- DEC-309: narrow layout (below the 1100 px workspace breakpoint; rendered only there) ----------
+   One round mic at the right edge, above the page's bottom action bar (--gl-bottom-bar-h, published by
+   MobileVoice.tsx); a transient toast to its left; a 36 px history button above it; a bottom sheet that stops at the
+   top of the action bar. Nothing here covers the bar. Every selector is a narrow-only class. */
+.voice-narrow {
+  --voice-base: calc(var(--gl-bottom-bar-h, 0px) + 12px + env(safe-area-inset-bottom));
+}
+.voice-fab {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: var(--voice-base);
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 2px solid var(--mod-violet);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--mod-violet-ink);
+  box-shadow: var(--shadow-2);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.voice-fab:focus-visible {
+  outline: none;
+  box-shadow: var(--focus), var(--shadow-2);
+}
+.voice-fab.on {
+  background: var(--mod-violet);
+  color: #ffffff;
+}
+.voice-fab.on::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid var(--mod-violet);
+  animation: voice-ring 1600ms ease-out infinite;
+  pointer-events: none;
+}
+@keyframes voice-ring {
+  from {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+.voice-history {
+  position: fixed;
+  right: calc(max(12px, env(safe-area-inset-right)) + 8px);
+  bottom: calc(var(--voice-base) + 52px + 8px);
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--border-strong, var(--border));
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-1);
+  cursor: pointer;
+}
+/* 44 px touch target around the 36 px button */
+.voice-history::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+.voice-history-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--mod-violet);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.voice-toast {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: var(--voice-base);
+  z-index: 39;
+  width: calc(100vw - 88px);
+  max-height: 52px;
+  overflow: hidden;
+  padding: 4px var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-2);
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+  pointer-events: none;
+}
+.voice-toast p {
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.voice-toast-result {
+  font-weight: 700;
+}
+.voice-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--gl-bottom-bar-h, 0px);
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  max-height: min(45vh, calc(100vh - var(--gl-bottom-bar-h, 0px) - 8px));
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: var(--r-card) var(--r-card) 0 0;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-2);
+}
+.voice-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  padding: var(--s1) var(--s3);
+  border-bottom: 1px solid var(--border);
+}
+.voice-sheet-close {
+  min-height: 44px;
+}
+.voice-sheet-body {
+  overflow-y: auto;
+  padding: var(--s2) var(--s3) var(--s3);
+}
+.voice-sheet-body .voice-feed {
+  border: 0;
+  box-shadow: none;
+  max-height: none;
+}
+.voice-sheet-body .voice-feed-body {
+  padding: 0;
+}
+/* Room for the mic: the last content scrolls clear of it (pages without a bar get bottom padding; on pages with a
+   sticky bar the space goes above the bar, so the bar itself still reaches the bottom edge). */
+html.gl-voice-narrow .page,
+html.gl-voice-narrow .shell {
+  padding-bottom: 76px;
+}
+html.gl-voice-narrow .page:has([data-gl-bottom-bar]),
+html.gl-voice-narrow .shell:has([data-gl-bottom-bar]) {
+  padding-bottom: 0;
+}
+html.gl-voice-narrow [data-gl-bottom-bar] {
+  margin-top: 76px;
+}
+html.gl-voice-narrow .voice-highlight {
+  scroll-margin-bottom: calc(var(--gl-bottom-bar-h, 0px) + 76px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-fab.on::after {
+    animation: none;
+    transform: scale(1.2);
+    opacity: 0.6;
+  }
+}
+@media print {
+  .voice-narrow {
+    display: none;
+  }
+}

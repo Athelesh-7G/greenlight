@@ -2052,7 +2052,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
           </p>
         )}
         {drafts.length > 0 && (
-          <div className="sticky-bar">
+          <div className="sticky-bar" data-gl-bottom-bar>
             <button type="button" className="primary" disabled={sending || readOnly || view.unresolved > 0} onClick={() => void send()} data-action="send" data-guide-target="send">
               {sending ? <span className="spinner" aria-hidden="true" /> : <Icon name="arrow-right" />}
               <GT k={sending ? 'sendingAll' : 'sendN'} vars={{ n: drafts.length }} />

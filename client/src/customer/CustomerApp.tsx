@@ -576,7 +576,7 @@ function ItemsScreen({ view, locale, go, speak }: { view: CustomerView; locale: 
       </ul>
       {speak}
       <Questions view={view} locale={locale} />
-      <div className="action-bar">
+      <div className="action-bar" data-gl-bottom-bar>
         <button type="button" className="primary" onClick={() => go('choose')} data-action="choose" data-guide-target="choose">
           <L k="chooseWork" locale={locale} />
         </button>
@@ -673,7 +673,7 @@ function BudgetScreen({ view, locale, go, onPreset, setBudget, speak }: { view: 
         </p>
       )}
       {speak}
-      <div className="action-bar">
+      <div className="action-bar" data-gl-bottom-bar>
         <button type="button" className={view.budget_paise === null ? 'primary' : 'secondary'} disabled={!valid || busy} aria-busy={busy} onClick={() => void save(parsed)} data-action="save-budget" data-guide-target="save-budget">
           {busy ? <span className="spinner" aria-hidden="true" /> : null}
           <T k={busy ? 'saving' : 'saveBudget'} />
@@ -733,7 +733,7 @@ export function ChooseScreen({ view, locale, preset, go, review }: { view: Custo
       )}
       {/* Phase 4 D1: a stale selection or a re-confirmation holds the phone here; an answer must still be seen */}
       <Questions view={view} locale={locale} />
-      <div className="action-bar">
+      <div className="action-bar" data-gl-bottom-bar>
         <p className="running-total" data-guide-target="running-total">
           <L k="runningTotal" locale={locale} /> <strong>{formatRupees(total)}</strong>
         </p>
@@ -823,7 +823,7 @@ export function ReviewScreen({ view, locale, connection, onConfirm, busy, onChan
       )}
       {/* Phase 4 D1: an ACTIVE selection holds the phone on Review; Selvam's answer arriving now must be shown here */}
       <Questions view={view} locale={locale} />
-      <div className="confirm-bar" data-guide-target="confirm-bar">
+      <div className="confirm-bar" data-guide-target="confirm-bar" data-gl-bottom-bar>
         <p className="neutral-line">
           <Bi hi={sel ? sel.review_line.text : view.texts.review_selection.text} en={sel ? sel.review_line.en : view.texts.review_selection.en} />
         </p>
@@ -883,7 +883,7 @@ function DoneScreen({ view, locale, go }: { view: CustomerView; locale: UiLocale
         </button>
       )}
       <Questions view={view} locale={locale} />
-      <div className="action-bar">
+      <div className="action-bar" data-gl-bottom-bar>
         <button type="button" className="secondary" onClick={() => go('items')} data-action="see-all-work">
           <L k="seeAllWork" locale={locale} />
         </button>

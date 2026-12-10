@@ -14,7 +14,8 @@ export const STATUS_TEXT: Record<ActionStatus, string> = {
 };
 const STATUS_ICON: Record<ActionStatus, string> = { queued: '…', running: '↻', done: '✓', failed: '✕', 'needs-tap': '☝', ignored: '–' };
 
-export function VoiceFeed({ store, lang, onUndo, children }: { store: FeedStore; lang: 'ta' | 'hi'; onUndo: () => void; children?: ReactNode }) {
+/** headless (DEC-309, narrow layout only): no "Voice N" toggle row, always open; the bottom sheet supplies the header. */
+export function VoiceFeed({ store, lang, onUndo, children, headless = false }: { store: FeedStore; lang: 'ta' | 'hi'; onUndo: () => void; children?: ReactNode; headless?: boolean }) {
   const entries = useSyncExternalStore(store.subscribe, store.snapshot, store.snapshot);
   const [open, setOpen] = useState(true);
   // Expired entries drop out on the next read: re-read twice a minute.
@@ -26,12 +27,14 @@ export function VoiceFeed({ store, lang, onUndo, children }: { store: FeedStore;
   if (entries.length === 0 && !children) return null;
   return (
     <section className="voice-feed" aria-label="Voice commands" data-voice-feed>
-      <button type="button" className="voice-feed-head" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-voice="feed-toggle">
-        <span>Voice</span>
-        <span className="voice-feed-count">{entries.length}</span>
-        <span aria-hidden="true">{open ? '▾' : '▸'}</span>
-      </button>
-      {open && (
+      {!headless && (
+        <button type="button" className="voice-feed-head" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-voice="feed-toggle">
+          <span>Voice</span>
+          <span className="voice-feed-count">{entries.length}</span>
+          <span aria-hidden="true">{open ? '▾' : '▸'}</span>
+        </button>
+      )}
+      {(open || headless) && (
         <div className="voice-feed-body">
           {children}
           <ol className="voice-feed-list" aria-live="polite">

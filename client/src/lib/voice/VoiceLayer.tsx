@@ -9,6 +9,7 @@ import { loadConfig } from '../sample.ts';
 import { VoiceController } from './controller.ts';
 import { Listener, NOTICE, type ListenPhase, type ListenState, type SpeechSource } from './listener.ts';
 import { VoiceFeed } from './VoiceFeed.tsx';
+import { NarrowVoice, useNarrow } from './MobileVoice.tsx';
 import '../../design/voice.css';
 
 export { caseIdFromPath, DEDUP_MS } from './controller.ts';
@@ -129,6 +130,21 @@ export function ContinuousVoice({ side, source = loadVad, debug = false }: { sid
 
   const on = state.phase !== 'off' && state.phase !== 'error';
   const resumable = state.phase === 'paused' && state.notice === NOTICE.hidden;
+  const narrow = useNarrow();
+  // DEC-309: below the workspace breakpoint, one round mic, a toast and a history sheet; the wide markup is unchanged.
+  if (narrow)
+    return (
+      <NarrowVoice
+        side={side}
+        feed={ctl.feed}
+        on={on}
+        resumable={resumable}
+        notice={state.notice}
+        onToggle={() => void (resumable ? listener.resume() : on ? listener.stop() : listener.start())}
+        onUndo={() => void ctl.undoByTap()}
+        debugBox={debug ? <DebugText ctl={ctl} /> : null}
+      />
+    );
   return (
     <div className={`voice-layer voice-layer-${side}`} data-voice-layer={side}>
       <div className="voice-panel">
