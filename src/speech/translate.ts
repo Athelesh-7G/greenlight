@@ -3,7 +3,7 @@ import type { Provenance } from '../engine/provenance.ts';
 import { defaultHttpDeps, sarvamRequest, type HttpDeps } from './http.ts';
 import { TranslateResponse } from './sarvam-schemas.ts';
 
-export type LangCode = 'hi-IN' | 'ta-IN' | 'en-IN';
+export type LangCode = 'hi-IN' | 'ta-IN' | 'en-IN' | 'te-IN';
 
 export interface TranslateOptions {
   readonly model: 'mayura:v1';

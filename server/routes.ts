@@ -11,6 +11,7 @@ import type { RateCard } from '../src/engine/rate-card.ts';
 import { DOMAINS, type Domain } from '../src/understand/domain-pack.ts';
 import type { CaseState } from '../src/engine/state.ts';
 import { formatRupees } from '../src/render/numbers.ts';
+import { labelIn } from '../src/render/telugu.ts';
 import { buildExport, buildReceipt, ReceiptError } from '../src/render/receipt.ts';
 import { formatDetail, parseDetail, translationMessage } from '../src/render/translation-status.ts';
 import { spokenUrgency } from '../src/understand/commands.ts';
@@ -413,7 +414,7 @@ export function apiRoutes(s: Services): Router {
     }
     return intent;
   };
-  const labelOf = (card: RateCard, key: string, lang: 'hi' | 'en' | 'ta') => card.items.find((i) => i.key === key)!.labels[lang].replace(/\s*\(.*\)$/, '');
+  const labelOf = (card: RateCard, key: string, lang: CaseState['customer_language']) => labelIn(card, key, lang).replace(/\s*\(.*\)$/, '');
 
   c.post('/turns/audio', raw, async (req, res) => {
     if (!writeLimit(res)) return;

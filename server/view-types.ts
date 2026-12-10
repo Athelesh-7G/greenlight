@@ -18,7 +18,7 @@ export interface GlossView {
 
 export type ItemStateName = 'PROPOSED' | 'SENT' | 'APPROVED' | 'DECLINED' | 'DEFERRED' | 'REAUTH_REQUIRED' | 'REMOVED';
 export type SelectionStatusName = 'ACTIVE' | 'STALE' | 'CONFIRMED';
-export type CustomerLanguage = 'hi' | 'en' | 'ta';
+export type CustomerLanguage = 'hi' | 'en' | 'ta' | 'te';
 
 /** Text in the customer's language plus its English twin (A1: the UI locale only picks which to show). */
 export interface Twin {

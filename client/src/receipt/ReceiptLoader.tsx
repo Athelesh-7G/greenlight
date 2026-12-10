@@ -1,7 +1,7 @@
 // Loads the receipt from the API (recomputed server-side from the ledger on every request) and shows it with the
 // actions. Refetches when the case revision changes, so an edit after confirmation appears as "Updated record".
 import { useEffect, useState } from 'react';
-import type { Lang } from '../../../src/engine/rate-card.ts';
+import type { CustomerLang as Lang } from '../../../src/render/telugu.ts';
 import { RECEIPT_TEXT, type Receipt } from '../../../src/render/receipt.ts';
 import { api } from '../lib/api.ts';
 import { ReceiptView } from './ReceiptView.tsx';

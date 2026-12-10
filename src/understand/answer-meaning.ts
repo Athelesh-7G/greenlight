@@ -7,7 +7,7 @@ import { normalizeForMatch } from '../engine/phrase.ts';
 import { packOf } from './domain-pack.ts';
 import { keysIn, mechanicAliases } from './findings.ts';
 import type { CrossCheckNotice } from './cross-check.ts';
-import { translationRisks, type RiskKind, type RiskNotice } from './translation-risk.ts';
+import { checkAddedContent, sourceDivergence, SOURCE_MISMATCH, translationRisks, type RiskKind, type RiskNotice } from './translation-risk.ts';
 
 export type CheckNotice = RiskNotice | CrossCheckNotice;
 
@@ -118,7 +118,7 @@ const INVERSION_HI_GATE = new RegExp(`(पहले ही|पहले से|a
 export const RECORDED_KINDS = ['inversion', 'urgency_lost', 'later_lost', 'item_lost', 'item_renamed', 'back_inversion', 'back_urgency_lost'] as const;
 export type RecordedKind = (typeof RECORDED_KINDS)[number];
 /** Finale Phase 2 (A3) adds the deterministic risk screens (translation-risk.ts); they warn like the others. */
-export type MeaningIssueKind = RecordedKind | RiskKind;
+export type MeaningIssueKind = RecordedKind | RiskKind | 'read_back_missing';
 export interface MeaningIssue {
   readonly kind: MeaningIssueKind;
   /** Plain English for the mechanic, naming what changed. */
@@ -230,5 +230,37 @@ export function checkEnglishGloss(input: { source: string; english: string; card
   const enKeys = new Set(keysIn(normalizeForMatch(english), hindiAliases(card)));
   for (const k of srcKeys) if (!enKeys.has(k)) issues.push({ kind: 'item_lost', detail: `${enName(card, k)} is missing from the English.` });
   for (const k of enKeys) if (!srcKeys.has(k)) issues.push({ kind: 'item_renamed', detail: `The English mentions ${enName(card, k)}, which the Tamil does not.` });
+  return { ok: issues.length === 0, issues };
+}
+
+// ---------------- Lane T (DEC-362): the meaning gate for a Telugu translation ----------------
+// No Telugu urgency or item word lists exist (they would need a native Telugu speaker), so a Telugu output is screened
+// only through its Tamil read-back (Sarvam-Translate te -> ta): urgency, "later", "already" and item names must survive
+// the round trip, judged by the same native-reviewed Tamil patterns and alias tables as the Hindi gate. Without a
+// read-back there is nothing to judge, so the check FAILS CLOSED (read_back_missing): an answer then needs the explicit
+// override, exactly as a Hindi meaning issue does; a reason warns. Tamil letters in the Telugu are a script leak.
+const TELUGU_LETTER = /\p{Script=Telugu}/u;
+const TAMIL_IN = /[\u0B80-\u0BFF]/u;
+export function checkTranslationTe(input: { source: string; telugu: string; back: string | null; card: RateCard; reviewed?: string | null }): TranslationCheck {
+  const { source, telugu, back, card } = input;
+  const issues: MeaningIssue[] = [];
+  const div = input.reviewed ? sourceDivergence(input.reviewed, source) : null;
+  if (div) issues.push({ kind: 'source_mismatch', detail: `${SOURCE_MISMATCH} (${div})` });
+  const tamil = [...new Set([...telugu].filter((ch) => TAMIL_IN.test(ch)))];
+  if (tamil.length > 0 || ![...telugu].some((ch) => TELUGU_LETTER.test(ch))) issues.push({ kind: 'script_leak', detail: 'The Telugu is not in Telugu script (or contains Tamil letters).' });
+  if (back === null) {
+    issues.push({ kind: 'read_back_missing', detail: 'The Tamil read-back of the Telugu is unavailable, so the meaning could not be checked.' });
+    return { ok: false, issues };
+  }
+  const sourceAlready = ALREADY_TA.test(source);
+  if (ALREADY_TA.test(back) && !sourceAlready) issues.push({ kind: 'back_inversion', detail: 'Read back into Tamil, it says "already".' });
+  const urgent = URGENT_TA.test(source) || soonWithoutLater(source);
+  if (urgent && !URGENT_TA.test(back) && !soonWithoutLater(back)) issues.push({ kind: 'back_urgency_lost', detail: 'Read back into Tamil, the "now" is gone.' });
+  if (LATER_TA.test(source) && !LATER_TA.test(back)) issues.push({ kind: 'later_lost', detail: 'You said something can wait; read back into Tamil, the "later" is gone.' });
+  const srcKeys = new Set(keysIn(normalizeForMatch(source), tamilAliases(card)));
+  const backKeys = new Set(keysIn(normalizeForMatch(back), tamilAliases(card)));
+  for (const k of srcKeys) if (!backKeys.has(k)) issues.push({ kind: 'item_lost', detail: `${enName(card, k)} is missing from the Telugu (read back into Tamil).` });
+  for (const k of backKeys) if (!srcKeys.has(k)) issues.push({ kind: 'item_renamed', detail: `Read back into Tamil, the Telugu mentions ${enName(card, k)}, which you did not say.` });
+  for (const r of checkAddedContent(source, telugu, back)) issues.push({ kind: r.kind, detail: r.where === 'back' ? r.detail : 'The Telugu is much longer than what you said.' });
   return { ok: issues.length === 0, issues };
 }
