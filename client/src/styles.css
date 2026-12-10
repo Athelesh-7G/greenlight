@@ -2309,3 +2309,15 @@ code {
     font-size: 18px !important;
   }
 }
+
+/* DEC-322: the customer's confirmation fingerprint and its QR (a block of its own, never over the actions). */
+.fingerprint { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+.fingerprint-code { margin: 0; font-size: 1.5rem; letter-spacing: 0.08em; }
+.fingerprint-code code { font-size: inherit; }
+.fingerprint-qr { display: block; width: 160px; height: 160px; max-width: 100%; }
+
+/* DEC-323/324: /verify fingerprint compare and the chain explorer. */
+.chain-explorer table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.chain-explorer th, .chain-explorer td { white-space: nowrap; text-align: left; padding: 0.25rem 0.5rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.chain-explorer .table-scroll { overflow-x: auto; }
+.chain-explorer summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }

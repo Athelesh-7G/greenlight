@@ -141,6 +141,11 @@ const S = {
   budgetSaved: { hi: 'बजट', en: 'Budget' },
   selectedCount: { hi: '{n} काम चुने', en: '{n} selected' },
   nextStepChoose: { hi: 'आगे: काम चुनिए', en: 'Next: choose the work' },
+  // DEC-322: the confirmation fingerprint (Hindi needs native review, lane notes).
+  fpTitle: { hi: 'पुष्टि कोड', en: 'Confirmation code' },
+  fpCaption: { hi: 'इस पुष्टि का छोटा कोड। रसीद पर इससे मिलाइए।', en: 'A short code for this confirmation. Compare it on the receipt.' },
+  fpQr: { hi: 'इस QR में पूरा कोड है। इसे स्कैन करके जाँच पेज पर अपनी रिकॉर्ड फ़ाइल जाँचिए।', en: 'This QR holds the full code. Scan it to check your record file on the verify page.' },
+  fpQrAlt: { hi: 'जाँच पेज का QR कोड', en: 'QR code for the verify page' },
 } as const;
 
 export type StringKey = keyof typeof S;

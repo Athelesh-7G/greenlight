@@ -149,6 +149,8 @@ export interface CustomerView {
   readonly banners: readonly Banner[];
   /** B4: at least one confirmation exists, so GET /api/me/receipt answers. */
   readonly has_receipt: boolean;
+  /** DEC-322: SHA-256 ledger hash of the latest CUSTOMER_CONFIRM line (64 hex), or null. */
+  readonly confirm_hash: string | null;
   readonly confirmed_notice: Twin | null;
   readonly questions: readonly CustomerQuestionView[];
   readonly texts: { readonly review_prompt: Twin; readonly review_selection: Twin; readonly stale: Twin; readonly machine_label: Twin; readonly greeting: Twin; readonly answer_label: Twin; readonly reason_chip: Twin };

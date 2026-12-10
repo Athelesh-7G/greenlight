@@ -8,6 +8,7 @@ export function reviewView(overrides: Partial<CustomerView> = {}, status: 'ACTIV
     mode: 'live',
     scenario_id: null,
     has_receipt: false,
+    confirm_hash: null,
     revision: 9,
     vehicle_label: 'Demo bike',
     language: 'hi',

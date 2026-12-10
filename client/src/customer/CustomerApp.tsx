@@ -1,6 +1,7 @@
 // Deepak's experience (FR-C1..C12). One screen at a time; Hindi-first with an English UI toggle that never changes
 // the case language, the selection or the audio (A1). Nothing here can approve except the Confirm control: speech
 // only fills in what the screen proposes, and every change needs a tap (GL-2, DEC-20).
+import QRCode from 'qrcode';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { formatRupees } from '../../../src/render/numbers.ts';
 import type { CustomerItemView, CustomerView } from '../../../server/view-types.ts';
@@ -833,6 +834,42 @@ export function ReviewScreen({ view, locale, connection, onConfirm, busy, onChan
   );
 }
 
+/** DEC-322: "ab12 cd34" from the first 8 hex of the confirm event's hash (a human-comparison convenience only). */
+export const shortFingerprint = (hash: string): string => `${hash.slice(0, 4)} ${hash.slice(4, 8)}`.toLowerCase();
+/** The QR target: this page's own origin (the customer link's base) + /verify with the FULL hash in the fragment. */
+export const fingerprintUrl = (origin: string, hash: string): string => `${origin}/verify#h=${hash.toLowerCase()}`;
+
+function Fingerprint({ hash, locale }: { hash: string; locale: UiLocale }) {
+  const [qr, setQr] = useState<string | null>(null);
+  const url = fingerprintUrl(window.location.origin, hash);
+  useEffect(() => {
+    let on = true;
+    void QRCode.toDataURL(url, { margin: 1, width: 240 })
+      .then((d) => on && setQr(d))
+      .catch(() => undefined);
+    return () => {
+      on = false;
+    };
+  }, [url]);
+  return (
+    <section className="card fingerprint" aria-labelledby="fp-title" data-fingerprint={hash.slice(0, 8)}>
+      <h3 id="fp-title">
+        <T k="fpTitle" />
+      </h3>
+      <p className="fingerprint-code" translate="no">
+        <code>{shortFingerprint(hash)}</code>
+      </p>
+      <p className="hint">
+        <T k="fpCaption" />
+      </p>
+      {qr && <img className="fingerprint-qr" src={qr} alt={t('fpQrAlt', locale)} width={160} height={160} data-qr-url={url} />}
+      <p className="hint">
+        <T k="fpQr" />
+      </p>
+    </section>
+  );
+}
+
 function DoneScreen({ view, locale, go }: { view: CustomerView; locale: UiLocale; go: (s: Step) => void }) {
   return (
     <section className="screen">
@@ -882,6 +919,7 @@ function DoneScreen({ view, locale, go }: { view: CustomerView; locale: UiLocale
           <Bi hi={RECEIPT_TEXT.hi.receipt} en={RECEIPT_TEXT.en.receipt} locale={locale} />
         </button>
       )}
+      {view.confirm_hash && <Fingerprint hash={view.confirm_hash} locale={locale} />}
       <Questions view={view} locale={locale} />
       <div className="action-bar" data-gl-bottom-bar>
         <button type="button" className="secondary" onClick={() => go('items')} data-action="see-all-work">
