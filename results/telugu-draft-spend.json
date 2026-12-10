@@ -1656,6 +1656,54 @@
       "est_paise": 4,
       "ok": true,
       "at": "2026-12-10T20:24:26.414Z"
+    },
+    {
+      "category": "smoke",
+      "key": "smoke:0:fwd",
+      "chars": 29,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:29:04.443Z"
+    },
+    {
+      "category": "smoke",
+      "key": "smoke:0:back",
+      "chars": 35,
+      "est_paise": 8,
+      "ok": true,
+      "at": "2026-12-10T20:29:04.443Z"
+    },
+    {
+      "category": "smoke",
+      "key": "smoke:1:fwd",
+      "chars": 31,
+      "est_paise": 8,
+      "ok": true,
+      "at": "2026-12-10T20:29:06.709Z"
+    },
+    {
+      "category": "smoke",
+      "key": "smoke:1:back",
+      "chars": 33,
+      "est_paise": 8,
+      "ok": true,
+      "at": "2026-12-10T20:29:06.709Z"
+    },
+    {
+      "category": "smoke",
+      "key": "smoke:2:fwd",
+      "chars": 30,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:29:09.168Z"
+    },
+    {
+      "category": "smoke",
+      "key": "smoke:2:back",
+      "chars": 30,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:29:09.168Z"
     }
   ]
 }

@@ -15,29 +15,10 @@ import { TeluguTableSchema, type TeluguTable } from '../src/render/telugu.ts';
 import { estimatePaise } from '../server/spend.ts';
 import { labelSources, stringSources, type Source } from './lib/telugu-sources.ts';
 import { toCsv } from './lib/csv.ts';
+import { readLedger, spent } from './lib/telugu-spend.ts';
 
-const CAPS = { labels: 300, strings: 1100, smoke: 100 } as const;
-const TOTAL_CAP = 1500;
-type Category = keyof typeof CAPS;
-const LEDGER = path.resolve('results/telugu-draft-spend.json');
+import { CAPS, LEDGER, TOTAL_CAP } from './lib/telugu-spend.ts';
 const TABLE = { labels: path.resolve('config/telugu/labels.json'), strings: path.resolve('config/telugu/strings.json') } as const;
-
-interface Call {
-  readonly category: Category;
-  readonly key: string;
-  readonly chars: number;
-  readonly est_paise: number;
-  readonly ok: boolean;
-  readonly at: string;
-}
-interface Ledger {
-  readonly note: string;
-  calls: Call[];
-}
-export function readLedger(file = LEDGER): Ledger {
-  return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Ledger) : { note: 'Lane T paid Sarvam calls (estimate: 2 paise per started 10 chars). Caps: labels 300, strings 1100, smoke 100, total 1500.', calls: [] };
-}
-export const spent = (l: Ledger, c?: Category) => l.calls.filter((x) => !c || x.category === c).reduce((s, x) => s + x.est_paise, 0);
 
 /** Text pieces between placeholders that carry letters (the only parts sent for translation). */
 export const pieces = (english: string): string[] => english.split(/(\{[a-z_]+\})/).filter((p) => !/^\{[a-z_]+\}$/.test(p));
