@@ -1,6 +1,7 @@
 // B7 English glosses: a supporting aid under Hindi/Tamil free text (reasons, questions, answers). Never an authority
 // for decisions, prices, urgency or consent; never written to the ledger; never blocks anything.
-//   - Cache key: sha256 of the exact source text + language pair (ta->en, hi->en). A display-preference change on the
+//   - Cache key: sha256 of the exact source text + language pair (ta->en, hi->en) + the case's domain (garage | ro):
+//     the check_ok screening uses the domain's card, so the same text in two domains is two entries. A display-preference change on the
 //     client never reaches the server, so it can never cause a call.
 //   - Live: Mayura through the SAME SpeechService.translate path (guards, retries, failure categories, spend guard).
 //     Sample: the same call hits the recorded library (RecordedProvider); a miss is NEEDS_KEY, shown as unavailable.
@@ -11,6 +12,7 @@ import type { Provenance } from '../src/engine/provenance.ts';
 import type { RateCard } from '../src/engine/rate-card.ts';
 import { translationMessage, type TranslationCategory } from '../src/render/translation-status.ts';
 import { checkEnglishGloss } from '../src/understand/answer-meaning.ts';
+import { domainOfCase, type Domain } from '../src/understand/domain-pack.ts';
 import type { SpeechService } from './speech.ts';
 
 export type GlossSource = 'ta' | 'hi';
@@ -24,7 +26,7 @@ export interface GlossEntry {
   readonly check_ok: boolean | null;
 }
 
-export const glossHash = (text: string, source: GlossSource): string => createHash('sha256').update(`gloss:${source}->en\n${text.normalize('NFC').replace(/\s+/gu, ' ').trim()}`, 'utf8').digest('hex').slice(0, 32);
+export const glossHash = (text: string, source: GlossSource, domain: Domain): string => createHash('sha256').update(`gloss:${domain}:${source}->en\n${text.normalize('NFC').replace(/\s+/gu, ' ').trim()}`, 'utf8').digest('hex').slice(0, 32);
 
 const UNAVAILABLE = 'English gloss unavailable.';
 
@@ -49,7 +51,7 @@ export class GlossService {
   /** Synchronous cache read for a view. Missing entries are scheduled (background) and reported as pending. */
   peek(caseId: string, text: string | null | undefined, source: GlossSource): (GlossEntry & { hash: string }) | null {
     if (!text || !text.trim()) return null;
-    const hash = glossHash(text, source);
+    const hash = glossHash(text, source, domainOfCase(caseId));
     const hit = this.cache.get(hash);
     if (hit) return { ...hit, hash };
     this.ensure(caseId, text, source);
@@ -58,7 +60,7 @@ export class GlossService {
 
   /** Starts the gloss in the background if it is not cached or running. Never throws. */
   ensure(caseId: string, text: string, source: GlossSource): Promise<void> {
-    const hash = glossHash(text, source);
+    const hash = glossHash(text, source, domainOfCase(caseId));
     const set = this.cases.get(caseId) ?? new Set<string>();
     set.add(hash);
     this.cases.set(caseId, set);

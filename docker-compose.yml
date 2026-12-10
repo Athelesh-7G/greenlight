@@ -23,6 +23,9 @@ services:
       GL_DESIGN: ${GL_DESIGN:-}
       GL_GLOSS: ${GL_GLOSS:-}
       GL_MAX_SAMPLE_CASES: ${GL_MAX_SAMPLE_CASES:-}
+      # Optional upgrade layers; unset or empty means OFF (only "1" turns one on).
+      GL_VOICE: ${GL_VOICE:-}
+      GL_DOMAIN_RO: ${GL_DOMAIN_RO:-}
       # Optional https URL of a hosted Live deployment; empty shows no "Open live workspace" button.
       GL_LIVE_DEMO_URL: ${GL_LIVE_DEMO_URL:-}
     volumes:
