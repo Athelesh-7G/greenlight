@@ -11,7 +11,8 @@ import { ProviderError } from '../src/speech/http.ts';
 import { speechFailureOf, type SpeechFailure } from '../src/speech/stt-errors.ts';
 import { STT_OPERATION_DEADLINE_MS, type SttProvider } from '../src/speech/stt.ts';
 import type { LangCode, TranslateProvider } from '../src/speech/translate.ts';
-import { checkTranslation, type TranslationCheck } from '../src/understand/answer-meaning.ts';
+import { checkTranslation, checkTranslationTe, type TranslationCheck } from '../src/understand/answer-meaning.ts';
+import { TELUGU_MODE, TELUGU_MODEL, type TeluguTranslator } from '../src/speech/translate-telugu.ts';
 import { compareAnchors, crossCheckNotice, type CrossCheckNotice } from '../src/understand/cross-check.ts';
 import { CROSS_CHECK_TIMEOUT_MS, SECOND_MAX_CHARS, type SecondTranslator } from '../src/speech/translate-second.ts';
 import { keytermsFor } from '../src/understand/keyterms.ts';
@@ -39,8 +40,8 @@ export function loadSpeechConfig(file = path.resolve('config/speech.json')): Spe
   return SpeechConfigSchema.parse(JSON.parse(readFileSync(file, 'utf8')));
 }
 
-export type Lang2 = 'hi' | 'ta' | 'en';
-const CODE: Record<Lang2, LangCode> = { hi: 'hi-IN', ta: 'ta-IN', en: 'en-IN' };
+export type Lang2 = 'hi' | 'ta' | 'en' | 'te';
+const CODE: Record<Lang2, LangCode> = { hi: 'hi-IN', ta: 'ta-IN', en: 'en-IN', te: 'te-IN' };
 
 export type SpeechError = { readonly ok: false; readonly status: number; readonly code: string; readonly message: string; readonly providerFault: boolean; readonly category: SpeechFailure };
 
@@ -74,14 +75,14 @@ export interface TranslationOutcome {
 
 const LETTERS = /[\p{L}]/gu;
 /** GL-12: a transcript mostly in a script outside the supported pair is "not this language". */
-export function scriptMismatch(text: string, allowed: readonly ('Latin' | 'Devanagari' | 'Tamil')[]): boolean {
+export function scriptMismatch(text: string, allowed: readonly ('Latin' | 'Devanagari' | 'Tamil' | 'Telugu')[]): boolean {
   const letters = text.match(LETTERS) ?? [];
   if (letters.length < 3) return false;
   const ok = letters.filter((ch) => allowed.some((s) => new RegExp(`\\p{Script=${s}}`, 'u').test(ch))).length;
   return ok / letters.length < 0.7;
 }
 
-const SCRIPTS: Record<Lang2, ('Latin' | 'Devanagari' | 'Tamil')[]> = { hi: ['Devanagari', 'Latin'], ta: ['Tamil', 'Latin'], en: ['Latin', 'Devanagari'] };
+const SCRIPTS: Record<Lang2, ('Latin' | 'Devanagari' | 'Tamil' | 'Telugu')[]> = { hi: ['Devanagari', 'Latin'], ta: ['Tamil', 'Latin'], en: ['Latin', 'Devanagari'], te: ['Telugu', 'Latin'] };
 
 /** B5: an answer preview lives 5 minutes and belongs to exactly one Tamil text (by hash). */
 export const PREVIEW_TTL_MS = 5 * 60_000;
@@ -139,6 +140,8 @@ export class SpeechService {
   private readonly tr: TranslateProvider | null;
   /** Optional second translator for the anchor cross-check (GL_SECOND_TRANSLATOR=1); null = off, no second call. */
   private readonly second: SecondTranslator | null;
+  /** Lane T (DEC-360): Sarvam-Translate for every translation to or from Telugu; null = Telugu translation unavailable. */
+  private readonly te: TeluguTranslator | null;
   private readonly crossCheckTimeoutMs: number;
   /** Second-translator calls started (tests prove the flag off never makes one). */
   crossCheckCalls = 0;
@@ -161,12 +164,13 @@ export class SpeechService {
   /** B6: recorded providers are replayed from files: no spend reservation, no usage line. */
   readonly recorded: boolean;
 
-  constructor(opts: { stt: SttProvider | null; translate: TranslateProvider | null; second?: SecondTranslator | null; crossCheckTimeoutMs?: number; spend: SpendGuard; config: SpeechConfig; rateCard: RateCard; cardFor?: (caseId: string) => RateCard; now: () => number; log?: (line: string) => void }) {
+  constructor(opts: { stt: SttProvider | null; translate: TranslateProvider | null; second?: SecondTranslator | null; telugu?: TeluguTranslator | null; crossCheckTimeoutMs?: number; spend: SpendGuard; config: SpeechConfig; rateCard: RateCard; cardFor?: (caseId: string) => RateCard; now: () => number; log?: (line: string) => void }) {
     this.log = opts.log ?? (() => {});
     this.recorded = (opts.stt !== null && 'recorded' in opts.stt) || (opts.translate !== null && 'recorded' in opts.translate);
     this.stt = opts.stt;
     this.tr = opts.translate;
     this.second = opts.second ?? null;
+    this.te = opts.telugu ?? null;
     this.crossCheckTimeoutMs = opts.crossCheckTimeoutMs ?? CROSS_CHECK_TIMEOUT_MS;
     this.spend = opts.spend;
     this.config = opts.config;
@@ -187,6 +191,13 @@ export class SpeechService {
 
   private cardOf(caseId: string): RateCard {
     return this.cardFor ? this.cardFor(caseId) : this.card;
+  }
+
+  /** The meaning gate for a target language: Telugu is screened through its Tamil read-back (DEC-362). */
+  private check(caseId: string, target: Lang2, input: { source: string; out: string; back: string | null; reviewed: string | null }): TranslationCheck {
+    const card = this.cardOf(caseId);
+    if (target === 'te') return checkTranslationTe({ source: input.source, telugu: input.out, back: input.back, card, reviewed: input.reviewed });
+    return checkTranslation({ source: input.source, hindi: input.out, back: input.back, card, reviewed: input.reviewed });
   }
 
   private draftKey(caseId: string, commandId: string): string {
@@ -248,7 +259,7 @@ export class SpeechService {
     if (fwd.status !== 'ok' || !fwd.text) return { ok: false, outcome: fwd };
     const [back, cross] = await Promise.all([target === 'ta' ? { status: 'ok' as const, text: fwd.text } : this.translate(caseId, fwd.text, target, 'ta'), this.crossCheck(caseId, fwd.text, second)]);
     const backText = back.status === 'ok' ? back.text : null;
-    const check = withCross(checkTranslation({ source: fwd.sent_text, hindi: fwd.text, back: backText, card: this.cardOf(caseId), reviewed: text }), cross);
+    const check = withCross(this.check(caseId, target, { source: fwd.sent_text, out: fwd.text, back: backText, reviewed: text }), cross);
     const preview: AnswerPreview = { id: newPreviewId(), case_id: caseId, text_hash: textHash(caseId, text), target, translated: fwd.text, back: backText, check, provenance: fwd.provenance, at: this.now() };
     this.previews.set(preview.id, preview);
     if (this.previews.size > 500) this.previews.delete(this.previews.keys().next().value!);
@@ -275,7 +286,7 @@ export class SpeechService {
       back = b && b.status === 'ok' ? b.text : null;
       cross = c;
     }
-    const check = outcome.status === 'ok' && outcome.text ? withCross(checkTranslation({ source: outcome.sent_text, hindi: outcome.text, back, card: this.cardOf(caseId), reviewed }), cross) : { ok: true, issues: [] };
+    const check = outcome.status === 'ok' && outcome.text ? withCross(this.check(caseId, target, { source: outcome.sent_text, out: outcome.text, back, reviewed }), cross) : { ok: true, issues: [] };
     const p: ReasonPreview = { id: newPreviewId(), case_id: caseId, item_id: item.item_id, item_version: item.version, source_text: sourceText, outcome, back, check, at: this.now() };
     this.reasonPreviews.set(p.id, p);
     if (this.reasonPreviews.size > 500) this.reasonPreviews.delete(this.reasonPreviews.keys().next().value!);
@@ -313,7 +324,7 @@ export class SpeechService {
       return r;
     }
     const [b, cross] = await Promise.all([this.translate(caseId, hindi, lang, 'ta'), this.crossCheck(caseId, hindi, this.secondTranslation(caseId, source, lang))]);
-    const r: ReasonCheck = b.status === 'ok' && b.text ? { status: 'ok', back: b.text, check: withCross(checkTranslation({ source, hindi, back: b.text, card: this.cardOf(caseId), reviewed }), cross) } : { status: 'failed', message: translationMessage(b.category) };
+    const r: ReasonCheck = b.status === 'ok' && b.text ? { status: 'ok', back: b.text, check: withCross(this.check(caseId, lang, { source, out: hindi, back: b.text, reviewed }), cross) } : { status: 'failed', message: translationMessage(b.category) };
     this.reasonChecks.set(key, r);
     if (this.reasonChecks.size > 2000) this.reasonChecks.delete(this.reasonChecks.keys().next().value!);
     return r;
@@ -475,6 +486,7 @@ export class SpeechService {
    * the rate-card form, and reject output that carries a number the speaker did not say.
    */
   async translate(caseId: string, text: string, source: Lang2, target: Lang2): Promise<TranslationOutcome> {
+    if ((source === 'te' || target === 'te') && source !== target) return this.translateTelugu(caseId, text, source, target);
     const { model, mode, speaker_gender } = this.config.translate;
     const sent = stripVocative(text).trim() || text.trim();
     const base = { sent_text: sent, model, mode, http_status: null, providerFault: false, latency_ms: 0, provenance: null };
@@ -509,6 +521,45 @@ export class SpeechService {
       const category: TranslationCategory = kind === 'rate_limited' ? 'rate_limited' : kind === 'balance_exhausted' || kind === 'auth' ? 'service_account' : kind === 'request' ? 'service_refused' : 'no_response';
       // Logged for diagnosis: category, kind, HTTP status, attempts and the fetch cause code. Never a body or the key.
       this.log(`translate failed: category=${category} kind=${kind} http=${http ?? '-'} attempts=${e instanceof ProviderError ? e.attempts : '-'} ${e instanceof ProviderError && kind === 'network' ? e.message.replace(/^.*network error: /, 'cause=') : ''} latency_ms=${latency_ms}`.trim());
+      return { ...failed(category, { http_status: http, latency_ms }), providerFault: true };
+    }
+  }
+
+  /**
+   * Lane T (DEC-360): the Telugu path, a mirror of translate() with Sarvam-Translate (formal) instead of Mayura: the same
+   * vocative strip, per-case limit, spend reservation (committed on success, released on failure), item-name
+   * normalisation, number guard (now reading Telugu digits and number words) and fail-closed outcomes. No recorded
+   * provider exists for Telugu, so Sample mode has no Telugu (not_configured).
+   */
+  private async translateTelugu(caseId: string, text: string, source: Lang2, target: Lang2): Promise<TranslationOutcome> {
+    const model = TELUGU_MODEL;
+    const mode = TELUGU_MODE;
+    const sent = stripVocative(text).trim() || text.trim();
+    const base = { sent_text: sent, model, mode, http_status: null, providerFault: false, latency_ms: 0, provenance: null };
+    const failed = (category: TranslationCategory, extra: Partial<TranslationOutcome> = {}): TranslationOutcome => ({ ...base, status: category === 'guard_number' ? 'rejected' : 'failed', text: null, category, detail: formatDetail(category, extra.http_status ?? null, null), ...extra });
+    if (!sent) return failed('no_source');
+    if (!this.te || this.recorded) return failed('not_configured');
+    if (!this.limiter.hit(caseId)) return failed('rate_limited');
+    const reservation = await this.reserve({ chars: sent.length });
+    if (!reservation) return failed('spend_cap');
+    const t0 = this.now();
+    try {
+      const raw = await this.te.translate(sent, CODE[source], CODE[target]);
+      await this.commitR(reservation, this.te.label);
+      const latency_ms = this.now() - t0;
+      const out = normaliseItemNames(raw.trim(), this.cardOf(caseId));
+      const guard = guardNumbers(sent, out);
+      if (!guard.ok) return { ...failed('guard_number', { latency_ms }), detail: formatDetail('guard_number', null, guard.extra.join(', ')) };
+      if (!out) return failed('empty', { latency_ms });
+      return { ...base, status: 'ok', text: out, detail: null, category: 'ok', latency_ms, provenance: liveProvenance('translation', model, mode) };
+    } catch (e) {
+      this.releaseR(reservation);
+      if (e instanceof NeedsKeyError) return failed('needs_key');
+      const latency_ms = this.now() - t0;
+      const kind = e instanceof ProviderError ? e.kind : 'unknown';
+      const http = e instanceof ProviderError ? e.status : null;
+      const category: TranslationCategory = kind === 'rate_limited' ? 'rate_limited' : kind === 'balance_exhausted' || kind === 'auth' ? 'service_account' : kind === 'request' ? 'service_refused' : 'no_response';
+      this.log(`translate (te) failed: category=${category} kind=${kind} http=${http ?? '-'} latency_ms=${latency_ms}`);
       return { ...failed(category, { http_status: http, latency_ms }), providerFault: true };
     }
   }

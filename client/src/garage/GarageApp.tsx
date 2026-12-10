@@ -27,7 +27,7 @@ import { clipRecording, leaveSample, useConfig, useScenario, type ClipStatus, ty
 import { ComputedChip, ProvChip, SampleBanner, WhatsReal } from '../ui/Provenance.tsx';
 import { DisplayProvider, DisplayToggle, GlossBlock, useDisplay, useDisplayPref } from '../ui/bilingual.tsx';
 import { fill, Tx, txs, type Pair } from '../ui/tx.tsx';
-import { DOMAIN_FORM, DOMAIN_LABEL, forDomain, G, type GarageDomain, type GKey } from './strings.ts';
+import { DOMAIN_FORM, DOMAIN_LABEL, forDomain, forTelugu, G, type GarageDomain, type GKey } from './strings.ts';
 import { domainOfCase } from '../../../src/understand/domain-pack.ts';
 import { InfoTip } from '../ui/InfoTip.tsx';
 import { priceSanity } from './price-sanity.ts';
@@ -84,13 +84,16 @@ function useCmd(override?: (v: MechanicView) => void) {
 }
 
 // ---------------- B8: bilingual strings with the customer's name filled in ----------------
-const NamesCtx = createContext<{ name: string; nameTa: string; domain?: GarageDomain }>({ name: 'Deepak', nameTa: 'தீபக்' });
+const NamesCtx = createContext<{ name: string; nameTa: string; domain?: GarageDomain; te?: boolean }>({ name: 'Deepak', nameTa: 'தீபக்' });
 /** DEC-236: the RO service is offered only with GL_DOMAIN_RO=1 (/api/config shows domainRo: true only then). */
 const roOffered = (config: unknown): boolean => (config as { domainRo?: unknown } | null)?.domainRo === true;
+/** Lane T (DEC-367): Telugu is a choice only when /api/config says telugu: true (the server's review gate). */
+const teluguOffered = (config: unknown): boolean => (config as { telugu?: unknown } | null)?.telugu === true;
+const teluguDraft = (config: unknown): boolean => (config as { teluguDraft?: unknown } | null)?.teluguDraft === true;
 function useG() {
-  const { domain = 'garage', ...names } = useContext(NamesCtx);
+  const { domain = 'garage', te = false, ...names } = useContext(NamesCtx);
   const d = useDisplay();
-  const p = (k: GKey, vars: Readonly<Record<string, string | number>> = {}): Pair => fill(forDomain(G[k], domain), { ...names, ...vars });
+  const p = (k: GKey, vars: Readonly<Record<string, string | number>> = {}): Pair => fill(forTelugu(forDomain(G[k], domain), te), { ...names, ...vars });
   return { p, s: (k: GKey, vars?: Readonly<Record<string, string | number>>) => txs(p(k, vars), d.pref, 'ta') };
 }
 function GT({ k, vars, inline = false, className }: { k: GKey; vars?: Readonly<Record<string, string | number>>; inline?: boolean; className?: string }) {
@@ -253,7 +256,11 @@ function CaseList() {
     // The flag is known only after /api/config: without it, an RO preselection falls back to the garage defaults.
     if (config && !ro && domain === 'ro') setDomain('garage');
   }, [config, ro]);
-  const [lang, setLang] = useState<'hi' | 'en'>('hi');
+  const [lang, setLang] = useState<'hi' | 'en' | 'te'>('hi');
+  // Default stays Hindi; if Telugu stops being offered, a Telugu choice falls back to Hindi.
+  useEffect(() => {
+    if (config && !teluguOffered(config) && lang === 'te') setLang('hi');
+  }, [config, lang]);
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -327,6 +334,13 @@ function CaseList() {
               <button type="button" aria-pressed={lang === 'en'} onClick={() => setLang('en')}>
                 English
               </button>
+              {teluguOffered(config) && (
+                // Lane T: Tamil option label "தெலுங்கு" is a DRAFT (needs native Tamil review, lane notes).
+                <button type="button" aria-pressed={lang === 'te'} onClick={() => setLang('te')} data-lang-option="te">
+                  <span lang="te">తెలుగు</span> · <span lang="ta">தெலுங்கு</span>
+                  {teluguDraft(config) && <span lang="en"> (draft)</span>}
+                </button>
+              )}
             </div>
           </div>
           <Button variant="primary" type="submit" icon="plus" loading={busy} loadingText="Creating…" disabled={vehicle.trim() === ''}>
@@ -1978,7 +1992,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
   if (!view) return shell(<Skeleton lines={5} label={G.loadingCase.en} />);
 
   const caseDomain = domainOfCase(view.case_id);
-  const names = { name: view.customer_name, nameTa: view.customer_name_ta ?? view.customer_name, ...(caseDomain === 'ro' ? { domain: caseDomain } : {}) };
+  const names = { name: view.customer_name, nameTa: view.customer_name_ta ?? view.customer_name, ...(caseDomain === 'ro' ? { domain: caseDomain } : {}), ...(view.customer_language === 'te' ? { te: true } : {}) };
   const drafts = view.items.filter((i) => i.state === 'PROPOSED');
   const activeSel = view.selection?.status === 'ACTIVE' ? view.selection : null;
   const inSel = (id: string) => !!activeSel && (activeSel.items.some((i) => i.item_id === id) || activeSel.deferred.some((d) => d.item_id === id));
@@ -2283,7 +2297,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
                       {names.nameTa !== names.name && <span lang="en"> · {names.name}</span>}
                     </Chip>
                     <Chip>
-                      <Icon name="chat" size={16} /> {view.customer_language === 'hi' ? <span lang="hi">हिन्दी</span> : 'English'}
+                      <Icon name="chat" size={16} /> {view.customer_language === 'hi' ? <span lang="hi">हिन्दी</span> : view.customer_language === 'te' ? <span lang="te">తెలుగు</span> : 'English'}
                     </Chip>
                     {(caseDomain === 'ro' || roOffered(config)) && (
                       <Chip>

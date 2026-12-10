@@ -1,0 +1,305 @@
+{
+  "note": "Telugu rate-card item names (garage + RO cards). text = machine DRAFT until a native Telugu speaker reviews it (scripts/apply-telugu-review.ts sets reviewed: true). Customer-facing Telugu item names come only from this table, never from live translation (DEC-360).",
+  "entries": {
+    "brake_pad_set": {
+      "english": "Brake pad set (front)",
+      "tamil": "பிரேக் பேட் செட்",
+      "text": "బ్రేక్ ప్యాడ్ సెట్ (ఫ్రంట్)",
+      "reviewed": false
+    },
+    "chain_set": {
+      "english": "Chain set",
+      "tamil": "செயின் செட்",
+      "text": "గొలుసు సెట్",
+      "reviewed": false
+    },
+    "horn": {
+      "english": "Horn",
+      "tamil": "ஹாரன்",
+      "text": "కొమ్ము",
+      "reviewed": false
+    },
+    "clutch_cable": {
+      "english": "Clutch cable",
+      "tamil": "கிளட்ச் கேபிள்",
+      "text": "క్లచ్ కేబుల్",
+      "reviewed": false
+    },
+    "spark_plug": {
+      "english": "Spark plug",
+      "tamil": "ஸ்பார்க் பிளக்",
+      "text": "స్పార్క్ ప్లగ్",
+      "reviewed": false
+    },
+    "headlight_bulb": {
+      "english": "Headlight bulb",
+      "tamil": "ஹெட்லைட் பல்ப்",
+      "text": "హెడ్‌లైట్ బల్బ్",
+      "reviewed": false
+    },
+    "front_tyre": {
+      "english": "Front tyre",
+      "tamil": "முன் டயர்",
+      "text": "ముందు టైరు",
+      "reviewed": false
+    },
+    "battery": {
+      "english": "Battery",
+      "tamil": "பேட்டரி",
+      "text": "బ్యాటరీ",
+      "reviewed": false
+    },
+    "engine_oil": {
+      "english": "Engine oil",
+      "tamil": "இன்ஜின் ஆயில்",
+      "text": "ఇంజిన్ ఆయిల్",
+      "reviewed": false
+    },
+    "air_filter": {
+      "english": "Air filter",
+      "tamil": "ஏர் ஃபில்டர்",
+      "text": "గాలి వడపోత (ఎయిర్ ఫిల్టర్)",
+      "reviewed": false
+    },
+    "water_wash": {
+      "english": "Water wash",
+      "tamil": "வாட்டர் வாஷ்",
+      "text": "నీటితో కడగడం",
+      "reviewed": false
+    },
+    "general_service": {
+      "english": "General service",
+      "tamil": "ஜெனரல் சர்வீஸ்",
+      "text": "సాధారణ సేవ",
+      "reviewed": false
+    },
+    "puncture_repair": {
+      "english": "Puncture repair (tube)",
+      "tamil": "டியூப் பஞ்சர் ஒட்டுதல்",
+      "text": "పంక్చర్ రిపేర్ (ట్యూబ్)",
+      "reviewed": false
+    },
+    "accelerator_cable": {
+      "english": "Accelerator cable",
+      "tamil": "ஆக்சிலரேட்டர் கேபிள்",
+      "text": "యాక్సిలరేటర్ కేబుల్",
+      "reviewed": false
+    },
+    "carburettor_cleaning": {
+      "english": "Carburettor cleaning",
+      "tamil": "கார்பரேட்டர் கிளீனிங்",
+      "text": "కార్బ్యురేటర్ శుభ్రపరచడం",
+      "reviewed": false
+    },
+    "rear_tyre": {
+      "english": "Rear tyre",
+      "tamil": "பின் டயர்",
+      "text": "వెనుక టైరు",
+      "reviewed": false
+    },
+    "front_tube": {
+      "english": "Front tube",
+      "tamil": "முன் டியூப்",
+      "text": "ముందు గొట్టం",
+      "reviewed": false
+    },
+    "rear_tube": {
+      "english": "Rear tube",
+      "tamil": "பின் டியூப்",
+      "text": "వెనుక గొట్టం",
+      "reviewed": false
+    },
+    "rear_brake_shoe": {
+      "english": "Brake shoe (rear)",
+      "tamil": "பிரேக் ஷூ",
+      "text": "బ్రేక్ షూ (వెనుక)",
+      "reviewed": false
+    },
+    "brake_cable": {
+      "english": "Brake cable",
+      "tamil": "பிரேக் கேபிள்",
+      "text": "బ్రేక్ కేబుల్",
+      "reviewed": false
+    },
+    "speedometer_cable": {
+      "english": "Speedometer cable",
+      "tamil": "மீட்டர் கேபிள்",
+      "text": "స్పీడోమీటర్ కేబుల్",
+      "reviewed": false
+    },
+    "oil_filter": {
+      "english": "Oil filter",
+      "tamil": "ஆயில் ஃபில்டர்",
+      "text": "ఆయిల్ ఫిల్టర్",
+      "reviewed": false
+    },
+    "clutch_plates": {
+      "english": "Clutch plates",
+      "tamil": "கிளட்ச் பிளேட்",
+      "text": "క్లచ్ ప్లేట్లు",
+      "reviewed": false
+    },
+    "indicator_bulb": {
+      "english": "Indicator bulb",
+      "tamil": "இண்டிகேட்டர் பல்பு",
+      "text": "సూచిక బల్బ్",
+      "reviewed": false
+    },
+    "tail_lamp_bulb": {
+      "english": "Tail lamp bulb",
+      "tamil": "டெயில் லைட் பல்பு",
+      "text": "వెనుక లైట్ బల్బ్",
+      "reviewed": false
+    },
+    "mirror": {
+      "english": "Mirror",
+      "tamil": "மிரர்",
+      "text": "అద్దం",
+      "reviewed": false
+    },
+    "side_stand_spring": {
+      "english": "Side stand spring",
+      "tamil": "சைடு ஸ்டாண்ட் ஸ்ப்ரிங்",
+      "text": "సైడ్ స్టాండ్ స్ప్రింగ్",
+      "reviewed": false
+    },
+    "self_motor_repair": {
+      "english": "Self-starter repair",
+      "tamil": "செல்ஃப் மோட்டார் ரிப்பேர்",
+      "text": "స్వయం-ప్రారంభ మరమ్మత్తు",
+      "reviewed": false
+    },
+    "fork_oil_seal": {
+      "english": "Front fork oil seal",
+      "tamil": "ஃபோர்க் சீல்",
+      "text": "ఫ్రంట్ ఫోర్క్ ఆయిల్ సీల్",
+      "reviewed": false
+    },
+    "rear_shock_absorber": {
+      "english": "Rear shock absorber",
+      "tamil": "பின் ஷாக் அப்சார்பர்",
+      "text": "వెనుక షాక్ అబ్జార్బర్",
+      "reviewed": false
+    },
+    "wheel_bearing": {
+      "english": "Wheel bearing",
+      "tamil": "வீல் பேரிங்",
+      "text": "చక్ర బేరింగ్",
+      "reviewed": false
+    },
+    "chain_adjust": {
+      "english": "Chain lube and adjust",
+      "tamil": "செயின் டைட் மற்றும் லூப்",
+      "text": "గొలుసు లూబ్రికెంట్ వేసి సరిచేయండి.",
+      "reviewed": false
+    },
+    "drive_belt": {
+      "english": "Drive belt (scooter)",
+      "tamil": "பெல்ட்",
+      "text": "డ్రైవ్ బెల్ట్ (స్కూటర్)",
+      "reviewed": false
+    },
+    "roller_weights": {
+      "english": "Roller weights (scooter)",
+      "tamil": "ரோலர்",
+      "text": "రోలర్ వెయిట్స్ (స్కూటర్)",
+      "reviewed": false
+    },
+    "wiring_repair": {
+      "english": "Wiring repair",
+      "tamil": "வயரிங் ரிப்பேர்",
+      "text": "వైరింగ్ మరమ్మత్తు",
+      "reviewed": false
+    },
+    "ro_visit": {
+      "english": "Service visit / inspection",
+      "tamil": "சர்வீஸ் விசிட்",
+      "text": "సేవా సందర్శన / తనిఖీ",
+      "reviewed": false
+    },
+    "ro_sediment_filter": {
+      "english": "Sediment (spun) filter",
+      "tamil": "செடிமென்ட் ஃபில்டர்",
+      "text": "సెడిమెంట్ (స్పిన్) ఫిల్టర్",
+      "reviewed": false
+    },
+    "ro_pre_carbon": {
+      "english": "Pre-carbon filter",
+      "tamil": "ப்ரீ கார்பன் ஃபில்டர்",
+      "text": "ప్రీ-కార్బన్ ఫిల్టర్",
+      "reviewed": false
+    },
+    "ro_post_carbon": {
+      "english": "Post-carbon filter",
+      "tamil": "போஸ்ட் கார்பன் ஃபில்டர்",
+      "text": "పోస్ట్-కార్బన్ ఫిల్టర్",
+      "reviewed": false
+    },
+    "ro_membrane": {
+      "english": "RO membrane",
+      "tamil": "ஆர்ஓ மெம்பரேன்",
+      "text": "RO పొర",
+      "reviewed": false
+    },
+    "ro_uv_lamp": {
+      "english": "UV lamp",
+      "tamil": "யூவி லேம்ப்",
+      "text": "UV దీపం",
+      "reviewed": false
+    },
+    "ro_uf_membrane": {
+      "english": "UF membrane",
+      "tamil": "யூஎஃப் மெம்பரேன்",
+      "text": "UF పొర",
+      "reviewed": false
+    },
+    "ro_booster_pump": {
+      "english": "Booster pump",
+      "tamil": "பூஸ்டர் பம்ப்",
+      "text": "బూస్టర్ పంప్",
+      "reviewed": false
+    },
+    "ro_smps": {
+      "english": "SMPS / adaptor",
+      "tamil": "அடாப்டர் (SMPS)",
+      "text": "SMPS / అడాప్టర్",
+      "reviewed": false
+    },
+    "ro_solenoid_valve": {
+      "english": "Solenoid valve",
+      "tamil": "சோலனாய்டு வால்வு",
+      "text": "సోలెనాయిడ్ వాల్వ్",
+      "reviewed": false
+    },
+    "ro_float_valve": {
+      "english": "Float valve",
+      "tamil": "ஃப்ளோட் வால்வு",
+      "text": "ఫ్లోట్ వాల్వ్",
+      "reviewed": false
+    },
+    "ro_tank_cleaning": {
+      "english": "Tank cleaning",
+      "tamil": "டேங்க் கிளீனிங்",
+      "text": "ట్యాంక్ శుభ్రపరచడం",
+      "reviewed": false
+    },
+    "ro_mineral_cartridge": {
+      "english": "Mineral / TDS cartridge",
+      "tamil": "மினரல் கார்ட்ரிட்ஜ்",
+      "text": "ఖనిజ / టిడిఎస్ గుళిక",
+      "reviewed": false
+    },
+    "ro_pipe_fitting": {
+      "english": "Pipe / tap / fitting",
+      "tamil": "பைப் / டேப் / ஃபிட்டிங்",
+      "text": "పైపు / కుళాయి / బిగికట్టు",
+      "reviewed": false
+    },
+    "ro_installation": {
+      "english": "Installation / reinstallation",
+      "tamil": "இன்ஸ்டலேஷன்",
+      "text": "సంస్థాపన / పునర్నిర్మాణం",
+      "reviewed": false
+    }
+  }
+}

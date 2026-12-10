@@ -10,6 +10,7 @@ import { lineTotal } from '../engine/money.ts';
 import { summary, type SummaryLine } from '../engine/summary.ts';
 import { canonicalJson, CHAIN_ALGORITHM, GENESIS_HASH, type ChainLine } from '../ledger/verify-core.ts';
 import { formatRupees } from './numbers.ts';
+import { labelIn, teString, type CustomerLang } from './telugu.ts';
 
 export const RECEIPT_FORMAT = 'greenlight-receipt/1';
 
@@ -17,7 +18,11 @@ export interface Names {
   readonly en: string;
   readonly hi: string;
   readonly ta: string;
+  /** Lane T: only on a Telugu case's lines, from the Telugu label table (never from translation). */
+  readonly te?: string;
 }
+/** A name in a customer language; English when the record has none in that language. */
+export const nameIn = (n: Names, lang: CustomerLang): string => n[lang] ?? n.en;
 
 export interface ReceiptLine {
   readonly item_id: string;
@@ -82,7 +87,7 @@ export interface Receipt {
   readonly garage_name: string | null;
   readonly vehicle_label: string | null;
   readonly customer_name: string | null;
-  readonly customer_language: Lang;
+  readonly customer_language: CustomerLang;
   readonly generated_at: string;
   readonly generated_at_ist: string;
   readonly ledger_length: number;
@@ -192,7 +197,7 @@ interface Wording {
   readonly short_note: string;
 }
 
-export const RECEIPT_TEXT: Readonly<Record<Lang, Wording>> = {
+const RECEIPT_BASE: Readonly<Record<Lang, Wording>> = {
   en: {
     title: 'Greenlight record',
     receipt: 'Receipt',
@@ -378,6 +383,41 @@ export const RECEIPT_TEXT: Readonly<Record<Lang, Wording>> = {
   },
 };
 
+// Lane T (DEC-363): Telugu receipt wording from the Telugu strings table ("r.<key>"; functions use {a}/{b} placeholders
+// in their English); anything not drafted, or not usable, stays English. Read at call time, so a reviewed table applies.
+const TE_KEEP = new Set(['list_sep', 'share_end', 'draft_note']);
+type Fn1x = (a: string) => string;
+type Fn2x = (a: string, b: string) => string;
+function teWording(): Wording {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(RECEIPT_BASE.en) as Array<[string, string | Fn1x | Fn2x]>) {
+    if (typeof v === 'string') out[k] = TE_KEEP.has(k) || !v ? v : teString(`r.${k}`, v);
+    else if (v.length <= 1) out[k] = (a: string) => teString(`r.${k}`, (v as Fn1x)('{a}'), { a });
+    else out[k] = (a: string, b: string) => teString(`r.${k}`, (v as Fn2x)('{a}', '{b}'), { a, b });
+  }
+  return out as unknown as Wording;
+}
+/** The receipt's Telugu table keys with their English (drafting and review scripts). */
+export function receiptTeluguSources(): Array<{ key: string; english: string }> {
+  const list: Array<{ key: string; english: string }> = [];
+  for (const [k, v] of Object.entries(RECEIPT_BASE.en) as Array<[string, string | Fn1x | Fn2x]>) {
+    if (typeof v === 'string') {
+      if (!TE_KEEP.has(k) && v) list.push({ key: `r.${k}`, english: v });
+    } else list.push({ key: `r.${k}`, english: v.length <= 1 ? (v as Fn1x)('{a}') : (v as Fn2x)('{a}', '{b}') });
+  }
+  list.push({ key: 'r.disclaimer', english: DISCLAIMER.en }, { key: 'r.privacy', english: PRIVACY_NOTICE.en }, { key: 'r.ro_vehicle', english: 'Water purifier' });
+  return list;
+}
+export const RECEIPT_TEXT: Readonly<Record<CustomerLang, Wording>> = {
+  ...RECEIPT_BASE,
+  get te() {
+    return teWording();
+  },
+};
+/** The disclaimer and privacy notice in a customer language. */
+export const disclaimerIn = (lang: CustomerLang): string => (lang === 'te' ? teString('r.disclaimer', DISCLAIMER.en) : DISCLAIMER[lang]);
+export const privacyIn = (lang: CustomerLang): string => (lang === 'te' ? teString('r.privacy', PRIVACY_NOTICE.en) : PRIVACY_NOTICE[lang]);
+
 // ---------------- time (IST = UTC+05:30, no Intl so output is identical everywhere) ----------------
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
@@ -400,17 +440,19 @@ export function istDateTime(iso: string): string {
 
 // ---------------- building ----------------
 
-function namesFor(card: RateCard | null, item: Pick<Item, 'key' | 'label'>): Names {
+function namesFor(card: RateCard | null, item: Pick<Item, 'key' | 'label'>, te = false): Names {
   const r = card?.items.find((i) => i.key === item.key);
-  return r ? { en: r.labels.en, hi: r.labels.hi, ta: r.labels.ta } : { en: item.label, hi: item.label, ta: item.label };
+  const n = r ? { en: r.labels.en, hi: r.labels.hi, ta: r.labels.ta } : { en: item.label, hi: item.label, ta: item.label };
+  // Lane T: a Telugu case's lines carry the Telugu label-table name (English when the table has none).
+  return te && r && card ? { ...n, te: labelIn(card, item.key, 'te') } : n;
 }
 
-function toLine(item: Item, l: SummaryLine, card: RateCard | null): ReceiptLine {
+function toLine(item: Item, l: SummaryLine, card: RateCard | null, te = false): ReceiptLine {
   const stated = item.urgency_source !== null && item.urgency !== 'unspecified' ? item.urgency : null;
   return {
     item_id: item.item_id,
     key: item.key,
-    names: namesFor(card, item),
+    names: namesFor(card, item, te),
     version: item.version,
     qty: item.qty,
     unit_price_paise: item.unit_price_paise,
@@ -456,7 +498,7 @@ function fold(events: readonly unknown[], card: RateCard | null): Folded {
         history.push({
           item_id: snap.item_id,
           key: snap.key,
-          names: namesFor(card, item),
+          names: namesFor(card, item, state.customer_language === 'te'),
           version: snap.version,
           qty: snap.qty,
           unit_price_paise: snap.unit_price_paise,
@@ -497,7 +539,7 @@ export function buildReceipt(lines: readonly ChainLine[], card: RateCard | null,
   const { state } = folded;
   if (folded.confirmations.length === 0) throw new ReceiptError('NO_CONFIRMATION', 'Nothing has been confirmed yet.');
   const s = summary(state);
-  const line = (l: SummaryLine) => toLine(state.items[l.item_id]!, l, card);
+  const line = (l: SummaryLine) => toLine(state.items[l.item_id]!, l, card, state.customer_language === 'te');
   const head = lines.at(-1)!.hash;
   const caseId = state.case_id ?? '';
   return {
@@ -532,15 +574,15 @@ export function buildExport(lines: readonly ChainLine[], card: RateCard | null, 
 
 const shortName = (n: string) => n.replace(/\s*\([^)]*\)\s*/g, ' ').trim();
 
-function lineText(l: ReceiptLine, lang: Lang): string {
+function lineText(l: ReceiptLine, lang: CustomerLang): string {
   const w = RECEIPT_TEXT[lang];
   const qty = l.qty > 1 ? ` × ${l.qty} (${formatRupees(l.unit_price_paise)} ${w.each})` : '';
-  return `${l.names[lang]} v${l.version}${qty}: ${formatRupees(l.line_total_paise)}`;
+  return `${nameIn(l.names, lang)} v${l.version}${qty}: ${formatRupees(l.line_total_paise)}`;
 }
 
-export function historyText(h: ApprovalRecord, lang: Lang): string {
+export function historyText(h: ApprovalRecord, lang: CustomerLang): string {
   const w = RECEIPT_TEXT[lang];
-  let out = w.history_confirmed(`${h.names[lang]} v${h.version} ${formatRupees(h.line_total_paise)}`, istTime(h.confirmed_at));
+  let out = w.history_confirmed(`${nameIn(h.names, lang)} v${h.version} ${formatRupees(h.line_total_paise)}`, istTime(h.confirmed_at));
   if (h.voided) {
     const t = istTime(h.voided.at);
     const c = h.voided.change;
@@ -552,12 +594,13 @@ export function historyText(h: ApprovalRecord, lang: Lang): string {
 /** DEC-236: the receipt noun for what was serviced, by the case's domain ("ro-" case IDs are the RO / water-purifier
  * service). Every other word is the same in both domains. */
 const RO_SUBJECT: Readonly<Record<Lang, string>> = { en: 'Water purifier', hi: 'वॉटर प्यूरीफ़ायर', ta: 'வாட்டர் ப்யூரிஃபையர்' };
-export function receiptWording(lang: Lang, caseId: string): Wording {
-  return caseId.startsWith('ro-') ? { ...RECEIPT_TEXT[lang], vehicle: RO_SUBJECT[lang] } : RECEIPT_TEXT[lang];
+export function receiptWording(lang: CustomerLang, caseId: string): Wording {
+  const subject = lang === 'te' ? teString('r.ro_vehicle', RO_SUBJECT.en) : RO_SUBJECT[lang];
+  return caseId.startsWith('ro-') ? { ...RECEIPT_TEXT[lang], vehicle: subject } : RECEIPT_TEXT[lang];
 }
 
 /** Plain-text rendering (print view, evidence, tests). The verification block is last, under the plain sentence. */
-export function receiptText(r: Receipt, lang: Lang): string {
+export function receiptText(r: Receipt, lang: CustomerLang): string {
   const w = receiptWording(lang, r.case_id);
   const out: string[] = [];
   out.push(w.title);
@@ -575,8 +618,8 @@ export function receiptText(r: Receipt, lang: Lang): string {
     out.push('', w.pending);
     for (const l of r.pending) out.push(`  ${lineText(l, lang)}`);
   }
-  if (r.later.length > 0) out.push('', `${w.later}: ${r.later.map((l) => l.names[lang]).join(w.list_sep)}`);
-  if (r.declined.length > 0) out.push('', `${w.declined}: ${r.declined.map((l) => l.names[lang]).join(w.list_sep)}`);
+  if (r.later.length > 0) out.push('', `${w.later}: ${r.later.map((l) => nameIn(l.names, lang)).join(w.list_sep)}`);
+  if (r.declined.length > 0) out.push('', `${w.declined}: ${r.declined.map((l) => nameIn(l.names, lang)).join(w.list_sep)}`);
   out.push('', w.history);
   for (const h of r.history) out.push(`  ${historyText(h, lang)}`);
   out.push('', w.check_sentence);
@@ -586,15 +629,15 @@ export function receiptText(r: Receipt, lang: Lang): string {
   out.push(`  ${w.t_head}: ${r.verification.head_hash}`);
   out.push(`  ${w.t_genesis}: ${r.verification.genesis_hash}`);
   out.push(`  ${w.t_method}: ${r.verification.algorithm}`);
-  out.push('', DISCLAIMER[lang]);
+  out.push('', disclaimerIn(lang));
   if (w.draft_note) out.push(w.draft_note);
   return out.join('\n');
 }
 
 /** One-paragraph share summary from templates + ledger values. */
-export function shareText(r: Receipt, lang: Lang): string {
+export function shareText(r: Receipt, lang: CustomerLang): string {
   const w = RECEIPT_TEXT[lang];
-  const name = (l: ReceiptLine) => (lang === 'en' ? shortName(l.names.en) : l.names[lang]);
+  const name = (l: ReceiptLine) => (lang === 'en' ? shortName(l.names.en) : nameIn(l.names, lang));
   const items = r.authorised.map((l) => `${name(l)} ${formatRupees(l.line_total_paise)}`).join(w.list_sep);
   const parts = [`${w.share_intro}${items}${w.share_end}`, `${w.share_total} ${formatRupees(r.total_paise)}${w.share_end}`];
   if (r.pending.length > 0) parts.push(`${w.share_pending} ${r.pending.map((l) => `${name(l)} ${formatRupees(l.line_total_paise)}`).join(w.list_sep)}${w.share_end}`);

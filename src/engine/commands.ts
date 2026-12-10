@@ -23,7 +23,7 @@ const OpenCase = z.strictObject({
   garage_name: z.string().max(200).optional(),
   vehicle_label: z.string().trim().min(1).max(80).optional(),
   /** Language of translated content and spoken audio for the customer (default hi). */
-  customer_language: z.enum(['hi', 'en', 'ta']).optional(),
+  customer_language: z.enum(['hi', 'en', 'ta', 'te']).optional(),
   customer_name: z.string().trim().min(1).max(60).optional(),
   customer_name_ta: z.string().trim().min(1).max(60).optional(),
 });
@@ -130,7 +130,7 @@ const AskQuestion = z.strictObject({
   provider: z.string().max(200).optional(),
   original_transcript: Text.optional(),
   translated_text: z.string().max(4000).nullable().optional(),
-  target_language: z.enum(['hi', 'ta', 'en']).optional(),
+  target_language: z.enum(['hi', 'ta', 'en', 'te']).optional(),
   translation_status: z.enum(['ok', 'rejected', 'failed']).optional(),
   /** B6 (additive, evidence only): recorded or live origin of the STT and translation results. */
   provenance: ProvenanceList.optional(),
@@ -144,7 +144,7 @@ const SendAnswer = z.strictObject({
   /** The mechanic's own corrected transcript (Tamil); GL-18. */
   corrected_text: NonBlank,
   translated_text: NonBlank,
-  target_language: z.enum(['hi', 'ta', 'en']),
+  target_language: z.enum(['hi', 'ta', 'en', 'te']),
   translation_label: z.literal('machine_translated'),
   provider: z.string().max(200).optional(),
   question_id: z.string().max(128).optional(),
@@ -177,7 +177,7 @@ const RecordReasonTranslation = z.strictObject({
   source_text: Text,
   sent_text: Text,
   translated_text: z.string().max(4000).nullable(),
-  target_language: z.enum(['hi', 'ta', 'en']),
+  target_language: z.enum(['hi', 'ta', 'en', 'te']),
   status: z.enum(['ok', 'rejected', 'failed']),
   detail: z.string().max(300).nullable(),
   model: z.string().max(60),

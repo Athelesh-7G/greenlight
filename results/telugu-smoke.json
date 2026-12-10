@@ -1,0 +1,55 @@
+{
+  "at": "2026-12-10T20:29:09.168Z",
+  "model": "sarvam-translate:v1",
+  "mode": "formal",
+  "rows": [
+    {
+      "tamil": "பிரேக் பேட் இப்பவே மாத்தணும்.",
+      "telugu": "బ్రేక్ ప్యాడ్‌లను ఇప్పుడే మార్చాలి.",
+      "back": "பிரேக் பேட்களை இப்போதே மாற்ற வேண்டும்.",
+      "ok": true,
+      "category": "ok",
+      "check": {
+        "ok": true,
+        "issues": []
+      },
+      "latency_ms": 2888
+    },
+    {
+      "tamil": "ஹாரனை அப்புறம் பார்த்துக்கலாம்.",
+      "telugu": "హార్న్ గురించి తర్వాత చూసుకుందాం.",
+      "back": "கொம்பைப்பற்றி பிறகு பார்க்கலாம்.",
+      "ok": true,
+      "category": "ok",
+      "check": {
+        "ok": false,
+        "issues": [
+          {
+            "kind": "item_lost",
+            "detail": "Horn is missing from the Telugu (read back into Tamil)."
+          }
+        ]
+      },
+      "latency_ms": 2266
+    },
+    {
+      "tamil": "செயின் செட் 1200 ரூபாய் ஆகும்.",
+      "telugu": "ఆ గొలుసు సెట్ ధర 1200 రూపాయలు.",
+      "back": "அந்த சங்கிலித் தொகுப்பின் விலை 1200 ரூபாய்.",
+      "ok": true,
+      "category": "ok",
+      "check": {
+        "ok": false,
+        "issues": [
+          {
+            "kind": "item_lost",
+            "detail": "Chain set is missing from the Telugu (read back into Tamil)."
+          }
+        ]
+      },
+      "latency_ms": 2458
+    }
+  ],
+  "smoke_paise": 42,
+  "total_paise": 1128
+}

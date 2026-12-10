@@ -317,6 +317,12 @@ const RO_SWAPS: ReadonlyArray<readonly [RegExp, string]> = [
 ];
 const swap = (s: string | undefined) => (s === undefined ? undefined : RO_SWAPS.reduce((x, [re, to]) => x.replace(re, to), s));
 /** A label for a case's domain: unchanged for the garage; technician and "garage" words swapped for RO. */
+/** Lane T: a Telugu case names Telugu where the strings say Hindi (Tamil "தெலுங்கு" is a DRAFT, needs native review). */
+export function forTelugu(p: Pair, te: boolean): Pair {
+  if (!te) return p;
+  const sw = (s: string | undefined) => s?.replace(/\bHindi\b/g, 'Telugu').replace(/இந்தி/g, 'தெலுங்கு');
+  return { en: sw(p.en)!, ...(p.hi !== undefined ? { hi: p.hi } : {}), ...(p.ta !== undefined ? { ta: sw(p.ta)! } : {}) };
+}
 export function forDomain(p: Pair, domain: GarageDomain): Pair {
   if (domain === 'garage') return p;
   return { en: swap(p.en)!, ...(p.hi !== undefined ? { hi: swap(p.hi)! } : {}), ...(p.ta !== undefined ? { ta: swap(p.ta)! } : {}) };

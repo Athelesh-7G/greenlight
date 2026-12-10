@@ -162,7 +162,7 @@ export interface CaseState {
   readonly case_id: string | null;
   readonly garage_name: string | null;
   readonly vehicle_label: string | null;
-  readonly customer_language: 'hi' | 'en' | 'ta';
+  readonly customer_language: 'hi' | 'en' | 'ta' | 'te';
   readonly customer_name: string | null;
   readonly customer_name_ta: string | null;
   readonly turns: Readonly<Record<string, TurnRecord>>;

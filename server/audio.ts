@@ -37,7 +37,8 @@ export class ReadbackAudio {
   }
 
   voiceFor(lang: CustomerLanguage): Voice | undefined {
-    return this.voices[lang];
+    // Lane T (DEC-364): no Telugu voice in stage 1, so a Telugu case reports 'no_voice' (read and confirm by tap).
+    return lang === 'te' ? undefined : this.voices[lang];
   }
 
   /** B6: recorded (Sample mode) audio is replayed from files; it is never metered and never falls back to a call. */

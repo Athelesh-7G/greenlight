@@ -7,6 +7,7 @@ import request from 'supertest';
 import type { SttOptions, SttProvider } from '../src/speech/stt.ts';
 import type { TranslateProvider } from '../src/speech/translate.ts';
 import type { SecondTranslator } from '../src/speech/translate-second.ts';
+import type { TeluguTranslator } from '../src/speech/translate-telugu.ts';
 import type { TtsProvider } from '../src/speech/tts.ts';
 import type { RecordedLibrary } from '../src/speech/recorded.ts';
 import type { SpeechConfig } from './speech.ts';
@@ -88,7 +89,7 @@ export interface Kit {
 
 export async function makeKit(
   env: Record<string, string> = {},
-  opts: { tts?: ReturnType<typeof stubTts>; stt?: ReturnType<typeof stubStt>; translate?: ReturnType<typeof stubTranslate>; second?: SecondTranslator; speechConfig?: SpeechConfig; now?: () => Date; library?: RecordedLibrary } = {},
+  opts: { tts?: ReturnType<typeof stubTts>; stt?: ReturnType<typeof stubStt>; translate?: ReturnType<typeof stubTranslate>; second?: SecondTranslator; telugu?: TeluguTranslator; speechConfig?: SpeechConfig; now?: () => Date; library?: RecordedLibrary } = {},
 ): Promise<Kit> {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'gl-api-'));
   const dist = path.join(dir, 'dist');
@@ -101,7 +102,7 @@ export async function makeKit(
   const translate = opts.translate ?? stubTranslate();
   // Glosses add translate calls; tests that count provider calls run without them unless they opt in (GL_GLOSS=on).
   const config = loadConfig({ SARVAM_API_KEY: FAKE_KEY, GARAGE_PASSCODE: PASSCODE, GL_GLOSS: 'off', ...env, DATA_DIR: path.join(dir, 'data'), CLIENT_DIST: dist });
-  const services = await createServices(config, { ttsProvider: tts, sttProvider: stt, translateProvider: translate, secondTranslator: opts.second ?? null, log: (l) => logs.push(l), ...(opts.speechConfig ? { speechConfig: opts.speechConfig } : {}), ...(opts.now ? { now: opts.now } : {}), ...(opts.library ? { library: opts.library } : {}) });
+  const services = await createServices(config, { ttsProvider: tts, sttProvider: stt, translateProvider: translate, secondTranslator: opts.second ?? null, teluguTranslator: opts.telugu ?? null, log: (l) => logs.push(l), ...(opts.speechConfig ? { speechConfig: opts.speechConfig } : {}), ...(opts.now ? { now: opts.now } : {}), ...(opts.library ? { library: opts.library } : {}) });
   const app = createApp(services);
   const garage = request.agent(app);
   return {

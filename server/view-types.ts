@@ -18,7 +18,7 @@ export interface GlossView {
 
 export type ItemStateName = 'PROPOSED' | 'SENT' | 'APPROVED' | 'DECLINED' | 'DEFERRED' | 'REAUTH_REQUIRED' | 'REMOVED';
 export type SelectionStatusName = 'ACTIVE' | 'STALE' | 'CONFIRMED';
-export type CustomerLanguage = 'hi' | 'en' | 'ta';
+export type CustomerLanguage = 'hi' | 'en' | 'ta' | 'te';
 
 /** Text in the customer's language plus its English twin (A1: the UI locale only picks which to show). */
 export interface Twin {
@@ -153,6 +153,8 @@ export interface CustomerView {
   readonly confirm_hash: string | null;
   readonly confirmed_notice: Twin | null;
   readonly questions: readonly CustomerQuestionView[];
+  /** Lane T (DEC-367): a Telugu case whose Telugu labels or strings are not all reviewed by a native speaker. */
+  readonly telugu_draft?: true;
   readonly texts: { readonly review_prompt: Twin; readonly review_selection: Twin; readonly stale: Twin; readonly machine_label: Twin; readonly greeting: Twin; readonly answer_label: Twin; readonly reason_chip: Twin };
   readonly speech: SpeechStatus;
   readonly integrity: 'OK' | 'BROKEN';

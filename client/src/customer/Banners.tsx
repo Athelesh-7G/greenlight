@@ -4,8 +4,8 @@ import type { UiLocale } from '../lib/locale.ts';
 import { both } from './strings.ts';
 import { Tx } from '../ui/tx.tsx';
 
-function Bi({ hi, en }: { hi: string; en: string; locale?: UiLocale }) {
-  return <Tx p={{ hi, en }} />;
+function Bi({ hi, te, en }: { hi?: string; te?: string; en: string; locale?: UiLocale }) {
+  return <Tx p={{ ...(hi !== undefined ? { hi } : {}), ...(te !== undefined ? { te } : {}), en }} />;
 }
 
 export function Banners({ view, connection, locale, attention = false }: { view: CustomerView; connection: Connection; locale: UiLocale; attention?: boolean }) {
@@ -43,5 +43,16 @@ export function Banners({ view, connection, locale, attention = false }: { view:
         </p>
       )}
     </div>
+  );
+}
+
+/** Lane T (DEC-367): on every screen of a Telugu case while any Telugu label or core string is not reviewed by a native
+ * Telugu speaker. Persistent: it has no close control and no setting hides it. */
+export function TeluguDraftBanner({ view }: { view: Pick<CustomerView, 'language' | 'telugu_draft'> }) {
+  if (view.language !== 'te' || !view.telugu_draft) return null;
+  return (
+    <p className="banner banner-pending" role="note" lang="en" data-telugu-draft="yes">
+      Draft translation, not yet reviewed by a native speaker
+    </p>
   );
 }
