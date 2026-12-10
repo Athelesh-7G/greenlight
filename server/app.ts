@@ -4,7 +4,7 @@ import path from 'node:path';
 import { isLiveAvailable, publicConfig } from './config.ts';
 import { customerLinkRoute, apiRoutes } from './routes.ts';
 import { diagReport } from './diag.ts';
-import { applyTrustProxy, redactPath, securityHeaders } from './security.ts';
+import { applyTrustProxy, redactPath, securityHeadersFor } from './security.ts';
 import type { NetGuard } from './net-guard.ts';
 import type { Services } from './services.ts';
 
@@ -39,7 +39,7 @@ export function createApp(s: Services, guard: NetGuard | null = null): Express {
     });
     next();
   });
-  app.use(securityHeaders);
+  app.use(securityHeadersFor({ wasm: config.voice }));
   app.use(express.json({ limit: '32kb' }));
 
   // B11: a liveness probe for hosts (load balancers): no data, no state, no headers beyond the defaults

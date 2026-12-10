@@ -57,58 +57,63 @@
   width: min(360px, calc(100vw - 2 * var(--s4)));
 }
 
-/* ListeningBar: 7 bars from the real input level, plus a text state */
-.voice-bar {
+/* DEC-305: the listening state chip (text and a shape, never colour alone) */
+.voice-controls {
   display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--s2);
+}
+.voice-chip {
+  display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--s2) var(--s3);
+  gap: var(--s1) var(--s2);
+  max-width: min(360px, calc(100vw - 2 * var(--s4)));
+  min-height: 44px;
   padding: var(--s2) var(--s3);
   border: 1px solid var(--border);
   border-radius: var(--r-card);
   background: var(--surface);
   color: var(--ink);
   box-shadow: var(--shadow-1);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-align: left;
 }
-.voice-bars {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  height: 28px;
+.voice-chip[aria-disabled='true'] {
+  cursor: default;
 }
-.voice-bar-col {
-  display: block;
-  width: 4px;
-  height: 28px;
-  border-radius: 2px;
-  background: var(--mod-violet);
-  transform-origin: center;
-  transition: transform 80ms linear;
-}
-.voice-bar-thinking .voice-bar-col {
-  animation: voice-think 900ms ease-in-out infinite;
-}
-.voice-bar-heard .voice-bar-col {
-  background: var(--ink-2, var(--ink));
-}
-.voice-bar-failed .voice-bar-col {
+.voice-chip-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
   background: var(--muted);
 }
-.voice-bar-label {
-  font-weight: 600;
+.voice-chip-listening .voice-chip-dot,
+.voice-chip-hearing .voice-chip-dot {
+  background: var(--mod-violet);
 }
-.voice-bar-hint {
+.voice-chip-hearing .voice-chip-dot {
+  animation: voice-hear 900ms ease-in-out infinite;
+}
+.voice-chip-paused .voice-chip-dot {
+  border-radius: 2px;
+  background: var(--pending);
+}
+.voice-chip-error .voice-chip-dot {
+  border-radius: 0;
+  background: var(--stale);
+}
+.voice-chip-notice {
   flex-basis: 100%;
-  color: var(--pending-ink);
-  font-size: var(--fs-sm);
+  font-weight: 400;
+  color: var(--muted);
 }
-@keyframes voice-think {
-  0%,
-  100% {
-    transform: scaleY(0.25);
-  }
+@keyframes voice-hear {
   50% {
-    transform: scaleY(0.8);
+    transform: scale(1.5);
   }
 }
 
@@ -247,8 +252,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .voice-bar-col,
-  .voice-bar-thinking .voice-bar-col,
+  .voice-chip-dot,
   .voice-highlight,
   .voice-nav {
     animation: none;

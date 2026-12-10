@@ -17,7 +17,8 @@ import type { Lang2 } from './speech.ts';
 
 const CommandIdField = z.string().regex(/^[A-Za-z0-9_:-]{1,128}$/);
 /** A command clip is short: the client auto-stops it; anything longer is not a command. */
-export const MAX_COMMAND_MS = 8_000;
+/** DEC-305: continuous listening force-ends a command at 12 s (was 8 s for the hold-to-talk button). */
+export const MAX_COMMAND_MS = 12_000;
 
 function fail(res: Response, status: number, code: string, message: string, extra: Record<string, string> = {}): void {
   res.status(status).json({ code, message, ...extra });
@@ -79,7 +80,7 @@ export function registerVoiceRoutes(router: Router, s: Services, guards: Guards)
     }
     const durationMs = Number(req.get('x-duration-ms') ?? '0');
     if (durationMs > MAX_COMMAND_MS) {
-      fail(res, 400, 'TOO_LONG', 'A voice command is a few words. Hold the Command button, say it, and let go.', { category: 'invalid_upload' });
+      fail(res, 400, 'TOO_LONG', 'A voice command is a few words. Say it again, shorter.', { category: 'invalid_upload' });
       return null;
     }
     const mime = String(req.get('content-type') ?? 'application/octet-stream');
