@@ -11,7 +11,7 @@ import type { RateCard } from '../src/engine/rate-card.ts';
 import { DOMAINS, type Domain } from '../src/understand/domain-pack.ts';
 import type { CaseState } from '../src/engine/state.ts';
 import { formatRupees } from '../src/render/numbers.ts';
-import { labelIn } from '../src/render/telugu.ts';
+import { labelIn, teluguReviewState } from '../src/render/telugu.ts';
 import { buildExport, buildReceipt, ReceiptError } from '../src/render/receipt.ts';
 import { formatDetail, parseDetail, translationMessage } from '../src/render/translation-status.ts';
 import { spokenUrgency } from '../src/understand/commands.ts';
@@ -19,7 +19,7 @@ import { extractFindings } from '../src/understand/findings.ts';
 import { isRecordedKind } from '../src/understand/answer-meaning.ts';
 import { parseCustomerIntent } from '../src/understand/intent.ts';
 import { sourceDivergence } from '../src/understand/translation-risk.ts';
-import { garageAccess } from './config.ts';
+import { garageAccess, teluguOffer } from './config.ts';
 import { clearSessionCookie, parseCookies, RateLimiter, safeEqual, setSessionCookie } from './security.ts';
 import { hashSecret } from './sessions.ts';
 import { newId, type Services } from './services.ts';
@@ -560,7 +560,9 @@ export function apiRoutes(s: Services): Router {
   });
 
   g.post('/cases', async (req, res) => {
-    const b = body(req, res, { vehicle_label: z.string().trim().min(1).max(80), customer_language: z.enum(['hi', 'en']), customer_name: z.string().trim().min(1).max(60).optional(), customer_name_ta: z.string().trim().min(1).max(60).optional(), ...domainField });
+    // Lane T (DEC-367): 'te' is accepted only when the review gate offers Telugu (otherwise rejected as before).
+    const te = teluguOffer(s.config, teluguReviewState().complete) !== 'off';
+    const b = body(req, res, { vehicle_label: z.string().trim().min(1).max(80), customer_language: te ? z.enum(['hi', 'en', 'te']) : z.enum(['hi', 'en']), customer_name: z.string().trim().min(1).max(60).optional(), customer_name_ta: z.string().trim().min(1).max(60).optional(), ...domainField });
     if (!b) return;
     // DEC-231: the server picks the ID prefix from the domain; the domain is fixed for the case's life.
     const caseId = caseIdFor(b.command_id, 'domain' in b && b.domain === 'ro' ? 'ro' : 'garage');

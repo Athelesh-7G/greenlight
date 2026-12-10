@@ -45,3 +45,14 @@ export function Banners({ view, connection, locale, attention = false }: { view:
     </div>
   );
 }
+
+/** Lane T (DEC-367): on every screen of a Telugu case while any Telugu label or core string is not reviewed by a native
+ * Telugu speaker. Persistent: it has no close control and no setting hides it. */
+export function TeluguDraftBanner({ view }: { view: Pick<CustomerView, 'language' | 'telugu_draft'> }) {
+  if (view.language !== 'te' || !view.telugu_draft) return null;
+  return (
+    <p className="banner banner-pending" role="note" lang="en" data-telugu-draft="yes">
+      Draft translation, not yet reviewed by a native speaker
+    </p>
+  );
+}

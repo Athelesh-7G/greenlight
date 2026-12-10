@@ -1,6 +1,7 @@
 // Typed configuration. Environment is read once, at startup, and values are trimmed.
 // Secrets live only in this object on the server; nothing here is ever sent to a client
 // except the derived `liveAvailable` flag (see publicConfig).
+import { teluguReviewState } from '../src/render/telugu.ts';
 import { parsePublicUrl } from './link-base.ts';
 
 export interface Config {
@@ -50,6 +51,9 @@ export interface Config {
   readonly domainRo: boolean;
   /** Upgrade prep (DEC-202): GL_TELUGU=1 offers Telugu as a customer language. Default off. */
   readonly telugu: boolean;
+  /** Lane T (DEC-367): GL_TELUGU_UNREVIEWED=1, development only: with GL_TELUGU=1, offers Telugu before the native review
+   * is applied; every Telugu customer screen then shows a draft banner that cannot be hidden. Never in a deploy file. */
+  readonly teluguUnreviewed: boolean;
   /** DEC-320: GL_SIGNING_KEY_FILE, an Ed25519 PKCS8 PEM outside DATA_DIR (generated at boot when missing). Empty = signing disabled. */
   readonly signingKeyFile: string;
   /** GL_SECOND_TRANSLATOR=1: the anchor cross-check ("Cross-check") with a second Sarvam translation model. Default off;
@@ -67,6 +71,8 @@ export interface PublicConfig {
   readonly voiceDebug?: true;
   readonly domainRo?: true;
   readonly telugu?: true;
+  /** Lane T: Telugu is offered only through GL_TELUGU_UNREVIEWED (draft translations). */
+  readonly teluguDraft?: true;
 }
 
 /** B8: an https URL without credentials, or null. */
@@ -165,9 +171,21 @@ export function loadConfig(env: Env): Config {
     voiceDebug: flag01('GL_VOICE_DEBUG'),
     domainRo: flag01('GL_DOMAIN_RO'),
     telugu: flag01('GL_TELUGU'),
+    teluguUnreviewed: flag01('GL_TELUGU_UNREVIEWED'),
     signingKeyFile: read(env, 'GL_SIGNING_KEY_FILE'),
     secondTranslator: flag01('GL_SECOND_TRANSLATOR'),
   });
+}
+
+/**
+ * Lane T (DEC-367): the review gate. Telugu is a customer-language choice at case creation only with GL_TELUGU=1, in
+ * Live mode (never keyless Sample mode: no recorded Telugu exists), and only when every Telugu label and core-flow
+ * string is reviewed by a native Telugu speaker; GL_TELUGU_UNREVIEWED=1 (development) lifts only the review condition.
+ */
+export function teluguOffer(config: Config, reviewComplete: boolean): 'off' | 'reviewed' | 'draft' {
+  if (!config.telugu || config.mode !== 'live') return 'off';
+  if (reviewComplete) return 'reviewed';
+  return config.teluguUnreviewed ? 'draft' : 'off';
 }
 
 /** Live mode is available only when a non-empty Sarvam key is configured and the mode is live (GL_MODE). */
@@ -198,6 +216,7 @@ export function publicConfig(config: Config): PublicConfig {
     ...(config.voice ? { voice: true as const } : {}),
     ...(config.voice && config.voiceDebug ? { voiceDebug: true as const } : {}),
     ...(config.domainRo ? { domainRo: true as const } : {}),
-    ...(config.telugu ? { telugu: true as const } : {}),
+    ...(teluguOffer(config, teluguReviewState().complete) !== 'off' ? { telugu: true as const } : {}),
+    ...(teluguOffer(config, teluguReviewState().complete) === 'draft' ? { teluguDraft: true as const } : {}),
   };
 }

@@ -30,4 +30,8 @@ describe('compose environment pass-through (upgrade flags)', () => {
       expect(text, f).not.toContain('GL_SECOND_TRANSLATOR');
     }
   });
+
+  it('lane T (DEC-367): GL_TELUGU and GL_TELUGU_UNREVIEWED are in no deployment file (Telugu stays off in every deploy)', () => {
+    for (const f of ['docker-compose.yml', 'render.yaml', 'fly.toml', 'Dockerfile', 'Dockerfile.fly']) expect(read(f), f).not.toContain('GL_TELUGU');
+  });
 });

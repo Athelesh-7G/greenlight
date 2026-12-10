@@ -24,7 +24,7 @@ import { provenanceView, type ProvenanceView } from '../../../src/render/provena
 import { clipRecording, useScenario, type ScenarioSummary } from '../lib/sample.ts';
 import { AudioChip, ComputedChip, DeviceVoice, ProvChip, SampleAudioNote, SampleBanner, WhatsReal } from '../ui/Provenance.tsx';
 import { InfoTip } from '../ui/InfoTip.tsx';
-import { Banners } from './Banners.tsx';
+import { Banners, TeluguDraftBanner } from './Banners.tsx';
 import { ConfirmButton } from './ConfirmButton.tsx';
 import { getVoiceRun, voiceBody } from '../lib/voice/source.ts';
 import { VoiceLayer } from '../lib/voice/VoiceLayer.tsx';
@@ -1111,12 +1111,7 @@ export function CustomerApp() {
           </h1>
           {view.vehicle_label && <p className="muted">{view.vehicle_label}</p>}
         </header>
-        {view.language === 'te' && view.telugu_draft && (
-          // Lane T (DEC-367): persistent while any Telugu label or string is unreviewed; it has no close control.
-          <p className="banner banner-pending" role="note" lang="en" data-telugu-draft="yes">
-            Draft translation, not yet reviewed by a native speaker
-          </p>
-        )}
+        <TeluguDraftBanner view={view} />
         {view.mode === 'sample' && !EMBEDDED && <SampleBanner onWhatsReal={() => setWhatsReal((x) => !x)} />}
         {whatsReal && <WhatsReal onClose={() => setWhatsReal(false)} />}
         {step !== 'receipt' && <Stepper label={t('progress', locale)} current={stepIndex(step, view)} steps={STEPS.map((k) => ({ key: k, label: <T k={k} /> }))} />}
