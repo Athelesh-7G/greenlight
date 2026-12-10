@@ -276,8 +276,17 @@ exports[`DEC-230 garage pack = old behaviour (snapshot) > extractFindings over e
   {
     "findings": [
       {
-        "end": 46,
+        "end": 22,
         "index": 0,
+        "key": "brake_pad_set",
+        "source_phrase": "break-ஐ உடனே மாற்றணும்",
+        "start": 0,
+        "urgency": "urgent",
+        "urgency_phrase": "break-ஐ உடனே மாற்றணும்",
+      },
+      {
+        "end": 46,
+        "index": 1,
         "key": "horn",
         "source_phrase": "horn பிறகு பார்க்கலாம்",
         "start": 24,
@@ -285,14 +294,7 @@ exports[`DEC-230 garage pack = old behaviour (snapshot) > extractFindings over e
         "urgency_phrase": "horn பிறகு பார்க்கலாம்",
       },
     ],
-    "unmatched": [
-      {
-        "end": 22,
-        "index": 0,
-        "start": 0,
-        "text": "break-ஐ உடனே மாற்றணும்",
-      },
-    ],
+    "unmatched": [],
   },
   {
     "findings": [

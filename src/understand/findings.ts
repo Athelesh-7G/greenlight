@@ -97,22 +97,43 @@ export function mechanicAliases(card: RateCard): Array<{ key: string; alias: str
   return list.sort((a, b) => b.alias.length - a.alias.length);
 }
 
-export function keysIn(norm: string, aliases: ReadonlyArray<{ key: string; alias: string }>): string[] {
+/**
+ * DEC-370: words that name an item only in context, for the findings extractor only (voice commands and the meaning
+ * gate do not use them). Saaras writes "break" for brake in Tanglish ("break-ஐ உடனே மாற்றணும்"); plain English
+ * "take a break" must stay nothing, so "break"/"breaks" counts only with an attached Tamil suffix ("-ஐ", "-அ",
+ * "ஐ") or before "pad"/"set". Patterns run on normalizeForMatch text (Latin lower-cased).
+ */
+export interface ContextAlias {
+  readonly key: string;
+  readonly pattern: RegExp;
+}
+const CONTEXT_ALIASES: readonly ContextAlias[] = [
+  { key: 'brake_pad_set', pattern: /(?<![\p{L}\p{M}])breaks?(?=-?[\u0B80-\u0BFF]|\s+(?:pad|set)(?!\p{Script=Latin}))/gu },
+];
+
+/** The context aliases whose item is on this card. */
+export function contextAliases(card: RateCard): ContextAlias[] {
+  return CONTEXT_ALIASES.filter((c) => card.items.some((it) => it.key === c.key));
+}
+
+export function keysIn(norm: string, aliases: ReadonlyArray<{ key: string; alias: string }>, context: readonly ContextAlias[] = []): string[] {
   const taken: Array<[number, number]> = [];
   const hits: Array<{ key: string; at: number }> = [];
+  const take = (key: string, at: number, end: number) => {
+    if (taken.some(([s, e]) => at < e && end > s)) return;
+    taken.push([at, end]);
+    hits.push({ key, at });
+  };
   for (const { key, alias } of aliases) {
     let from = 0;
     for (;;) {
       const at = findPhrase(norm, alias, from);
       if (at < 0) break;
-      const end = at + alias.length;
-      if (!taken.some(([s, e]) => at < e && end > s)) {
-        taken.push([at, end]);
-        hits.push({ key, at });
-      }
+      take(key, at, at + alias.length);
       from = at + 1;
     }
   }
+  for (const { key, pattern } of context) for (const m of norm.matchAll(pattern)) take(key, m.index, m.index + m[0].length);
   const keys: string[] = [];
   for (const h of hits.sort((a, b) => a.at - b.at)) if (!keys.includes(h.key)) keys.push(h.key);
   return keys;
@@ -141,6 +162,7 @@ function urgencyOf(norm: string): { negated: boolean; urgency: Finding['urgency'
 
 export function extractFindings(transcript: string, card: RateCard, lists: FindingLists = packOf(card).findings): Extraction {
   const aliases = mechanicAliases(card);
+  const context = contextAliases(card);
   const TOPIC = lists.topic_words;
   const SUPPRESSED_BY_TOPIC = new Set(lists.suppressed_by_topic);
   const SUPPRESSED_IN_CLAUSE_BY = lists.suppressed_in_clause_by;
@@ -158,7 +180,7 @@ export function extractFindings(transcript: string, card: RateCard, lists: Findi
     if (isVocativeOnly(c.norm)) return;
     const { negated, urgency } = urgencyOf(c.norm);
     const isTopic = has(c.norm, TOPIC);
-    const named = keysIn(c.norm, aliases).filter((k) => !(isTopic && SUPPRESSED_BY_TOPIC.has(k)));
+    const named = keysIn(c.norm, aliases, context).filter((k) => !(isTopic && SUPPRESSED_BY_TOPIC.has(k)));
     const keys = named.filter((k) => !(SUPPRESSED_IN_CLAUSE_BY[k] ?? []).some((by) => named.includes(by)));
     if (keys.length === 0 && isTopic) {
       const u = { index: unmatched.length, text: c.text, start: c.start, end: c.end };
