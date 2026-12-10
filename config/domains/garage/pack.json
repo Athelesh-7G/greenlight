@@ -19,6 +19,15 @@
     "suppressed_in_clause_by": {
       "front_tyre": [
         "puncture_repair"
+      ],
+      "rear_tyre": [
+        "puncture_repair"
+      ],
+      "front_tube": [
+        "puncture_repair"
+      ],
+      "rear_tube": [
+        "puncture_repair"
       ]
     },
     "part_words": [

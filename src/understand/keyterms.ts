@@ -11,6 +11,11 @@ import type { RateCard } from '../engine/rate-card.ts';
 
 export const KEYTERM_MAX = 50;
 export const KEYTERM_MAX_CHARS = 64;
+/** DEC-235: hints come from the card's first 15 items only. With the 35-item garage card, 50 slots cannot give every
+ * item three forms; the first 15 (the original items, unchanged) keep exactly their DEC-178 hints, so the rehearsed
+ * Guided-demo forms keep their slots. Later items are still matched by their aliases; they get no speech hint. The
+ * RO card has 15 items, so all of them get hints. Reorder a card to change which items are hinted. */
+export const KEYTERM_ITEMS = 15;
 
 const TAMIL = /[஀-௿]/u;
 const DEVANAGARI = /[ऀ-ॿ]/u;
@@ -18,7 +23,7 @@ const DEVANAGARI = /[ऀ-ॿ]/u;
 export function keytermsFor(card: RateCard, role: 'mechanic' | 'customer'): string[] {
   const native = role === 'mechanic' ? TAMIL : DEVANAGARI;
   const seen = new Set<string>();
-  const perItem = card.items.map((i) => {
+  const perItem = card.items.slice(0, KEYTERM_ITEMS).map((i) => {
     const forms = role === 'mechanic' ? [i.labels.ta, ...i.aliases] : [i.labels.hi, ...(i.aliases_hi ?? [])];
     const ordered = [...forms.filter((f) => native.test(f)), ...forms.filter((f) => !native.test(f))];
     const out: string[] = [];

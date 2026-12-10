@@ -1,0 +1,289 @@
+{
+  "note": "Review metadata for the garage rate card (DEC-234). Not read by the engine. Prices are illustrative synthetic values; sources are the audit's (AUDIT-UPGRADE-PLAN.md section C, fetched 10 Dec 2026). Every item is a draft until native and price review.",
+  "sources": {
+    "R1": "https://www.ridenrepair.com/blog-details/honda-sp-125-service-cost-2026",
+    "R2": "https://www.ridenrepair.com/blog-details/bike-service-cost-in-india-2026-complete-price-guide",
+    "R3": "https://www.ridenrepair.com/blog-details/bike-service-hyderabad-doorstep-costs-guide-2026",
+    "R4": "https://www.ridenrepair.com/blog-details/scooty-service-cost-india-2026-complete-price-guide",
+    "Z": "https://www.zigwheels.com/newbikes/hero/splendor-plus/spare-parts-price",
+    "IM": "https://m.indiamart.com/impcat/motorcycle-tubes.html (search only)",
+    "N": "https://www.nobroker.in/appliance-services/water-purifier/repair/mandaveli-chennai",
+    "U": "https://www.urbancompany.com/hyderabad-ro-repair-new-malakpet",
+    "[EST]": "audit estimate, no source"
+  },
+  "items": {
+    "brake_pad_set": {
+      "source": "existing synthetic price, kept exactly (Guided demo totals depend on it)",
+      "price_type": "part",
+      "range_inr": null,
+      "review_status": "draft"
+    },
+    "chain_set": {
+      "source": "existing synthetic price, kept exactly (Guided demo totals depend on it); market 900-2,200 (audit C)",
+      "price_type": "part",
+      "range_inr": [
+        900,
+        2200
+      ],
+      "review_status": "draft"
+    },
+    "horn": {
+      "source": "existing synthetic price, kept exactly (Guided demo totals depend on it)",
+      "price_type": "part",
+      "range_inr": null,
+      "review_status": "draft"
+    },
+    "clutch_cable": {
+      "source": "existing synthetic price, kept exactly (Guided demo totals depend on it)",
+      "price_type": "part",
+      "range_inr": null,
+      "review_status": "draft"
+    },
+    "spark_plug": {
+      "source": "existing synthetic price, kept exactly (Guided demo totals depend on it)",
+      "price_type": "part",
+      "range_inr": null,
+      "review_status": "draft"
+    },
+    "headlight_bulb": {
+      "source": "existing synthetic price, kept exactly (Guided demo totals depend on it)",
+      "price_type": "part",
+      "range_inr": null,
+      "review_status": "draft"
+    },
+    "front_tyre": {
+      "source": "existing synthetic price, kept exactly (Guided demo totals depend on it)",
+      "price_type": "part",
+      "range_inr": null,
+      "review_status": "draft"
+    },
+    "battery": {
+      "source": "existing synthetic price, kept exactly (Guided demo totals depend on it)",
+      "price_type": "part",
+      "range_inr": null,
+      "review_status": "draft"
+    },
+    "engine_oil": {
+      "source": "existing synthetic price, kept exactly (Guided demo totals depend on it)",
+      "price_type": "part",
+      "range_inr": null,
+      "review_status": "draft"
+    },
+    "air_filter": {
+      "source": "existing synthetic price, kept exactly (Guided demo totals depend on it)",
+      "price_type": "part",
+      "range_inr": null,
+      "review_status": "draft"
+    },
+    "water_wash": {
+      "source": "existing synthetic price, kept exactly (Guided demo totals depend on it)",
+      "price_type": "service_estimate",
+      "range_inr": null,
+      "review_status": "draft"
+    },
+    "general_service": {
+      "source": "existing synthetic price, kept exactly (Guided demo totals depend on it)",
+      "price_type": "service_estimate",
+      "range_inr": null,
+      "review_status": "draft"
+    },
+    "puncture_repair": {
+      "source": "existing synthetic price, kept exactly (Guided demo totals depend on it)",
+      "price_type": "labour",
+      "range_inr": null,
+      "review_status": "draft"
+    },
+    "accelerator_cable": {
+      "source": "existing synthetic price, kept exactly (Guided demo totals depend on it)",
+      "price_type": "part",
+      "range_inr": null,
+      "review_status": "draft"
+    },
+    "carburettor_cleaning": {
+      "source": "existing synthetic price, kept exactly (Guided demo totals depend on it)",
+      "price_type": "labour",
+      "range_inr": null,
+      "review_status": "draft"
+    },
+    "rear_tyre": {
+      "source": "R1",
+      "price_type": "part",
+      "range_inr": [
+        1700,
+        2300
+      ],
+      "review_status": "draft"
+    },
+    "front_tube": {
+      "source": "IM, R5 (fitted)",
+      "price_type": "part",
+      "range_inr": [
+        200,
+        500
+      ],
+      "review_status": "draft"
+    },
+    "rear_tube": {
+      "source": "IM, R5",
+      "price_type": "part",
+      "range_inr": [
+        200,
+        500
+      ],
+      "review_status": "draft"
+    },
+    "rear_brake_shoe": {
+      "source": "Z, R1",
+      "price_type": "part",
+      "range_inr": [
+        180,
+        450
+      ],
+      "review_status": "draft"
+    },
+    "brake_cable": {
+      "source": "[EST]",
+      "price_type": "part",
+      "range_inr": [
+        100,
+        250
+      ],
+      "review_status": "draft"
+    },
+    "speedometer_cable": {
+      "source": "Z, R1",
+      "price_type": "part",
+      "range_inr": [
+        230,
+        400
+      ],
+      "review_status": "draft"
+    },
+    "oil_filter": {
+      "source": "Z, R1",
+      "price_type": "part",
+      "range_inr": [
+        53,
+        200
+      ],
+      "review_status": "draft"
+    },
+    "clutch_plates": {
+      "source": "R1, R2",
+      "price_type": "part",
+      "range_inr": [
+        600,
+        1800
+      ],
+      "review_status": "draft"
+    },
+    "indicator_bulb": {
+      "source": "IM2 (part 3-40; price incl. fitting)",
+      "price_type": "part",
+      "range_inr": [
+        3,
+        40
+      ],
+      "review_status": "draft"
+    },
+    "tail_lamp_bulb": {
+      "source": "IM2 (part 3-40; price incl. fitting)",
+      "price_type": "part",
+      "range_inr": [
+        3,
+        40
+      ],
+      "review_status": "draft"
+    },
+    "mirror": {
+      "source": "Z (OEM 128)",
+      "price_type": "part",
+      "range_inr": [
+        128,
+        128
+      ],
+      "review_status": "draft"
+    },
+    "side_stand_spring": {
+      "source": "[EST]; stand 153 (Z)",
+      "price_type": "part",
+      "range_inr": [
+        30,
+        80
+      ],
+      "review_status": "draft"
+    },
+    "self_motor_repair": {
+      "source": "[EST] labour; motor 1,715 (Z)",
+      "price_type": "labour",
+      "range_inr": [
+        300,
+        800
+      ],
+      "review_status": "draft"
+    },
+    "fork_oil_seal": {
+      "source": "R3",
+      "price_type": "service_estimate",
+      "range_inr": [
+        700,
+        1400
+      ],
+      "review_status": "draft"
+    },
+    "rear_shock_absorber": {
+      "source": "Z (set 1,748)",
+      "price_type": "part",
+      "range_inr": [
+        1748,
+        1748
+      ],
+      "review_status": "draft"
+    },
+    "wheel_bearing": {
+      "source": "[EST]",
+      "price_type": "part",
+      "range_inr": [
+        150,
+        300
+      ],
+      "review_status": "draft"
+    },
+    "chain_adjust": {
+      "source": "[EST]",
+      "price_type": "labour",
+      "range_inr": [
+        50,
+        150
+      ],
+      "review_status": "draft"
+    },
+    "drive_belt": {
+      "source": "E, R4",
+      "price_type": "part",
+      "range_inr": [
+        500,
+        1200
+      ],
+      "review_status": "draft"
+    },
+    "roller_weights": {
+      "source": "R4",
+      "price_type": "part",
+      "range_inr": [
+        300,
+        800
+      ],
+      "review_status": "draft"
+    },
+    "wiring_repair": {
+      "source": "[EST]",
+      "price_type": "labour",
+      "range_inr": [
+        150,
+        500
+      ],
+      "review_status": "draft"
+    }
+  }
+}

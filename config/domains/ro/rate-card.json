@@ -5,24 +5,301 @@
   "items": [
     {
       "key": "ro_visit",
-      "labels": { "en": "Service visit / inspection", "hi": "सर्विस विज़िट", "ta": "சர்வீஸ் விசிட்" },
+      "labels": {
+        "en": "Service visit / inspection",
+        "hi": "सर्विस विज़िट",
+        "ta": "சர்வீஸ் விசிட்"
+      },
       "unit_price_paise": 29900,
-      "aliases": ["service visit", "visit charge", "சர்வீஸ் விசிட்", "விசிட்"],
-      "aliases_hi": ["सर्विस विज़िट", "विज़िट चार्ज", "विज़िट"]
+      "aliases": [
+        "service visit",
+        "visit charge",
+        "சர்வீஸ் விசிட்",
+        "விசிட்"
+      ],
+      "aliases_hi": [
+        "सर्विस विज़िट",
+        "विज़िट चार्ज",
+        "विज़िट",
+        "service visit"
+      ]
     },
     {
       "key": "ro_sediment_filter",
-      "labels": { "en": "Sediment (spun) filter", "hi": "सेडिमेंट फ़िल्टर", "ta": "செடிமென்ட் ஃபில்டர்" },
+      "labels": {
+        "en": "Sediment (spun) filter",
+        "hi": "सेडिमेंट फ़िल्टर",
+        "ta": "செடிமென்ட் ஃபில்டர்"
+      },
       "unit_price_paise": 30000,
-      "aliases": ["sediment filter", "spun filter", "ஸ்பன் ஃபில்டர்", "செடிமென்ட் ஃபில்டர்"],
-      "aliases_hi": ["स्पन फ़िल्टर", "सेडिमेंट फ़िल्टर"]
+      "aliases": [
+        "sediment filter",
+        "spun filter",
+        "ஸ்பன் ஃபில்டர்",
+        "செடிமென்ட் ஃபில்டர்"
+      ],
+      "aliases_hi": [
+        "स्पन फ़िल्टर",
+        "सेडिमेंट फ़िल्टर",
+        "spun filter"
+      ]
+    },
+    {
+      "key": "ro_pre_carbon",
+      "labels": {
+        "en": "Pre-carbon filter",
+        "hi": "प्री कार्बन फ़िल्टर",
+        "ta": "ப்ரீ கார்பன் ஃபில்டர்"
+      },
+      "unit_price_paise": 29000,
+      "aliases": [
+        "pre carbon",
+        "pre-carbon",
+        "ப்ரீ கார்பன்"
+      ],
+      "aliases_hi": [
+        "प्री कार्बन",
+        "pre carbon"
+      ]
+    },
+    {
+      "key": "ro_post_carbon",
+      "labels": {
+        "en": "Post-carbon filter",
+        "hi": "पोस्ट कार्बन फ़िल्टर",
+        "ta": "போஸ்ட் கார்பன் ஃபில்டர்"
+      },
+      "unit_price_paise": 35000,
+      "aliases": [
+        "post carbon",
+        "post-carbon",
+        "போஸ்ட் கார்பன்"
+      ],
+      "aliases_hi": [
+        "पोस्ट कार्बन",
+        "post carbon"
+      ]
     },
     {
       "key": "ro_membrane",
-      "labels": { "en": "RO membrane", "hi": "आरओ मेम्ब्रेन", "ta": "ஆர்ஓ மெம்பரேன்" },
+      "labels": {
+        "en": "RO membrane",
+        "hi": "आरओ मेम्ब्रेन",
+        "ta": "ஆர்ஓ மெம்பரேன்"
+      },
       "unit_price_paise": 180000,
-      "aliases": ["ro membrane", "membrane", "ஆர்ஓ மெம்பரேன்", "மெம்பரேன்"],
-      "aliases_hi": ["आरओ मेम्ब्रेन", "मेम्ब्रेन"]
+      "aliases": [
+        "ro membrane",
+        "membrane",
+        "ஆர்ஓ மெம்பரேன்",
+        "மெம்பரேன்"
+      ],
+      "aliases_hi": [
+        "आरओ मेम्ब्रेन",
+        "मेम्ब्रेन",
+        "ro membrane"
+      ]
+    },
+    {
+      "key": "ro_uv_lamp",
+      "labels": {
+        "en": "UV lamp",
+        "hi": "यूवी लैंप",
+        "ta": "யூவி லேம்ப்"
+      },
+      "unit_price_paise": 40000,
+      "aliases": [
+        "uv lamp",
+        "uv light",
+        "யூவி லேம்ப்",
+        "யூவி லைட்"
+      ],
+      "aliases_hi": [
+        "यूवी लैंप",
+        "uv lamp"
+      ]
+    },
+    {
+      "key": "ro_uf_membrane",
+      "labels": {
+        "en": "UF membrane",
+        "hi": "यूएफ़ मेम्ब्रेन",
+        "ta": "யூஎஃப் மெம்பரேன்"
+      },
+      "unit_price_paise": 65000,
+      "aliases": [
+        "uf membrane",
+        "uf",
+        "யூஎஃப் மெம்பரேன்",
+        "யூஎஃப்"
+      ],
+      "aliases_hi": [
+        "यूएफ़ मेम्ब्रेन",
+        "यूएफ मेम्ब्रेन",
+        "uf membrane"
+      ]
+    },
+    {
+      "key": "ro_booster_pump",
+      "labels": {
+        "en": "Booster pump",
+        "hi": "बूस्टर पंप",
+        "ta": "பூஸ்டர் பம்ப்"
+      },
+      "unit_price_paise": 210000,
+      "aliases": [
+        "booster pump",
+        "motor",
+        "பூஸ்டர் பம்ப்",
+        "மோட்டார்"
+      ],
+      "aliases_hi": [
+        "बूस्टर पंप",
+        "मोटर",
+        "booster pump"
+      ]
+    },
+    {
+      "key": "ro_smps",
+      "labels": {
+        "en": "SMPS / adaptor",
+        "hi": "अडैप्टर (एसएमपीएस)",
+        "ta": "அடாப்டர் (SMPS)"
+      },
+      "unit_price_paise": 90000,
+      "aliases": [
+        "smps",
+        "adaptor",
+        "adapter",
+        "அடாப்டர்"
+      ],
+      "aliases_hi": [
+        "अडैप्टर",
+        "एसएमपीएस",
+        "smps"
+      ]
+    },
+    {
+      "key": "ro_solenoid_valve",
+      "labels": {
+        "en": "Solenoid valve",
+        "hi": "सोलेनॉइड वाल्व",
+        "ta": "சோலனாய்டு வால்வு"
+      },
+      "unit_price_paise": 28000,
+      "aliases": [
+        "solenoid valve",
+        "solenoid",
+        "சோலனாய்டு வால்வு",
+        "சோலனாய்டு"
+      ],
+      "aliases_hi": [
+        "सोलेनॉइड वाल्व",
+        "सोलेनॉइड",
+        "solenoid valve"
+      ]
+    },
+    {
+      "key": "ro_float_valve",
+      "labels": {
+        "en": "Float valve",
+        "hi": "फ़्लोट वाल्व",
+        "ta": "ஃப்ளோட் வால்வு"
+      },
+      "unit_price_paise": 18000,
+      "aliases": [
+        "float valve",
+        "float",
+        "ஃப்ளோட் வால்வு",
+        "ஃப்ளோட்"
+      ],
+      "aliases_hi": [
+        "फ़्लोट वाल्व",
+        "फ्लोट वाल्व",
+        "float valve"
+      ]
+    },
+    {
+      "key": "ro_tank_cleaning",
+      "labels": {
+        "en": "Tank cleaning",
+        "hi": "टंकी सफ़ाई",
+        "ta": "டேங்க் கிளீனிங்"
+      },
+      "unit_price_paise": 20000,
+      "aliases": [
+        "tank cleaning",
+        "டேங்க் கிளீனிங்",
+        "தொட்டி சுத்தம்"
+      ],
+      "aliases_hi": [
+        "टंकी सफ़ाई",
+        "टंकी सफाई",
+        "टैंक क्लीनिंग",
+        "tank cleaning"
+      ]
+    },
+    {
+      "key": "ro_mineral_cartridge",
+      "labels": {
+        "en": "Mineral / TDS cartridge",
+        "hi": "मिनरल कार्ट्रिज",
+        "ta": "மினரல் கார்ட்ரிட்ஜ்"
+      },
+      "unit_price_paise": 35000,
+      "aliases": [
+        "mineral cartridge",
+        "tds cartridge",
+        "tds",
+        "மினரல் கார்ட்ரிட்ஜ்"
+      ],
+      "aliases_hi": [
+        "मिनरल कार्ट्रिज",
+        "टीडीएस",
+        "mineral cartridge"
+      ]
+    },
+    {
+      "key": "ro_pipe_fitting",
+      "labels": {
+        "en": "Pipe / tap / fitting",
+        "hi": "पाइप / नल / फ़िटिंग",
+        "ta": "பைப் / டேப் / ஃபிட்டிங்"
+      },
+      "unit_price_paise": 8000,
+      "aliases": [
+        "pipe",
+        "tap",
+        "fitting",
+        "பைப்",
+        "டேப்",
+        "ஃபிட்டிங்"
+      ],
+      "aliases_hi": [
+        "पाइप",
+        "नल",
+        "फ़िटिंग",
+        "फिटिंग",
+        "pipe"
+      ]
+    },
+    {
+      "key": "ro_installation",
+      "labels": {
+        "en": "Installation / reinstallation",
+        "hi": "इंस्टॉलेशन",
+        "ta": "இன்ஸ்டலேஷன்"
+      },
+      "unit_price_paise": 50000,
+      "aliases": [
+        "installation",
+        "reinstallation",
+        "இன்ஸ்டலேஷன்"
+      ],
+      "aliases_hi": [
+        "इंस्टॉलेशन",
+        "installation"
+      ]
     }
   ]
 }

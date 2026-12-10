@@ -11,7 +11,10 @@ import { extractFindings } from './findings.ts';
 import { parseCustomerIntent } from './intent.ts';
 import { sensitiveConcepts, translationRisks } from './translation-risk.ts';
 
-const card = parseRateCard(JSON.parse(readFileSync('config/rate-card.json', 'utf8')));
+// The card the snapshot was recorded with: the original 15 items (B2 appended 20 more; DEC-234), same order.
+const ORIGINAL_15 = ['brake_pad_set', 'chain_set', 'horn', 'clutch_cable', 'spark_plug', 'headlight_bulb', 'front_tyre', 'battery', 'engine_oil', 'air_filter', 'water_wash', 'general_service', 'puncture_repair', 'accelerator_cable', 'carburettor_cleaning'];
+const full = parseRateCard(JSON.parse(readFileSync('config/rate-card.json', 'utf8')));
+const card = { ...full, items: full.items.filter((i) => ORIGINAL_15.includes(i.key)) };
 interface Manifest {
   stt: Array<{ transcript: string; language_code: string }>;
   translate: Array<{ input: string; output: string; source: string; target: string }>;
@@ -46,7 +49,8 @@ describe('DEC-230 the garage pack file and explicit pack arguments', () => {
     expect(parseDomainPack(JSON.parse(readFileSync('config/domains/ro/pack.json', 'utf8'))).id).toBe('ro');
   });
   it('passing the garage pack explicitly (card with pack, explicit lists) gives exactly the default results', () => {
-    const packed = loadDomainCard('garage');
+    const loaded = loadDomainCard('garage');
+    const packed = { ...loaded, items: loaded.items.filter((i) => ORIGINAL_15.includes(i.key)) };
     const ta = [...m.stt.map((s) => s.transcript), ...HAND];
     for (const t of ta) {
       expect(extractFindings(t, packed, GARAGE_PACK.findings)).toEqual(extractFindings(t, card));

@@ -1,0 +1,151 @@
+{
+  "note": "Review metadata for the RO service rate card (DEC-234). Not read by the engine. Prices are illustrative synthetic values; sources are the audit's (AUDIT-UPGRADE-PLAN.md section C, fetched 10 Dec 2026). Every item is a draft until native and price review.",
+  "sources": {
+    "R1": "https://www.ridenrepair.com/blog-details/honda-sp-125-service-cost-2026",
+    "R2": "https://www.ridenrepair.com/blog-details/bike-service-cost-in-india-2026-complete-price-guide",
+    "R3": "https://www.ridenrepair.com/blog-details/bike-service-hyderabad-doorstep-costs-guide-2026",
+    "R4": "https://www.ridenrepair.com/blog-details/scooty-service-cost-india-2026-complete-price-guide",
+    "Z": "https://www.zigwheels.com/newbikes/hero/splendor-plus/spare-parts-price",
+    "IM": "https://m.indiamart.com/impcat/motorcycle-tubes.html (search only)",
+    "N": "https://www.nobroker.in/appliance-services/water-purifier/repair/mandaveli-chennai",
+    "U": "https://www.urbancompany.com/hyderabad-ro-repair-new-malakpet",
+    "[EST]": "audit estimate, no source"
+  },
+  "items": {
+    "ro_visit": {
+      "source": "U, N",
+      "price_type": "service_estimate",
+      "range_inr": [
+        299,
+        299
+      ],
+      "review_status": "draft"
+    },
+    "ro_sediment_filter": {
+      "source": "N",
+      "price_type": "part",
+      "range_inr": [
+        180,
+        475
+      ],
+      "review_status": "draft"
+    },
+    "ro_pre_carbon": {
+      "source": "N",
+      "price_type": "part",
+      "range_inr": [
+        250,
+        325
+      ],
+      "review_status": "draft"
+    },
+    "ro_post_carbon": {
+      "source": "N",
+      "price_type": "part",
+      "range_inr": [
+        325,
+        375
+      ],
+      "review_status": "draft"
+    },
+    "ro_membrane": {
+      "source": "N, IM4",
+      "price_type": "part",
+      "range_inr": [
+        875,
+        2700
+      ],
+      "review_status": "draft"
+    },
+    "ro_uv_lamp": {
+      "source": "N",
+      "price_type": "part",
+      "range_inr": [
+        275,
+        525
+      ],
+      "review_status": "draft"
+    },
+    "ro_uf_membrane": {
+      "source": "N",
+      "price_type": "part",
+      "range_inr": [
+        250,
+        1000
+      ],
+      "review_status": "draft"
+    },
+    "ro_booster_pump": {
+      "source": "N",
+      "price_type": "part",
+      "range_inr": [
+        1500,
+        2750
+      ],
+      "review_status": "draft"
+    },
+    "ro_smps": {
+      "source": "N",
+      "price_type": "part",
+      "range_inr": [
+        650,
+        1500
+      ],
+      "review_status": "draft"
+    },
+    "ro_solenoid_valve": {
+      "source": "N",
+      "price_type": "part",
+      "range_inr": [
+        199,
+        350
+      ],
+      "review_status": "draft"
+    },
+    "ro_float_valve": {
+      "source": "N",
+      "price_type": "part",
+      "range_inr": [
+        125,
+        225
+      ],
+      "review_status": "draft"
+    },
+    "ro_tank_cleaning": {
+      "source": "[EST]",
+      "price_type": "labour",
+      "range_inr": [
+        150,
+        300
+      ],
+      "review_status": "draft"
+    },
+    "ro_mineral_cartridge": {
+      "source": "N",
+      "price_type": "part",
+      "range_inr": [
+        250,
+        450
+      ],
+      "review_status": "draft"
+    },
+    "ro_pipe_fitting": {
+      "source": "N",
+      "price_type": "part",
+      "range_inr": [
+        25,
+        100
+      ],
+      "review_status": "draft"
+    },
+    "ro_installation": {
+      "source": "U, N",
+      "price_type": "labour",
+      "range_inr": [
+        419,
+        649
+      ],
+      "review_status": "draft"
+    }
+  }
+}
