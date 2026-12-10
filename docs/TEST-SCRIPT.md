@@ -362,8 +362,30 @@ Telugu is offered only in Live mode with a key. It is never offered in keyless S
 13. **Receipt and verify.** Open Receipt, tap Download record, and check the file at /verify.
     Expect: Telugu item names on the receipt; /verify says VALID.
 14. **Audio.** Look for a Listen button on any item.
-    Expect: no Listen button. This build has no Telugu voice, so you read the text and confirm by tap.
+    Expect: a Listen button now (Telugu voice, DEC-371). Section 18 tests it.
 15. **Keyless.** Start keyless (`docker compose up`, no `.env`) with both flags in the environment.
     Expect: Sample mode as before. No Telugu choice anywhere.
 
 Review: the native Telugu speaker edits `telugu-labels-review.csv` and `telugu-strings-review.csv` (column `ok` = y or n; `corrected_telugu` when the draft is wrong). Then run `node scripts/apply-telugu-review.ts <file>` for each file. Only when every row is ok=y does step 2 offer Telugu, and step 6 then has no draft note. Automated: `server/telugu-flow.test.ts`, `server/telugu-speech.test.ts`, `client/src/customer/telugu.test.tsx`, `scripts/lib/telugu-review.test.ts`, `src/engine/telugu-locale.test.ts`.
+
+## 18. Telugu voice: Listen and a spoken question (DEC-371; same gate as section 17; about 8 minutes)
+Use the dev-mode server from section 17 (`GL_PORT=3250 GL_TELUGU=1 GL_TELUGU_UNREVIEWED=1 node --env-file=.env server/index.ts`), a Telugu case with items sent, and the customer link on a phone over HTTPS (`npm run tunnel`). Every step makes paid calls: a few paise each.
+
+1. **Listen.** On the phone, tap Listen on the Brake pad set card.
+   Expect: the item is read in Telugu (speaker kavitha_te_conversation), with the rate-card amount. The draft note stays at the top.
+2. **Listen to the read-back.** Choose items, tap Review, then tap Listen on the read-back.
+   Expect: the Telugu read-back is spoken. The Confirm button does not change while it plays; only your tap confirms.
+3. **Speak a question.** Tap the microphone and say in Telugu "బ్రేక్ ఇప్పుడే మార్చాలా?" (must the brake be changed now?). Stop.
+   Expect: the Telugu transcript appears for you to check and edit. Nothing is sent yet.
+4. **Send it.** Tap Send.
+   Expect: the garage shows the question in Tamil, marked machine-translated; the answer flow is as in section 17 step 10.
+5. **Wrong language.** Tap the microphone and say a sentence in Hindi.
+   Expect: "I could not understand this language, please speak Telugu."; nothing is sent.
+6. **No voice commands.** Say "confirm" or "అవును" (yes) into the microphone.
+   Expect: it is only a transcript to review. Nothing is confirmed or selected; the green button still needs a tap.
+7. **Gate closed.** Restart the server without `GL_TELUGU` and reopen the same customer link.
+   Expect: no Listen buttons; the microphone answers "speech unavailable, type instead". The server log and `data/usage.jsonl` show no new Bulbul or Saaras call for this case.
+8. **Hindi unchanged.** Open a Hindi case's customer link and tap Listen, then ask a spoken Hindi question.
+   Expect: the Hindi voice and the Hindi question flow, exactly as before.
+
+Automated: `server/telugu-voice.test.ts` (fake providers: TTS carries te-IN, STT carries te-IN with no keyterms, question end to end, gate closed = no Telugu audio call, Hindi unchanged).

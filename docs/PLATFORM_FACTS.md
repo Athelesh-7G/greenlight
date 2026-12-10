@@ -234,3 +234,10 @@ Source: results/b3-latency-local.json (run 1 wrote it before the receipt steps).
 ### 10.4 Accessibility and layout (scripts/screens.ts, stub providers)
 - axe-core 4.14.1 on 38 screens (390x844 and 1440x900): 0 violations of any impact in the final round (round 1: 3 moderate "page-has-heading-one", fixed). Results: docs/screens/axe.json.
 - No horizontal overflow at 320 px on the landing page, /verify, garage findings, or customer findings, review and receipt.
+
+## 11. Telugu voice (DEC-371, 2026-12-11)
+| Fact | Checked | Source | Note |
+|---|---|---|---|
+| Bulbul `bulbul:v3` and `bulbul:v4-flash` accept `te-IN`; v4-flash has dedicated Telugu personas | 2026-12-11 | docs.sarvam.ai/api/getting-started/models/bulbul (Language Support table) | persona names are on the voices page |
+| v4-flash Telugu personas: `kavitha_te_conversation`, `kavitha_te_narration`, `pooja_te_conversation`, `tarun_te_narration` | 2026-12-10 | docs.sarvam.ai TTS voices page (as recorded in the upgrade plan) | `kavitha_te_conversation` returned 200 live on 2026-12-11 |
+| Saaras v4 accepts `language_code: te-IN` (transcribe mode) and reports `te-IN` | 2026-12-11 | one live call (lane note telugu-voice-smoke.md) | clean synthetic audio only |
