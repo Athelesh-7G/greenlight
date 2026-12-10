@@ -2,8 +2,11 @@
 // `do` presses the control inside runAsVoice (so the seven voice-capable handlers send source 'stt'); `navigate`
 // presses a control that only moves the screen or changes local UI state; `prepare` focuses and pulses a tap-only
 // control and never presses it. A price is never typed by voice: the price editor is opened and focused only.
-import type { Command, CommandContext, CustomerScreen, MechanicScreen, Tab, Urgency } from '../../../../src/understand/commands.ts';
-import { REFUSALS, voiceAction, type VoiceSide } from './registry.ts';
+import type { Command, CommandContext, CustomerScreen, MechanicScreen, Panel, Urgency } from '../../../../src/understand/commands.ts';
+import { TAP_NAMES, voiceAction, type VoiceSide } from './registry.ts';
+
+type Tab = 'findings' | 'conversation' | 'session';
+const TAB_OF: Record<Panel, Tab> = { findings: 'findings', items: 'findings', add: 'findings', conversation: 'conversation', decision: 'conversation', log: 'conversation', session: 'session' };
 import { runAsVoice } from './source.ts';
 
 export interface LexiconItem {
@@ -142,8 +145,7 @@ async function setQty(scope: ParentNode, qty: number) {
 }
 
 export function planFor(cmd: Command, side: VoiceSide, lex: Lexicon, path: string): Plan {
-  const refusal = REFUSALS[cmd.command];
-  if (refusal) return { kind: 'refuse', message: refusal };
+  if (cmd.command === 'tap') return { kind: 'refuse', message: `Tap ${TAP_NAMES[cmd.args.target]}` };
   return side === 'mechanic' ? planMechanic(cmd, lex, path) : planCustomer(cmd, lex);
 }
 
@@ -235,12 +237,12 @@ function planMechanic(cmd: Command, lex: Lexicon, path: string): Plan {
     case 'dismiss': {
       const card = findingCard(lex, cmd.args.key);
       const el = card ? find('dismiss-finding', card) : null;
-      return el ? act(`Dismiss is a tap: ${labelOf(lex, cmd.args.key) || 'this finding'} is highlighted`, false, [], () => prepare('dismiss', el)) : none('Say which finding.');
+      return el ? act(`Dismiss: ${labelOf(lex, cmd.args.key) || 'this finding'}`, true, [], () => press('dismiss', el)) : none('Say which finding.');
     }
     case 'remove_item': {
       const card = itemCard(cmd.args.key);
-      const el = card ? find('remove-item', card) ?? find('confirm-remove-item', card) : null;
-      return el ? act(`Remove is a tap: ${labelOf(lex, cmd.args.key) || 'this item'} is highlighted`, false, [], () => prepare('remove_item', el)) : none('Say which item.');
+      const el = card ? find('remove-item', card) : null;
+      return el ? act(`Remove: ${labelOf(lex, cmd.args.key) || 'this item'}`, false, [], () => press('remove_item', el)) : none('Say which item.');
     }
     case 'edit_price': {
       const card = itemCard(cmd.args.key);
@@ -272,9 +274,10 @@ function planMechanic(cmd: Command, lex: Lexicon, path: string): Plan {
         if (el) press('change_qty', el);
       });
     }
-    case 'go_tab': {
-      const step = toTab(cmd.args.tab);
-      return step ? act(`Open ${cmd.args.tab}`, false, [], step) : none();
+    case 'go_panel': {
+      const tab = TAB_OF[cmd.args.panel];
+      const step = toTab(tab);
+      return step ? act(`Open ${tab}`, false, [], step) : none();
     }
     case 'open_receipt': {
       const el = find('garage-receipt');
@@ -328,7 +331,7 @@ function planCustomer(cmd: Command, lex: Lexicon): Plan {
       const item = find('listen-item');
       return item ? act('Play again', false, [], () => press('replay_item', item)) : none();
     }
-    case 'ask': {
+    case 'record_question': {
       const prep: Step[] = [];
       if (screen !== 'items') {
         const back = find('back');
@@ -342,10 +345,6 @@ function planCustomer(cmd: Command, lex: Lexicon): Plan {
         const mic = document.querySelector<HTMLElement>('[data-guide-target="ask-mic"]');
         if (mic && usable(mic)) pulse(mic);
       });
-    }
-    case 'send_question': {
-      const el = find('send-question');
-      return el ? act('Send the question', true, [], () => press('send_question', el)) : none('Ask first: the question appears under "What I heard".');
     }
     case 'budget': {
       const rupees = String(cmd.args.amount_paise / 100);

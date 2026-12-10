@@ -1,7 +1,7 @@
 // Lane A (A5): how many S1 walkthrough steps voice can run, can only prepare, or cannot reach. Numbers only: it
 // reads the voice registry (client/src/lib/voice/registry.ts) and the walkthrough steps (client/src/sample/
 // walkthrough.ts) and prints a count; it makes no claim. Usage: node scripts/voice-share.ts [--json]
-import { PREPARE_ONLY, VOICE_ACTIONS, VOICE_NEVER } from '../client/src/lib/voice/registry.ts';
+import { VOICE_ACTIONS, isTapOnly } from '../client/src/lib/voice/registry.ts';
 import { STEPS, type StepId } from '../client/src/sample/walkthrough.ts';
 
 /**
@@ -22,10 +22,11 @@ const S1_CONTROLS: Record<StepId, readonly string[]> = {
 
 type Share = 'voice-run' | 'voice-prepared' | 'tap-only';
 export function classify(action: string): Share {
-  if ((VOICE_NEVER as readonly string[]).includes(action)) return 'tap-only';
+  // Policy v2 (DEC-303): a tap-only control is only highlighted by voice; the person still taps it.
+  if (isTapOnly(action)) return 'tap-only';
   const entries = VOICE_ACTIONS.filter((a) => a.dataAction === action);
   if (entries.some((a) => a.kind === 'do' || a.kind === 'navigate')) return 'voice-run';
-  if (entries.some((a) => a.kind === 'prepare') || (PREPARE_ONLY as readonly string[]).includes(action)) return entries.length ? 'voice-prepared' : 'tap-only';
+  if (entries.some((a) => a.kind === 'prepare')) return 'voice-prepared';
   return 'tap-only';
 }
 

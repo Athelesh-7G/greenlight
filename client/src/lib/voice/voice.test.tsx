@@ -21,14 +21,13 @@ afterEach(() => {
 });
 
 describe('voice dispatch (DEC-203)', () => {
-  it("a voice accept sends source 'stt'; dismiss is prepare-only and never clicked", async () => {
+  it("a voice accept and a voice dismiss both press the real control with source 'stt' (policy v2)", async () => {
     document.body.innerHTML = `<ul><li data-finding="f1"><button data-action="accept-finding">Accept</button><button data-action="dismiss-finding">Dismiss</button></li></ul>`;
     const accept = document.querySelector<HTMLElement>('[data-action="accept-finding"]')!;
     const dismiss = document.querySelector<HTMLElement>('[data-action="dismiss-finding"]')!;
     const sources: Array<'stt' | undefined> = [];
     accept.addEventListener('click', () => sources.push(getVoiceSource()));
-    const dismissClick = vi.fn();
-    dismiss.addEventListener('click', dismissClick);
+    dismiss.addEventListener('click', () => sources.push(getVoiceSource()));
 
     const plan = planFor({ command: 'accept', args: { key: 'horn' } }, 'mechanic', lex, '/garage/case/c1');
     expect(plan).toMatchObject({ kind: 'act', label: 'Accept: Horn', wait: true });
@@ -42,20 +41,18 @@ describe('voice dispatch (DEC-203)', () => {
     expect(sources).toEqual(['stt', undefined]);
 
     const d = planFor({ command: 'dismiss', args: { key: 'horn' } }, 'mechanic', lex, '/garage/case/c1');
-    expect(d).toMatchObject({ kind: 'act', wait: false });
+    expect(d).toMatchObject({ kind: 'act', label: 'Dismiss: Horn' });
     if (d.kind !== 'act') return;
     await d.commit?.();
-    expect(dismissClick).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(dismiss);
-    expect(dismiss.classList.contains('voice-pulse')).toBe(true);
+    expect(sources).toEqual(['stt', undefined, 'stt']);
   });
 
   it('refusals press nothing', () => {
     document.body.innerHTML = `<button data-action="send">Send</button><button data-action="confirm">Confirm</button>`;
     const clicks = vi.fn();
     document.querySelectorAll('button').forEach((b) => b.addEventListener('click', clicks));
-    expect(planFor({ command: 'refuse_send', args: {} }, 'mechanic', lex, '/garage/case/c1')).toEqual({ kind: 'refuse', message: 'Sending to the customer is a tap.' });
-    expect(planFor({ command: 'refuse_confirm', args: {} }, 'customer', lex, '/c')).toEqual({ kind: 'refuse', message: 'To approve, tap the green button.' });
+    expect(planFor({ command: 'tap', args: { target: 'send' } }, 'mechanic', lex, '/garage/case/c1')).toEqual({ kind: 'refuse', message: 'Tap Send items to customer' });
+    expect(planFor({ command: 'tap', args: { target: 'confirm' } }, 'customer', lex, '/c')).toEqual({ kind: 'refuse', message: 'Tap Confirm' });
     expect(clicks).not.toHaveBeenCalled();
   });
 });

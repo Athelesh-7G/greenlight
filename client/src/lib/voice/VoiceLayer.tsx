@@ -85,7 +85,7 @@ function CommandMic({ side }: { side: Side }) {
         setToast({ heard, result: { kind: 'none' } });
         return;
       }
-      if (cmd.command === 'cancel') {
+      if (cmd.command === 'undo') {
         const p = pending.current;
         pending.current = null;
         setToast({ heard, result: p ? { kind: 'cancelled', label: p.plan.label } : { kind: 'none', hint: 'Nothing to cancel.' } });
