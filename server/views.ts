@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { budgetOptions } from '../src/engine/budget.ts';
 import type { EngineEvent } from '../src/engine/events.ts';
 import { lineTotal } from '../src/engine/money.ts';
-import { labelFor, type RateCard } from '../src/engine/rate-card.ts';
+import { labelFor, rateItem, type RateCard } from '../src/engine/rate-card.ts';
 import type { CaseState, Item, Selection } from '../src/engine/state.ts';
 import { parseDetail, translationMessage } from '../src/render/translation-status.ts';
 import type { ReasonCheck } from './speech.ts';
@@ -484,6 +484,7 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
           price_paise: lineTotal(i.qty, i.unit_price_paise),
           price_display: formatRupees(lineTotal(i.qty, i.unit_price_paise)),
           price_source: i.price_source,
+          card_unit_price_paise: rateItem(card, i.key)?.unit_price_paise ?? null,
           urgency: i.urgency,
           urgency_source: i.urgency_source,
           urgency_phrase: i.urgency_source_phrase,

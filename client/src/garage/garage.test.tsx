@@ -4,7 +4,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MechanicItemView, MechanicQuestionView } from '../../../server/view-types.ts';
-import { LinkBaseStatus, QuestionCard, ReasonBlock, TamilComposer } from './GarageApp.tsx';
+import { ItemCard, LinkBaseStatus, QuestionCard, ReasonBlock, TamilComposer } from './GarageApp.tsx';
 import { G } from './strings.ts';
 
 afterEach(() => {
@@ -129,6 +129,7 @@ const item = (reason: Partial<MechanicItemView['reason']>): MechanicItemView => 
   price_paise: 25000,
   price_display: '₹250',
   price_source: 'rate_card',
+  card_unit_price_paise: 25000,
   urgency: 'can_wait',
   urgency_source: 'transcript',
   urgency_phrase: null,
@@ -427,4 +428,33 @@ describe('finale Phase 4 D6: a Tamil check that did not run is one calm line wit
       await waitFor(() => expect(calls).toHaveLength(1));
       expect(calls[0]!.url).toBe('/api/cases/c1/items/i1/reason/check');
     });
+});
+
+describe('DEC-350 price-sanity note in the mechanic item card (render time, never blocks)', () => {
+  const okReason = { status: 'ok' as const, translated: 'हॉर्न।', message: null };
+  it('a 10x typo shows the amber note with both prices (English display); editing stays available', () => {
+    const { container } = render(<ItemCard caseId="c1" item={{ ...item(okReason), unit_price_paise: 250_000, price_paise: 250_000, price_display: '₹2,500', price_source: 'mechanic_override' }} inSelection={false} onError={() => {}} />);
+    const note = container.querySelector('[data-price-sanity]');
+    expect(note).toBeTruthy();
+    expect(note!.closest('.item-card')).toBeTruthy();
+    expect(note!.classList.contains('status-pending')).toBe(true);
+    expect(note!.querySelector('svg')).toBeTruthy(); // an icon too: colour is not the only signal
+    expect(note!.textContent).toContain('Rate card: ₹250. You set ₹2,500.');
+    const edit = container.querySelector('[data-action="edit-item"]') as HTMLButtonElement;
+    expect(edit.disabled).toBe(false);
+  });
+
+  it('no note when the price is within range, or when the card has no price for the key', () => {
+    const within = render(<ItemCard caseId="c1" item={{ ...item(okReason), unit_price_paise: 74_900 }} inSelection={false} onError={() => {}} />);
+    expect(within.container.querySelector('[data-price-sanity]')).toBeNull();
+    within.unmount();
+    const custom = render(<ItemCard caseId="c1" item={{ ...item(okReason), unit_price_paise: 900_000, card_unit_price_paise: null }} inSelection={false} onError={() => {}} />);
+    expect(custom.container.querySelector('[data-price-sanity]')).toBeNull();
+  });
+
+  it('the string pair exists in both languages', () => {
+    expect(G.priceSanity.en).toBe('Rate card: {card}. You set {set}.');
+    expect(G.priceSanity.ta).toContain('{card}');
+    expect(G.priceSanity.ta).toContain('{set}');
+  });
 });

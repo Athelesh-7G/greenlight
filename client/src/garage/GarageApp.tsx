@@ -30,6 +30,8 @@ import { fill, Tx, txs, type Pair } from '../ui/tx.tsx';
 import { DOMAIN_FORM, DOMAIN_LABEL, forDomain, G, type GarageDomain, type GKey } from './strings.ts';
 import { domainOfCase } from '../../../src/understand/domain-pack.ts';
 import { InfoTip } from '../ui/InfoTip.tsx';
+import { priceSanity } from './price-sanity.ts';
+import { formatRupees } from '../../../src/render/numbers.ts';
 import { getVoiceRun, reportVoiceResult, voiceBody } from '../lib/voice/source.ts';
 import { VoiceLayer } from '../lib/voice/VoiceLayer.tsx';
 
@@ -1255,7 +1257,21 @@ export function ReasonBlock({ caseId, item, foldCheck = false }: { caseId: strin
   );
 }
 
-function ItemCard({ caseId, item, inSelection, onError, foldCheck = false }: { caseId: string; item: MechanicItemView; inSelection: boolean; customer?: string; onError: (s: string | null) => void; foldCheck?: boolean }) {
+/** DEC-350: the price-sanity note (mechanic only, computed at render time, never stored, never blocks). */
+export function PriceSanityNote({ item }: { item: Pick<MechanicItemView, 'unit_price_paise' | 'card_unit_price_paise'> }) {
+  const n = priceSanity(item.unit_price_paise, item.card_unit_price_paise);
+  if (!n) return null;
+  return (
+    <p className="status status-pending price-sanity" data-price-sanity="">
+      <Icon name="alert" size={18} className="status-icon" />
+      <span>
+        <GT k="priceSanity" vars={{ card: formatRupees(n.card_paise), set: formatRupees(n.set_paise) }} />
+      </span>
+    </p>
+  );
+}
+
+export function ItemCard({ caseId, item, inSelection, onError, foldCheck = false }: { caseId: string; item: MechanicItemView; inSelection: boolean; customer?: string; onError: (s: string | null) => void; foldCheck?: boolean }) {
   const cmd = useCmd();
   const { s } = useG();
   const [editing, setEditing] = useState(false);
@@ -1316,6 +1332,7 @@ function ItemCard({ caseId, item, inSelection, onError, foldCheck = false }: { c
           {item.qty > 1 && <span className="muted">×{item.qty}</span>}
         </div>
       </div>
+      <PriceSanityNote item={item} />
       <ReasonBlock caseId={caseId} item={item} foldCheck={foldCheck} />
       {editing ? (
         <div className="edit">

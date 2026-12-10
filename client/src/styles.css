@@ -568,6 +568,16 @@ svg.status-icon {
 .status-stale {
   color: var(--stale-ink);
 }
+/* DEC-350: the price-sanity note. Scrolled into view it rests above the bottom action bar; in the narrow layout it
+   also stays out of the mic's column (fixed, right 12 px, 52 px wide), so no scroll position puts it under the mic. */
+.price-sanity {
+  flex-wrap: nowrap;
+  margin-block: var(--s2);
+  scroll-margin-bottom: calc(var(--gl-bottom-bar-h, 0px) + 16px);
+}
+html.gl-voice-narrow .price-sanity {
+  margin-inline-end: 24px;
+}
 .status-muted {
   color: var(--muted);
 }
