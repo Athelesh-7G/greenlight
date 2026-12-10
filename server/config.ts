@@ -50,6 +50,8 @@ export interface Config {
   readonly domainRo: boolean;
   /** Upgrade prep (DEC-202): GL_TELUGU=1 offers Telugu as a customer language. Default off. */
   readonly telugu: boolean;
+  /** DEC-320: GL_SIGNING_KEY_FILE, an Ed25519 PKCS8 PEM outside DATA_DIR (generated at boot when missing). Empty = signing disabled. */
+  readonly signingKeyFile: string;
 }
 
 export interface PublicConfig {
@@ -160,6 +162,7 @@ export function loadConfig(env: Env): Config {
     voiceDebug: flag01('GL_VOICE_DEBUG'),
     domainRo: flag01('GL_DOMAIN_RO'),
     telugu: flag01('GL_TELUGU'),
+    signingKeyFile: read(env, 'GL_SIGNING_KEY_FILE'),
   });
 }
 
