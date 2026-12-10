@@ -286,11 +286,206 @@ export function priceIn(text: string): number | undefined {
 // ---------------------------------------------------------------- the grammar
 
 export function parseCommand(text: string, ctx: CommandContext): ParseResult {
-  const norm = normCommand(text);
+  // DEC-310: edge fillers off first ("please", "from repair items", "பண்ணிரு", "कर दीजिए"); never an item, a number or
+  // an action word, so the raw text stays a valid price source.
+  const norm = tidy(normCommand(text), ctx);
   if (!norm) return NONE;
+  // More than 9 words and no action word at all: talk, not a command.
+  if (wordCount(norm) > LONG_CHATTER && familiesIn(norm, ctx.role).length === 0) return NONE;
+  // Two different actions said together without a pause word ("next back", "accept brake pad questions"): nothing.
+  if (conflicting(norm, ctx)) return NONE;
+  const first = exactParse(norm, ctx, text);
+  return 'none' in first ? slotParse(norm, ctx, text) : first;
+}
+
+function exactParse(norm: string, ctx: CommandContext, raw: string): ParseResult {
   if (any(norm, L.stop)) return { command: 'stop_listening', args: {} };
   if (exact(norm, L.undo)) return { command: 'undo', args: {} };
-  return ctx.role === 'mechanic' ? parseMechanic(norm, ctx, text) : parseCustomer(norm, ctx);
+  return ctx.role === 'mechanic' ? parseMechanic(norm, ctx, raw) : parseCustomer(norm, ctx);
+}
+
+// ---------------------------------------------------------------- DEC-310: tolerance (deterministic, no LLM)
+
+/** A CLOSED list of words that may be dropped at the start or end of an utterance. */
+export const EDGE_FILLERS: readonly string[] = [
+  'please', 'now', 'okay', 'ok', 'then', 'from repair items', 'from the list', 'from the rate card', 'in repair items', 'to the list',
+  'பண்ணு', 'பண்ணுங்க', 'பண்ணிடு', 'பண்ணிரு', 'வா', 'போ', 'कर दो', 'कर दीजिए', 'करो', 'कीजिए', 'दो',
+];
+const FILLERS = N(EDGE_FILLERS).sort((a, b) => b.length - a.length);
+const LONG_CHATTER = 9;
+/** Words a slot-read command may carry besides its action word and item ("the next section", "go to the items"). */
+const NEUTRAL = N(['section', 'screen', 'step', 'the', 'a', 'this', 'it', 'that', 'to', 'of', 'for', 'me', 'my', 'i', 'please', 'from', 'in', 'list', 'பகுதி', 'இந்த', 'அந்த', 'को', 'का', 'की', 'में', 'से', 'वाला', 'वाली']);
+const SLOT_MAX_UNKNOWN = 3;
+
+type Family = { readonly id: string; readonly words: readonly string[]; readonly tap?: true };
+/** Action-word families per role. Words that read as one action together ("add another", "price change") share a family. */
+const FAMILIES: Readonly<Record<Role, readonly Family[]>> = {
+  mechanic: [
+    { id: 'take', words: [...L.accept, ...L.acceptAll, ...L.add, ...L.another] },
+    { id: 'drop', words: [...L.dismiss, ...L.remove, ...L.discard] },
+    { id: 'price', words: [...L.price, ...L.change] },
+    { id: 'qty', words: L.qty },
+    { id: 'translate', words: [...L.translate, ...L.retranslate, ...L.check, ...L.apply, ...L.again] },
+    { id: 'use', words: L.use },
+    { id: 'next', words: L.next },
+    { id: 'back', words: L.back },
+    { id: 'panel', words: PANEL_WORDS.flatMap((p) => p.words) },
+    { id: 'receipt', words: L.receipt },
+    { id: 'undo', words: L.undo },
+    { id: 'stop', words: L.stop },
+    { id: 'send', words: [...L.sendTa, ...L.sendAnswer], tap: true },
+    ...TAP_WORDS.map((t) => ({ id: `tap-${t.target}`, words: t.words, tap: true as const })),
+  ],
+  customer: [
+    { id: 'confirm', words: [...L.confirmAny, ...L.confirmLike], tap: true },
+    { id: 'decline', words: L.decline, tap: true },
+    { id: 'send', words: L.sendHi, tap: true },
+    { id: 'submit', words: L.submit, tap: true },
+    { id: 'budget', words: L.budget },
+    { id: 'replay', words: [...L.replay, ...L.answer] },
+    { id: 'ask', words: L.ask },
+    { id: 'stop-rec', words: L.stopRec },
+    { id: 'unchoose', words: L.unchoose },
+    { id: 'options', words: L.options },
+    { id: 'next', words: L.next },
+    { id: 'back', words: L.back },
+    { id: 'locale', words: [...L.en, ...L.hi] },
+    { id: 'undo', words: L.undo },
+    { id: 'stop', words: L.stop },
+  ],
+};
+/** The action-word families present in an utterance. */
+export function familiesIn(norm: string, role: Role): string[] {
+  return FAMILIES[role].filter((f) => any(norm, f.words)).map((f) => f.id);
+}
+const tapFamily = (role: Role, id: string) => FAMILIES[role].some((f) => f.id === id && f.tap);
+
+type Span = { readonly from: number; readonly to: number; readonly fams: readonly string[] };
+/** Every word-aligned occurrence of each phrase in the lists, as token spans [from, to). */
+function spansOf(tokens: readonly string[], lists: ReadonlyArray<{ readonly fam: string; readonly words: readonly string[] }>): Span[] {
+  const out: Span[] = [];
+  for (const { fam, words } of lists)
+    for (const p of words) {
+      const pt = p.split(' ');
+      for (let i = 0; i + pt.length <= tokens.length; i += 1) if (pt.every((w, j) => tokens[i + j] === w)) out.push({ from: i, to: i + pt.length, fams: [fam] });
+    }
+  return out;
+}
+function covered(tokens: readonly string[], lists: readonly (readonly string[])[]): Set<number> {
+  const out = new Set<number>();
+  for (const sp of spansOf(tokens, lists.map((words) => ({ fam: '', words })))) for (let i = sp.from; i < sp.to; i += 1) out.add(i);
+  return out;
+}
+/** Digits, the quantity words, and the small Hindi numbers findNumbers reads only next to a count word. */
+const isNumberToken = (t: string) => /^[0-9०-९₹,]+$/u.test(t) || QTY_WORDS.has(t) || t === 'दो' || t === 'एक' || findNumbers(t).length > 0;
+
+/**
+ * Drops CLOSED-list fillers at the start and the end. Never dropped: an item name, a number or quantity, or an action
+ * word of the speaker's role ("ok" accepts and "कर दो" confirms, so they stay). A longer filler may drop an action word
+ * it wholly contains ("from repair items" is where the item is, not a request to open Repair items).
+ */
+export function tidy(norm: string, ctx: CommandContext): string {
+  if (!norm) return norm;
+  const tokens = norm.split(' ');
+  const hard = new Set<number>();
+  tokens.forEach((t, i) => isNumberToken(t) && hard.add(i));
+  const anchors = readings(tokens, ctx);
+  const removable = (from: number, f: readonly string[]) => {
+    const to = from + f.length;
+    if (!f.every((w, j) => tokens[from + j] === w)) return false;
+    for (let i = from; i < to; i += 1) if (hard.has(i)) return false;
+    // An action word overlapping the filler blocks it, unless the filler is longer and holds it entirely.
+    return anchors.every((a) => a.to <= from || a.from >= to || (a.from >= from && a.to <= to && a.to - a.from < f.length));
+  };
+  let lo = 0;
+  let hi = tokens.length;
+  for (let moved = true; moved && lo < hi; ) {
+    moved = false;
+    for (const f of FILLERS.map((x) => x.split(' '))) {
+      if (lo + f.length <= hi && removable(lo, f)) {
+        lo += f.length;
+        moved = true;
+        break;
+      }
+      if (hi - f.length >= lo && removable(hi - f.length, f)) {
+        hi -= f.length;
+        moved = true;
+        break;
+      }
+    }
+  }
+  return tokens.slice(lo, hi).join(' ');
+}
+
+/**
+ * The utterance read left to right, longest phrase first: action words (per family), item names ('item') and urgency
+ * words ('urgency'). Each group is the families of the longest phrase starting there (a shared word keeps them all).
+ */
+function readings(tokens: readonly string[], ctx: CommandContext): Span[] {
+  const all = spansOf(tokens, [
+    ...FAMILIES[ctx.role].map((f) => ({ fam: f.id, words: f.words })),
+    { fam: 'item', words: aliasesOf(ctx.items).map((a) => a.alias) },
+    { fam: 'urgency', words: [...L.urgent, ...L.canWait] },
+  ]);
+  const out: Span[] = [];
+  for (let i = 0; i < tokens.length; ) {
+    const here = all.filter((sp) => sp.from === i);
+    if (here.length === 0) {
+      i += 1;
+      continue;
+    }
+    const len = Math.max(...here.map((sp) => sp.to - sp.from));
+    out.push({ from: i, to: i + len, fams: [...new Set(here.filter((sp) => sp.to - sp.from === len).flatMap((sp) => sp.fams))] });
+    i += len;
+  }
+  return out;
+}
+
+/** Families whose action takes an item (the others never name one: "next", "english", "budget"). */
+const TAKES_ITEM = new Set(['take', 'drop', 'price', 'qty', 'replay', 'unchoose', 'options']);
+/**
+ * Conflict, on the longest-first reading (so "back tyre" is an item and "add item" is a panel): two readings of
+ * different actions, an item with an action that takes none, both urgent and can-wait, urgency with an action other
+ * than accept/add (or with "one more"), or two quantity words outside a price or budget.
+ */
+export function conflicting(norm: string, ctx: CommandContext): boolean {
+  const tokens = norm.split(' ');
+  const groups = readings(tokens, ctx).map((r) => r.fams);
+  const actions = groups.filter((g) => !g.includes('item') && !g.includes('urgency'));
+  // A word shared by two families ("cancel": remove or undo) agrees with either; the readings must share one family.
+  const common = actions.reduce<readonly string[] | null>((acc, g) => (acc === null ? g : acc.filter((f) => g.includes(f))), null);
+  if (common !== null && common.length === 0) return true;
+  if (common !== null && groups.some((g) => g.includes('item')) && !common.some((f) => TAKES_ITEM.has(f) || FAMILIES[ctx.role].some((x) => x.id === f && x.tap))) return true;
+  if (any(norm, L.urgent) && any(norm, L.canWait)) return true;
+  // Urgency goes with accept / add (or alone, for the open item); with any other action it is a second request.
+  if (groups.some((g) => g.includes('urgency')) && common !== null && !common.includes('take')) return true;
+  // "one more" carries no urgency: dropping the spoken urgency silently would do something else than was said.
+  if (groups.some((g) => g.includes('urgency')) && any(norm, L.another)) return true;
+  const qtyWords = tokens.filter((t) => QTY_WORDS.has(t) || /^[0-9०-९]{1,2}$/u.test(t)).length;
+  return qtyWords > 1 && !(common ?? []).some((f) => f === 'price' || f === 'budget');
+}
+
+/**
+ * After the exact table: exactly ONE action family anywhere in the utterance, at most one item, and at most 3 other
+ * words; then the same exact rules read just the action words, the item, and the urgency/quantity words, in spoken
+ * order ("add another chain set for me from the stock" reads as "add another chain set"). Zero or several
+ * families, two items, or a tap-only family: nothing (a tap-only word alone was already highlighted by the table).
+ */
+function slotParse(norm: string, ctx: CommandContext, raw: string): ParseResult {
+  const fams = familiesIn(norm, ctx.role);
+  if (fams.length !== 1 || tapFamily(ctx.role, fams[0]!)) return NONE;
+  const fam = FAMILIES[ctx.role].find((f) => f.id === fams[0])!;
+  const aliases = aliasesOf(ctx.items);
+  if (keysIn(norm, aliases).length > 1) return NONE;
+  const tokens = norm.split(' ');
+  const action = covered(tokens, [fam.words]);
+  const meaning = covered(tokens, [fam.words, aliases.map((a) => a.alias), L.urgent, L.canWait]);
+  tokens.forEach((t, i) => isNumberToken(t) && meaning.add(i));
+  const unknown = tokens.filter((t, i) => !meaning.has(i) && !NEUTRAL.includes(t) && !L.fillers.includes(t)).length;
+  if (action.size === 0 || unknown > SLOT_MAX_UNKNOWN) return NONE;
+  const reduced = tokens.filter((_t, i) => meaning.has(i)).join(' ');
+  if (!reduced || reduced === norm) return NONE;
+  return exactParse(reduced, ctx, fam.id === 'price' ? raw : reduced);
 }
 
 function tapTarget(norm: string, role: Role): TapTarget | undefined {
@@ -419,7 +614,7 @@ const keyOf = (c: Command): string | undefined => ('key' in c.args && typeof c.a
  */
 function carryVerb(part: string, prev: Command | undefined, ctx: CommandContext): ParseResult {
   if (!prev) return NONE;
-  const norm = normCommand(part);
+  const norm = tidy(normCommand(part), ctx);
   const aliases = aliasesOf(ctx.items);
   const keys = keysIn(norm, aliases);
   if (keys.length !== 1 || strip(norm, aliases.map((a) => a.alias)) !== '') return NONE;
@@ -446,7 +641,8 @@ function carryVerb(part: string, prev: Command | undefined, ctx: CommandContext)
  */
 export function parseUtterance(text: string, ctx: CommandContext): UtteranceResult {
   const whole = parseCommand(text, ctx);
-  const parts = text.split(SPLIT).map((p) => p.trim()).filter((p) => normCommand(p) !== '');
+  // DEC-310: a clause of fillers only ("... horn dismiss, then please") is no clause.
+  const parts = text.split(SPLIT).map((p) => p.trim()).filter((p) => tidy(normCommand(p), ctx) !== '');
   let commands: Command[] | null = null;
   if (parts.length > 1) {
     const out: Command[] = [];

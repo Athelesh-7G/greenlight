@@ -6,7 +6,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { COMMAND_ACTIONS, isTapOnly, voiceAction } from '../../client/src/lib/voice/registry.ts';
 import { phraseInTranscript } from '../engine/phrase.ts';
-import { parseCommand, parseUtterance, priceIn, spokenUrgency, type Command, type CommandContext, type CommandItem, type CustomerScreen, type MechanicScreen } from './commands.ts';
+import { EDGE_FILLERS, familiesIn, normCommand, parseCommand, parseUtterance, priceIn, spokenUrgency, tidy, type Command, type CommandContext, type CommandItem, type CustomerScreen, type MechanicScreen } from './commands.ts';
 
 interface CardItem {
   key: string;
@@ -177,6 +177,33 @@ const ROWS: readonly Row[] = [
   ['', M(), NONE],
   ['இன்னைக்கு வெயில் அதிகம்', M(), NONE],
   ['मौसम अच्छा है', C(), NONE],
+  // DEC-310: the second device test (extra words around a valid command)
+  ['Add another chain set from repair items.', MF, [{ command: 'add_more', args: { key: 'chain_set' } }]],
+  ['அடுத்த section வா.', MF, [plain('next')]],
+  ['அடுத்த section வா.', M('conversation'), [plain('next')]],
+  ['ब्रेक दोबारा सुनाओ', C('review'), [{ command: 'replay', args: { key: 'brake_pad_set' } }]],
+  ['Edit chain set price.', M(), [{ command: 'edit_price', args: { key: 'chain_set' } }]],
+  ['Chain cancel பண்ணிரு', M(), [{ command: 'remove_item', args: { key: 'chain_set' } }]],
+  ['Change it to 150.', M(), NONE],
+  ['I mean forwarding', M(), NONE],
+  ['I mean forwarding', C(), NONE],
+  ['இன்னைக்கு வெயில் அதிகம்', C(), NONE],
+  // DEC-310: fillers and slot reading
+  ['please add another chain set from the list', M(), [{ command: 'add_more', args: { key: 'chain_set' } }]],
+  ['Brake pad accept பண்ணுங்க', MF, [accept('brake_pad_set')]],
+  ['go to questions now', M(), [panel('conversation')]],
+  ['अगला कीजिए', C(), [plain('next')]],
+  ['next section please', C(), [plain('next')]],
+  ['ok then next', M(), NONE],
+  ['ரெண்டு five', M(), NONE],
+  ['அவசரம் can wait', M(), NONE],
+  ['brake pad english', C(), NONE],
+  ['அடுத்த பின்னாடி', M(), NONE],
+  ['अगला वापस', C(), NONE],
+  ['next week the brake pad and chain both need a proper look', M(), NONE],
+  ['मेरे ब्रेक में कल से आवाज़ आ रही है और गाड़ी भी धीरे चल रही है', C(), NONE],
+  ['please send it now', M(), [tap('send')]],
+  ['कन्फर्म कर दीजिए', C('review'), [tap('confirm')]],
 ];
 
 describe('parseUtterance: the voice grammar v2 (DEC-203, DEC-305)', () => {
@@ -193,6 +220,77 @@ describe('parseUtterance: the voice grammar v2 (DEC-203, DEC-305)', () => {
 
   it('parseCommand still reads a single command', () => {
     expect(parseCommand('Accept brake pad.', M())).toEqual(accept('brake_pad_set'));
+  });
+});
+
+describe('DEC-310: tolerance properties (fixed seed)', () => {
+  const seed = Number(process.env['FC_SEED'] ?? 20261128);
+  const numRuns = Number(process.env['FC_RUNS'] ?? 400);
+  const result = (text: string, ctx: CommandContext) => {
+    const out = parseUtterance(text, ctx);
+    return 'none' in out ? [] : out.commands;
+  };
+  /** The fillers a role may drop: the closed list minus that role's action words and numbers (which are never dropped). */
+  const droppable = (ctx: CommandContext) => EDGE_FILLERS.filter((f) => tidy(normCommand(`${f} zzzz`), ctx) === 'zzzz' && tidy(normCommand(`zzzz ${f}`), ctx) === 'zzzz');
+  it('keeps exactly the fillers that are action words or numbers for the role', () => {
+    expect(EDGE_FILLERS.filter((f) => !droppable(M()).includes(f))).toEqual(['okay', 'ok', 'कर दो', 'दो']);
+    expect(EDGE_FILLERS.filter((f) => !droppable(C()).includes(f))).toEqual(['okay', 'ok', 'कर दो', 'करो', 'दो']);
+    expect(droppable(M())).toContain('from repair items');
+  });
+  const positive = ROWS.filter(([, , e]) => e.length > 0);
+  const chatter = ROWS.filter(([, , e]) => e.length === 0);
+  const mutate = (rows: readonly Row[]) =>
+    fc.record({
+      row: fc.nat(rows.length - 1).map((i) => rows[i]!),
+      pre: fc.array(fc.constantFrom(...EDGE_FILLERS), { maxLength: 2 }),
+      post: fc.array(fc.constantFrom(...EDGE_FILLERS), { maxLength: 2 }),
+    });
+  const wrap = (row: Row, pre: string[], post: string[]) => {
+    const ok = droppable(row[1]);
+    return [...pre.filter((f) => ok.includes(f)), row[0].replace(/[.।]$/u, ''), ...post.filter((f) => ok.includes(f))].join(' ');
+  };
+  it('a filler at the start or end never changes a positive row (every row x every filler, both ends)', () => {
+    for (const [text, ctx, expected] of positive)
+      for (const f of droppable(ctx)) {
+        const bare = text.replace(/[.।]$/u, '');
+        expect(result(`${f} ${bare}`, ctx), `${f} + ${text}`).toEqual(expected);
+        expect(result(`${bare} ${f}`, ctx), `${text} + ${f}`).toEqual(expected);
+      }
+  });
+  it('property: up to two fillers at each end give the identical result; tap-only stays highlight-only; chatter stays ignored', () => {
+    fc.assert(
+      fc.property(mutate(ROWS), ({ row, pre, post }) => {
+        const out = result(wrap(row, pre, post), row[1]);
+        if (JSON.stringify(out) !== JSON.stringify(row[2])) throw new Error(`"${wrap(row, pre, post)}" -> ${JSON.stringify(out)}, row says ${JSON.stringify(row[2])}`);
+        if (row[2].length === 0) return out.length === 0;
+        if (row[2].every((c) => c.command === 'tap')) return out.every((c) => c.command === 'tap') && JSON.stringify(out) === JSON.stringify(row[2]);
+        return JSON.stringify(out) === JSON.stringify(row[2]);
+      }),
+      { seed, numRuns },
+    );
+    expect(chatter.length).toBeGreaterThan(10);
+  });
+  it('property: two different single-action utterances said together (no pause word) give nothing', () => {
+    // Rows that hold a pause word themselves ("brake pad accept, urgent") are multi-clause by design: left out. Two
+    // utterances are different actions when their action-word families are both non-empty and disjoint: same-family
+    // pairs ("chain price" + "change price of chain set to 400") are one action with more detail, and a modifier alone
+    // ("அவசரம்", "five": no action word) joins the action it is said with, exactly as "accept brake pad urgent" does.
+    const pause = /[,;]|\s(?:and|then|பிறகு|அப்புறம்|और|फिर)\s/u;
+    const singles = positive
+      .filter(([t, , e]) => e.length === 1 && !pause.test(t))
+      .map((r) => ({ text: r[0].replace(/[.।]$/u, ''), ctx: r[1], ck: JSON.stringify(r[1]), fams: familiesIn(tidy(normCommand(r[0]), r[1]), r[1].role) }))
+      .filter((r) => r.fams.length > 0);
+    const pairs = singles.flatMap((a) => singles.filter((b) => b.ck === a.ck && !b.fams.some((f) => a.fams.includes(f)) && !pause.test(`${a.text} ${b.text}`)).map((b) => [a, b] as const));
+    expect(pairs.length).toBeGreaterThan(500);
+    fc.assert(
+      fc.property(fc.nat(pairs.length - 1), (i) => {
+        const [a, b] = pairs[i]!;
+        const out = result(`${a.text} ${b.text}`, a.ctx);
+        if (out.length !== 0) throw new Error(`"${a.text} ${b.text}" -> ${JSON.stringify(out)}`);
+        return true;
+      }),
+      { seed, numRuns },
+    );
   });
 });
 

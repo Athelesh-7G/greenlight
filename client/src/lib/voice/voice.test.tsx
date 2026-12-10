@@ -308,3 +308,27 @@ describe('command auto-stop and level hints (A4)', () => {
     expect(noisy(0.3, AUDIO.floorMs + 1).hint).toBe('noisy');
   });
 });
+
+describe('DEC-310: a named replay plays that item or nothing', () => {
+  const lex = (): Lexicon => ({ items: [item('brake_pad_set', 'Brake pad', 'பிரேக் பேட்', 'ब्रेक'), item('horn', 'Horn', 'ஹாரன்')], case_items: [{ item_id: 'b1', key: 'brake_pad_set' }, { item_id: 'h1', key: 'horn' }] });
+  const customer = () => new VoiceController({ side: 'customer', path: () => '/c', fetchLexicon: async () => lex() });
+  it('"ब्रेक दोबारा सुनाओ" plays the brake row', async () => {
+    document.body.innerHTML = `<div data-guide-target="customer-items"></div><ul><li data-item="h1"><button data-action="listen-item">Horn</button></li><li data-item="b1"><button data-action="listen-item">Brake</button></li></ul>`;
+    const [horn, brake] = Array.from(document.querySelectorAll<HTMLElement>('[data-action="listen-item"]'));
+    const clicks: string[] = [];
+    horn!.addEventListener('click', () => clicks.push('horn'));
+    brake!.addEventListener('click', () => clicks.push('brake'));
+    const c = customer();
+    await c.handle('ब्रेक दोबारा सुनाओ', 'cmd-1');
+    expect(clicks).toEqual(['brake']);
+  });
+  it('with no brake row on this screen it plays nothing else (no fallback), and no error', async () => {
+    document.body.innerHTML = `<div data-guide-target="customer-items"></div><ul><li data-item="h1"><button data-action="listen-item">Horn</button></li></ul><button data-action="listen-answer">Answer</button>`;
+    const clicks = vi.fn();
+    for (const b of Array.from(document.querySelectorAll('button'))) b.addEventListener('click', clicks);
+    const c = customer();
+    await c.handle('ब्रेक दोबारा सुनाओ', 'cmd-1');
+    expect(clicks).not.toHaveBeenCalled();
+    expect(first(c).actions[0]).toMatchObject({ status: 'ignored' });
+  });
+});

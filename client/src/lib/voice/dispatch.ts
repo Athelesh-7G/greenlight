@@ -510,7 +510,9 @@ async function runCustomer(cmd: Command, env: RunEnv): Promise<Outcome> {
         press('replay_item', own);
         return done();
       }
-      // Fallback: the selection, then the latest answer, then the first item with audio.
+      // DEC-310: a named item with nothing to play here is not a reason to play something else.
+      if (cmd.args.key) return ignored('Nothing to play for that item on this screen');
+      // Fallback (no item named): the selection, then the latest answer, then the first item with audio.
       const sel = find('listen-selection');
       if (sel) {
         press('replay_selection', sel);
