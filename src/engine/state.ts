@@ -4,7 +4,8 @@ export type ItemState = 'PROPOSED' | 'SENT' | 'APPROVED' | 'DECLINED' | 'DEFERRE
 export type Urgency = 'urgent' | 'can_wait' | 'unspecified';
 export type PriceSource = 'rate_card' | 'mechanic_override';
 export type ItemOrigin = 'transcript' | 'mechanic_manual';
-export type UrgencySource = 'transcript' | 'mechanic_tap' | null;
+/** DEC-300: 'mechanic_command' = the urgency phrase is in a spoken command recorded as its own MECHANIC_TURN (urgency_turn_id). */
+export type UrgencySource = 'transcript' | 'mechanic_tap' | 'mechanic_command' | null;
 
 declare const approvalBrand: unique symbol;
 
@@ -33,6 +34,8 @@ interface ItemFields {
   readonly urgency: Urgency;
   readonly urgency_source: UrgencySource;
   readonly urgency_source_phrase: string | null;
+  /** DEC-300: present only with urgency_source 'mechanic_command'. */
+  readonly urgency_turn_id?: string | undefined;
   readonly item_origin: ItemOrigin;
   readonly source_phrase: string | null;
   readonly corrected_transcript: string | null;

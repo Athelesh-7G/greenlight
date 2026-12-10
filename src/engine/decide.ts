@@ -151,7 +151,7 @@ function eventsFor(command: Command, state: CaseState, deps: EngineDeps): Engine
       } else if (command.source_phrase?.trim()) {
         sourcePhrase = command.source_phrase.trim();
       }
-      const urg = urgencyFields(command.urgency, command.urgency_source_phrase, transcript, command.source);
+      const urg = urgencyFields(command.urgency, command.urgency_source_phrase, transcript, command.source, command.urgency_turn_id !== undefined ? { turnId: command.urgency_turn_id, state } : undefined);
       return [
         {
           ...env(command.provider ?? null),
@@ -219,8 +219,13 @@ function eventsFor(command: Command, state: CaseState, deps: EngineDeps): Engine
         if (command.corrected_transcript !== undefined && command.corrected_transcript !== item.corrected_transcript) changes['corrected_transcript'] = command.corrected_transcript;
       }
       if (c.urgency !== undefined) {
-        const urg = urgencyFields(c.urgency, c.urgency_source_phrase, transcript, command.source);
-        if (urg.urgency !== item.urgency || urg.urgency_source !== item.urgency_source || urg.urgency_source_phrase !== item.urgency_source_phrase) Object.assign(changes, urg);
+        const urg = urgencyFields(c.urgency, c.urgency_source_phrase, transcript, command.source, c.urgency_turn_id !== undefined ? { turnId: c.urgency_turn_id, state } : undefined);
+        const turnChanged = (urg.urgency_turn_id ?? null) !== (item.urgency_turn_id ?? null);
+        if (urg.urgency !== item.urgency || urg.urgency_source !== item.urgency_source || urg.urgency_source_phrase !== item.urgency_source_phrase || turnChanged) {
+          Object.assign(changes, urg);
+          // DEC-300: only an item that already carries a command turn can need it cleared, so older ledgers never see this key.
+          if (turnChanged && urg.urgency_turn_id === undefined) changes['urgency_turn_id'] = null;
+        }
       }
       if (Object.keys(changes).length === 0) reject('NO_CHANGE', 'the edit changes nothing');
       const finalQty = (changes['qty'] as number | undefined) ?? item.qty;
@@ -406,7 +411,7 @@ function eventsFor(command: Command, state: CaseState, deps: EngineDeps): Engine
     case 'dismiss_finding':
       if (!state.turns[command.turn_id]) reject('UNKNOWN_ITEM', 'no such turn');
       if (state.dismissed_findings[command.finding_id]) reject('NO_CHANGE', 'finding already dismissed');
-      return [{ ...env(), type: 'FINDING_DISMISSED', actor: 'mechanic', source: 'tap', payload: { turn_id: command.turn_id, finding_id: command.finding_id, text: command.text } }];
+      return [{ ...env(), type: 'FINDING_DISMISSED', actor: 'mechanic', source: command.source, payload: { turn_id: command.turn_id, finding_id: command.finding_id, text: command.text } }];
 
     case 'record_reason_translation': {
       const item = itemOf(state, command.item_id);
@@ -436,12 +441,17 @@ function eventsFor(command: Command, state: CaseState, deps: EngineDeps): Engine
   }
 }
 
+type UrgencyFields = { urgency: 'urgent' | 'can_wait' | 'unspecified'; urgency_source: 'transcript' | 'mechanic_tap' | 'mechanic_command' | null; urgency_source_phrase: string | null; urgency_turn_id?: string };
+
 function urgencyFields(
   urgency: 'urgent' | 'can_wait' | 'unspecified',
   phrase: string | undefined,
   transcript: string | null,
   source: string,
-): { urgency: typeof urgency; urgency_source: 'transcript' | 'mechanic_tap' | null; urgency_source_phrase: string | null } {
+  /** DEC-300 (additive): a spoken command recorded as its own MECHANIC_TURN. Only these lines read it; absent = unchanged behaviour. */
+  command?: { readonly turnId: string | undefined; readonly state: CaseState },
+): UrgencyFields {
+  if (command?.turnId !== undefined) return commandUrgency(urgency, phrase, source, command.turnId, command.state);
   if (urgency === 'unspecified') return { urgency, urgency_source: null, urgency_source_phrase: null };
   const p = phrase?.trim();
   if (p) {
@@ -451,6 +461,22 @@ function urgencyFields(
   // GL-10: without a phrase, urgency is accepted only as the mechanic's own tap, never from a machine.
   if (isHand(source)) return { urgency, urgency_source: 'mechanic_tap', urgency_source_phrase: null };
   return reject('URGENCY_PHRASE_REQUIRED', 'urgency other than "unspecified" needs the mechanic\'s words from the transcript (GL-10)');
+}
+
+/**
+ * DEC-300, GL-10 unchanged: urgency from a spoken command. The phrase must occur (phraseInTranscript, the GL-10 match) in the
+ * corrected words of a MECHANIC_TURN of this case; state.turns holds only this case's mechanic turns, so a turn id of another
+ * case, a customer question or any other event is not found. Only 'stt' carries this source.
+ */
+function commandUrgency(urgency: 'urgent' | 'can_wait' | 'unspecified', phrase: string | undefined, source: string, turnId: string, state: CaseState): UrgencyFields {
+  if (source !== 'stt') reject('URGENCY_PHRASE_REQUIRED', 'an urgency from a spoken command needs source stt (GL-10)');
+  if (urgency === 'unspecified') reject('URGENCY_PHRASE_REQUIRED', 'a spoken-command urgency must be urgent or can_wait (GL-10)');
+  const p = phrase?.trim();
+  if (!p) return reject('URGENCY_PHRASE_REQUIRED', 'urgency other than "unspecified" needs the mechanic\'s words from the transcript (GL-10)');
+  const turn = state.turns[turnId];
+  if (!turn) return reject('URGENCY_PHRASE_NOT_IN_TRANSCRIPT', 'the urgency command is not a mechanic turn of this case (GL-10)');
+  if (!phraseInTranscript(p, turn.corrected_transcript)) reject('URGENCY_PHRASE_NOT_IN_TRANSCRIPT', 'the urgency phrase does not occur in the spoken command (GL-10)');
+  return { urgency, urgency_source: 'mechanic_command', urgency_source_phrase: p, urgency_turn_id: turnId };
 }
 
 export function decide(state: CaseState, input: Command, deps: EngineDeps): DecideResult {

@@ -47,6 +47,8 @@ const ProposeItem = z.strictObject({
   original_transcript: Text.optional(),
   urgency: Urgency,
   urgency_source_phrase: Text.optional(),
+  /** DEC-300 (additive): the MECHANIC_TURN holding the spoken command whose words contain urgency_source_phrase; source must be 'stt'. */
+  urgency_turn_id: z.string().regex(/^[A-Za-z0-9_.:-]{1,128}$/).optional(),
   provider: z.string().max(200).optional(),
   turn_id: z.string().regex(/^[A-Za-z0-9_.:-]{1,128}$/).optional(),
   finding_id: z.string().max(160).optional(),
@@ -65,13 +67,15 @@ const EditItem = z.strictObject({
     key: z.string().min(1).max(64).optional(),
     urgency: Urgency.optional(),
     urgency_source_phrase: Text.optional(),
+    /** DEC-300 (additive): see ProposeItem.urgency_turn_id. */
+    urgency_turn_id: z.string().regex(/^[A-Za-z0-9_.:-]{1,128}$/).optional(),
     source_phrase: Text.optional(),
   }),
   corrected_transcript: Text.optional(),
   provider: z.string().max(200).optional(),
 });
 
-const RemoveItem = z.strictObject({ ...base, type: z.literal('remove_item'), actor: z.literal('mechanic'), source: z.enum(['tap', 'typed']), item_id: ItemId, expected_version: Num.optional() });
+const RemoveItem = z.strictObject({ ...base, type: z.literal('remove_item'), actor: z.literal('mechanic'), source: z.enum(['tap', 'typed', 'stt']), item_id: ItemId, expected_version: Num.optional() });
 const SendItems = z.strictObject({ ...base, type: z.literal('send_items'), actor: z.literal('mechanic'), source: z.literal('tap'), item_ids: z.array(ItemId).optional() });
 const SetBudget = z.strictObject({ ...base, type: z.literal('set_budget'), actor: z.enum(['customer', 'mechanic']), source: z.enum(['tap', 'typed', 'stt', 'rules']), budget_paise: Num, provider: z.string().max(200).optional() });
 const ProposeSelection = z.strictObject({
@@ -163,7 +167,7 @@ const RecordTurn = z.strictObject({
   provider: z.string().max(200).optional(),
   provenance: ProvenanceList.optional(),
 });
-const DismissFinding = z.strictObject({ ...base, type: z.literal('dismiss_finding'), actor: z.literal('mechanic'), source: z.literal('tap'), turn_id: z.string().max(128), finding_id: z.string().max(160), text: Text });
+const DismissFinding = z.strictObject({ ...base, type: z.literal('dismiss_finding'), actor: z.literal('mechanic'), source: z.enum(['tap', 'stt']), turn_id: z.string().max(128), finding_id: z.string().max(160), text: Text });
 const RecordReasonTranslation = z.strictObject({
   ...base,
   type: z.literal('record_reason_translation'),
