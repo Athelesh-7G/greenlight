@@ -11,18 +11,21 @@ export interface Pair {
   readonly en: string;
   readonly hi?: string;
   readonly ta?: string;
+  /** Lane T: Telugu (a Telugu customer case). */
+  readonly te?: string;
 }
 
 /** Fills {name}-style slots in both languages (values are names and amounts, never translated). */
 export function fill(p: Pair, vars: Readonly<Record<string, string | number>>): Pair {
   const f = (s: string | undefined) => (s === undefined ? undefined : s.replace(/\{(\w+)\}/g, (_m, k: string) => String(vars[k] ?? `{${k}}`)));
-  return { en: f(p.en)!, ...(p.hi !== undefined ? { hi: f(p.hi)! } : {}), ...(p.ta !== undefined ? { ta: f(p.ta)! } : {}) };
+  return { en: f(p.en)!, ...(p.hi !== undefined ? { hi: f(p.hi)! } : {}), ...(p.ta !== undefined ? { ta: f(p.ta)! } : {}), ...(p.te !== undefined ? { te: f(p.te)! } : {}) };
 }
 
-export const nativeOf = (p: Pair, native: 'hi' | 'ta'): string | undefined => p[native];
+/** For Telugu, server content arrives in the customer slot (`hi` field of a {hi, en} twin), so it is read as Telugu. */
+export const nativeOf = (p: Pair, native: 'hi' | 'ta' | 'te'): string | undefined => (native === 'te' ? (p.te ?? p.hi) : p[native]);
 
 /** A plain string (aria-label, placeholder, title): the native text unless the display is English-only. */
-export function txs(p: Pair, pref: DisplayPref, native: 'hi' | 'ta'): string {
+export function txs(p: Pair, pref: DisplayPref, native: 'hi' | 'ta' | 'te'): string {
   return pref === 'en' ? p.en : (nativeOf(p, native) ?? p.en);
 }
 export function useTxs(): (p: Pair) => string {

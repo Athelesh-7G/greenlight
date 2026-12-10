@@ -1,0 +1,405 @@
+{
+  "note": "Lane T paid Sarvam calls (estimate: 2 paise per started 10 chars). Caps: labels 300, strings 1100, smoke 100, total 1500.",
+  "calls": [
+    {
+      "category": "labels",
+      "key": "brake_pad_set",
+      "chars": 21,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:20:41.029Z"
+    },
+    {
+      "category": "labels",
+      "key": "chain_set",
+      "chars": 9,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:20:41.746Z"
+    },
+    {
+      "category": "labels",
+      "key": "horn",
+      "chars": 4,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:20:42.344Z"
+    },
+    {
+      "category": "labels",
+      "key": "clutch_cable",
+      "chars": 12,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:20:43.073Z"
+    },
+    {
+      "category": "labels",
+      "key": "spark_plug",
+      "chars": 10,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:20:43.692Z"
+    },
+    {
+      "category": "labels",
+      "key": "headlight_bulb",
+      "chars": 14,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:20:44.334Z"
+    },
+    {
+      "category": "labels",
+      "key": "front_tyre",
+      "chars": 10,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:20:44.966Z"
+    },
+    {
+      "category": "labels",
+      "key": "battery",
+      "chars": 7,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:20:45.535Z"
+    },
+    {
+      "category": "labels",
+      "key": "engine_oil",
+      "chars": 10,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:20:46.245Z"
+    },
+    {
+      "category": "labels",
+      "key": "air_filter",
+      "chars": 10,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:20:46.954Z"
+    },
+    {
+      "category": "labels",
+      "key": "water_wash",
+      "chars": 10,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:20:47.683Z"
+    },
+    {
+      "category": "labels",
+      "key": "general_service",
+      "chars": 15,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:20:48.280Z"
+    },
+    {
+      "category": "labels",
+      "key": "puncture_repair",
+      "chars": 22,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:20:48.929Z"
+    },
+    {
+      "category": "labels",
+      "key": "accelerator_cable",
+      "chars": 17,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:20:49.632Z"
+    },
+    {
+      "category": "labels",
+      "key": "carburettor_cleaning",
+      "chars": 20,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:20:50.348Z"
+    },
+    {
+      "category": "labels",
+      "key": "rear_tyre",
+      "chars": 9,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:20:50.966Z"
+    },
+    {
+      "category": "labels",
+      "key": "front_tube",
+      "chars": 10,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:20:51.578Z"
+    },
+    {
+      "category": "labels",
+      "key": "rear_tube",
+      "chars": 9,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:20:52.192Z"
+    },
+    {
+      "category": "labels",
+      "key": "rear_brake_shoe",
+      "chars": 17,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:20:52.784Z"
+    },
+    {
+      "category": "labels",
+      "key": "brake_cable",
+      "chars": 11,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:20:53.420Z"
+    },
+    {
+      "category": "labels",
+      "key": "speedometer_cable",
+      "chars": 17,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:20:54.037Z"
+    },
+    {
+      "category": "labels",
+      "key": "oil_filter",
+      "chars": 10,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:20:54.752Z"
+    },
+    {
+      "category": "labels",
+      "key": "clutch_plates",
+      "chars": 13,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:20:55.424Z"
+    },
+    {
+      "category": "labels",
+      "key": "indicator_bulb",
+      "chars": 14,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:20:56.026Z"
+    },
+    {
+      "category": "labels",
+      "key": "tail_lamp_bulb",
+      "chars": 14,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:20:56.698Z"
+    },
+    {
+      "category": "labels",
+      "key": "mirror",
+      "chars": 6,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:20:57.312Z"
+    },
+    {
+      "category": "labels",
+      "key": "side_stand_spring",
+      "chars": 17,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:20:57.926Z"
+    },
+    {
+      "category": "labels",
+      "key": "self_motor_repair",
+      "chars": 19,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:20:58.528Z"
+    },
+    {
+      "category": "labels",
+      "key": "fork_oil_seal",
+      "chars": 19,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:20:59.194Z"
+    },
+    {
+      "category": "labels",
+      "key": "rear_shock_absorber",
+      "chars": 19,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:20:59.875Z"
+    },
+    {
+      "category": "labels",
+      "key": "wheel_bearing",
+      "chars": 13,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:21:00.496Z"
+    },
+    {
+      "category": "labels",
+      "key": "chain_adjust",
+      "chars": 21,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:21:01.147Z"
+    },
+    {
+      "category": "labels",
+      "key": "drive_belt",
+      "chars": 20,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:21:01.825Z"
+    },
+    {
+      "category": "labels",
+      "key": "roller_weights",
+      "chars": 24,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:21:02.443Z"
+    },
+    {
+      "category": "labels",
+      "key": "wiring_repair",
+      "chars": 13,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:21:03.027Z"
+    },
+    {
+      "category": "labels",
+      "key": "ro_visit",
+      "chars": 26,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:21:03.635Z"
+    },
+    {
+      "category": "labels",
+      "key": "ro_sediment_filter",
+      "chars": 22,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:21:04.284Z"
+    },
+    {
+      "category": "labels",
+      "key": "ro_pre_carbon",
+      "chars": 17,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:21:04.947Z"
+    },
+    {
+      "category": "labels",
+      "key": "ro_post_carbon",
+      "chars": 18,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:21:05.602Z"
+    },
+    {
+      "category": "labels",
+      "key": "ro_membrane",
+      "chars": 11,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:21:06.221Z"
+    },
+    {
+      "category": "labels",
+      "key": "ro_uv_lamp",
+      "chars": 7,
+      "est_paise": 2,
+      "ok": true,
+      "at": "2026-12-10T20:21:06.938Z"
+    },
+    {
+      "category": "labels",
+      "key": "ro_uf_membrane",
+      "chars": 11,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:21:07.497Z"
+    },
+    {
+      "category": "labels",
+      "key": "ro_booster_pump",
+      "chars": 12,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:21:08.112Z"
+    },
+    {
+      "category": "labels",
+      "key": "ro_smps",
+      "chars": 14,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:21:08.883Z"
+    },
+    {
+      "category": "labels",
+      "key": "ro_solenoid_valve",
+      "chars": 14,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:21:09.501Z"
+    },
+    {
+      "category": "labels",
+      "key": "ro_float_valve",
+      "chars": 11,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:21:10.112Z"
+    },
+    {
+      "category": "labels",
+      "key": "ro_tank_cleaning",
+      "chars": 13,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:21:10.749Z"
+    },
+    {
+      "category": "labels",
+      "key": "ro_mineral_cartridge",
+      "chars": 23,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:21:11.424Z"
+    },
+    {
+      "category": "labels",
+      "key": "ro_pipe_fitting",
+      "chars": 20,
+      "est_paise": 4,
+      "ok": true,
+      "at": "2026-12-10T20:21:12.058Z"
+    },
+    {
+      "category": "labels",
+      "key": "ro_installation",
+      "chars": 29,
+      "est_paise": 6,
+      "ok": true,
+      "at": "2026-12-10T20:21:12.668Z"
+    }
+  ]
+}

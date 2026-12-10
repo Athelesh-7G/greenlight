@@ -4,8 +4,8 @@ import type { UiLocale } from '../lib/locale.ts';
 import { both } from './strings.ts';
 import { Tx } from '../ui/tx.tsx';
 
-function Bi({ hi, en }: { hi: string; en: string; locale?: UiLocale }) {
-  return <Tx p={{ hi, en }} />;
+function Bi({ hi, te, en }: { hi?: string; te?: string; en: string; locale?: UiLocale }) {
+  return <Tx p={{ ...(hi !== undefined ? { hi } : {}), ...(te !== undefined ? { te } : {}), en }} />;
 }
 
 export function Banners({ view, connection, locale, attention = false }: { view: CustomerView; connection: Connection; locale: UiLocale; attention?: boolean }) {

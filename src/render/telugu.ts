@@ -14,7 +14,7 @@ import { labelFor, type Lang, type RateCard } from '../engine/rate-card.ts';
 export type CustomerLang = Lang | 'te';
 
 const Entry = z.strictObject({ english: z.string().min(1), tamil: z.string().optional(), text: z.string().min(1).nullable(), reviewed: z.boolean() });
-export const TeluguTableSchema = z.strictObject({ note: z.string(), entries: z.record(z.string().regex(/^[a-z][a-z0-9_.]{1,60}$/), Entry) });
+export const TeluguTableSchema = z.strictObject({ note: z.string(), entries: z.record(z.string().regex(/^[a-z][A-Za-z0-9_.]{1,60}$/), Entry) });
 export type TeluguTable = z.infer<typeof TeluguTableSchema>;
 export type TeluguEntry = z.infer<typeof Entry>;
 

@@ -28,7 +28,7 @@ import { Banners } from './Banners.tsx';
 import { ConfirmButton } from './ConfirmButton.tsx';
 import { getVoiceRun, voiceBody } from '../lib/voice/source.ts';
 import { VoiceLayer } from '../lib/voice/VoiceLayer.tsx';
-import { both, pair, pairFor, t, type CustomerDomain, type StringKey } from './strings.ts';
+import { both, customerNative, pair, pairFor, setCustomerNative, t, type CustomerDomain, type CustomerNative, type StringKey } from './strings.ts';
 
 /** DEC-236: an RO case's view carries domain: 'ro'; every T below then uses the RO words (Murugan, the purifier). */
 const DomainCtx = createContext<CustomerDomain>('garage');
@@ -41,9 +41,9 @@ import { fill, Tx, useTxs } from '../ui/tx.tsx';
 
 type Step = 'items' | 'budget' | 'choose' | 'review' | 'done' | 'receipt';
 
-function Bi({ hi, en, className, inline = false }: { hi: string; en: string; locale?: UiLocale; className?: string; inline?: boolean }) {
-  // B8: one bilingual helper (Hindi with English beneath, Hindi only, or English only; see ui/tx.tsx).
-  return <Tx p={{ hi, en }} inline={inline} {...(className ? { className } : {})} />;
+function Bi({ hi, te, en, className, inline = false }: { hi?: string; te?: string; en: string; locale?: UiLocale; className?: string; inline?: boolean }) {
+  // B8: one bilingual helper (Hindi with English beneath, Hindi only, or English only; see ui/tx.tsx). Lane T: Telugu.
+  return <Tx p={{ ...(hi !== undefined ? { hi } : {}), ...(te !== undefined ? { te } : {}), en }} inline={inline} {...(className ? { className } : {})} />;
 }
 
 function L({ k }: { k: StringKey; locale?: UiLocale }) {
@@ -132,7 +132,7 @@ export function ItemRow({ item, locale, children, showReason = false, sample = f
               </Chip>
               <ProvChip p={item.reason.provenance} />
             </span>
-            <GlossBlock text={item.reason.text} lang="hi" gloss={item.reason.gloss} retryUrl="/api/me/gloss/retry" />
+            <GlossBlock text={item.reason.text} lang={customerNative()} gloss={item.reason.gloss} retryUrl="/api/me/gloss/retry" />
           </div>
         )}
         {showReason && !item.reason && item.reason_pending && (
@@ -399,7 +399,7 @@ export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null, 
         <div className="field">
           <label>
             <span className="sr-only">{s(pair('yourText'))}</span>
-            <textarea lang="hi" value={typed} onChange={(e) => setTyped(e.target.value)} rows={2} placeholder={s(pair('yourText'))} />
+            <textarea lang={customerNative()} value={typed} onChange={(e) => setTyped(e.target.value)} rows={2} placeholder={s(pair('yourText'))} />
           </label>
           <button type="button" className="secondary" disabled={!typed.trim()} onClick={() => void reparse(typed.trim(), null)}>
             <T k="next" inline />
@@ -423,7 +423,7 @@ export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null, 
               <Icon name="history" size={16} /> <T k="draftRestored" inline />
             </p>
           )}
-          <textarea lang="hi" value={heard.text} onChange={(e) => setHeard({ ...heard, text: e.target.value })} rows={2} aria-label={s(pair('whatIHeard'))} />
+          <textarea lang={customerNative()} value={heard.text} onChange={(e) => setHeard({ ...heard, text: e.target.value })} rows={2} aria-label={s(pair('whatIHeard'))} />
           {intent?.kind === 'question' && (
             <button type="button" className="primary" disabled={busy !== null || !heard.text.trim()} onClick={() => void send()} data-action="send-question" data-guide-target="send-question">
               <T k={busy === 'sending' ? 'sending' : 'sendQuestion'} />
@@ -513,7 +513,7 @@ function Questions({ view, locale }: { view: CustomerView; locale: UiLocale }) {
             <p className="hint dir-line" data-dir="out">
               <Icon name="arrow-right" size={14} /> <T k="dirAsked" inline />
             </p>
-            <GlossBlock text={q.text} lang="hi" gloss={q.gloss} retryUrl="/api/me/gloss/retry" className="q-text" />
+            <GlossBlock text={q.text} lang={customerNative()} gloss={q.gloss} retryUrl="/api/me/gloss/retry" className="q-text" />
             {q.provenance.length > 0 && (
               <span className="chips">
                 {q.provenance.map((p, i) => (
@@ -537,7 +537,7 @@ function Questions({ view, locale }: { view: CustomerView; locale: UiLocale }) {
                   </Chip>
                   <ProvChip p={a.provenance} />
                 </span>
-                <GlossBlock text={a.text} lang="hi" gloss={a.gloss} retryUrl="/api/me/gloss/retry" />
+                <GlossBlock text={a.text} lang={customerNative()} gloss={a.gloss} retryUrl="/api/me/gloss/retry" />
                 {a.has_audio && (
                   <span className="audio-with-chip">
                     <AudioButton src={`/api/me/audio/answer/${encodeURIComponent(a.answer_id)}`} labels={audioLabels(locale)} failText={<T k="audioFailed" />} className="secondary small" action="listen-answer" />
@@ -916,7 +916,7 @@ function DoneScreen({ view, locale, go }: { view: CustomerView; locale: UiLocale
       {view.has_receipt && (
         <button type="button" className="primary" data-action="open-receipt" data-guide-target="open-receipt" onClick={() => go('receipt')}>
           <Icon name="receipt" />
-          <Bi hi={RECEIPT_TEXT.hi.receipt} en={RECEIPT_TEXT.en.receipt} locale={locale} />
+          <Bi {...{ [customerNative()]: RECEIPT_TEXT[customerNative()].receipt }} en={RECEIPT_TEXT.en.receipt} locale={locale} />
         </button>
       )}
       {view.confirm_hash && <Fingerprint hash={view.confirm_hash} locale={locale} />}
@@ -952,6 +952,9 @@ export function CustomerApp() {
   const locale: UiLocale = pref === 'en' ? 'en' : 'hi';
   const showEn = pref !== 'native';
   const { view, connection, refetch, accept, transport, updatedAt } = useLiveView<CustomerView>('/api/me', '/api/me/stream');
+  // Lane T: a Telugu case shows Telugu where Hindi would be (strings, toggle, receipt label); set before rendering.
+  const cn: CustomerNative = view?.language === 'te' ? 'te' : 'hi';
+  setCustomerNative(cn);
   // Finale Phase 1 (fix 6): drafts of another case are dropped when this case loads; all are dropped when the session
   // ends (revoked, expired or deleted link).
   const caseRef = view?.case_ref ?? null;
@@ -1003,20 +1006,20 @@ export function CustomerApp() {
         {view?.has_receipt && step !== 'receipt' && (
           <button type="button" className="secondary topbar-receipt" data-action="topbar-receipt" data-guide-target="open-receipt" onClick={() => setStep('receipt')}>
             <Icon name="receipt" size={18} />
-            <span lang="hi" className="topbar-receipt-hi">
-              {pref === 'en' ? null : RECEIPT_TEXT.hi.receipt}
+            <span lang={cn} className="topbar-receipt-hi">
+              {pref === 'en' ? null : RECEIPT_TEXT[cn].receipt}
             </span>
             {pref === 'en' ? <span lang="en">{RECEIPT_TEXT.en.receipt}</span> : showEn && <span lang="en" className="topbar-receipt-en"> · {RECEIPT_TEXT.en.receipt}</span>}
           </button>
         )}
-        <DisplayToggle side="customer" pref={pref} onChange={setPref} />
+        <DisplayToggle side="customer" pref={pref} onChange={setPref} customerNative={cn} />
       </div>
     </AppBar>
   );
 
   if (connection === 'unauthorized' || connection === 'gone') {
     return (
-      <DisplayProvider side="customer" pref={pref}>
+      <DisplayProvider side="customer" pref={pref} customerNative={cn}>
         {bar}
         <main className="page customer">
           <h1>
@@ -1031,7 +1034,7 @@ export function CustomerApp() {
   }
   if (!view)
     return (
-      <DisplayProvider side="customer" pref={pref}>
+      <DisplayProvider side="customer" pref={pref} customerNative={cn}>
         {bar}
         <main className="page customer" aria-busy="true">
           <Skeleton lines={4} label={t('loading', locale)} />
@@ -1099,7 +1102,7 @@ export function CustomerApp() {
 
   return (
     <DomainCtx.Provider value={domainOfView(view)}>
-    <DisplayProvider side="customer" pref={pref}>
+    <DisplayProvider side="customer" pref={pref} customerNative={cn}>
       {bar}
       <main className="page customer" data-customer-step={step}>
         <header className="masthead">
@@ -1108,6 +1111,12 @@ export function CustomerApp() {
           </h1>
           {view.vehicle_label && <p className="muted">{view.vehicle_label}</p>}
         </header>
+        {view.language === 'te' && view.telugu_draft && (
+          // Lane T (DEC-367): persistent while any Telugu label or string is unreviewed; it has no close control.
+          <p className="banner banner-pending" role="note" lang="en" data-telugu-draft="yes">
+            Draft translation, not yet reviewed by a native speaker
+          </p>
+        )}
         {view.mode === 'sample' && !EMBEDDED && <SampleBanner onWhatsReal={() => setWhatsReal((x) => !x)} />}
         {whatsReal && <WhatsReal onClose={() => setWhatsReal(false)} />}
         {step !== 'receipt' && <Stepper label={t('progress', locale)} current={stepIndex(step, view)} steps={STEPS.map((k) => ({ key: k, label: <T k={k} /> }))} />}

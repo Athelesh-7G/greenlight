@@ -1,5 +1,8 @@
 // Customer screen labels (UI locale only; content text comes from the server templates).
-import type { UiLocale } from '../lib/locale.ts';
+// The same union as lib/locale.ts UiLocale, declared here so node scripts (scripts/lib/telugu-sources.ts) can import
+// this module without the browser-only locale module.
+type UiLocale = 'hi' | 'en';
+import { teString } from '../../../src/render/telugu.ts';
 
 const S = {
   title: { hi: 'आपकी गाड़ी की मरम्मत', en: 'Your vehicle repair' },
@@ -149,11 +152,46 @@ const S = {
 } as const;
 
 export type StringKey = keyof typeof S;
-/** B8: the exact Hindi/English pair of a key (for the bilingual Tx component). */
-export const pair = (key: StringKey): { hi: string; en: string } => S[key];
-export const t = (key: StringKey, l: UiLocale): string => S[key][l];
-/** Hindi primary, English under it when the UI locale is English. */
-export const both = (key: StringKey): { hi: string; en: string } => S[key];
+
+// ---------------- Lane T (DEC-366): Telugu customer screen ----------------
+// For a Telugu case the native half of every pair comes from the Telugu strings table ("c.<key>", src/render/telugu.ts),
+// DRAFT until a native Telugu speaker reviews it; a key outside the core flow (or without usable text) shows English.
+// The English that names the customer's language says Telugu instead of Hindi.
+export type CustomerNative = 'hi' | 'te';
+let native: CustomerNative = 'hi';
+/** Set once per customer page from the case's language (never sent anywhere). */
+export const setCustomerNative = (n: CustomerNative): void => {
+  native = n;
+};
+export const customerNative = (): CustomerNative => native;
+/** The core flow (findings, questions, choose the work, budget, confirm, receipt): the only keys drafted in Telugu. */
+export const TE_CORE_KEYS: readonly StringKey[] = [
+  'title', 'fromSelvam', 'chipSelvam', 'chipRateCard', 'chipConfirmed', 'setBudget', 'chooseWork', 'budgetTitle', 'budgetHelp', 'saveBudget',
+  'options', 'noOptions', 'narrow', 'chooseTitle', 'later', 'runningTotal', 'overBudget', 'review', 'reviewTitle', 'change', 'confirmWord',
+  'doneTitle', 'laterTitle', 'total', 'priceChanged', 'wasPrice', 'needsReconfirm', 'approved', 'deferred', 'declined', 'waiting',
+  'waitingNote', 'back', 'error', 'seeAllWork', 'selvamSees', 'preparingReview', 'saving', 'tapToConfirm', 'reasonNotYet', 'stepFindings',
+  'stepAsk', 'stepChoose', 'stepReview', 'stepDone', 'progress', 'role', 'reasonFrom', 'noSpeechApproves', 'budgetSaved', 'selectedCount',
+  'nextStepChoose', 'questionsTitle', 'waitingSelvam', 'sendQuestion', 'yourText', 'askHint', 'dirAsked', 'dirAnswered', 'invalidLink',
+  'openLinkAgain', 'loading', 'retry', 'next', 'sending', 'audioUnavailable',
+];
+/** The English a Telugu case shows (and the source of its Telugu draft): "Hindi" becomes "Telugu". */
+export const englishForTe = (key: StringKey): string => S[key].en.replace(/\bHindi\b/g, 'Telugu');
+const tePair = (key: StringKey): { te?: string; en: string } => {
+  const en = englishForTe(key);
+  const te = teString(`c.${key}`, en);
+  return te === en ? { en } : { te, en };
+};
+type NativePair = { hi?: string; te?: string; en: string };
+
+/** B8: the exact native/English pair of a key (for the bilingual Tx component). */
+export const pair = (key: StringKey): NativePair => (native === 'te' ? tePair(key) : S[key]);
+export const t = (key: StringKey, l: UiLocale): string => {
+  if (native !== 'te') return S[key][l];
+  const p = tePair(key);
+  return l === 'en' ? p.en : (p.te ?? p.en);
+};
+/** Native primary, English under it when the UI locale is English. */
+export const both = (key: StringKey): NativePair => pair(key);
 
 // Upgrade (DEC-236): the RO / water-purifier service domain ("ro-" cases). Garage cases use S exactly as above.
 // For an RO case the technician is Murugan (मुरुगन), the title names the purifier service, and "the garage" becomes
@@ -170,7 +208,9 @@ const RO_SWAPS: ReadonlyArray<readonly [RegExp, string]> = [
 ];
 const swap = (s: string) => RO_SWAPS.reduce((x, [re, to]) => x.replace(re, to), s);
 /** The pair of a key for a case's domain. */
-export const pairFor = (key: StringKey, domain: CustomerDomain): { hi: string; en: string } => {
+export const pairFor = (key: StringKey, domain: CustomerDomain): NativePair => {
+  // A Telugu RO case: the RO wording has no Telugu drafts (DEC-366), so its swapped keys show English.
+  if (native === 'te') return domain === 'garage' ? tePair(key) : { en: swap(englishForTe(key)) };
   if (domain === 'garage') return S[key];
   if (key === 'title') return RO_TITLE;
   return { hi: swap(S[key].hi), en: swap(S[key].en) };

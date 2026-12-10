@@ -14,7 +14,7 @@ import { summary } from '../src/engine/summary.ts';
 import type { LedgerLine } from '../src/ledger/chain.ts';
 import { formatRupees } from '../src/render/numbers.ts';
 import { budgetSet, confirmedByCustomer, confirmedNotice, FIXED_TEMPLATES, fixedTemplate, fixedTemplatesFor, itemLine, readback } from '../src/render/templates.ts';
-import { labelIn } from '../src/render/telugu.ts';
+import { labelIn, teluguReviewState } from '../src/render/telugu.ts';
 import { extractFindings } from '../src/understand/findings.ts';
 import type { Provenance } from '../src/engine/provenance.ts';
 import { provenanceView } from '../src/render/provenance-label.ts';
@@ -236,6 +236,7 @@ export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
     confirm_hash: ctx.integrity === 'OK' ? ([...(ctx.lines ?? [])].reverse().find((l) => l.event.type === 'CUSTOMER_CONFIRM')?.hash ?? null) : null,
     confirmed_notice: sum.total_paise > 0 && b.includes('confirmed') ? { text: confirmedNotice(lang, sum.total_paise).display, en: confirmedNotice('en', sum.total_paise).display } : null,
     questions,
+    ...(lang === 'te' && !teluguReviewState().complete ? { telugu_draft: true as const } : {}),
     texts: {
       review_prompt: twinFixed('review_prompt', lang, state.case_id ?? ''),
       review_selection: twinFixed('review_selection', lang, state.case_id ?? ''),

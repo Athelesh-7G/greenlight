@@ -1,1 +1,806 @@
-{ "note": "Telugu customer strings (core flow only; see DEC-366). text = machine DRAFT until a native Telugu speaker reviews it.", "entries": {} }
+{
+  "note": "Telugu customer strings (core flow only; see DEC-366). text = machine DRAFT until a native Telugu speaker reviews it.",
+  "entries": {
+    "c.title": {
+      "english": "Your vehicle repair",
+      "text": null,
+      "reviewed": false
+    },
+    "c.fromSelvam": {
+      "english": "Work Selvam found",
+      "text": null,
+      "reviewed": false
+    },
+    "c.chipSelvam": {
+      "english": "Selvam said",
+      "text": null,
+      "reviewed": false
+    },
+    "c.chipRateCard": {
+      "english": "From rate card",
+      "text": null,
+      "reviewed": false
+    },
+    "c.chipConfirmed": {
+      "english": "You confirmed",
+      "text": null,
+      "reviewed": false
+    },
+    "c.setBudget": {
+      "english": "Set a budget",
+      "text": null,
+      "reviewed": false
+    },
+    "c.chooseWork": {
+      "english": "Choose the work",
+      "text": null,
+      "reviewed": false
+    },
+    "c.budgetTitle": {
+      "english": "Your budget",
+      "text": null,
+      "reviewed": false
+    },
+    "c.budgetHelp": {
+      "english": "Enter an amount in rupees",
+      "text": null,
+      "reviewed": false
+    },
+    "c.saveBudget": {
+      "english": "Save budget",
+      "text": null,
+      "reviewed": false
+    },
+    "c.options": {
+      "english": "Options within your budget",
+      "text": null,
+      "reviewed": false
+    },
+    "c.noOptions": {
+      "english": "No combination fits this budget. You can still choose any work.",
+      "text": null,
+      "reviewed": false
+    },
+    "c.narrow": {
+      "english": "There are many items. First choose which ones matter most.",
+      "text": null,
+      "reviewed": false
+    },
+    "c.chooseTitle": {
+      "english": "Which work should be done?",
+      "text": null,
+      "reviewed": false
+    },
+    "c.later": {
+      "english": "Later",
+      "text": null,
+      "reviewed": false
+    },
+    "c.runningTotal": {
+      "english": "Total of selected work",
+      "text": null,
+      "reviewed": false
+    },
+    "c.overBudget": {
+      "english": "This is more than your budget. You can still choose it.",
+      "text": null,
+      "reviewed": false
+    },
+    "c.review": {
+      "english": "Review",
+      "text": null,
+      "reviewed": false
+    },
+    "c.reviewTitle": {
+      "english": "Your selection",
+      "text": null,
+      "reviewed": false
+    },
+    "c.change": {
+      "english": "Change",
+      "text": null,
+      "reviewed": false
+    },
+    "c.confirmWord": {
+      "english": "Confirm",
+      "text": null,
+      "reviewed": false
+    },
+    "c.doneTitle": {
+      "english": "You confirmed this work",
+      "text": null,
+      "reviewed": false
+    },
+    "c.laterTitle": {
+      "english": "Decide later",
+      "text": null,
+      "reviewed": false
+    },
+    "c.total": {
+      "english": "Total",
+      "text": null,
+      "reviewed": false
+    },
+    "c.priceChanged": {
+      "english": "Selvam changed a price or details. Please review and confirm again.",
+      "text": null,
+      "reviewed": false
+    },
+    "c.wasPrice": {
+      "english": "was",
+      "text": null,
+      "reviewed": false
+    },
+    "c.needsReconfirm": {
+      "english": "Needs your confirmation again",
+      "text": null,
+      "reviewed": false
+    },
+    "c.approved": {
+      "english": "Confirmed",
+      "text": null,
+      "reviewed": false
+    },
+    "c.deferred": {
+      "english": "Later",
+      "text": null,
+      "reviewed": false
+    },
+    "c.declined": {
+      "english": "Declined",
+      "text": null,
+      "reviewed": false
+    },
+    "c.waiting": {
+      "english": "Selvam has not sent any work yet.",
+      "text": null,
+      "reviewed": false
+    },
+    "c.waitingNote": {
+      "english": "The work appears here by itself as soon as he sends it. Keep this page open.",
+      "text": null,
+      "reviewed": false
+    },
+    "c.back": {
+      "english": "Back",
+      "text": null,
+      "reviewed": false
+    },
+    "c.error": {
+      "english": "Something went wrong. Please try again.",
+      "text": null,
+      "reviewed": false
+    },
+    "c.seeAllWork": {
+      "english": "See all work",
+      "text": null,
+      "reviewed": false
+    },
+    "c.selvamSees": {
+      "english": "Selvam can see your confirmation.",
+      "text": null,
+      "reviewed": false
+    },
+    "c.preparingReview": {
+      "english": "Preparing review…",
+      "text": null,
+      "reviewed": false
+    },
+    "c.saving": {
+      "english": "Saving…",
+      "text": null,
+      "reviewed": false
+    },
+    "c.tapToConfirm": {
+      "english": "To confirm, tap the green button. Speaking does not confirm anything.",
+      "text": null,
+      "reviewed": false
+    },
+    "c.reasonNotYet": {
+      "english": "Selvam's reason is not available yet. You can still see the work and price and choose.",
+      "text": null,
+      "reviewed": false
+    },
+    "c.stepFindings": {
+      "english": "Findings",
+      "text": null,
+      "reviewed": false
+    },
+    "c.stepAsk": {
+      "english": "Ask",
+      "text": null,
+      "reviewed": false
+    },
+    "c.stepChoose": {
+      "english": "Choose",
+      "text": null,
+      "reviewed": false
+    },
+    "c.stepReview": {
+      "english": "Review",
+      "text": null,
+      "reviewed": false
+    },
+    "c.stepDone": {
+      "english": "Confirmed",
+      "text": null,
+      "reviewed": false
+    },
+    "c.progress": {
+      "english": "Where you are",
+      "text": null,
+      "reviewed": false
+    },
+    "c.role": {
+      "english": "Customer",
+      "text": null,
+      "reviewed": false
+    },
+    "c.reasonFrom": {
+      "english": "Selvam's words, machine-translated",
+      "text": null,
+      "reviewed": false
+    },
+    "c.noSpeechApproves": {
+      "english": "Speaking never confirms anything. Only the green button does.",
+      "text": null,
+      "reviewed": false
+    },
+    "c.budgetSaved": {
+      "english": "Budget",
+      "text": null,
+      "reviewed": false
+    },
+    "c.selectedCount": {
+      "english": "{n} selected",
+      "text": null,
+      "reviewed": false
+    },
+    "c.nextStepChoose": {
+      "english": "Next: choose the work",
+      "text": null,
+      "reviewed": false
+    },
+    "c.questionsTitle": {
+      "english": "Your questions",
+      "text": null,
+      "reviewed": false
+    },
+    "c.waitingSelvam": {
+      "english": "Waiting for Selvam…",
+      "text": null,
+      "reviewed": false
+    },
+    "c.sendQuestion": {
+      "english": "Send question",
+      "text": null,
+      "reviewed": false
+    },
+    "c.yourText": {
+      "english": "Your question or message",
+      "text": null,
+      "reviewed": false
+    },
+    "c.askHint": {
+      "english": "Ask Selvam anything. His answer comes back in Telugu.",
+      "text": null,
+      "reviewed": false
+    },
+    "c.dirAsked": {
+      "english": "You asked in Telugu → Selvam reads it in Tamil",
+      "text": null,
+      "reviewed": false
+    },
+    "c.dirAnswered": {
+      "english": "Selvam answered in Tamil → you read it in Telugu",
+      "text": null,
+      "reviewed": false
+    },
+    "c.invalidLink": {
+      "english": "This link is no longer valid. Please ask the garage for a new link.",
+      "text": null,
+      "reviewed": false
+    },
+    "c.openLinkAgain": {
+      "english": "Please open the link from the garage again",
+      "text": null,
+      "reviewed": false
+    },
+    "c.loading": {
+      "english": "Loading…",
+      "text": null,
+      "reviewed": false
+    },
+    "c.retry": {
+      "english": "Try again",
+      "text": null,
+      "reviewed": false
+    },
+    "c.next": {
+      "english": "Next",
+      "text": null,
+      "reviewed": false
+    },
+    "c.sending": {
+      "english": "Sending…",
+      "text": null,
+      "reviewed": false
+    },
+    "c.audioUnavailable": {
+      "english": "Audio unavailable, you can still read and confirm.",
+      "text": null,
+      "reviewed": false
+    },
+    "c.x_confirm_amount": {
+      "english": "Confirm {amount}",
+      "text": null,
+      "reviewed": false
+    },
+    "c.x_confirming": {
+      "english": "Confirming…",
+      "text": null,
+      "reviewed": false
+    },
+    "c.x_preparing": {
+      "english": "Preparing…",
+      "text": null,
+      "reviewed": false
+    },
+    "t.rupees": {
+      "english": "rupees",
+      "tamil": "ரூபாய்",
+      "text": null,
+      "reviewed": false
+    },
+    "t.paise": {
+      "english": "paise",
+      "tamil": "பைசா",
+      "text": null,
+      "reviewed": false
+    },
+    "t.pieces": {
+      "english": "pcs",
+      "tamil": "எண்ணிக்கை",
+      "text": null,
+      "reviewed": false
+    },
+    "t.budget": {
+      "english": "Your budget is {a}.",
+      "tamil": "உங்கள் பட்ஜெட் {a}.",
+      "text": null,
+      "reviewed": false
+    },
+    "t.readback": {
+      "english": "You selected: {items}. Total {total}. Tap the green button to confirm.",
+      "tamil": "நீங்கள் தேர்ந்தெடுத்த வேலைகள்: {items}. மொத்தம் {total}. உறுதி செய்ய பச்சை பொத்தானை அழுத்துங்கள்.",
+      "text": null,
+      "reviewed": false
+    },
+    "t.confirmed": {
+      "english": "You confirmed work worth {a}.",
+      "tamil": "நீங்கள் {a} வேலைகளை உறுதி செய்தீர்கள்.",
+      "text": null,
+      "reviewed": false
+    },
+    "t.greeting": {
+      "english": "Selvam has checked your vehicle. Tap to listen.",
+      "tamil": "செல்வம் உங்கள் வண்டியைப் பார்த்துவிட்டார். கேட்க பொத்தானை அழுத்துங்கள்.",
+      "text": null,
+      "reviewed": false
+    },
+    "t.review_prompt": {
+      "english": "Review what I heard. Tap Confirm only if the selection and amount are correct.",
+      "tamil": "நான் கேட்டதைப் பாருங்கள். தேர்வும் தொகையும் சரியாக இருந்தால் மட்டும் பச்சை பொத்தானை அழுத்துங்கள்.",
+      "text": null,
+      "reviewed": false
+    },
+    "t.review_selection": {
+      "english": "Review your selection. Tap Confirm only if the selection and amount are correct.",
+      "tamil": "உங்கள் தேர்வைப் பாருங்கள். தேர்வும் தொகையும் சரியாக இருந்தால் மட்டும் பச்சை பொத்தானை அழுத்துங்கள்.",
+      "text": null,
+      "reviewed": false
+    },
+    "t.answer_label": {
+      "english": "Selvam's answer · machine-translated · spoken by Greenlight",
+      "tamil": "செல்வத்தின் பதில் · இயந்திர மொழிபெயர்ப்பு · குரல் Greenlight",
+      "text": null,
+      "reviewed": false
+    },
+    "t.reason_chip": {
+      "english": "Selvam said · machine-translated",
+      "tamil": "செல்வம் சொன்னது · இயந்திர மொழிபெயர்ப்பு",
+      "text": null,
+      "reviewed": false
+    },
+    "t.stale": {
+      "english": "Something changed. Please review the new details.",
+      "tamil": "ஏதோ மாறிவிட்டது. புதிய விவரத்தைப் பாருங்கள்.",
+      "text": null,
+      "reviewed": false
+    },
+    "t.urgent_chip": {
+      "english": "Mechanic marked this urgent",
+      "tamil": "மெக்கானிக் இதை அவசரம் என்று குறிப்பிட்டார்",
+      "text": null,
+      "reviewed": false
+    },
+    "t.machine_label": {
+      "english": "Machine-translated",
+      "tamil": "இயந்திர மொழிபெயர்ப்பு",
+      "text": null,
+      "reviewed": false
+    },
+    "t.retry": {
+      "english": "Try again, or type instead.",
+      "tamil": "மீண்டும் முயலுங்கள், அல்லது தட்டச்சு செய்யுங்கள்.",
+      "text": null,
+      "reviewed": false
+    },
+    "t.ro_greeting": {
+      "english": "Murugan has checked your water purifier. Tap to listen.",
+      "text": null,
+      "reviewed": false
+    },
+    "t.ro_answer_label": {
+      "english": "Murugan's answer · machine-translated · spoken by Greenlight",
+      "text": null,
+      "reviewed": false
+    },
+    "t.ro_reason_chip": {
+      "english": "Murugan said · machine-translated",
+      "text": null,
+      "reviewed": false
+    },
+    "r.title": {
+      "english": "Greenlight record",
+      "tamil": "Greenlight பதிவு",
+      "text": null,
+      "reviewed": false
+    },
+    "r.receipt": {
+      "english": "Receipt",
+      "tamil": "ரசீது",
+      "text": null,
+      "reviewed": false
+    },
+    "r.case_label": {
+      "english": "Case",
+      "tamil": "கேஸ்",
+      "text": null,
+      "reviewed": false
+    },
+    "r.vehicle": {
+      "english": "Vehicle",
+      "tamil": "வண்டி",
+      "text": null,
+      "reviewed": false
+    },
+    "r.made": {
+      "english": "Made {a}",
+      "tamil": "உருவாக்கப்பட்டது: {a}",
+      "text": null,
+      "reviewed": false
+    },
+    "r.confirmed_heading": {
+      "english": "Confirmed work",
+      "tamil": "உறுதி செய்யப்பட்ட வேலை",
+      "text": null,
+      "reviewed": false
+    },
+    "r.total": {
+      "english": "Total",
+      "tamil": "மொத்தம்",
+      "text": null,
+      "reviewed": false
+    },
+    "r.budget_fits": {
+      "english": "Budget {a}: the total fits",
+      "tamil": "பட்ஜெட் {a}: மொத்தம் பட்ஜெட்டுக்குள் உள்ளது",
+      "text": null,
+      "reviewed": false
+    },
+    "r.budget_over": {
+      "english": "Budget {a}: the total is over the budget",
+      "tamil": "பட்ஜெட் {a}: மொத்தம் பட்ஜெட்டை விட அதிகம்",
+      "text": null,
+      "reviewed": false
+    },
+    "r.later": {
+      "english": "Later",
+      "tamil": "பிறகு",
+      "text": null,
+      "reviewed": false
+    },
+    "r.declined": {
+      "english": "Not doing",
+      "tamil": "வேண்டாம்",
+      "text": null,
+      "reviewed": false
+    },
+    "r.pending": {
+      "english": "Needs confirming again (not in the total)",
+      "tamil": "மீண்டும் உறுதி செய்ய வேண்டும் (மொத்தத்தில் சேர்க்கப்படவில்லை)",
+      "text": null,
+      "reviewed": false
+    },
+    "r.history": {
+      "english": "Approval history",
+      "tamil": "அங்கீகார வரலாறு",
+      "text": null,
+      "reviewed": false
+    },
+    "r.rate_card": {
+      "english": "rate card",
+      "tamil": "விலைப் பட்டியலிலிருந்து",
+      "text": null,
+      "reviewed": false
+    },
+    "r.mechanic_typed": {
+      "english": "mechanic typed",
+      "tamil": "மெக்கானிக் உள்ளிட்டது",
+      "text": null,
+      "reviewed": false
+    },
+    "r.urgent": {
+      "english": "Mechanic said: urgent",
+      "tamil": "மெக்கானிக் சொன்னது: அவசரம்",
+      "text": null,
+      "reviewed": false
+    },
+    "r.can_wait": {
+      "english": "Mechanic said: can wait",
+      "tamil": "மெக்கானிக் சொன்னது: காத்திருக்கலாம்",
+      "text": null,
+      "reviewed": false
+    },
+    "r.each": {
+      "english": "each",
+      "tamil": "ஒன்றுக்கு",
+      "text": null,
+      "reviewed": false
+    },
+    "r.confirmed_at": {
+      "english": "Confirmed {a} by customer tap",
+      "tamil": "{a} மணிக்கு வாடிக்கையாளர் தட்டி உறுதி செய்தார்",
+      "text": null,
+      "reviewed": false
+    },
+    "r.history_confirmed": {
+      "english": "{a} confirmed {b} by customer tap",
+      "tamil": "{a}: {b} மணிக்கு வாடிக்கையாளர் தட்டி உறுதி செய்தார்",
+      "text": null,
+      "reviewed": false
+    },
+    "r.voided_price": {
+      "english": ", voided {a} when price changed to {b}",
+      "tamil": "; விலை {b} ஆக மாறியதால் {a} மணிக்கு ரத்தானது",
+      "text": null,
+      "reviewed": false
+    },
+    "r.voided_qty": {
+      "english": ", voided {a} when quantity changed to {b}",
+      "tamil": "; எண்ணிக்கை {b} ஆக மாறியதால் {a} மணிக்கு ரத்தானது",
+      "text": null,
+      "reviewed": false
+    },
+    "r.voided_removed": {
+      "english": ", voided {a} when the item was removed",
+      "tamil": "; வேலை நீக்கப்பட்டதால் {a} மணிக்கு ரத்தானது",
+      "text": null,
+      "reviewed": false
+    },
+    "r.voided_other": {
+      "english": ", voided {a} when the item details changed",
+      "tamil": "; வேலை விவரம் மாறியதால் {a} மணிக்கு ரத்தானது",
+      "text": null,
+      "reviewed": false
+    },
+    "r.updated_record": {
+      "english": "Updated record: {a} needs to confirm again",
+      "tamil": "புதுப்பிக்கப்பட்ட பதிவு: {a} மீண்டும் உறுதி செய்ய வேண்டும்",
+      "text": null,
+      "reviewed": false
+    },
+    "r.someone": {
+      "english": "the customer",
+      "tamil": "வாடிக்கையாளர்",
+      "text": null,
+      "reviewed": false
+    },
+    "r.check_sentence": {
+      "english": "Anyone can check this record at /verify",
+      "tamil": "இந்தப் பதிவை யார் வேண்டுமானாலும் /verify இல் சரிபார்க்கலாம்",
+      "text": null,
+      "reviewed": false
+    },
+    "r.technical": {
+      "english": "Technical details",
+      "tamil": "தொழில்நுட்ப விவரங்கள்",
+      "text": null,
+      "reviewed": false
+    },
+    "r.t_entries": {
+      "english": "Entries in the record",
+      "tamil": "பதிவில் உள்ள உள்ளீடுகள்",
+      "text": null,
+      "reviewed": false
+    },
+    "r.t_code": {
+      "english": "Record code",
+      "tamil": "பதிவுக் குறியீடு",
+      "text": null,
+      "reviewed": false
+    },
+    "r.t_head": {
+      "english": "Head hash",
+      "tamil": "கடைசி ஹாஷ்",
+      "text": null,
+      "reviewed": false
+    },
+    "r.t_genesis": {
+      "english": "Genesis hash",
+      "tamil": "தொடக்க ஹாஷ்",
+      "text": null,
+      "reviewed": false
+    },
+    "r.t_method": {
+      "english": "Method",
+      "tamil": "முறை",
+      "text": null,
+      "reviewed": false
+    },
+    "r.share_intro": {
+      "english": "Greenlight record: work confirmed by tap — ",
+      "tamil": "Greenlight பதிவு: தட்டி உறுதி செய்த வேலை — ",
+      "text": null,
+      "reviewed": false
+    },
+    "r.share_total": {
+      "english": "Total",
+      "tamil": "மொத்தம்",
+      "text": null,
+      "reviewed": false
+    },
+    "r.share_later": {
+      "english": "Later:",
+      "tamil": "பிறகு:",
+      "text": null,
+      "reviewed": false
+    },
+    "r.share_pending": {
+      "english": "Waiting to be confirmed again:",
+      "tamil": "மீண்டும் உறுதி செய்யக் காத்திருக்கிறது:",
+      "text": null,
+      "reviewed": false
+    },
+    "r.share_code": {
+      "english": "Record code",
+      "tamil": "பதிவுக் குறியீடு",
+      "text": null,
+      "reviewed": false
+    },
+    "r.a_print": {
+      "english": "Print or save as PDF",
+      "tamil": "அச்சிடு அல்லது PDF ஆக சேமி",
+      "text": null,
+      "reviewed": false
+    },
+    "r.a_share": {
+      "english": "Share on WhatsApp",
+      "tamil": "WhatsApp-இல் பகிர்",
+      "text": null,
+      "reviewed": false
+    },
+    "r.a_copy": {
+      "english": "Copy summary",
+      "tamil": "சுருக்கத்தை நகலெடு",
+      "text": null,
+      "reviewed": false
+    },
+    "r.a_copied": {
+      "english": "Copied",
+      "tamil": "நகலெடுக்கப்பட்டது",
+      "text": null,
+      "reviewed": false
+    },
+    "r.a_download": {
+      "english": "Download record (.json)",
+      "tamil": "பதிவைப் பதிவிறக்கு (.json)",
+      "text": null,
+      "reviewed": false
+    },
+    "r.a_verify": {
+      "english": "Verify this record",
+      "tamil": "இந்தப் பதிவைச் சரிபார்",
+      "text": null,
+      "reviewed": false
+    },
+    "r.a_back": {
+      "english": "Back",
+      "tamil": "பின்செல்",
+      "text": null,
+      "reviewed": false
+    },
+    "r.a_working": {
+      "english": "Working…",
+      "tamil": "நடக்கிறது…",
+      "text": null,
+      "reviewed": false
+    },
+    "r.a_error": {
+      "english": "Something went wrong. Try again.",
+      "tamil": "ஏதோ தவறு நடந்தது. மீண்டும் முயலுங்கள்.",
+      "text": null,
+      "reviewed": false
+    },
+    "r.a_loading": {
+      "english": "Loading the receipt…",
+      "tamil": "ரசீது திறக்கிறது…",
+      "text": null,
+      "reviewed": false
+    },
+    "r.none_yet": {
+      "english": "Nothing has been confirmed yet. The receipt appears after the customer taps Confirm.",
+      "tamil": "இன்னும் எதுவும் உறுதி செய்யப்படவில்லை. வாடிக்கையாளர் \"உறுதி செய்\" அழுத்திய பிறகு ரசீது வரும்.",
+      "text": null,
+      "reviewed": false
+    },
+    "r.sealed": {
+      "english": "Record sealed",
+      "tamil": "பதிவு முத்திரையிடப்பட்டது",
+      "text": null,
+      "reviewed": false
+    },
+    "r.approved_by": {
+      "english": "Approved by the customer's own confirm tap",
+      "tamil": "வாடிக்கையாளரின் சொந்த \"உறுதி செய்\" தட்டலால் அங்கீகரிக்கப்பட்டது",
+      "text": null,
+      "reviewed": false
+    },
+    "r.fingerprint": {
+      "english": "Fingerprint",
+      "tamil": "கைரேகைக் குறியீடு",
+      "text": null,
+      "reviewed": false
+    },
+    "r.copy_fp": {
+      "english": "Copy fingerprint",
+      "tamil": "குறியீட்டை நகலெடு",
+      "text": null,
+      "reviewed": false
+    },
+    "r.fp_copied": {
+      "english": "Fingerprint copied",
+      "tamil": "குறியீடு நகலெடுக்கப்பட்டது",
+      "text": null,
+      "reviewed": false
+    },
+    "r.check_fp": {
+      "english": "Check it at /verify",
+      "tamil": "/verify இல் சரிபார்க்கவும்",
+      "text": null,
+      "reviewed": false
+    },
+    "r.short_note": {
+      "english": "A tamper-evident record of what was approved. Not a bill or a contract.",
+      "tamil": "அங்கீகரிக்கப்பட்டதன் மாற்றம் கண்டறியக்கூடிய பதிவு. இது பில் அல்லது ஒப்பந்தம் அல்ல.",
+      "text": null,
+      "reviewed": false
+    },
+    "r.disclaimer": {
+      "english": "This is a tamper-evident record of what the customer authorised by tapping Confirm. If an entry were changed after the fact, verification fails. Removing the most recent entries cannot be detected without an external reference. It is not a bill, an invoice, a contract or proof of payment.",
+      "text": null,
+      "reviewed": false
+    },
+    "r.privacy": {
+      "english": "The record file contains the conversation text. Share it only with people you trust.",
+      "text": null,
+      "reviewed": false
+    },
+    "r.ro_vehicle": {
+      "english": "Water purifier",
+      "text": null,
+      "reviewed": false
+    }
+  }
+}
