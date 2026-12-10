@@ -1,0 +1,202 @@
+/* Lane A (DEC-203): the voice-command layer. Present only with GL_VOICE=1 (the layer renders nothing otherwise).
+   The floating Command mic sits above the sticky action bar, so it never covers the green Confirm button. */
+
+.voice-layer {
+  position: fixed;
+  right: max(var(--s4), env(safe-area-inset-right));
+  bottom: calc(112px + env(safe-area-inset-bottom));
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--s2);
+  pointer-events: none;
+}
+.voice-layer > * {
+  pointer-events: auto;
+}
+
+.voice-mic {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: var(--s2) var(--s3);
+  border: 2px solid var(--mod-violet);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--mod-violet-ink);
+  box-shadow: var(--shadow-2);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.voice-mic:hover {
+  background: var(--mod-violet-tint);
+}
+.voice-mic:focus-visible {
+  outline: none;
+  box-shadow: var(--focus), var(--shadow-2);
+}
+.voice-mic.on {
+  background: var(--mod-violet);
+  color: #ffffff;
+}
+
+.voice-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  width: min(360px, calc(100vw - 2 * var(--s4)));
+}
+
+/* ListeningBar: 7 bars from the real input level, plus a text state */
+.voice-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-1);
+}
+.voice-bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+}
+.voice-bar-col {
+  display: block;
+  width: 4px;
+  height: 28px;
+  border-radius: 2px;
+  background: var(--mod-violet);
+  transform-origin: center;
+  transition: transform 80ms linear;
+}
+.voice-bar-thinking .voice-bar-col {
+  animation: voice-think 900ms ease-in-out infinite;
+}
+.voice-bar-heard .voice-bar-col {
+  background: var(--ink-2, var(--ink));
+}
+.voice-bar-failed .voice-bar-col {
+  background: var(--muted);
+}
+.voice-bar-label {
+  font-weight: 600;
+}
+.voice-bar-hint {
+  flex-basis: 100%;
+  color: var(--pending-ink);
+  font-size: var(--fs-sm);
+}
+@keyframes voice-think {
+  0%,
+  100% {
+    transform: scaleY(0.25);
+  }
+  50% {
+    transform: scaleY(0.8);
+  }
+}
+
+/* Heard -> Doing toast */
+.voice-toast {
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-card);
+  background: var(--toast-bg);
+  color: var(--toast-fg);
+  box-shadow: var(--shadow-3);
+  font-size: var(--fs-sm);
+}
+.voice-toast p {
+  margin: 0;
+}
+.voice-toast p + p {
+  margin-top: var(--s1);
+}
+.voice-toast q {
+  quotes: '“' '”';
+  line-height: var(--lh-indic);
+}
+.voice-toast-key {
+  font-weight: 700;
+}
+.voice-toast-hint {
+  opacity: 0.85;
+}
+.voice-toast-wait {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin-top: var(--s2);
+}
+.voice-countdown {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+}
+.voice-countdown > span {
+  display: block;
+  height: 100%;
+  background: #ffffff;
+  transform-origin: left;
+  animation: voice-countdown linear forwards;
+}
+.voice-countdown.paused > span {
+  animation-play-state: paused;
+}
+@keyframes voice-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+.voice-toast .voice-cancel {
+  min-height: 44px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* prepare: the tap-only control voice points at */
+.voice-pulse {
+  outline: 3px solid var(--mod-violet) !important;
+  outline-offset: 3px;
+  animation: voice-pulse 800ms ease-in-out 3;
+}
+@keyframes voice-pulse {
+  50% {
+    outline-offset: 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-bar-col,
+  .voice-bar-thinking .voice-bar-col,
+  .voice-pulse,
+  .voice-countdown > span {
+    animation: none;
+    transition: none;
+  }
+}
+@media print {
+  .voice-layer {
+    display: none;
+  }
+}
