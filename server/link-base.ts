@@ -5,7 +5,7 @@ import { isIP } from 'node:net';
 export type LinkBaseKind = 'loopback' | 'private_lan' | 'https' | 'public_http';
 
 export interface LinkBase {
-  /** Origin without a trailing slash, e.g. https://abc.trycloudflare.com */
+  /** Origin without a trailing slash, e.g. the https quick-tunnel origin */
   readonly base: string;
   readonly source: 'GL_PUBLIC_URL' | 'request';
   readonly kind: LinkBaseKind;
