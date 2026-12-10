@@ -149,3 +149,24 @@ export const pair = (key: StringKey): { hi: string; en: string } => S[key];
 export const t = (key: StringKey, l: UiLocale): string => S[key][l];
 /** Hindi primary, English under it when the UI locale is English. */
 export const both = (key: StringKey): { hi: string; en: string } => S[key];
+
+// Upgrade (DEC-236): the RO / water-purifier service domain ("ro-" cases). Garage cases use S exactly as above.
+// For an RO case the technician is Murugan (मुरुगन), the title names the purifier service, and "the garage" becomes
+// "the service centre". Synthetic names, like Selvam and Deepak. Hindi needs native review (lane notes).
+export type CustomerDomain = 'garage' | 'ro';
+const RO_TITLE = { hi: 'आपके वॉटर प्यूरीफ़ायर की सर्विस', en: 'Your water purifier service' };
+const RO_SWAPS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/सेल्वम/g, 'मुरुगन'],
+  [/Selvam/g, 'Murugan'],
+  [/गैराज/g, 'सर्विस सेंटर'],
+  [/the garage/g, 'the service centre'],
+  [/आपकी गाड़ी/g, 'आपके प्यूरीफ़ायर'],
+  [/your vehicle/g, 'your purifier'],
+];
+const swap = (s: string) => RO_SWAPS.reduce((x, [re, to]) => x.replace(re, to), s);
+/** The pair of a key for a case's domain. */
+export const pairFor = (key: StringKey, domain: CustomerDomain): { hi: string; en: string } => {
+  if (domain === 'garage') return S[key];
+  if (key === 'title') return RO_TITLE;
+  return { hi: swap(S[key].hi), en: swap(S[key].en) };
+};

@@ -20,11 +20,38 @@ export const BENEFITS: ReadonlyArray<{ icon: IconName; who: string; text: string
   { icon: 'receipt', who: 'The garage', text: 'keeps a structured record of what was discussed and authorised.' },
 ];
 
+/** DEC-236 (GL_DOMAIN_RO=1 only): the home leads with the layer and offers the garage and the RO service as two
+ * entries of equal weight, garage first. With the flag off every line above is shown exactly as before. */
+export const EYEBROW_LAYER = "The voice-first consent layer for Bharat's service jobs";
+export const HEADLINE_LAYER = 'Service work in Bharat is agreed by conversation. It needs to work both ways.';
+export const PROBLEM_LAYER = "A repair or a service visit is often agreed in a language one side doesn't fully share: a finding, a nod, a price and a guess.";
+export const BENEFITS_LAYER: ReadonlyArray<{ icon: IconName; who: string; text: string }> = [
+  { icon: 'wrench', who: 'The mechanic or technician', text: 'explains findings and reasons in his own language.' },
+  { icon: 'user', who: 'The customer', text: 'understands, asks questions, chooses within a budget and approves exact work.' },
+  { icon: 'receipt', who: 'The garage or service centre', text: 'keeps a structured record of what was discussed and authorised.' },
+];
+export const OPEN_LIVE_RO = 'Open the Live RO service';
+export interface EntryCard {
+  readonly key: 'live-garage' | 'live-ro';
+  readonly href: string;
+  readonly title: string;
+  readonly text: string;
+  readonly icon: IconName;
+}
+/** The two Live entries (garage first), only on a Live server with GL_DOMAIN_RO=1; otherwise null. */
+export function entryCards(live: LiveState): EntryCard[] | null {
+  if (live.kind !== 'known' || live.mode !== 'live' || !live.domainRo) return null;
+  return [
+    { key: 'live-garage', href: '/garage', title: 'Open the Live garage', text: 'Two-wheeler repairs. The mechanic explains in Tamil; the rider decides in Hindi.', icon: 'wrench' },
+    { key: 'live-ro', href: '/garage?domain=ro', title: OPEN_LIVE_RO, text: 'RO / water-purifier service. The technician explains in Tamil; the customer decides in Hindi.', icon: 'wrench' },
+  ];
+}
+
 /** The repository README, copied into the client build (client/vite.config.ts), so it works offline and keyless. */
 const README_URL = '/README.md';
 
-const PublicConfig = z.object({ liveAvailable: z.boolean(), mode: z.enum(['live', 'sample']).optional(), sampleEnabled: z.boolean().optional(), liveDemoUrl: z.string().nullable().optional() });
-export type LiveState = { kind: 'checking' } | { kind: 'known'; liveAvailable: boolean; mode: 'live' | 'sample'; sampleEnabled: boolean; liveDemoUrl: string | null } | { kind: 'unreachable' };
+const PublicConfig = z.object({ liveAvailable: z.boolean(), mode: z.enum(['live', 'sample']).optional(), sampleEnabled: z.boolean().optional(), liveDemoUrl: z.string().nullable().optional(), domainRo: z.literal(true).optional() });
+export type LiveState = { kind: 'checking' } | { kind: 'known'; liveAvailable: boolean; mode: 'live' | 'sample'; sampleEnabled: boolean; liveDemoUrl: string | null; domainRo?: boolean } | { kind: 'unreachable' };
 
 function useLiveState(initialLive: boolean | null): LiveState {
   const [state, setState] = useState<LiveState>(initialLive === null ? { kind: 'checking' } : { kind: 'known', liveAvailable: initialLive, mode: initialLive ? 'live' : 'sample', sampleEnabled: !initialLive, liveDemoUrl: null });
@@ -35,7 +62,7 @@ function useLiveState(initialLive: boolean | null): LiveState {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const parsed = PublicConfig.parse(await res.json());
         const url = parsed.liveDemoUrl && /^https:\/\//.test(parsed.liveDemoUrl) ? parsed.liveDemoUrl : null;
-        if (!cancelled) setState({ kind: 'known', liveAvailable: parsed.liveAvailable, mode: parsed.mode ?? (parsed.liveAvailable ? 'live' : 'sample'), sampleEnabled: parsed.sampleEnabled ?? !parsed.liveAvailable, liveDemoUrl: url });
+        if (!cancelled) setState({ kind: 'known', liveAvailable: parsed.liveAvailable, mode: parsed.mode ?? (parsed.liveAvailable ? 'live' : 'sample'), sampleEnabled: parsed.sampleEnabled ?? !parsed.liveAvailable, liveDemoUrl: url, ...(parsed.domainRo ? { domainRo: true } : {}) });
       })
       .catch(() => {
         if (!cancelled) setState({ kind: 'unreachable' });
@@ -101,7 +128,9 @@ export function heroCtas(live: LiveState): HeroCta[] {
 export function Home({ initialLive }: { initialLive: boolean | null }) {
   const live = useLiveState(initialLive);
   const hostedDemo = hostedDemoLink(HOSTED_DEMO_URL, typeof window === 'undefined' ? '' : window.location.origin);
-  const ctas = heroCtas(live);
+  const entries = entryCards(live);
+  const ctas = entries ? heroCtas(live).filter((c) => c.key !== 'live-garage') : heroCtas(live);
+  const layer = entries !== null;
   return (
     <>
       <AppBar>
@@ -118,11 +147,11 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
             ))}
           </div>
           <div className="hero-copy">
-            <p className="hero-eyebrow">{EYEBROW}</p>
-            <h1 id="hero-title">{HEADLINE}</h1>
-            <p className="hero-lede">{PROBLEM}</p>
+            <p className="hero-eyebrow">{layer ? EYEBROW_LAYER : EYEBROW}</p>
+            <h1 id="hero-title">{layer ? HEADLINE_LAYER : HEADLINE}</h1>
+            <p className="hero-lede">{layer ? PROBLEM_LAYER : PROBLEM}</p>
             <ul className="hero-benefits">
-              {BENEFITS.map((b) => (
+              {(layer ? BENEFITS_LAYER : BENEFITS).map((b) => (
                 <li key={b.who}>
                   <span className="hero-benefit-icon" aria-hidden="true">
                     <Icon name={b.icon} size={18} />
@@ -133,6 +162,24 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
                 </li>
               ))}
             </ul>
+            {entries && (
+              <ul className="hero-entries" aria-label="Open a Live workspace">
+                {entries.map((e) => (
+                  <li key={e.key}>
+                    <a className="hero-entry" href={e.href} data-action={e.key}>
+                      <span className="hero-entry-icon" aria-hidden="true">
+                        <Icon name={e.icon} size={20} />
+                      </span>
+                      <span className="hero-entry-body">
+                        <strong>{e.title}</strong>
+                        <span>{e.text}</span>
+                      </span>
+                      <Icon name="arrow-right" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
             <div className="hero-ctas">
               {ctas.map((c) => (
                 <a key={c.key} className={`button ${c.variant} large`} href={c.href} data-action={c.key}>

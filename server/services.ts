@@ -7,7 +7,7 @@ import type { Command } from '../src/engine/commands.ts';
 import type { RateCard } from '../src/engine/rate-card.ts';
 import { CaseStore, type ExecuteResult } from '../src/ledger/case-store.ts';
 import { cardSelector, loadDomainCard } from '../src/ledger/rate-card-file.ts';
-import type { DomainCard } from '../src/understand/domain-pack.ts';
+import { domainOfCase, type DomainCard } from '../src/understand/domain-pack.ts';
 import { loadLibrary, recordedStt, recordedTranslate, recordedTts, translateKey, type RecordedLibrary } from '../src/speech/recorded.ts';
 import { stripVocative } from '../src/understand/translation.ts';
 import { sarvamStt, type SttProvider } from '../src/speech/stt.ts';
@@ -173,7 +173,9 @@ export async function createServices(config: Config, overrides: ServiceOverrides
       const v = view(caseId);
       if (!v || v.state.case_id === null) return null;
       const a = audioFor(caseId);
-      return customerView(v.state, { rateCard: cardFor(caseId), speech: a.status(v.state.customer_language), integrity: v.integrity, lines: v.lines, glossFor: glossViewFor(caseId), sample: isSampleCase(caseId), scenarioId: caseId.startsWith('s-') ? (caseId.split('-')[1]?.toUpperCase() ?? null) : null, hasAudio: (text) => a.has(v.state.customer_language, text) });
+      // DEC-236: an RO case's customer view says so (domain: 'ro'), for the customer strings; garage views are unchanged.
+      const cv = customerView(v.state, { rateCard: cardFor(caseId), speech: a.status(v.state.customer_language), integrity: v.integrity, lines: v.lines, glossFor: glossViewFor(caseId), sample: isSampleCase(caseId), scenarioId: caseId.startsWith('s-') ? (caseId.split('-')[1]?.toUpperCase() ?? null) : null, hasAudio: (text) => a.has(v.state.customer_language, text) });
+      return domainOfCase(caseId) === 'ro' ? Object.assign(cv, { domain: 'ro' as const }) : cv;
     },
 
     mechanicViewFor(caseId) {

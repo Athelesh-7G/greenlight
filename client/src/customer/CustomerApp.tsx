@@ -1,7 +1,7 @@
 // Deepak's experience (FR-C1..C12). One screen at a time; Hindi-first with an English UI toggle that never changes
 // the case language, the selection or the audio (A1). Nothing here can approve except the Confirm control: speech
 // only fills in what the screen proposes, and every change needs a tap (GL-2, DEC-20).
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { formatRupees } from '../../../src/render/numbers.ts';
 import type { CustomerItemView, CustomerView } from '../../../server/view-types.ts';
 import { AudioButton } from '../lib/AudioButton.tsx';
@@ -27,8 +27,15 @@ import { Banners } from './Banners.tsx';
 import { ConfirmButton } from './ConfirmButton.tsx';
 import { getVoiceSource, voiceBody } from '../lib/voice/source.ts';
 import { VoiceLayer } from '../lib/voice/VoiceLayer.tsx';
-import { both, pair, t, type StringKey } from './strings.ts';
-import { T } from './T.tsx';
+import { both, pair, pairFor, t, type CustomerDomain, type StringKey } from './strings.ts';
+
+/** DEC-236: an RO case's view carries domain: 'ro'; every T below then uses the RO words (Murugan, the purifier). */
+const DomainCtx = createContext<CustomerDomain>('garage');
+const domainOfView = (view: CustomerView | null | undefined): CustomerDomain => ((view as { domain?: unknown } | null | undefined)?.domain === 'ro' ? 'ro' : 'garage');
+function T({ k, inline = false, vars, className }: { k: StringKey; inline?: boolean; vars?: Readonly<Record<string, string | number>>; className?: string }) {
+  const p = pairFor(k, useContext(DomainCtx));
+  return <Tx p={vars ? fill(p, vars) : p} inline={inline} {...(className ? { className } : {})} />;
+}
 import { fill, Tx, useTxs } from '../ui/tx.tsx';
 
 type Step = 'items' | 'budget' | 'choose' | 'review' | 'done' | 'receipt';
@@ -1053,6 +1060,7 @@ export function CustomerApp() {
   );
 
   return (
+    <DomainCtx.Provider value={domainOfView(view)}>
     <DisplayProvider side="customer" pref={pref}>
       {bar}
       <main className="page customer" data-customer-step={step}>
@@ -1108,5 +1116,6 @@ export function CustomerApp() {
       </main>
       <VoiceLayer side="customer" />
     </DisplayProvider>
+    </DomainCtx.Provider>
   );
 }

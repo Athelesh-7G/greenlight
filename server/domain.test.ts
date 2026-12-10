@@ -39,6 +39,7 @@ describe('RO service domain (DEC-230, DEC-231)', () => {
     expect(item.key).toBe('ro_membrane');
     expect((await kit.garage.post(`/api/cases/${id}/send`).send({ command_id: cmd(), item_ids: [item.item_id] })).status).toBe(200);
     const { customer } = await customerFor(kit, id);
+    expect(((await customer.get('/api/me')).body.view as { domain?: string }).domain).toBe('ro');
     // a Hindi selection by RO alias goes through the RO card's Hindi aliases
     const intent = await customer.post('/api/me/understand').send({ text: 'मेम्ब्रेन बदल दो' });
     expect(intent.body.intent).toMatchObject({ kind: 'selection', item_ids: [item.item_id], labels_en: ['RO membrane'] });
@@ -62,6 +63,8 @@ describe('RO service domain (DEC-230, DEC-231)', () => {
     // garage case beside it still gets the garage card
     const g = await create(kit, {});
     expect(g.body.case_id).toMatch(/^c/);
+    const gc = await customerFor(kit, g.body.case_id as string);
+    expect('domain' in (await gc.customer.get('/api/me')).body.view).toBe(false);
     expect((await kit.garage.post(`/api/cases/${g.body.case_id}/items`).send({ command_id: cmd(), key: 'ro_membrane', qty: 1, urgency: 'unspecified' })).body.code).toBe('UNKNOWN_KEY');
   });
 
