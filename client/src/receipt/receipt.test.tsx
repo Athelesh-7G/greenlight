@@ -95,4 +95,13 @@ describe('B4 ReceiptView', () => {
     expect(print).toMatch(/color: #000 !important/);
     expect(print).toMatch(/button,[\s\S]*display: none !important/);
   });
+
+  it('DEC-236: an ro- case names its subject "Water purifier" (receiptWording); a garage case keeps "Vehicle"', () => {
+    const ro: Receipt = { ...receipt, case_id: 'ro-0123456789abcde', vehicle_label: 'Kitchen RO' };
+    render(<ReceiptView receipt={ro} primary="en" />);
+    expect(document.body.textContent).toContain('Water purifier Kitchen RO');
+    cleanup();
+    render(<ReceiptView receipt={{ ...receipt, vehicle_label: 'Bike' }} primary="en" />);
+    expect(document.body.textContent).toContain('Vehicle Bike');
+  });
 });

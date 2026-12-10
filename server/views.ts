@@ -13,7 +13,7 @@ import type { ReasonCheck } from './speech.ts';
 import { summary } from '../src/engine/summary.ts';
 import type { LedgerLine } from '../src/ledger/chain.ts';
 import { formatRupees } from '../src/render/numbers.ts';
-import { budgetSet, confirmedByCustomer, confirmedNotice, FIXED_TEMPLATES, itemLine, readback } from '../src/render/templates.ts';
+import { budgetSet, confirmedByCustomer, confirmedNotice, FIXED_TEMPLATES, fixedTemplatesFor, itemLine, readback } from '../src/render/templates.ts';
 import { extractFindings } from '../src/understand/findings.ts';
 import type { Provenance } from '../src/engine/provenance.ts';
 import { provenanceView } from '../src/render/provenance-label.ts';
@@ -38,7 +38,11 @@ import type {
 } from './view-types.ts';
 
 type Lang = CaseState['customer_language'];
-const twinFixed = (name: keyof typeof FIXED_TEMPLATES, lang: Lang): Twin => ({ text: FIXED_TEMPLATES[name][lang], en: FIXED_TEMPLATES[name].en });
+/** DEC-236: the fixed templates of the case's domain ("ro-" = RO names and purifier wording). */
+const twinFixed = (name: keyof typeof FIXED_TEMPLATES, lang: Lang, caseId: string): Twin => {
+  const t = fixedTemplatesFor(caseId)[name];
+  return { text: t[lang], en: t.en };
+};
 
 function items(state: CaseState): Item[] {
   return state.item_order.map((id) => state.items[id]).filter((i): i is Item => i !== undefined);
@@ -96,7 +100,7 @@ function selectionView(sel: Selection, state: CaseState, card: RateCard, speech:
     }),
     readback: { text: readback(lang, sel, card).display, en: readback('en', sel, card).display },
     has_audio: sel.status === 'ACTIVE' && speech === 'available' && (hasAudio ? hasAudio(readbackSpeech(state, sel, card)) : true),
-    review_line: twinFixed(sel.basis === 'speech' ? 'review_prompt' : 'review_selection', lang),
+    review_line: twinFixed(sel.basis === 'speech' ? 'review_prompt' : 'review_selection', lang, state.case_id ?? ''),
     basis: sel.basis,
   };
 }
@@ -173,12 +177,12 @@ export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
       unit_price_paise: i.unit_price_paise,
       price_paise: total,
       price_display: formatRupees(total),
-      urgency_chip: i.urgency === 'urgent' ? twinFixed('urgent_chip', lang) : null,
+      urgency_chip: i.urgency === 'urgent' ? twinFixed('urgent_chip', lang, state.case_id ?? '') : null,
       state: i.state,
       selectable: i.state === 'SENT' || i.state === 'REAUTH_REQUIRED',
       previous_price_paise: prev !== null && prev !== total ? prev : null,
       previous_price_display: prev !== null && prev !== total ? formatRupees(prev) : null,
-      reason: reasonOk && reason.translated_text ? { text: reason.translated_text, chip: twinFixed('reason_chip', lang), provenance: translationProv(prov.reason.get(i.item_id)), gloss: gl(prov.reasonSent.get(i.item_id), 'ta') } : null,
+      reason: reasonOk && reason.translated_text ? { text: reason.translated_text, chip: twinFixed('reason_chip', lang, state.case_id ?? ''), provenance: translationProv(prov.reason.get(i.item_id)), gloss: gl(prov.reasonSent.get(i.item_id), 'ta') } : null,
       reason_pending: !reasonOk && !!i.source_phrase,
       line_en: itemLine('en', i, card).display,
       has_audio: can(itemSpeech(state, i, card)),
@@ -208,7 +212,7 @@ export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
     at: q.at,
     text: q.text,
     status: answers.length > 0 ? 'answered' : 'waiting',
-    answers: answers.map((a) => ({ answer_id: a.event_id, at: a.at, text: a.translated_text ?? '', label: twinFixed('answer_label', lang), has_audio: !!a.translated_text && can(a.translated_text), provenance: translationProv(prov.qa.get(a.event_id)), gloss: gl(a.text, 'ta') })),
+    answers: answers.map((a) => ({ answer_id: a.event_id, at: a.at, text: a.translated_text ?? '', label: twinFixed('answer_label', lang, state.case_id ?? ''), has_audio: !!a.translated_text && can(a.translated_text), provenance: translationProv(prov.qa.get(a.event_id)), gloss: gl(a.text, 'ta') })),
     provenance: sttProv(prov.qa.get(q.event_id)),
     gloss: gl(q.text, 'hi'),
   }));
@@ -232,13 +236,13 @@ export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
     confirmed_notice: sum.total_paise > 0 && b.includes('confirmed') ? { text: confirmedNotice(lang, sum.total_paise).display, en: confirmedNotice('en', sum.total_paise).display } : null,
     questions,
     texts: {
-      review_prompt: twinFixed('review_prompt', lang),
-      review_selection: twinFixed('review_selection', lang),
-      stale: twinFixed('stale', lang),
-      machine_label: twinFixed('machine_label', lang),
-      greeting: twinFixed('greeting', lang),
-      answer_label: twinFixed('answer_label', lang),
-      reason_chip: twinFixed('reason_chip', lang),
+      review_prompt: twinFixed('review_prompt', lang, state.case_id ?? ''),
+      review_selection: twinFixed('review_selection', lang, state.case_id ?? ''),
+      stale: twinFixed('stale', lang, state.case_id ?? ''),
+      machine_label: twinFixed('machine_label', lang, state.case_id ?? ''),
+      greeting: twinFixed('greeting', lang, state.case_id ?? ''),
+      answer_label: twinFixed('answer_label', lang, state.case_id ?? ''),
+      reason_chip: twinFixed('reason_chip', lang, state.case_id ?? ''),
     },
     speech: ctx.speech,
     integrity: ctx.integrity,
@@ -349,7 +353,7 @@ function customerSees(state: CaseState, card: RateCard, integrity: 'OK' | 'BROKE
   const latest = latestSelection(state);
   const reauth = items(state).some((i) => i.state === 'REAUTH_REQUIRED');
   if (latest?.status === 'ACTIVE') return { text: readback(lang, latest, card).display, en: readback('en', latest, card).display };
-  if (latest && (latest.status === 'STALE' || reauth)) return twinFixed('stale', lang);
+  if (latest && (latest.status === 'STALE' || reauth)) return twinFixed('stale', lang, state.case_id ?? '');
   if (latest?.status === 'CONFIRMED') {
     const t = summary(state).total_paise;
     return { text: confirmedNotice(lang, t).display, en: confirmedNotice('en', t).display };

@@ -4,14 +4,11 @@
 // control, whose existing route records source 'stt' (D4). Audio stays in memory (GL-13); the spend guard and the
 // per-case provider-call limit inside SpeechService apply exactly as for dictation.
 //
-// LANE-A HOOK (integrator): registerVoiceRoutes is called on the top router BEFORE the garage and customer routers
-// exist, so their guards (requireGarage, customerSession in routes.ts) cannot be reused here. The two guards below
-// mirror them line for line. Exporting those two from routes.ts would let this file drop its copies.
-import express, { Router, type NextFunction, type Request, type Response } from 'express';
+// Auth: the same requireGarage / requireCustomer as every other route (server/guards.ts, passed in by routes.ts).
+import express, { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
-import { garageAccess } from './config.ts';
-import { CUSTOMER_COOKIE, GARAGE_COOKIE } from './routes.ts';
-import { parseCookies, RateLimiter } from './security.ts';
+import type { Guards } from './guards.ts';
+import { RateLimiter } from './security.ts';
 import type { Services } from './services.ts';
 import type { Lang2 } from './speech.ts';
 
@@ -32,12 +29,9 @@ export interface LexiconItem {
   readonly names: readonly string[];
 }
 
-/**
- * The single place the grammar's item names come from. Today: the one rate card on Services. Lane B makes the card
- * per case; then this is a one-line swap (look the card up by caseId).
- */
-export function cardFor(s: Services, _caseId: string) {
-  return s.rateCard;
+/** The single place the grammar's item names come from: the case's own domain card (DEC-230, "ro-" = RO). */
+export function cardFor(s: Services, caseId: string) {
+  return s.cardFor(caseId);
 }
 
 export function lexiconFor(s: Services, caseId: string, role: 'mechanic' | 'customer'): LexiconItem[] {
@@ -50,40 +44,10 @@ export function lexiconFor(s: Services, caseId: string, role: 'mechanic' | 'cust
   }));
 }
 
-export function registerVoiceRoutes(router: Router, s: Services): void {
+export function registerVoiceRoutes(router: Router, s: Services, guards: Guards): void {
   const nowMs = () => s.now().getTime();
   const limiter = new RateLimiter(30, 60_000, nowMs);
-  const cookies = (req: Request) => parseCookies(req.headers.cookie);
-
-  // Mirrors routes.ts customerSession.
-  const customerSession = (req: Request) => {
-    const raw = cookies(req)[CUSTOMER_COOKIE];
-    const sess = s.sessions.lookup(raw, 'customer');
-    if (!sess || !sess.case_id || !s.tokens.isActive(sess.link_id) || !s.store.get(sess.case_id)) return null;
-    return { ...sess, case_id: sess.case_id };
-  };
-  // Mirrors routes.ts requireGarage (sample-scoped sessions, open / passcode / misconfigured access).
-  function requireGarage(req: Request, res: Response, next: NextFunction): void {
-    const garageSess = s.sessions.lookup(cookies(req)[GARAGE_COOKIE], 'garage');
-    const scoped = garageSess?.case_id && s.isSampleCase(garageSess.case_id) ? garageSess.case_id : null;
-    const cust = customerSession(req);
-    if (cust && !(scoped && cust.case_id === scoped)) return fail(res, 403, 'CUSTOMER_SESSION', 'This browser is signed in as a customer. Use another browser profile for the garage.');
-    if (scoped) {
-      if (String(req.params['id'] ?? '') !== scoped) return fail(res, 403, 'SAMPLE_SESSION', 'This browser is in a sample. Leave the sample to open the garage.');
-      return next();
-    }
-    const access = garageAccess(s.config);
-    if (access === 'open') return next();
-    if (access === 'misconfigured') return fail(res, 503, 'PASSCODE_NOT_CONFIGURED', 'Set GARAGE_PASSCODE: a speech key is configured, so the garage needs a passcode.');
-    if (garageSess) return next();
-    fail(res, 401, 'LOGIN_REQUIRED', 'Enter the garage passcode.');
-  }
-  function requireCustomer(req: Request, res: Response, next: NextFunction): void {
-    const sess = customerSession(req);
-    if (!sess) return fail(res, 401, 'NO_SESSION', 'This link is no longer valid. Please ask the garage for a new link.');
-    res.locals['caseId'] = sess.case_id;
-    next();
-  }
+  const { requireGarage, requireCustomer } = guards;
   const withCase = (req: Request, res: Response): string | null => {
     const id = String(req.params['id'] ?? '');
     if (!s.store.get(id)) {
@@ -119,7 +83,7 @@ export function registerVoiceRoutes(router: Router, s: Services): void {
     const h = headers(req, res);
     if (!h) return;
     const audio = Buffer.isBuffer(req.body) ? new Uint8Array(req.body) : new Uint8Array();
-    const out = await s.speechFor(caseId).transcribe(caseId, `vc-${h.commandId}`, role, lang, audio, h.mime, h.durationMs);
+    const out = await s.speechFor(caseId).transcribe(caseId, `vc-${h.commandId}`, role, lang, audio, h.mime, h.durationMs, { commandOnly: true });
     if (!out.ok) return fail(res, out.status, out.code, out.message, { category: out.category });
     res.setHeader('Cache-Control', 'no-store');
     res.json({ transcript: out.transcript });

@@ -29,9 +29,9 @@ import { findingsFor } from './views.ts';
 import { itemSpeech, readbackSpeech } from './spoken.ts';
 import { sampleRoutes, scenarioIdOf } from './sample.ts';
 import { registerVoiceRoutes } from './voice-routes.ts';
+import { CUSTOMER_COOKIE, GARAGE_COOKIE, makeGuards } from './guards.ts';
 
-export const GARAGE_COOKIE = 'gl_garage';
-export const CUSTOMER_COOKIE = 'gl_customer';
+export { CUSTOMER_COOKIE, GARAGE_COOKIE } from './guards.ts';
 const GARAGE_TTL_MS = 12 * 3_600_000;
 
 const CommandIdField = z.string().regex(/^[A-Za-z0-9_:-]{1,128}$/);
@@ -132,7 +132,8 @@ export function apiRoutes(s: Services): Router {
   // DEC-203 (D4): the optional `source` a voice-run request may carry. Only 'stt', only on the seven routes that use
   // it, and only with GL_VOICE=1; with the flag off any `source` is rejected (byte-identical to before).
   const voiceSource = s.config.voice ? z.literal('stt').optional() : z.undefined().optional();
-  if (s.config.voice) registerVoiceRoutes(r, s);
+  const guards = makeGuards(s);
+  if (s.config.voice) registerVoiceRoutes(r, s, guards);
   const nowMs = () => s.now().getTime();
   // DEC-231: POST /api/cases takes `domain` only with GL_DOMAIN_RO=1 (strict body: without the flag it is rejected,
   // so the route is unchanged); 'garage' is the default.
@@ -173,43 +174,8 @@ export function apiRoutes(s: Services): Router {
   };
 
   const cookies = (req: Request) => parseCookies(req.headers.cookie);
-  const customerSession = (req: Request) => {
-    const raw = cookies(req)[CUSTOMER_COOKIE];
-    const sess = s.sessions.lookup(raw, 'customer');
-    if (!sess || !sess.case_id || !s.tokens.isActive(sess.link_id) || !s.store.get(sess.case_id)) return null;
-    return { ...sess, case_id: sess.case_id, raw: raw! };
-  };
-
-  // ---------------- garage auth ----------------
-  function requireGarage(req: Request, res: Response, next: NextFunction): void {
-    // B6: a garage session bound to one case comes only from POST /api/sample/start. It opens that sample case and
-    // nothing else (no other case, no new case), with or without a passcode, so live-mode auth is unchanged.
-    const garageSess = s.sessions.lookup(cookies(req)[GARAGE_COOKIE], 'garage');
-    const scoped = garageSess?.case_id && s.isSampleCase(garageSess.case_id) ? garageSess.case_id : null;
-    const cust = customerSession(req);
-    if (cust && !(scoped && cust.case_id === scoped)) {
-      fail(res, 403, 'CUSTOMER_SESSION', 'This browser is signed in as a customer. Use another browser profile for the garage.');
-      return;
-    }
-    if (scoped) {
-      const m = /^\/cases\/([^/]+)/.exec(req.path);
-      const allowed = (req.method === 'GET' && (req.path === '/rate-card' || req.path === '/cases')) || (m !== null && decodeURIComponent(m[1]!) === scoped);
-      if (!allowed) {
-        fail(res, 403, 'SAMPLE_SESSION', 'This browser is in a sample. Leave the sample to open the garage.');
-        return;
-      }
-      res.locals['scopedCase'] = scoped;
-      return next();
-    }
-    const access = garageAccess(s.config);
-    if (access === 'open') return next();
-    if (access === 'misconfigured') {
-      fail(res, 503, 'PASSCODE_NOT_CONFIGURED', 'Set GARAGE_PASSCODE: a speech key is configured, so the garage needs a passcode.');
-      return;
-    }
-    if (s.sessions.lookup(cookies(req)[GARAGE_COOKIE], 'garage')) return next();
-    fail(res, 401, 'LOGIN_REQUIRED', 'Enter the garage passcode.');
-  }
+  // Shared with voice-routes.ts (server/guards.ts): one definition of each guard.
+  const { customerSession, requireGarage } = guards;
 
   r.get('/garage/status', (req, res) => {
     const access = garageAccess(s.config);

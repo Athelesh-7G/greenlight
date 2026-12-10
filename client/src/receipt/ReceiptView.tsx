@@ -8,7 +8,7 @@ import { Wordmark } from '../ui/Wordmark.tsx';
 import { requestDemoVerify } from '../lib/demo-bridge.ts';
 import type { Lang } from '../../../src/engine/rate-card.ts';
 import { formatRupees } from '../../../src/render/numbers.ts';
-import { DISCLAIMER, historyText, istTime, PRIVACY_NOTICE, RECEIPT_TEXT, shareMessage, whatsappUrl, type Receipt, type ReceiptLine } from '../../../src/render/receipt.ts';
+import { DISCLAIMER, historyText, istTime, PRIVACY_NOTICE, RECEIPT_TEXT, receiptWording, shareMessage, whatsappUrl, type Receipt, type ReceiptLine } from '../../../src/render/receipt.ts';
 
 type Key = { [K in keyof (typeof RECEIPT_TEXT)['en']]: (typeof RECEIPT_TEXT)['en'][K] extends string ? K : never }[keyof (typeof RECEIPT_TEXT)['en']];
 
@@ -99,7 +99,8 @@ export interface ReceiptActions {
 type Busy = 'idle' | 'copying' | 'copied' | 'downloading' | 'download-confirm' | 'error';
 
 export function ReceiptView({ receipt: r, primary, twin = null, extraName = null, actions = null }: { receipt: Receipt; primary: Lang; twin?: Lang | null; extraName?: Lang | null; actions?: ReceiptActions | null }) {
-  const w = RECEIPT_TEXT[primary];
+  // DEC-236: the case's domain decides the subject noun ("ro-" = water purifier).
+  const w = receiptWording(primary, r.case_id);
   const [busy, setBusy] = useState<Busy>('idle');
   const name = r.customer_name ?? w.someone;
   const voided = r.history.filter((h) => h.status === 'voided');

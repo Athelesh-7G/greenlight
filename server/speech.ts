@@ -120,6 +120,14 @@ export const liveProvenance = (stage: Provenance['stage'], model: string, mode: 
 const textHash = (caseId: string, text: string) => createHash('sha256').update(`${caseId}\n${text.trim()}`, 'utf8').digest('hex');
 const newPreviewId = () => `p${createHash('sha256').update(`${Math.random()}:${process.hrtime.bigint()}`).digest('hex').slice(0, 20)}`;
 
+/** Options for SpeechService.transcribe. */
+export interface TranscribeInput {
+  /** Finale Phase 1 (fix 7): the committed clip this audio is. */
+  readonly recordedClip?: string;
+  /** Voice command (DEC-209): transcript only, never translated, so no parallel translation-source call. */
+  readonly commandOnly?: boolean;
+}
+
 export class SpeechService {
   readonly config: SpeechConfig;
   private readonly stt: SttProvider | null;
@@ -315,7 +323,7 @@ export class SpeechService {
    * Transcribes one recorded turn (memory only) and keeps the result as a draft under its command id, so a repeated
    * upload with the same command id returns the same transcript without a second paid call.
    */
-  async transcribe(caseId: string, commandId: string, role: 'mechanic' | 'customer', lang: Lang2, audio: Uint8Array | { readonly sha256: string }, mime: string, durationMs: number, input: { readonly recordedClip?: string } = {}): Promise<({ ok: true } & Draft) | SpeechError> {
+  async transcribe(caseId: string, commandId: string, role: 'mechanic' | 'customer', lang: Lang2, audio: Uint8Array | { readonly sha256: string }, mime: string, durationMs: number, input: TranscribeInput = {}): Promise<({ ok: true } & Draft) | SpeechError> {
     const existing = this.draft(caseId, commandId);
     if (existing) return { ok: true, ...existing };
     const key = this.draftKey(caseId, commandId);
@@ -330,7 +338,7 @@ export class SpeechService {
     }
   }
 
-  private async transcribeOnce(caseId: string, commandId: string, role: 'mechanic' | 'customer', lang: Lang2, audio: Uint8Array | { readonly sha256: string }, mime: string, durationMs: number, input: { readonly recordedClip?: string }): Promise<({ ok: true } & Draft) | SpeechError> {
+  private async transcribeOnce(caseId: string, commandId: string, role: 'mechanic' | 'customer', lang: Lang2, audio: Uint8Array | { readonly sha256: string }, mime: string, durationMs: number, input: TranscribeInput): Promise<({ ok: true } & Draft) | SpeechError> {
     if (!this.stt) return this.fail(503, 'KEY_NOT_SET', 'Speech provider key not set');
     const byHash = !(audio instanceof Uint8Array);
     // B6: a recorded clip whose audio file is not in this checkout is looked up by its audio hash (Sample mode only).
@@ -341,7 +349,8 @@ export class SpeechService {
     if (durationMs > this.config.max_record_ms + 2000) return this.fail(400, 'TOO_LONG', `Recordings can be up to ${Math.round(this.config.max_record_ms / 1000)} seconds. Record a shorter clip, or type instead.`);
     const cfg = role === 'mechanic' ? this.config.mechanic_stt : this.config.customer_stt;
     const languageCode = cfg.language_code === 'auto' ? null : role === 'mechanic' ? cfg.language_code : CODE[lang];
-    const parallel = role === 'mechanic' && this.config.translation_source === 'transcribe';
+    // A voice-command clip (commandOnly) is never translated, so it skips the parallel transcribe-mode call: ONE call.
+    const parallel = role === 'mechanic' && this.config.translation_source === 'transcribe' && !input.commandOnly;
     const calls = parallel ? 2 : 1;
     if (!this.limiter.hit(caseId) || (parallel && !this.limiter.hit(caseId))) return this.fail(429, 'RATE_LIMITED', 'Too many requests; try again in a minute');
     const reservations = [];

@@ -35,14 +35,15 @@ export class GlossService {
   private readonly sources = new Map<string, { text: string; source: GlossSource }>();
   private readonly speechFor: (caseId: string) => SpeechService;
   private readonly publish: (caseId: string) => void;
-  private readonly card: RateCard;
+  /** DEC-230: the case's own domain card ("ro-" = RO) for the English gloss check. */
+  private readonly cardFor: (caseId: string) => RateCard;
   /** Number of translate calls started (tests prove a preference change never adds one). */
   calls = 0;
 
-  constructor(opts: { speechFor: (caseId: string) => SpeechService; publish: (caseId: string) => void; rateCard: RateCard }) {
+  constructor(opts: { speechFor: (caseId: string) => SpeechService; publish: (caseId: string) => void; cardFor: (caseId: string) => RateCard }) {
     this.speechFor = opts.speechFor;
     this.publish = opts.publish;
-    this.card = opts.rateCard;
+    this.cardFor = opts.cardFor;
   }
 
   /** Synchronous cache read for a view. Missing entries are scheduled (background) and reported as pending. */
@@ -71,7 +72,7 @@ export class GlossService {
       .then((out) => {
         const entry: GlossEntry =
           out.status === 'ok' && out.text
-            ? { status: 'ok', text: out.text, provenance: out.provenance, category: null, message: null, check_ok: source === 'ta' ? checkEnglishGloss({ source: out.sent_text, english: out.text, card: this.card }).ok : null }
+            ? { status: 'ok', text: out.text, provenance: out.provenance, category: null, message: null, check_ok: source === 'ta' ? checkEnglishGloss({ source: out.sent_text, english: out.text, card: this.cardFor(caseId) }).ok : null }
             : { status: 'failed', text: null, provenance: null, category: out.category, message: out.category === 'needs_key' ? `${UNAVAILABLE} ${translationMessage('needs_key')}` : UNAVAILABLE, check_ok: null };
         this.cache.set(hash, entry);
         if (this.cache.size > 3000) this.cache.delete(this.cache.keys().next().value!);

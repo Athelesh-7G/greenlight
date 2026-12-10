@@ -40,6 +40,11 @@ describe('RO service domain (DEC-230, DEC-231)', () => {
     expect((await kit.garage.post(`/api/cases/${id}/send`).send({ command_id: cmd(), item_ids: [item.item_id] })).status).toBe(200);
     const { customer } = await customerFor(kit, id);
     expect(((await customer.get('/api/me')).body.view as { domain?: string }).domain).toBe('ro');
+    // DEC-236 follow-up: the customer view uses the RO fixed templates (technician Murugan, water purifier)
+    const roTexts = ((await customer.get('/api/me')).body.view as { texts: { greeting: { text: string; en: string }; reason_chip: { en: string } } }).texts;
+    expect(roTexts.greeting.en).toBe('Murugan has checked your water purifier. Tap to listen.');
+    expect(roTexts.greeting.text).toContain('मुरुगन');
+    expect(roTexts.reason_chip.en).toBe('Murugan said · machine-translated');
     // a Hindi selection by RO alias goes through the RO card's Hindi aliases
     const intent = await customer.post('/api/me/understand').send({ text: 'मेम्ब्रेन बदल दो' });
     expect(intent.body.intent).toMatchObject({ kind: 'selection', item_ids: [item.item_id], labels_en: ['RO membrane'] });
@@ -65,6 +70,7 @@ describe('RO service domain (DEC-230, DEC-231)', () => {
     expect(g.body.case_id).toMatch(/^c/);
     const gc = await customerFor(kit, g.body.case_id as string);
     expect('domain' in (await gc.customer.get('/api/me')).body.view).toBe(false);
+    expect(((await gc.customer.get('/api/me')).body.view as { texts: { greeting: { en: string } } }).texts.greeting.en).toMatch(/^Selvam/);
     expect((await kit.garage.post(`/api/cases/${g.body.case_id}/items`).send({ command_id: cmd(), key: 'ro_membrane', qty: 1, urgency: 'unspecified' })).body.code).toBe('UNKNOWN_KEY');
   });
 

@@ -130,7 +130,7 @@ export async function createServices(config: Config, overrides: ServiceOverrides
   const speechFor = (caseId: string) => (isSampleCase(caseId) && sampleSpeech ? sampleSpeech : speech);
   const audioFor = (caseId: string) => (isSampleCase(caseId) && sampleAudio ? sampleAudio : audio);
   const hub = new SseHub();
-  const gloss = config.glossEnabled ? new GlossService({ speechFor, publish: (id) => hub.publish(id), rateCard }) : null;
+  const gloss = config.glossEnabled ? new GlossService({ speechFor, publish: (id) => hub.publish(id), cardFor }) : null;
   const glossViewFor = (caseId: string) => (text: string | null | undefined, source: 'ta' | 'hi'): GlossView | null => {
     const e = gloss?.peek(caseId, text, source);
     return e ? { status: e.status, text: e.text, provenance: e.provenance ? provenanceView(e.provenance) : null, message: e.message, hash: e.hash, check_ok: e.check_ok } : null;

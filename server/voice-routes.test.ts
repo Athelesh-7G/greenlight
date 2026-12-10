@@ -66,4 +66,37 @@ describe('voice command routes (DEC-203)', () => {
     expect(r.status).toBeGreaterThanOrEqual(400);
     expect(ledgerLines(kit, caseId)).toBe(before);
   });
+
+  it('GL_VOICE=1: an unauthenticated POST to each command-audio route is refused exactly like the other routes (shared guards)', async () => {
+    kit = await makeKit({ GL_VOICE: '1' });
+    await login(kit);
+    const { caseId } = await seededCase(kit);
+    const anon = request.agent(kit.app);
+    // garage side: same status and body as an existing garage upload route
+    const garageVoice = await upload(anon, `/api/cases/${caseId}/command-audio`, 'x');
+    const garageTurn = await anon.post(`/api/cases/${caseId}/turns/audio`).set('Content-Type', 'audio/mp4').set('X-Command-Id', cmd()).set('X-Duration-Ms', '1500').send(fakeAudio('x'));
+    expect(garageVoice.status).toBe(401);
+    expect({ status: garageVoice.status, body: garageVoice.body }).toEqual({ status: garageTurn.status, body: garageTurn.body });
+    // customer side: same status and body as an existing customer upload route
+    const meVoice = await upload(anon, '/api/me/command-audio', 'x');
+    const meQuestion = await anon.post('/api/me/turns/audio').set('Content-Type', 'audio/mp4').set('X-Command-Id', cmd()).set('X-Duration-Ms', '1500').send(fakeAudio('x'));
+    expect(meVoice.status).toBe(401);
+    expect({ status: meVoice.status, body: meVoice.body }).toEqual({ status: meQuestion.status, body: meQuestion.body });
+  });
+
+  it('GL_VOICE=1: a mechanic command clip makes ONE speech call; a dictation turn still makes two (stub)', async () => {
+    const { stubStt } = await import('./test-kit.ts');
+    const stt = stubStt();
+    kit = await makeKit({ GL_VOICE: '1' }, { stt });
+    await login(kit);
+    const { caseId } = await seededCase(kit);
+    const before = stt.calls.length;
+    const r = await upload(kit.garage, `/api/cases/${caseId}/command-audio`, 'அடுத்து');
+    expect(r.status).toBe(200);
+    expect(stt.calls.length - before).toBe(1);
+    const mid = stt.calls.length;
+    const turn = await kit.garage.post(`/api/cases/${caseId}/turns/audio`).set('Content-Type', 'audio/mp4').set('X-Command-Id', cmd()).set('X-Duration-Ms', '4000').send(fakeAudio('chain loose'));
+    expect(turn.status).toBe(200);
+    expect(stt.calls.length - mid).toBe(2);
+  });
 });
