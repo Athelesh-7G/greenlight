@@ -7,11 +7,13 @@ import { ReceiptView } from '../receipt/ReceiptView.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { AppBar } from '../ui/components.tsx';
 import { ComputedChip } from '../ui/Provenance.tsx';
-import { parseRecordText, tamperOnePrice, verifyRecord, type Tamper, type VerifyReport } from './verify-logic.ts';
+import { exploreChain, matchFingerprint, parseFingerprintFragment, parseRecordText, tamperOnePrice, verifyRecord, type ExplorerRow, type FingerprintRef, type Tamper, type VerifyReport } from './verify-logic.ts';
+import type { ChainLine } from '../../../src/ledger/verify-core.ts';
 
 const SAMPLE_URL = '/samples/receipt-seed.json';
 
-type Phase = { kind: 'empty' } | { kind: 'checking' } | { kind: 'done'; report: VerifyReport; tamper: Tamper | null };
+type Explored = { rows: ExplorerRow[]; lines: ChainLine[]; failSeq: number | null } | null;
+type Phase = { kind: 'empty' } | { kind: 'checking' } | { kind: 'done'; report: VerifyReport; tamper: Tamper | null; explored: Explored };
 
 export function VerifyPage() {
   const [text, setText] = useState('');
@@ -23,8 +25,9 @@ export function VerifyPage() {
 
   const check = async (data: unknown, tamper: Tamper | null = null) => {
     setPhase({ kind: 'checking' });
-    const report = await verifyRecord(tamper ? tamper.file : data);
-    setPhase({ kind: 'done', report, tamper });
+    const target = tamper ? tamper.file : data;
+    const report = await verifyRecord(target);
+    setPhase({ kind: 'done', report, tamper, explored: report.kind === 'unreadable' ? null : await exploreChain(target) });
   };
   const useText = async (t: string) => {
     setText(t);
@@ -70,7 +73,10 @@ export function VerifyPage() {
     const c = new URLSearchParams(window.location.search).get('code');
     return c && /^[0-9a-f]{8}$/i.test(c) ? c.toLowerCase() : null;
   });
+  // DEC-323: the customer's QR carries the confirm entry's full hash (#h=, 64 hex); a typed short code is #fp= (8 hex).
+  const [fpRef] = useState<FingerprintRef | null>(() => parseFingerprintFragment(window.location.hash));
   const report = phase.kind === 'done' ? phase.report : null;
+  const explored = phase.kind === 'done' ? phase.explored : null;
   const activeTamper = phase.kind === 'done' ? phase.tamper : null;
   return (
     <>
@@ -90,6 +96,16 @@ export function VerifyPage() {
           <Icon name="info" size={18} className="status-icon" />
           <span>
             Expected fingerprint from the receipt: <code>{expected}</code>. Choose or paste that record's file to compare.
+          </span>
+        </p>
+      )}
+
+      {fpRef && (
+        <p className="status status-neutral verify-expected" data-fp-ref={fpRef.kind}>
+          <Icon name="info" size={18} className="status-icon" />
+          <span>
+            {fpRef.kind === 'full' ? 'Fingerprint from the confirmation QR' : 'Short code from the confirmation'}: <code>{fpRef.value.slice(0, 8)}</code>
+            {fpRef.kind === 'full' ? '… (full 64-character hash)' : ''}. Choose or paste the record file to compare.
           </span>
         </p>
       )}
@@ -202,6 +218,7 @@ export function VerifyPage() {
               {report.note && <p className="hint">{report.note}</p>}
             </>
           )}
+          {fpRef && explored && <FingerprintResult fpRef={fpRef} explored={explored} />}
           <div className="no-print verify-actions">
             {file !== null && !activeTamper && report.kind === 'valid' && (
               <div className="tamper-zone">
@@ -222,6 +239,8 @@ export function VerifyPage() {
           </div>
         </section>
       )}
+
+      {explored && <ChainExplorer explored={explored} />}
 
       {report?.kind === 'valid' && report.receipt && (
         <section aria-label="Recomputed from the entries">
@@ -259,5 +278,116 @@ export function VerifyPage() {
       </section>
     </main>
     </>
+  );
+}
+
+/** DEC-323: does the record hold the entry the customer's fingerprint names, intact up to it? */
+function FingerprintResult({ fpRef, explored }: { fpRef: FingerprintRef; explored: NonNullable<Explored> }) {
+  const m = matchFingerprint(explored.lines, fpRef, explored.failSeq);
+  if (m.kind === 'no_match')
+    return (
+      <p className="status status-stale" data-fp-match="none" role="alert">
+        <Icon name="x" size={18} className="status-icon" />
+        <span>No event with this fingerprint in this record.</span>
+      </p>
+    );
+  if (!m.valid_up_to)
+    return (
+      <p className="status status-stale" data-fp-match="broken" role="alert">
+        <Icon name="alert" size={18} className="status-icon" />
+        <span>Entry {m.seq} carries this fingerprint, but an entry at or before it fails the check, so it cannot be trusted.</span>
+      </p>
+    );
+  return (
+    <p className="status status-valid" data-fp-match={m.strength} data-fp-seq={m.seq}>
+      <Icon name="check" size={18} className="status-icon" />
+      <span>
+        {m.strength === 'short' ? 'Short code match (weaker): ' : 'Fingerprint match: '}entry {m.seq} ({m.type}) has {m.strength === 'short' ? 'a hash starting with this code' : 'exactly this hash'}, and every entry up to it is linked and unchanged.
+        {m.later > 0 ? ` ${m.later} ${m.later === 1 ? 'entry was' : 'entries were'} added after it; that does not change it.` : ''}
+      </span>
+    </p>
+  );
+}
+
+const ACTOR_LABEL = { mechanic: 'Mechanic', customer: 'Customer', system: 'System' } as const;
+
+/** DEC-324: metadata only (no transcript, reason, label or price text). */
+function ChainExplorer({ explored }: { explored: NonNullable<Explored> }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details className="card chain-explorer" data-chain-explorer onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>
+        <h2 className="section-title">How this record is chained</h2>
+      </summary>
+      <p className="hint">Each entry stores the hash of the entry before it. Change any entry and its own hash, and every link after it, stop matching.</p>
+      <div className="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Entry</th>
+              <th scope="col">Event</th>
+              <th scope="col">By</th>
+              <th scope="col">Time</th>
+              <th scope="col">Hash</th>
+              <th scope="col">Previous</th>
+              <th scope="col">Link</th>
+            </tr>
+          </thead>
+          <tbody>
+            {explored.rows.map((r) => (
+              <tr key={r.seq} data-link={r.link}>
+                <td>{r.seq}</td>
+                <td>{r.type}</td>
+                <td>{ACTOR_LABEL[r.actor]}</td>
+                <td>{r.at.replace('T', ' ').replace(/\.\d+Z$/, 'Z')}</td>
+                <td>
+                  <code>{r.hash8}</code>
+                </td>
+                <td>
+                  <code>{r.prev8}</code>
+                </td>
+                <td>
+                  {r.link === 'ok' ? (
+                    <span className="status-valid">
+                      <Icon name="check" size={16} /> linked
+                    </span>
+                  ) : r.link === 'bad' ? (
+                    <span className="status-stale">
+                      <Icon name="x" size={16} /> fails
+                    </span>
+                  ) : (
+                    <span className="muted">not checked</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {open && <SigningNote />}
+    </details>
+  );
+}
+
+/** DEC-321: whether this server signs record heads (the public key only; nothing about any record is sent). */
+function SigningNote() {
+  const [key, setKey] = useState<{ key_id: string } | null | 'off'>(null);
+  useEffect(() => {
+    let on = true;
+    void fetch('/api/signing-key', { cache: 'no-store' })
+      .then(async (r) => (r.ok ? ((await r.json()) as { key_id: string }) : 'off' as const))
+      .then((k) => on && setKey(k))
+      .catch(() => undefined);
+    return () => {
+      on = false;
+    };
+  }, []);
+  if (key === null) return null;
+  return (
+    <p className="hint" data-signing={key === 'off' ? 'disabled' : 'enabled'}>
+      {key === 'off'
+        ? 'This server does not sign records.'
+        : `This server signs each record's latest entry with its Ed25519 key ${key.key_id}. A valid signature shows only that this server signed that entry; the time in it is this server's own clock.`}
+    </p>
   );
 }

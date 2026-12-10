@@ -20,6 +20,7 @@ import type { Config } from './config.ts';
 import { loadScenarios, type Scenario } from './sample.ts';
 import { SessionStore } from './sessions.ts';
 import { loadSpeechConfig, SpeechService, type SpeechConfig } from './speech.ts';
+import { HeadSigner, loadSigningKey } from './signing.ts';
 import { SpendGuard } from './spend.ts';
 import { SseHub } from './sse.ts';
 import { GlossService } from './gloss.ts';
@@ -70,6 +71,8 @@ export interface Services {
   readonly gloss: GlossService | null;
   /** Results of delete-case commands, so a repeated command_id is idempotent (in memory). */
   readonly deletedCommands: Map<string, string>;
+  /** DEC-320: signed heads sidecar (key null = signing disabled). */
+  readonly signer: HeadSigner;
   /** DEC-304: transcripts of voice command clips, by commandId (in memory, 5 min, 200 entries). */
   readonly commands: CommandRegistry;
   exec(caseId: string, command: Command): Promise<ExecuteResult>;
@@ -101,6 +104,7 @@ export async function createServices(config: Config, overrides: ServiceOverrides
   const dataDir = path.resolve(config.dataDir);
   const store = new CaseStore({ dir: path.join(dataDir, 'cases'), depsFor: (caseId) => ({ rateCard: cardFor(caseId), now: () => now().toISOString(), newId }) });
   const reports = await store.boot();
+  const signer = new HeadSigner(path.join(dataDir, 'heads'), await loadSigningKey(config.signingKeyFile, dataDir, log), now, log);
   for (const r of reports) if (r.integrity === 'BROKEN') log(`case ${r.case_id} is read-only: ${r.reason ?? 'failed verification'}`);
   const sessions = await SessionStore.open(path.join(dataDir, 'sessions.json'), now, { passcode: config.garagePasscode, log });
   const tokens = await TokenStore.open(path.join(dataDir, 'tokens.json'), now);
@@ -166,10 +170,16 @@ export async function createServices(config: Config, overrides: ServiceOverrides
     hub,
     gloss,
     deletedCommands: new Map(),
+    signer,
 
     async exec(caseId, command) {
       const r = await store.execute(caseId, command);
-      if (r.ok && !r.duplicate) hub.publish(caseId);
+      if (r.ok && !r.duplicate) {
+        hub.publish(caseId);
+        // DEC-320: best effort, after the append; not awaited, so it never delays or fails the write.
+        const head = r.lines.at(-1);
+        if (head) void signer.record(caseId, head);
+      }
       return r;
     },
 
@@ -206,6 +216,7 @@ export async function createServices(config: Config, overrides: ServiceOverrides
 
     async deleteCase(caseId) {
       const existed = await store.remove(caseId);
+      await signer.remove(caseId);
       await tokens.removeCase(caseId);
       await sessions.revokeWhere((s) => s.case_id === caseId);
       audio.dropCase(caseId);

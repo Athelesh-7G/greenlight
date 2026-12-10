@@ -4,6 +4,7 @@ import path from 'node:path';
 import { isLiveAvailable, publicConfig } from './config.ts';
 import { customerLinkRoute, apiRoutes } from './routes.ts';
 import { diagReport } from './diag.ts';
+import { SIGNATURE_ALGORITHM } from './signing.ts';
 import { applyTrustProxy, redactPath, securityHeadersFor } from './security.ts';
 import type { NetGuard } from './net-guard.ts';
 import type { Services } from './services.ts';
@@ -53,6 +54,13 @@ export function createApp(s: Services, guard: NetGuard | null = null): Express {
   app.get('/api/config', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.json(publicConfig(config));
+  });
+  // DEC-321: the public half of the signing key (origin check for signed heads); 404 when this server does not sign.
+  app.get('/api/signing-key', (_req, res) => {
+    const k = s.signer.key;
+    if (!k) return void res.status(404).json({ code: 'SIGNING_DISABLED', message: 'This server does not sign records' });
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ key_id: k.keyId, public_key_pem: k.publicKeyPem, algorithm: SIGNATURE_ALGORITHM });
   });
   const startedAt = s.now();
   app.get('/api/diag', async (_req, res, next) => {

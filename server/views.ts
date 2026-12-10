@@ -233,6 +233,8 @@ export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
     summary: sum,
     banners: b,
     has_receipt: hasConfirmation(state) && ctx.integrity === 'OK',
+    // DEC-322: the ledger hash of the latest confirm tap (the customer's fingerprint and QR); null before any confirm.
+    confirm_hash: ctx.integrity === 'OK' ? ([...(ctx.lines ?? [])].reverse().find((l) => l.event.type === 'CUSTOMER_CONFIRM')?.hash ?? null) : null,
     confirmed_notice: sum.total_paise > 0 && b.includes('confirmed') ? { text: confirmedNotice(lang, sum.total_paise).display, en: confirmedNotice('en', sum.total_paise).display } : null,
     questions,
     texts: {

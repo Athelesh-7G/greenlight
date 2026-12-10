@@ -82,3 +82,65 @@ export function tamperOnePrice(file: unknown): Tamper | null {
   item.unit_price_paise = to;
   return { file: copy, seq: line.seq, key: item.key, from_paise: from, to_paise: to };
 }
+
+// ---- DEC-323: the fingerprint carried by the customer's QR (#h=<64 hex>) or typed short code (#fp=<8 hex>) ----
+export type FingerprintRef = { readonly kind: 'full'; readonly value: string } | { readonly kind: 'short'; readonly value: string };
+
+/** Reads location.hash. Anything other than exactly #h=<64 hex> or #fp=<8 hex> is ignored (nothing extra shown). */
+export function parseFingerprintFragment(hash: string): FingerprintRef | null {
+  const p = new URLSearchParams(hash.replace(/^#/, ''));
+  const h = p.get('h');
+  if (h && /^[0-9a-f]{64}$/i.test(h)) return { kind: 'full', value: h.toLowerCase() };
+  const fp = p.get('fp');
+  if (fp && /^[0-9a-f]{8}$/i.test(fp)) return { kind: 'short', value: fp.toLowerCase() };
+  return null;
+}
+
+export type FingerprintMatch =
+  | { readonly kind: 'match'; readonly strength: 'full' | 'short'; readonly seq: number; readonly type: string; readonly valid_up_to: boolean; readonly later: number }
+  | { readonly kind: 'no_match' };
+
+/**
+ * Finds the entry the fingerprint names in the file's entries. failSeq is the first entry the chain check rejected
+ * (null when every entry verified): the match counts as intact only when every entry up to it verified. Entries after
+ * it (new proposals after the confirm) do not matter.
+ */
+export function matchFingerprint(lines: readonly ChainLine[], ref: FingerprintRef, failSeq: number | null): FingerprintMatch {
+  const hit = lines.find((l) => (ref.kind === 'full' ? l.hash === ref.value : l.hash.startsWith(ref.value)));
+  if (!hit) return { kind: 'no_match' };
+  const type = String((hit.event as { type?: unknown }).type ?? '');
+  return { kind: 'match', strength: ref.kind, seq: hit.seq, type, valid_up_to: failSeq === null || hit.seq < failSeq, later: lines.length - hit.seq };
+}
+
+// ---- DEC-324: the chain explorer (metadata only: no transcript, reason, label or price text) ----
+export interface ExplorerRow {
+  readonly seq: number;
+  readonly type: string;
+  readonly actor: 'mechanic' | 'customer' | 'system';
+  readonly at: string;
+  readonly hash8: string;
+  readonly prev8: string;
+  /** ok: linked and unchanged; bad: the first entry the check rejected; unchecked: after it (the check stops there). */
+  readonly link: 'ok' | 'bad' | 'unchecked';
+}
+
+export async function exploreChain(file: unknown, sha: Sha256Hex = webCryptoSha256): Promise<{ rows: ExplorerRow[]; lines: ChainLine[]; failSeq: number | null } | null> {
+  const parsed = parseChainLines((file as { events?: unknown } | null)?.events);
+  if (!parsed.ok) return null;
+  const chain = await verifyChainWith(parsed.lines, sha);
+  const failSeq = chain.ok ? null : chain.seq;
+  const rows = parsed.lines.map((l): ExplorerRow => {
+    const e = l.event as { type?: unknown; actor?: unknown; at?: unknown };
+    const actor = e.actor === 'mechanic' || e.actor === 'customer' ? e.actor : 'system';
+    return {
+      seq: l.seq,
+      type: typeof e.type === 'string' ? e.type : '?',
+      actor,
+      at: typeof e.at === 'string' ? e.at : '',
+      hash8: l.hash.slice(0, 8),
+      prev8: l.prev_hash.slice(0, 8),
+      link: failSeq === null || l.seq < failSeq ? 'ok' : l.seq === failSeq ? 'bad' : 'unchecked',
+    };
+  });
+  return { rows, lines: parsed.lines, failSeq };
+}

@@ -192,7 +192,9 @@ export function apiRoutes(s: Services): Router {
     try {
       const now = s.now().toISOString();
       if (!download) {
-        res.json({ receipt: buildReceipt(v.lines, s.cardFor(caseId), now) });
+        const receipt = buildReceipt(v.lines, s.cardFor(caseId), now);
+        // DEC-321: additive; the signed-head status of this case (origin only), never the key itself.
+        void s.signer.status(caseId, v.lines).then((signature) => res.json({ receipt, signature }), () => res.json({ receipt }));
         return;
       }
       const file = buildExport(v.lines, s.cardFor(caseId), now);
