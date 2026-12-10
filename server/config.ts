@@ -52,6 +52,9 @@ export interface Config {
   readonly telugu: boolean;
   /** DEC-320: GL_SIGNING_KEY_FILE, an Ed25519 PKCS8 PEM outside DATA_DIR (generated at boot when missing). Empty = signing disabled. */
   readonly signingKeyFile: string;
+  /** GL_SECOND_TRANSLATOR=1: the anchor cross-check ("Cross-check") with a second Sarvam translation model. Default off;
+   * server-only (not in /api/config). Live mode with a key only. */
+  readonly secondTranslator: boolean;
 }
 
 export interface PublicConfig {
@@ -163,6 +166,7 @@ export function loadConfig(env: Env): Config {
     domainRo: flag01('GL_DOMAIN_RO'),
     telugu: flag01('GL_TELUGU'),
     signingKeyFile: read(env, 'GL_SIGNING_KEY_FILE'),
+    secondTranslator: flag01('GL_SECOND_TRANSLATOR'),
   });
 }
 

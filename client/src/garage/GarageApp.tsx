@@ -1065,14 +1065,34 @@ function Issues({ issues }: { issues: CheckView['issues'] }) {
     </ul>
   );
 }
-/** Neutral, never blocking: sensitive wording that Selvam said himself will be shown to the customer as said. */
+/** Never blocking: sensitive wording that Selvam said himself will be shown to the customer as said; and, with
+ * GL_SECOND_TRANSLATOR=1, the "Cross-check" warning that a second translation differs on an anchor (shown only, not
+ * recorded; the Hindi the customer gets is unchanged). */
 function Notices({ check }: { check: CheckView | null | undefined }) {
   if (!check?.notices?.length) return null;
+  const said = check.notices.some((n) => n.kind === 'sensitive_as_said');
+  const cross = check.notices.filter((n) => n.kind === 'anchor_cross_check');
   return (
-    <p className="status status-neutral" data-gate-notice="sensitive_as_said">
-      <Icon name="info" size={18} className="status-icon" />
-      <GT k="riskSensitiveSaid" />
-    </p>
+    <>
+      {said && (
+        <p className="status status-neutral" data-gate-notice="sensitive_as_said">
+          <Icon name="info" size={18} className="status-icon" />
+          <GT k="riskSensitiveSaid" />
+        </p>
+      )}
+      {cross.map((n) => (
+        <div key={n.detail} className="status status-neutral" data-gate-notice="anchor_cross_check" role="note">
+          <Icon name="alert" size={18} className="status-icon" />
+          <div>
+            <strong>
+              <GT k="crossCheck" inline />
+            </strong>
+            <GT k="crossCheckHint" />
+            <p lang="en">{n.detail}</p>
+          </div>
+        </div>
+      ))}
+    </>
   );
 }
 
@@ -1105,7 +1125,9 @@ export function ReasonBlock({ caseId, item, foldCheck = false }: { caseId: strin
   const warn = r.check?.status === 'ok' && r.check.ok === false;
   const showAgain = r.status === 'failed' || r.status === 'rejected' || warn;
   const busy = phase.kind === 'busy';
-  const folded = foldCheck && r.check?.status === 'ok' && !warn && !!r.provenance;
+  // A cross-check notice asks him to read the Tamil read-back, so it keeps the read-back inline (not folded).
+  const crossNote = r.check?.status === 'ok' && !!r.check.notices?.some((n) => n.kind === 'anchor_cross_check');
+  const folded = foldCheck && r.check?.status === 'ok' && !warn && !crossNote && !!r.provenance;
   return (
     <div className="reason-pair">
       <div className="said">

@@ -271,6 +271,22 @@ describe('B11 public-hosting safety', () => {
     expect(demo.length).toBeLessThanOrEqual(10);
     expect(demo).toContain(ids.at(-1));
   });
+  it('DEC-233: keyless with GL_DOMAIN_RO=1, an ro- case is a sample case and counts toward GL_MAX_SAMPLE_CASES (evicted oldest-first)', async () => {
+    kit = await sampleKit({ GL_DOMAIN_RO: '1', GL_MAX_SAMPLE_CASES: '2' });
+    const r = await kit.garage.post('/api/cases').send({ command_id: cmd(), vehicle_label: 'Kitchen RO', customer_language: 'hi', domain: 'ro' });
+    expect(r.status).toBe(201);
+    const roId = r.body.case_id as string;
+    expect(roId).toMatch(/^ro-/);
+    expect(kit.services.isSampleCase(roId)).toBe(true);
+    const first = (await start(kit)).caseId;
+    // two demo cases (the RO case and one guided demo) fill the cap: the next start removes the oldest, the RO case
+    expect(kit.services.store.caseIds().filter((id) => kit.services.isSampleCase(id))).toEqual(expect.arrayContaining([roId, first]));
+    await new Promise((res) => setTimeout(res, 5));
+    const second = (await start(kit)).caseId;
+    const demo = kit.services.store.caseIds().filter((id) => kit.services.isSampleCase(id));
+    expect(demo).not.toContain(roId);
+    expect(demo).toEqual(expect.arrayContaining([first, second]));
+  });
   it('/healthz answers "ok" without touching data', async () => {
     kit = await sampleKit();
     const r = await request(kit.app).get('/healthz');

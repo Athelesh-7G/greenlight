@@ -12,6 +12,7 @@ import { loadLibrary, recordedStt, recordedTranslate, recordedTts, translateKey,
 import { stripVocative } from '../src/understand/translation.ts';
 import { sarvamStt, type SttProvider } from '../src/speech/stt.ts';
 import { sarvamTranslate, type TranslateProvider } from '../src/speech/translate.ts';
+import { sarvamTranslateSecond, type SecondTranslator } from '../src/speech/translate-second.ts';
 import { sarvamTts, type TtsProvider } from '../src/speech/tts.ts';
 import { parseVoices, type Voices } from '../src/speech/voices.ts';
 import { CommandRegistry } from './command-registry.ts';
@@ -34,6 +35,8 @@ export interface ServiceOverrides {
   readonly ttsProvider?: TtsProvider | null;
   readonly sttProvider?: SttProvider | null;
   readonly translateProvider?: TranslateProvider | null;
+  /** Anchor cross-check second translator (used only when GL_SECOND_TRANSLATOR=1 and Live has a key). */
+  readonly secondTranslator?: SecondTranslator | null;
   readonly speechConfig?: SpeechConfig;
   readonly log?: (line: string) => void;
   readonly now?: () => Date;
@@ -119,6 +122,8 @@ export async function createServices(config: Config, overrides: ServiceOverrides
   const speech = new SpeechService({
     stt: pick(overrides.sttProvider, () => sarvamStt(key)),
     translate: pick(overrides.translateProvider, () => sarvamTranslate(key)),
+    // GL_SECOND_TRANSLATOR=1 (default off): Sarvam-Translate for the anchor cross-check; off = null = no second call.
+    second: config.secondTranslator ? pick(overrides.secondTranslator, () => sarvamTranslateSecond(key)) : null,
     spend,
     config: speechConfig,
     rateCard,
