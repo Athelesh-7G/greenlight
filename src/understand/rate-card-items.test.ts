@@ -8,10 +8,12 @@ import { describe, expect, it } from 'vitest';
 import { loadRateCardFile } from '../ledger/rate-card-file.ts';
 import { extractFindings } from './findings.ts';
 import { parseCustomerIntent } from './intent.ts';
-import { KEYTERM_MAX, KEYTERM_MAX_CHARS, keytermsFor } from './keyterms.ts';
+import { KEYTERM_ITEMS, KEYTERM_MAX, KEYTERM_MAX_CHARS, keytermsFor } from './keyterms.ts';
 
 const card = loadRateCardFile(path.resolve('config/rate-card.json'));
 const NEW = ['water_wash', 'general_service', 'puncture_repair', 'accelerator_cable', 'carburettor_cleaning'];
+/** B2 (DEC-234): twenty more items appended after the first fifteen (tested in alias-collision.test.ts). */
+const B2 = ['rear_tyre', 'front_tube', 'rear_tube', 'rear_brake_shoe', 'brake_cable', 'speedometer_cable', 'oil_filter', 'clutch_plates', 'indicator_bulb', 'tail_lamp_bulb', 'mirror', 'side_stand_spring', 'self_motor_repair', 'fork_oil_seal', 'rear_shock_absorber', 'wheel_bearing', 'chain_adjust', 'drive_belt', 'roller_weights', 'wiring_repair'];
 const OLD = ['brake_pad_set', 'chain_set', 'horn', 'clutch_cable', 'spark_plug', 'headlight_bulb', 'front_tyre', 'battery', 'engine_oil', 'air_filter'];
 const mech = (t: string) => extractFindings(t, card).findings.map((f) => f.key);
 const cust = (t: string) => {
@@ -21,7 +23,7 @@ const cust = (t: string) => {
 
 describe('C2: the card has the ten original items unchanged plus five new ones, prices labelled illustrative', () => {
   it('keys, order and the illustrative label', () => {
-    expect(card.items.map((i) => i.key)).toEqual([...OLD, ...NEW]);
+    expect(card.items.map((i) => i.key)).toEqual([...OLD, ...NEW, ...B2]);
     expect(card.label).toBe('illustrative prices');
     expect(card.note).toMatch(/Illustrative synthetic prices/);
     for (const k of NEW) expect(card.items.find((i) => i.key === k)!.unit_price_paise % 100).toBe(0);
@@ -79,12 +81,12 @@ describe('C2: no collisions between new and existing names', () => {
 });
 
 describe('C2: rejected candidates (the collisions that ruled them out stay documented)', () => {
-  it('rear tyre: "பின்னாடி டயர்" and "back tyre" already read as the front tyre, so a rear-tyre item would be confused', () => {
-    expect(mech('பின்னாடி டயர் தேஞ்சிருக்கு')).toEqual(['front_tyre']);
-    expect(mech('back tyre மாத்தணும்')).toEqual(['front_tyre']);
+  it('rear tyre (added in B2, DEC-234): "பின்னாடி டயர்" and "back tyre" are rear-tyre aliases, longer than the bare "tyre", so they no longer read as the front tyre', () => {
+    expect(mech('பின்னாடி டயர் தேஞ்சிருக்கு')).toEqual(['rear_tyre']);
+    expect(mech('back tyre மாத்தணும்')).toEqual(['rear_tyre']);
   });
-  it('indicator bulb: a mixed-script "இண்டிகேட்டர் bulb" leaves "bulb", which is the headlight', () => {
-    expect(mech('இண்டிகேட்டர் bulb போயிடுச்சு')).toEqual(['headlight_bulb']);
+  it('indicator bulb (added in B2): the mixed-script "இண்டிகேட்டர் bulb" is itself an alias, so the bare "bulb" (headlight) is not left over', () => {
+    expect(mech('இண்டிகேட்டர் bulb போயிடுச்சு')).toEqual(['indicator_bulb']);
   });
   it('brake cable: "பிரேக் கம்பி" and "brake-ஓட wire" read as the brake pad set (the core S1 item)', () => {
     expect(mech('பிரேக் கம்பி லூஸ்')).toEqual(['brake_pad_set']);
@@ -110,7 +112,8 @@ describe('C2: change vs repair verbs and unknown parts are unaffected', () => {
     ]);
   });
   it('an unknown part still goes to Needs attention', () => {
-    for (const t of ['இண்டிகேட்டர் வேலை செய்யல', 'side stand உடைஞ்சிருக்கு', 'mirror போயிடுச்சு', 'வண்டி சர்வீஸ்க்கு வந்துச்சு']) {
+    // (indicator, side stand and mirror became card items in B2; these parts are still not on the card)
+    for (const t of ['சைலன்சர் வேலை செய்யல', 'seat உடைஞ்சிருக்கு', 'mudguard போயிடுச்சு', 'வண்டி சர்வீஸ்க்கு வந்துச்சு']) {
       const ex = extractFindings(t, card);
       expect(ex.findings, t).toEqual([]);
       expect(ex.unmatched.map((u) => u.text), t).toEqual([t]);
@@ -133,10 +136,11 @@ describe('C2: speech hints within the provider limit (DEC-178)', () => {
       expect(keytermsFor(card, role)).toEqual(k);
     }
   });
-  it('every item, old and new, gets at least three hint slots on both sides (or all its forms, if it has fewer)', () => {
+  it('every one of the first 15 items (DEC-235) gets at least three hint slots on both sides (or all its forms, if it has fewer); later items get none', () => {
     for (const role of ['mechanic', 'customer'] as const) {
       const k = new Set(keytermsFor(card, role));
-      for (const it of card.items) {
+      for (const it of card.items.slice(KEYTERM_ITEMS)) expect([it.labels.ta, it.labels.hi, ...it.aliases, ...(it.aliases_hi ?? [])].filter((f) => k.has(f)), it.key).toEqual([]);
+      for (const it of card.items.slice(0, KEYTERM_ITEMS)) {
         const forms = role === 'mechanic' ? [it.labels.ta, ...it.aliases] : [it.labels.hi, ...(it.aliases_hi ?? [])];
         const unique = new Set(forms.filter((f) => f.length <= KEYTERM_MAX_CHARS));
         expect(new Set(forms.filter((f) => k.has(f))).size, `${role} ${it.key}`).toBeGreaterThanOrEqual(Math.min(3, unique.size));

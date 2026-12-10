@@ -549,9 +549,16 @@ export function historyText(h: ApprovalRecord, lang: Lang): string {
   return out;
 }
 
+/** DEC-236: the receipt noun for what was serviced, by the case's domain ("ro-" case IDs are the RO / water-purifier
+ * service). Every other word is the same in both domains. */
+const RO_SUBJECT: Readonly<Record<Lang, string>> = { en: 'Water purifier', hi: 'वॉटर प्यूरीफ़ायर', ta: 'வாட்டர் ப்யூரிஃபையர்' };
+export function receiptWording(lang: Lang, caseId: string): Wording {
+  return caseId.startsWith('ro-') ? { ...RECEIPT_TEXT[lang], vehicle: RO_SUBJECT[lang] } : RECEIPT_TEXT[lang];
+}
+
 /** Plain-text rendering (print view, evidence, tests). The verification block is last, under the plain sentence. */
 export function receiptText(r: Receipt, lang: Lang): string {
-  const w = RECEIPT_TEXT[lang];
+  const w = receiptWording(lang, r.case_id);
   const out: string[] = [];
   out.push(w.title);
   out.push(`${w.case_label} ${r.case_short_id}${r.vehicle_label ? ` · ${w.vehicle} ${r.vehicle_label}` : ''}${r.garage_name ? ` · ${r.garage_name}` : ''}`);

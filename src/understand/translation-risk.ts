@@ -3,6 +3,7 @@
 // No AI: word lists, script classes, lengths and counts. They feed the existing meaning gate (a warning Selvam must
 // acknowledge before sending; never an automatic block). The Tamil and Tanglish terms below were reviewed by
 // a native Tamil speaker (the maintainer) and the Hindi terms by a native Hindi speaker. A pass is a screening result only.
+import { GARAGE_PACK, type RiskLists } from './domain-pack.ts';
 import { numbersIn } from './numbers.ts';
 
 export type RiskKind = 'source_mismatch' | 'sensitive_added' | 'added_content' | 'script_leak';
@@ -100,52 +101,65 @@ const PART_NAMES = /(kill[\s-]*switch|किल\s*स्विच|கில்\s
 // Finale Phase 3 (C1): garage idioms that use a sensitive verb about a PART, never a person. Each is removed (on both
 // the source and the outputs) before concept matching, so "बैटरी मर गई" for "பேட்டரி போயிடுச்சு" raises nothing,
 // while "तुम मर जाओगे" still does. A part word, at most one filler word, then the verb; nothing else in between.
-const PARTS = ['battery', 'batteri', 'बैटरी', 'பேட்டரி', 'engine', 'इंजन', 'இன்ஜின்', 'இஞ்சின்', 'self', 'सेल्फ', 'செல்ஃப்', 'bulb', 'बल्ब', 'பல்ப்', 'horn', 'हॉर्न', 'ஹாரன்', 'ஹார்ன்'];
+// The part and brake words come from the domain pack (DEC-230); the garage pack holds the lists this file had.
 const FILLERS = ['पूरी तरह', 'पूरी', 'पूरा', 'बिल्कुल', 'बिलकुल', 'एकदम', 'completely', 'fully', 'totally', 'already', 'is', 'ரொம்ப', 'முழுசா', 'சுத்தமா'];
 const DEAD = ['dead', 'died', 'dies', 'dying', 'die', 'मर\\s+गई', 'मर\\s+गया', 'मर\\s+गए', 'मर\\s+चुकी', 'मर\\s+चुका', 'मर\\s+जा[\\p{L}\\p{M}]*', 'मरी', 'मरा', 'खत्म', 'ख़त्म', 'செத்து[\\p{L}\\p{M}]*', 'செத்த[\\p{L}\\p{M}]*', 'seth[\\p{L}]*', 'setth[\\p{L}]*', 'seethu[\\p{L}]*', 'seththu[\\p{L}]*'];
-const BRAKES = ['brake', 'break', 'ब्रेक', 'பிரேக்', 'ப்ரேக்'];
 const BRAKE_VERBS = ['मार[\\p{L}\\p{M}]*(?:\\s+(?:दूँगा|दूंगा|दो|दिया|दी|देना|देते|सकते))?', 'maar[\\p{L}]*', 'mar[oa]', 'அடி[\\p{L}\\p{M}]*', 'மாரு[\\p{L}\\p{M}]*', 'adi[\\p{L}]*'];
 const alt = (xs: readonly string[]) => xs.map((x) => (/[\\[]/.test(x) ? x : esc(x).replace(/ /g, '\\s+'))).join('|');
 const B = `(?<!${WORD_CHAR})`;
 /** A part word with an attached Tamil or Tanglish suffix ("பேட்டரியும்", "battery-ஓட"). */
 const part = (xs: readonly string[]) => `${B}(?:${alt(xs)})(?:-[\\p{L}\\p{M}]+|[\\u0B80-\\u0BFF]+)?(?!${WORD_CHAR})`;
 const filler = `(?:\\s+(?:${alt(FILLERS)}))?`;
-export const IDIOMS: ReadonlyArray<{ readonly id: string; readonly re: RegExp }> = [
-  // "battery dead", "बैटरी मर गई", "பேட்டரி செத்துடுச்சு", "battery seththuduchu", "engine died"
-  { id: 'part_dead', re: new RegExp(`${part(PARTS)}${filler}\\s+(?:${DEAD.join('|')})(?!${WORD_CHAR})`, 'giu') },
-  // "dead battery", "dying engine"
-  { id: 'dead_part', re: new RegExp(`${B}(?:dead|dying)\\s+(?:${alt(PARTS)})(?!${WORD_CHAR})`, 'giu') },
-  // applying the brake: "ब्रेक मारना", "ब्रेक मार दूँगा", "brake maaro", "brake அடிக்கும்", "பிரேக் மாரு"
-  { id: 'brake_apply', re: new RegExp(`${part(BRAKES)}${filler}\\s+(?:${BRAKE_VERBS.join('|')})(?!${WORD_CHAR})`, 'giu') },
-  // "tyre burst", "टायर फट गया", "engine seize", "इंजन सीज़" (no listed word today; kept so a later term cannot catch them)
-  { id: 'tyre_burst', re: new RegExp(`${part(['tyre', 'tire', 'टायर', 'டயர்'])}\\s+(?:burst|blast|फट[\\p{L}\\p{M}]*|பஞ்சர்|पंचर|வெடி[\\p{L}\\p{M}]*)`, 'giu') },
-  { id: 'engine_seize', re: new RegExp(`${part(['engine', 'इंजन', 'இன்ஜின்'])}\\s+(?:seize[\\p{L}]*|seized|सीज़|सीज|சீஸ்[\\p{L}\\p{M}]*)`, 'giu') },
-];
-const prepare = (text: string) => IDIOMS.reduce((t, i) => t.replace(i.re, ' '), text.normalize('NFC').replace(PART_NAMES, ' '));
+/** The idioms for one pack's part and brake words (an empty brake list drops the brake idiom). */
+export function idiomsFor(lists: RiskLists): ReadonlyArray<{ readonly id: string; readonly re: RegExp }> {
+  const PARTS = lists.idiom_parts;
+  const BRAKES = lists.brake_words;
+  const all = [
+    // "battery dead", "बैटरी मर गई", "பேட்டரி செத்துடுச்சு", "battery seththuduchu", "engine died"
+    PARTS.length > 0 ? { id: 'part_dead', re: new RegExp(`${part(PARTS)}${filler}\\s+(?:${DEAD.join('|')})(?!${WORD_CHAR})`, 'giu') } : null,
+    // "dead battery", "dying engine"
+    PARTS.length > 0 ? { id: 'dead_part', re: new RegExp(`${B}(?:dead|dying)\\s+(?:${alt(PARTS)})(?!${WORD_CHAR})`, 'giu') } : null,
+    // applying the brake: "ब्रेक मारना", "ब्रेक मार दूँगा", "brake maaro", "brake அடிக்கும்", "பிரேக் மாரு"
+    BRAKES.length > 0 ? { id: 'brake_apply', re: new RegExp(`${part(BRAKES)}${filler}\\s+(?:${BRAKE_VERBS.join('|')})(?!${WORD_CHAR})`, 'giu') } : null,
+    // "tyre burst", "टायर फट गया", "engine seize", "इंजन सीज़" (no listed word today; kept so a later term cannot catch them)
+    { id: 'tyre_burst', re: new RegExp(`${part(['tyre', 'tire', 'टायर', 'டயர்'])}\\s+(?:burst|blast|फट[\\p{L}\\p{M}]*|பஞ்சர்|पंचर|வெடி[\\p{L}\\p{M}]*)`, 'giu') },
+    { id: 'engine_seize', re: new RegExp(`${part(['engine', 'इंजन', 'இன்ஜின்'])}\\s+(?:seize[\\p{L}]*|seized|सीज़|सीज|சீஸ்[\\p{L}\\p{M}]*)`, 'giu') },
+  ];
+  return all.filter((x): x is { id: string; re: RegExp } => x !== null);
+}
+const idiomCache = new WeakMap<RiskLists, ReadonlyArray<{ readonly id: string; readonly re: RegExp }>>();
+const idiomsOf = (lists: RiskLists) => {
+  let v = idiomCache.get(lists);
+  if (!v) idiomCache.set(lists, (v = idiomsFor(lists)));
+  return v;
+};
+/** The garage idioms (unchanged list; exported for tests). */
+export const IDIOMS = idiomsOf(GARAGE_PACK.risk);
+const prepare = (text: string, lists: RiskLists = GARAGE_PACK.risk) => idiomsOf(lists).reduce((t, i) => t.replace(i.re, ' '), text.normalize('NFC').replace(PART_NAMES, ' '));
 
 /** Concept ids whose flagging terms occur in the text. */
-export function sensitiveConcepts(text: string): Set<string> {
-  const t = prepare(text);
+export function sensitiveConcepts(text: string, lists: RiskLists = GARAGE_PACK.risk): Set<string> {
+  const t = prepare(text, lists);
   return new Set(COMPILED.filter((c) => c.terms.some((r) => r.test(t))).map((c) => c.id));
 }
 /** Concept ids present in the source, counting source-only forms too (for the "not in what you said" comparison). */
-function sourceConcepts(text: string): Set<string> {
-  const t = prepare(text);
+function sourceConcepts(text: string, lists: RiskLists): Set<string> {
+  const t = prepare(text, lists);
   return new Set(COMPILED.filter((c) => c.terms.some((r) => r.test(t)) || c.sourceOnly.some((r) => r.test(t))).map((c) => c.id));
 }
 
 export const SENSITIVE_ADDED = 'The translation contains sensitive wording that is not in what you said.';
 export const SENSITIVE_AS_SAID = 'This contains sensitive wording that you said. The customer will see it as you said it.';
 
-export function checkSensitive(source: string, hindi: string, back: string | null): { issues: RiskIssue[]; notices: RiskNotice[] } {
-  const inSource = sourceConcepts(source);
-  const saidFlagged = sensitiveConcepts(source);
+export function checkSensitive(source: string, hindi: string, back: string | null, lists: RiskLists = GARAGE_PACK.risk): { issues: RiskIssue[]; notices: RiskNotice[] } {
+  const inSource = sourceConcepts(source, lists);
+  const saidFlagged = sensitiveConcepts(source, lists);
   const issues: RiskIssue[] = [];
   const added = new Set<string>();
   const shown = new Set<string>();
   for (const [where, text] of [['hindi', hindi], ['back', back]] as const) {
     if (text === null) continue;
-    const found = sensitiveConcepts(text);
+    const found = sensitiveConcepts(text, lists);
     const extra = [...found].filter((id) => !inSource.has(id));
     for (const id of found) if (inSource.has(id)) shown.add(id);
     if (extra.length > 0) {
@@ -234,12 +248,12 @@ export function checkScriptLeak(source: string, hindi: string, back: string | nu
 }
 
 /** All four screens. `reviewed` is the text Selvam checked; `source` is the text actually sent to translation. */
-export function translationRisks(input: { reviewed?: string | null; source: string; hindi: string; back: string | null }): { issues: RiskIssue[]; notices: RiskNotice[] } {
+export function translationRisks(input: { reviewed?: string | null; source: string; hindi: string; back: string | null }, lists: RiskLists = GARAGE_PACK.risk): { issues: RiskIssue[]; notices: RiskNotice[] } {
   const { reviewed, source, hindi, back } = input;
   const issues: RiskIssue[] = [];
   const div = reviewed ? sourceDivergence(reviewed, source) : null;
   if (div) issues.push({ kind: 'source_mismatch', detail: `${SOURCE_MISMATCH} (${div})`, where: 'source' });
-  const sens = checkSensitive(source, hindi, back);
+  const sens = checkSensitive(source, hindi, back, lists);
   issues.push(...sens.issues, ...checkAddedContent(source, hindi, back), ...checkScriptLeak(source, hindi, back));
   return { issues, notices: sens.notices };
 }

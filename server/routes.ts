@@ -8,6 +8,7 @@ import type { Command } from '../src/engine/commands.ts';
 import type { Provenance } from '../src/engine/provenance.ts';
 import type { ExecuteResult } from '../src/ledger/case-store.ts';
 import type { RateCard } from '../src/engine/rate-card.ts';
+import { DOMAINS, type Domain } from '../src/understand/domain-pack.ts';
 import type { CaseState } from '../src/engine/state.ts';
 import { formatRupees } from '../src/render/numbers.ts';
 import { buildExport, buildReceipt, ReceiptError } from '../src/render/receipt.ts';
@@ -51,6 +52,7 @@ const STATUS: Record<string, number> = {
   DUPLICATE_ITEM: 400,
   UNKNOWN_ITEM: 404,
   CASE_NOT_FOUND: 404,
+  RATE_CARD_UNAVAILABLE: 503,
   CASE_NOT_OPEN: 404,
   WRONG_CASE: 404,
   INVALID_CASE_ID: 404,
@@ -120,8 +122,9 @@ export async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (it
 
 const REASON_CONCURRENCY = 3;
 
-function caseIdFor(commandId: string): string {
-  return `c${createHash('sha256').update(`case:${commandId}`).digest('hex').slice(0, 15)}`;
+function caseIdFor(commandId: string, domain: Domain = 'garage'): string {
+  const hex = createHash('sha256').update(`case:${commandId}`).digest('hex').slice(0, 15);
+  return domain === 'ro' ? `ro-${hex}` : `c${hex}`;
 }
 
 export function apiRoutes(s: Services): Router {
@@ -131,6 +134,19 @@ export function apiRoutes(s: Services): Router {
   const voiceSource = s.config.voice ? z.literal('stt').optional() : z.undefined().optional();
   if (s.config.voice) registerVoiceRoutes(r, s);
   const nowMs = () => s.now().getTime();
+  // DEC-231: POST /api/cases takes `domain` only with GL_DOMAIN_RO=1 (strict body: without the flag it is rejected,
+  // so the route is unchanged); 'garage' is the default.
+  const domainField = s.config.domainRo ? { domain: z.enum(DOMAINS).optional() } : {};
+  /** DEC-230: a case whose domain card cannot be loaded fails visibly (503), never with another domain's card. */
+  const cardReady = (res: Response, caseId: string): boolean => {
+    try {
+      s.cardFor(caseId);
+      return true;
+    } catch (e) {
+      fail(res, 503, 'RATE_CARD_UNAVAILABLE', e instanceof Error ? e.message : 'This case\'s rate card could not be loaded');
+      return false;
+    }
+  };
   const loginLimiter = new RateLimiter(5, 60_000, nowMs);
   const customerWrites = new RateLimiter(30, 60_000, nowMs);
   const receiptReads = new RateLimiter(30, 60_000, nowMs);
@@ -144,10 +160,10 @@ export function apiRoutes(s: Services): Router {
     try {
       const now = s.now().toISOString();
       if (!download) {
-        res.json({ receipt: buildReceipt(v.lines, s.rateCard, now) });
+        res.json({ receipt: buildReceipt(v.lines, s.cardFor(caseId), now) });
         return;
       }
-      const file = buildExport(v.lines, s.rateCard, now);
+      const file = buildExport(v.lines, s.cardFor(caseId), now);
       res.setHeader('Content-Disposition', `attachment; filename="greenlight-record-${file.receipt.case_short_id.replace(/[^A-Za-z0-9_-]/g, '')}.json"`);
       res.type('application/json').send(`${JSON.stringify(file, null, 2)}\n`);
     } catch (err) {
@@ -230,6 +246,7 @@ export function apiRoutes(s: Services): Router {
     const sess = customerSession(req);
     if (!sess) return fail(res, 401, 'NO_SESSION', 'This link is no longer valid. Please ask the garage for a new link.');
     res.locals['caseId'] = sess.case_id;
+    if (!cardReady(res, sess.case_id)) return;
     res.locals['sessionHash'] = hashSecret(sess.raw);
     next();
   });
@@ -300,7 +317,7 @@ export function apiRoutes(s: Services): Router {
     if (!sel) return fail(res, 404, 'NOT_FOUND', 'No such selection');
     if (sel.status !== 'ACTIVE') return fail(res, 409, 'SELECTION_NOT_ACTIVE', 'This selection is no longer current');
     const lang = v.state.customer_language;
-    const text = readbackSpeech(v.state, sel, s.rateCard);
+    const text = readbackSpeech(v.state, sel, s.cardFor(id));
     const out = await s.audioFor(id).get(id, lang, text);
     if (!out.ok) {
       if (out.providerFault) {
@@ -334,7 +351,8 @@ export function apiRoutes(s: Services): Router {
   };
 
   const describeIntent = (state: CaseState, text: string) => {
-    const intent = parseCustomerIntent(text, s.rateCard);
+    const card = s.cardFor(state.case_id ?? '');
+    const intent = parseCustomerIntent(text, card);
     if (intent.kind === 'budget') return { kind: 'budget' as const, amount_paise: intent.amount_paise, amount_display: formatRupees(intent.amount_paise) };
     if (intent.kind === 'selection') {
       const byKey = (k: string) => state.item_order.map((id) => state.items[id]!).find((i) => i.key === k && (i.state === 'SENT' || i.state === 'REAUTH_REQUIRED'));
@@ -347,15 +365,15 @@ export function apiRoutes(s: Services): Router {
         kind: 'selection' as const,
         item_ids: chosen.map((i) => i.item_id),
         deferred_item_ids: later.map((i) => i.item_id),
-        labels: chosen.map((i) => labelOf(i.key, lang)),
-        labels_en: chosen.map((i) => labelOf(i.key, 'en')),
-        deferred_labels: later.map((i) => labelOf(i.key, lang)),
-        deferred_labels_en: later.map((i) => labelOf(i.key, 'en')),
+        labels: chosen.map((i) => labelOf(card, i.key, lang)),
+        labels_en: chosen.map((i) => labelOf(card, i.key, 'en')),
+        deferred_labels: later.map((i) => labelOf(card, i.key, lang)),
+        deferred_labels_en: later.map((i) => labelOf(card, i.key, 'en')),
       };
     }
     return intent;
   };
-  const labelOf = (key: string, lang: 'hi' | 'en' | 'ta') => s.rateCard.items.find((i) => i.key === key)!.labels[lang].replace(/\s*\(.*\)$/, '');
+  const labelOf = (card: RateCard, key: string, lang: 'hi' | 'en' | 'ta') => card.items.find((i) => i.key === key)!.labels[lang].replace(/\s*\(.*\)$/, '');
 
   c.post('/turns/audio', raw, async (req, res) => {
     if (!writeLimit(res)) return;
@@ -431,7 +449,7 @@ export function apiRoutes(s: Services): Router {
     const state = s.store.get(id)!.state;
     const item = state.items[String(req.params['item_id'])];
     if (!item || item.state === 'PROPOSED' || item.state === 'REMOVED') return fail(res, 404, 'NOT_FOUND', 'No such item');
-    await sendSpeech(req, res, id, itemSpeech(state, item, s.rateCard));
+    await sendSpeech(req, res, id, itemSpeech(state, item, s.cardFor(id)));
   });
 
   c.get('/audio/answer/:answer_id', async (req, res) => {
@@ -478,9 +496,13 @@ export function apiRoutes(s: Services): Router {
   const g = Router();
   g.use(requireGarage);
 
-  g.get('/rate-card', (_req, res) => {
-    const entries: RateCardEntry[] = s.rateCard.items.map((i) => ({ key: i.key, label_en: i.labels.en, label_ta: i.labels.ta, unit_price_paise: i.unit_price_paise, price_display: formatRupees(i.unit_price_paise), aliases: i.aliases }));
-    res.json({ label: s.rateCard.label, items: entries });
+  g.get('/rate-card', (req, res) => {
+    // DEC-230: ?case_id= gives that case's domain card ("ro-" = RO); without it, the garage card (as before).
+    const caseId = typeof req.query['case_id'] === 'string' ? req.query['case_id'] : '';
+    if (caseId && !cardReady(res, caseId)) return;
+    const card = caseId ? s.cardFor(caseId) : s.rateCard;
+    const entries: RateCardEntry[] = card.items.map((i) => ({ key: i.key, label_en: i.labels.en, label_ta: i.labels.ta, unit_price_paise: i.unit_price_paise, price_display: formatRupees(i.unit_price_paise), aliases: i.aliases }));
+    res.json({ label: card.label, items: entries });
   });
 
   g.get('/cases', (_req, res) => {
@@ -497,9 +519,10 @@ export function apiRoutes(s: Services): Router {
   });
 
   g.post('/cases', async (req, res) => {
-    const b = body(req, res, { vehicle_label: z.string().trim().min(1).max(80), customer_language: z.enum(['hi', 'en']), customer_name: z.string().trim().min(1).max(60).optional(), customer_name_ta: z.string().trim().min(1).max(60).optional() });
+    const b = body(req, res, { vehicle_label: z.string().trim().min(1).max(80), customer_language: z.enum(['hi', 'en']), customer_name: z.string().trim().min(1).max(60).optional(), customer_name_ta: z.string().trim().min(1).max(60).optional(), ...domainField });
     if (!b) return;
-    const caseId = caseIdFor(b.command_id);
+    // DEC-231: the server picks the ID prefix from the domain; the domain is fixed for the case's life.
+    const caseId = caseIdFor(b.command_id, 'domain' in b && b.domain === 'ro' ? 'ro' : 'garage');
     const result = await s.exec(caseId, {
       command_id: b.command_id,
       type: 'open_case',
@@ -521,6 +544,7 @@ export function apiRoutes(s: Services): Router {
       fail(res, 404, 'CASE_NOT_FOUND', 'No such case');
       return null;
     }
+    if (!cardReady(res, id)) return null;
     return id;
   };
 
@@ -588,14 +612,14 @@ export function apiRoutes(s: Services): Router {
     const state = s.store.get(id)!.state;
     if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
     // DEC-58: nothing is sent while a finding is still pending or needs attention (never dropped silently).
-    const unresolved = findingsFor(state, s.rateCard, s.store.get(id)!.lines).filter((f) => f.status === 'pending');
+    const unresolved = findingsFor(state, s.cardFor(id), s.store.get(id)!.lines).filter((f) => f.status === 'pending');
     if (unresolved.length > 0) return fail(res, 409, 'NEEDS_ATTENTION', `${unresolved.length} finding(s) still need a decision: accept, map or dismiss each one before sending.`);
     const ids = b.item_ids ?? state.item_order.filter((x) => state.items[x]?.state === 'PROPOSED');
     // Translate each item's reason (Selvam's own words) before the items become visible (DEC-56).
     const lang = state.customer_language;
     const toTranslate = ids.map((x) => state.items[x]).filter((i): i is NonNullable<typeof i> => !!i && i.state === 'PROPOSED' && !!i.source_phrase && state.reasons[i.item_id]?.status !== 'ok');
     const outcomes = await mapLimit(toTranslate, REASON_CONCURRENCY, async (item) => {
-      const src = reasonSource(state, s.rateCard, item);
+      const src = reasonSource(state, s.cardFor(id), item);
       return { item, src, tr: await s.speechFor(id).translate(id, src.text, 'ta', lang === 'ta' ? 'ta' : lang) };
     });
     let n = 0;
@@ -653,7 +677,7 @@ export function apiRoutes(s: Services): Router {
     const item = reasonItem(req, res, id);
     if (!item) return;
     const lang = state.customer_language;
-    const src = reasonSource(state, s.rateCard, item);
+    const src = reasonSource(state, s.cardFor(id), item);
     const p = await s.speechFor(id).previewReason(id, item, src.text, lang === 'ta' ? 'ta' : lang, item.source_phrase);
     if (p.outcome.status !== 'ok' || !p.outcome.text) {
       if (p.outcome.category === 'needs_key') return fail(res, 409, 'NEEDS_KEY', translationMessage('needs_key'));
@@ -813,7 +837,7 @@ export function apiRoutes(s: Services): Router {
     });
   });
 
-  const findingOf = (state: CaseState, findingId: string, caseId?: string) => findingsFor(state, s.rateCard, caseId ? (s.store.get(caseId)?.lines ?? []) : []).find((f) => f.finding_id === findingId);
+  const findingOf = (state: CaseState, findingId: string, caseId?: string) => findingsFor(state, s.cardFor(caseId ?? state.case_id ?? ''), caseId ? (s.store.get(caseId)?.lines ?? []) : []).find((f) => f.finding_id === findingId);
 
   g.post('/cases/:id/findings/accept', async (req, res) => {
     const id = withCase(req, res);

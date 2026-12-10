@@ -392,6 +392,396 @@
         "carburettor",
         "carburetor"
       ]
+    },
+    {
+      "key": "rear_tyre",
+      "labels": {
+        "en": "Rear tyre",
+        "hi": "पीछे का टायर",
+        "ta": "பின் டயர்"
+      },
+      "unit_price_paise": 190000,
+      "aliases": [
+        "rear tyre",
+        "back tyre",
+        "rear tire",
+        "பின் டயர்",
+        "பின்னாடி டயர்"
+      ],
+      "aliases_hi": [
+        "पीछे का टायर",
+        "बैक टायर",
+        "rear tyre"
+      ]
+    },
+    {
+      "key": "front_tube",
+      "labels": {
+        "en": "Front tube",
+        "hi": "आगे की ट्यूब",
+        "ta": "முன் டியூப்"
+      },
+      "unit_price_paise": 30000,
+      "aliases": [
+        "front tube",
+        "முன் டியூப்"
+      ],
+      "aliases_hi": [
+        "आगे की ट्यूब",
+        "front tube"
+      ]
+    },
+    {
+      "key": "rear_tube",
+      "labels": {
+        "en": "Rear tube",
+        "hi": "पीछे की ट्यूब",
+        "ta": "பின் டியூப்"
+      },
+      "unit_price_paise": 32000,
+      "aliases": [
+        "rear tube",
+        "back tube",
+        "பின் டியூப்"
+      ],
+      "aliases_hi": [
+        "पीछे की ट्यूब",
+        "rear tube"
+      ]
+    },
+    {
+      "key": "rear_brake_shoe",
+      "labels": {
+        "en": "Brake shoe (rear)",
+        "hi": "ब्रेक शू",
+        "ta": "பிரேக் ஷூ"
+      },
+      "unit_price_paise": 28000,
+      "aliases": [
+        "brake shoe",
+        "rear brake shoe",
+        "பிரேக் ஷூ",
+        "பின் பிரேக் ஷூ"
+      ],
+      "aliases_hi": [
+        "ब्रेक शू",
+        "brake shoe"
+      ]
+    },
+    {
+      "key": "brake_cable",
+      "labels": {
+        "en": "Brake cable",
+        "hi": "ब्रेक केबल",
+        "ta": "பிரேக் கேபிள்"
+      },
+      "unit_price_paise": 18000,
+      "aliases": [
+        "brake cable",
+        "brake wire",
+        "பிரேக் கேபிள்",
+        "பிரேக் வயர்"
+      ],
+      "aliases_hi": [
+        "ब्रेक वायर",
+        "ब्रेक केबल",
+        "brake cable"
+      ]
+    },
+    {
+      "key": "speedometer_cable",
+      "labels": {
+        "en": "Speedometer cable",
+        "hi": "मीटर केबल",
+        "ta": "மீட்டர் கேபிள்"
+      },
+      "unit_price_paise": 26000,
+      "aliases": [
+        "speedometer cable",
+        "meter cable",
+        "meter wire",
+        "மீட்டர் கேபிள்",
+        "மீட்டர் வயர்"
+      ],
+      "aliases_hi": [
+        "मीटर वायर",
+        "मीटर केबल",
+        "speedometer cable"
+      ]
+    },
+    {
+      "key": "oil_filter",
+      "labels": {
+        "en": "Oil filter",
+        "hi": "ऑयल फ़िल्टर",
+        "ta": "ஆயில் ஃபில்டர்"
+      },
+      "unit_price_paise": 12000,
+      "aliases": [
+        "oil filter",
+        "ஆயில் ஃபில்டர்"
+      ],
+      "aliases_hi": [
+        "ऑयल फ़िल्टर",
+        "ऑयल फिल्टर",
+        "oil filter"
+      ]
+    },
+    {
+      "key": "clutch_plates",
+      "labels": {
+        "en": "Clutch plates",
+        "hi": "क्लच प्लेट",
+        "ta": "கிளட்ச் பிளேட்"
+      },
+      "unit_price_paise": 110000,
+      "aliases": [
+        "clutch plates",
+        "clutch plate",
+        "கிளட்ச் பிளேட்"
+      ],
+      "aliases_hi": [
+        "क्लच प्लेट",
+        "clutch plate"
+      ]
+    },
+    {
+      "key": "indicator_bulb",
+      "labels": {
+        "en": "Indicator bulb",
+        "hi": "इंडिकेटर बल्ब",
+        "ta": "இண்டிகேட்டர் பல்பு"
+      },
+      "unit_price_paise": 6000,
+      "aliases": [
+        "indicator bulb",
+        "indicator",
+        "இண்டிகேட்டர் பல்பு",
+        "இண்டிகேட்டர் பல்ப்",
+        "இண்டிகேட்டர் bulb",
+        "இண்டிகேட்டர்"
+      ],
+      "aliases_hi": [
+        "इंडिकेटर बल्ब",
+        "इंडिकेटर",
+        "indicator"
+      ]
+    },
+    {
+      "key": "tail_lamp_bulb",
+      "labels": {
+        "en": "Tail lamp bulb",
+        "hi": "टेल लाइट बल्ब",
+        "ta": "டெயில் லைட் பல்பு"
+      },
+      "unit_price_paise": 6000,
+      "aliases": [
+        "tail lamp bulb",
+        "tail light bulb",
+        "tail light",
+        "tail lamp",
+        "டெயில் லைட் பல்பு",
+        "டெயில் லைட் பல்ப்",
+        "டெயில் லைட் bulb",
+        "டெயில் லைட்"
+      ],
+      "aliases_hi": [
+        "बैक लाइट बल्ब",
+        "टेल लाइट",
+        "tail light"
+      ]
+    },
+    {
+      "key": "mirror",
+      "labels": {
+        "en": "Mirror",
+        "hi": "शीशा",
+        "ta": "மிரர்"
+      },
+      "unit_price_paise": 15000,
+      "aliases": [
+        "mirror",
+        "கண்ணாடி",
+        "மிரர்"
+      ],
+      "aliases_hi": [
+        "शीशा",
+        "मिरर",
+        "mirror"
+      ]
+    },
+    {
+      "key": "side_stand_spring",
+      "labels": {
+        "en": "Side stand spring",
+        "hi": "स्टैंड स्प्रिंग",
+        "ta": "சைடு ஸ்டாண்ட் ஸ்ப்ரிங்"
+      },
+      "unit_price_paise": 8000,
+      "aliases": [
+        "side stand spring",
+        "side stand"
+      ],
+      "aliases_hi": [
+        "स्टैंड स्प्रिंग",
+        "साइड स्टैंड",
+        "side stand"
+      ]
+    },
+    {
+      "key": "self_motor_repair",
+      "labels": {
+        "en": "Self-starter repair",
+        "hi": "सेल्फ़ मोटर रिपेयर",
+        "ta": "செல்ஃப் மோட்டார் ரிப்பேர்"
+      },
+      "unit_price_paise": 55000,
+      "aliases": [
+        "self motor",
+        "self starter",
+        "செல்ஃப் மோட்டார்"
+      ],
+      "aliases_hi": [
+        "सेल्फ़ मोटर",
+        "सेल्फ मोटर",
+        "self motor"
+      ]
+    },
+    {
+      "key": "fork_oil_seal",
+      "labels": {
+        "en": "Front fork oil seal",
+        "hi": "फ़ोर्क सील",
+        "ta": "ஃபோர்க் சீல்"
+      },
+      "unit_price_paise": 90000,
+      "aliases": [
+        "fork oil seal",
+        "fork seal",
+        "oil seal",
+        "ஃபோர்க் சீல்",
+        "ஆயில் சீல்"
+      ],
+      "aliases_hi": [
+        "शॉकर सील",
+        "फ़ोर्क सील",
+        "फोर्क सील",
+        "fork seal"
+      ]
+    },
+    {
+      "key": "rear_shock_absorber",
+      "labels": {
+        "en": "Rear shock absorber",
+        "hi": "पीछे का शॉकर",
+        "ta": "பின் ஷாக் அப்சார்பர்"
+      },
+      "unit_price_paise": 175000,
+      "aliases": [
+        "rear shock absorber",
+        "shock absorber",
+        "rear shock",
+        "ஷாக் அப்சார்பர்",
+        "பின் ஷாக்"
+      ],
+      "aliases_hi": [
+        "पीछे का शॉकर",
+        "शॉक एब्ज़ॉर्बर",
+        "shock absorber"
+      ]
+    },
+    {
+      "key": "wheel_bearing",
+      "labels": {
+        "en": "Wheel bearing",
+        "hi": "व्हील बेयरिंग",
+        "ta": "வீல் பேரிங்"
+      },
+      "unit_price_paise": 25000,
+      "aliases": [
+        "wheel bearing",
+        "வீல் பேரிங்"
+      ],
+      "aliases_hi": [
+        "व्हील बेयरिंग",
+        "छर्रे",
+        "wheel bearing"
+      ]
+    },
+    {
+      "key": "chain_adjust",
+      "labels": {
+        "en": "Chain lube and adjust",
+        "hi": "चेन टाइट और लुब",
+        "ta": "செயின் டைட் மற்றும் லூப்"
+      },
+      "unit_price_paise": 10000,
+      "aliases": [
+        "chain adjust",
+        "chain lube",
+        "chain tight",
+        "செயின் டைட்",
+        "செயின் லூப்"
+      ],
+      "aliases_hi": [
+        "चेन टाइट",
+        "चेन लुब",
+        "chain tight"
+      ]
+    },
+    {
+      "key": "drive_belt",
+      "labels": {
+        "en": "Drive belt (scooter)",
+        "hi": "बेल्ट",
+        "ta": "பெல்ட்"
+      },
+      "unit_price_paise": 80000,
+      "aliases": [
+        "drive belt",
+        "belt",
+        "பெல்ட்"
+      ],
+      "aliases_hi": [
+        "बेल्ट",
+        "belt"
+      ]
+    },
+    {
+      "key": "roller_weights",
+      "labels": {
+        "en": "Roller weights (scooter)",
+        "hi": "रोलर",
+        "ta": "ரோலர்"
+      },
+      "unit_price_paise": 45000,
+      "aliases": [
+        "roller weights",
+        "roller",
+        "ரோலர்"
+      ],
+      "aliases_hi": [
+        "रोलर",
+        "roller"
+      ]
+    },
+    {
+      "key": "wiring_repair",
+      "labels": {
+        "en": "Wiring repair",
+        "hi": "वायरिंग रिपेयर",
+        "ta": "வயரிங் ரிப்பேர்"
+      },
+      "unit_price_paise": 30000,
+      "aliases": [
+        "wiring repair",
+        "wiring",
+        "வயரிங்"
+      ],
+      "aliases_hi": [
+        "वायरिंग",
+        "wiring"
+      ]
     }
   ]
 }

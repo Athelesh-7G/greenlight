@@ -4,6 +4,7 @@
 // speakers; a pass here is a screening result, not a translation-quality claim.
 import type { RateCard } from '../engine/rate-card.ts';
 import { normalizeForMatch } from '../engine/phrase.ts';
+import { packOf } from './domain-pack.ts';
 import { keysIn, mechanicAliases } from './findings.ts';
 import { translationRisks, type RiskKind, type RiskNotice } from './translation-risk.ts';
 
@@ -140,7 +141,8 @@ function hindiAliases(card: RateCard): Array<{ key: string; alias: string }> {
 /** Tamil aliases plus their stems without the final virama, so inflected forms match (ஹாரன் -> ஹாரனை, பிரேக் -> பிரேக்கை). */
 function tamilAliases(card: RateCard): Array<{ key: string; alias: string }> {
   // B6: Saaras writes "break" for brake in Tanglish answers (S1 synthetic answer clip); gate-only, not a rate-card alias.
-  const base = [...mechanicAliases(card), { key: 'brake_pad_set', alias: normalizeForMatch('break') }];
+  // DEC-230: such gate-only aliases are the pack's (the garage pack has exactly this one).
+  const base = [...mechanicAliases(card), ...packOf(card).meaning.gate_aliases.map((g) => ({ key: g.key, alias: normalizeForMatch(g.alias) }))];
   const stems = base.filter((a) => a.alias.endsWith('\u0BCD') && a.alias.length > 3).map((a) => ({ key: a.key, alias: a.alias.slice(0, -1) }));
   return [...base, ...stems].sort((a, b) => b.alias.length - a.alias.length);
 }
@@ -170,7 +172,7 @@ export function checkTranslation(input: { source: string; hindi: string; back: s
     if (ALREADY_TA.test(back) && !sourceAlready) issues.push({ kind: 'back_inversion', detail: 'Read back into Tamil, it says "already".' });
     if (urgent && !URGENT_TA.test(back) && !soonWithoutLater(back)) issues.push({ kind: 'back_urgency_lost', detail: 'Read back into Tamil, the "now" is gone.' });
   }
-  const risk = translationRisks({ reviewed: input.reviewed ?? null, source, hindi, back });
+  const risk = translationRisks({ reviewed: input.reviewed ?? null, source, hindi, back }, packOf(card).risk);
   // One line per kind and wording (the Hindi and the read-back can both carry the same problem).
   for (const r of risk.issues) if (!issues.some((i) => i.kind === r.kind && i.detail === r.detail)) issues.push({ kind: r.kind, detail: r.detail });
   return { ok: issues.length === 0, issues, ...(risk.notices.length > 0 ? { notices: risk.notices } : {}) };

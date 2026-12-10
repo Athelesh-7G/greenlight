@@ -284,3 +284,35 @@ const S = {
 
 export type GKey = keyof typeof S;
 export const G: Record<GKey, Pair> = S;
+
+// Upgrade (DEC-236): per-domain words for the RO / water-purifier service ("ro-" cases). Garage cases use S exactly
+// as above. For RO the technician is Murugan (முருகன்) and the default customer Priya (ப்ரியா): synthetic names, like
+// Selvam and Deepak. The Tamil needs native review (lane notes). The domain label is shown only with GL_DOMAIN_RO=1.
+export type GarageDomain = 'garage' | 'ro';
+export const DOMAIN_LABEL: Readonly<Record<GarageDomain, Pair>> = {
+  garage: { ta: 'டூ-வீலர் கேரேஜ்', en: 'Two-wheeler garage' },
+  ro: { ta: 'ஆர்ஓ / வாட்டர் ப்யூரிஃபையர் சர்வீஸ்', en: 'RO / water purifier service' },
+};
+/** New-case form: what is being serviced, and the default (synthetic) customer names. */
+export const DOMAIN_FORM: Readonly<Record<GarageDomain, { readonly subject: Pair; readonly subjectDefault: string; readonly customer: string; readonly customerTa: string }>> = {
+  garage: { subject: { ta: 'வண்டி', en: 'Vehicle' }, subjectDefault: 'Demo bike', customer: 'Deepak', customerTa: 'தீபக்' },
+  ro: { subject: { ta: 'வாட்டர் ப்யூரிஃபையர்', en: 'Water purifier' }, subjectDefault: 'Kitchen RO purifier', customer: 'Priya', customerTa: 'ப்ரியா' },
+};
+export const TECHNICIAN: Readonly<Record<GarageDomain, Pair>> = { garage: { ta: 'செல்வம்', en: 'Selvam' }, ro: { ta: 'முருகன்', en: 'Murugan' } };
+const RO_SWAPS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/brake, chain, பிரேக்/g, 'membrane, filter, மெம்பரேன்'],
+  [/செல்வத்தின்/g, 'முருகனின்'],
+  [/செல்வம்/g, 'முருகன்'],
+  [/Selvam/g, 'Murugan'],
+  [/மெக்கானிக்/g, 'டெக்னீஷியன்'],
+  [/\bmechanic\b/g, 'technician'],
+  [/கேரேஜ்/g, 'சர்வீஸ்'],
+  [/\bgarage\b/g, 'service'],
+  [/\bGarage\b/g, 'Service'],
+];
+const swap = (s: string | undefined) => (s === undefined ? undefined : RO_SWAPS.reduce((x, [re, to]) => x.replace(re, to), s));
+/** A label for a case's domain: unchanged for the garage; technician and "garage" words swapped for RO. */
+export function forDomain(p: Pair, domain: GarageDomain): Pair {
+  if (domain === 'garage') return p;
+  return { en: swap(p.en)!, ...(p.hi !== undefined ? { hi: swap(p.hi)! } : {}), ...(p.ta !== undefined ? { ta: swap(p.ta)! } : {}) };
+}

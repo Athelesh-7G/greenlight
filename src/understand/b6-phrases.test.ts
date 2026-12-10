@@ -57,7 +57,7 @@ describe('B6 findings phrases (reviewed by native speakers)', () => {
 
   it('only ONE part-less clause may sit between a finding and the clause that continues it (otherwise Needs attention)', () => {
     // Phase 4 D3 (DEC-181): the repair-only clause now joins the unknown part next to it (one entry per unknown part)
-    expect(ex('brake pad தேஞ்சிருக்கு. seat கிழிஞ்சிருக்கு. mirror உடைஞ்சிருக்கு. உடனே மாத்தணும்.')).toEqual({ f: [['brake_pad_set', 'unspecified']], u: ['seat கிழிஞ்சிருக்கு', 'mirror உடைஞ்சிருக்கு. உடனே மாத்தணும்'] });
+    expect(ex('brake pad தேஞ்சிருக்கு. seat கிழிஞ்சிருக்கு. silencer உடைஞ்சிருக்கு. உடனே மாத்தணும்.')).toEqual({ f: [['brake_pad_set', 'unspecified']], u: ['seat கிழிஞ்சிருக்கு', 'silencer உடைஞ்சிருக்கு. உடனே மாத்தணும்'] });
   });
 });
 

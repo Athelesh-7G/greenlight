@@ -1,0 +1,157 @@
+{
+  "id": "garage",
+  "case_prefix": "",
+  "labels": {
+    "en": "Two-wheeler garage",
+    "hi": "टू-व्हीलर गैरेज",
+    "ta": "டூ-வீலர் கேரேஜ்"
+  },
+  "findings": {
+    "topic_words": [
+      "leak",
+      "லீக்",
+      "லீக்கேஜ்",
+      "leakage"
+    ],
+    "suppressed_by_topic": [
+      "engine_oil"
+    ],
+    "suppressed_in_clause_by": {
+      "front_tyre": [
+        "puncture_repair"
+      ],
+      "rear_tyre": [
+        "puncture_repair"
+      ],
+      "front_tube": [
+        "puncture_repair"
+      ],
+      "rear_tube": [
+        "puncture_repair"
+      ]
+    },
+    "part_words": [
+      "silencer",
+      "சைலன்சர்",
+      "சைலென்சர்",
+      "mirror",
+      "மிரர்",
+      "seat",
+      "சீட்",
+      "stand",
+      "ஸ்டாண்ட்",
+      "handle",
+      "ஹேண்டில்",
+      "gear",
+      "கியர்",
+      "meter",
+      "மீட்டர்",
+      "speedometer",
+      "wiring",
+      "வயரிங்",
+      "indicator",
+      "இண்டிகேட்டர்",
+      "mudguard",
+      "suspension",
+      "shock absorber",
+      "ஷாக்",
+      "wheel",
+      "வீல்",
+      "rim",
+      "ரிம்",
+      "spoke",
+      "bearing",
+      "பேரிங்",
+      "kick",
+      "கிக்",
+      "self start",
+      "piston",
+      "பிஸ்டன்",
+      "valve",
+      "gasket",
+      "radiator",
+      "tank",
+      "டேங்க்",
+      "lock",
+      "லாக்",
+      "disc",
+      "டிஸ்க்",
+      "fork",
+      "tail light",
+      "light",
+      "லைட்"
+    ],
+    "repair_words": [
+      "மாத்த",
+      "மாற்ற",
+      "மாத்து",
+      "மாத்தி",
+      "ரிப்பேர்",
+      "சரி பண்ண",
+      "சரிபண்ண",
+      "ஒட்ட",
+      "சர்வீஸ்",
+      "repair",
+      "change",
+      "replace",
+      "fix",
+      "service",
+      "பிரச்சனை",
+      "பிரச்னை",
+      "problem",
+      "சத்தம்",
+      "noise",
+      "லூஸ்",
+      "loose",
+      "தேஞ்ச",
+      "worn",
+      "உடைஞ்ச",
+      "உடைந்த",
+      "broken",
+      "கிழிஞ்ச",
+      "அடைச்ச",
+      "போச்சு",
+      "போயிடுச்சு",
+      "வேலை செய்யல",
+      "work ஆகல",
+      "damage"
+    ]
+  },
+  "risk": {
+    "idiom_parts": [
+      "battery",
+      "batteri",
+      "बैटरी",
+      "பேட்டரி",
+      "engine",
+      "इंजन",
+      "இன்ஜின்",
+      "இஞ்சின்",
+      "self",
+      "सेल्फ",
+      "செல்ஃப்",
+      "bulb",
+      "बल्ब",
+      "பல்ப்",
+      "horn",
+      "हॉर्न",
+      "ஹாரன்",
+      "ஹார்ன்"
+    ],
+    "brake_words": [
+      "brake",
+      "break",
+      "ब्रेक",
+      "பிரேக்",
+      "ப்ரேக்"
+    ]
+  },
+  "meaning": {
+    "gate_aliases": [
+      {
+        "key": "brake_pad_set",
+        "alias": "break"
+      }
+    ]
+  }
+}

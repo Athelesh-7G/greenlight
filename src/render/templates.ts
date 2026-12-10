@@ -182,3 +182,28 @@ export const urgentChip = (lang: Lang): string => FIXED_TEMPLATES.urgent_chip[la
 export const machineLabel = (lang: Lang): string => FIXED_TEMPLATES.machine_label[lang];
 export const greeting = (lang: Lang): string => FIXED_TEMPLATES.greeting[lang];
 export const retryPrompt = (lang: Lang): string => FIXED_TEMPLATES.retry[lang];
+
+/** DEC-236: the fixed templates that name the technician or the vehicle, for the RO / water-purifier service ("ro-"
+ * cases; technician Murugan, synthetic like Selvam). Every other template is the same in both domains. Hindi and
+ * Tamil need native review. server/views.ts uses FIXED_TEMPLATES; switching it to fixedTemplatesFor(caseId) is an
+ * integrator step (views.ts is outside lane B). */
+const RO_FIXED = {
+  greeting: {
+    hi: 'मुरुगन ने आपका वॉटर प्यूरीफ़ायर देख लिया है। सुनने के लिए बटन दबाइए।',
+    ta: 'முருகன் உங்கள் வாட்டர் ப்யூரிஃபையரைப் பார்த்துவிட்டார். கேட்க பொத்தானை அழுத்துங்கள்.',
+    en: 'Murugan has checked your water purifier. Tap to listen.',
+  },
+  answer_label: {
+    hi: 'मुरुगन का जवाब · मशीन अनुवाद · आवाज़ Greenlight की',
+    ta: 'முருகனின் பதில் · இயந்திர மொழிபெயர்ப்பு · குரல் Greenlight',
+    en: "Murugan's answer · machine-translated · spoken by Greenlight",
+  },
+  reason_chip: {
+    hi: 'मुरुगन ने कहा · मशीन अनुवाद',
+    ta: 'முருகன் சொன்னது · இயந்திர மொழிபெயர்ப்பு',
+    en: 'Murugan said · machine-translated',
+  },
+} as const;
+export function fixedTemplatesFor(caseId: string): Readonly<Record<keyof typeof FIXED_TEMPLATES, Readonly<Record<Lang, string>>>> {
+  return caseId.startsWith('ro-') ? { ...FIXED_TEMPLATES, ...RO_FIXED } : FIXED_TEMPLATES;
+}

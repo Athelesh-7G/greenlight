@@ -1,0 +1,640 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`DEC-230 garage pack = old behaviour (snapshot) > checkTranslation and translationRisks over every recorded ta->hi translation 1`] = `
+[
+  {
+    "issues": [],
+    "ok": true,
+  },
+  {
+    "issues": [
+      {
+        "detail": "Brake pad set is missing from the Hindi.",
+        "kind": "item_lost",
+      },
+    ],
+    "ok": false,
+  },
+  {
+    "issues": [
+      {
+        "detail": "Front tyre is missing from the Hindi.",
+        "kind": "item_lost",
+      },
+    ],
+    "ok": false,
+  },
+  {
+    "issues": [],
+    "ok": true,
+  },
+  {
+    "issues": [],
+    "ok": true,
+  },
+  {
+    "issues": [],
+    "ok": true,
+  },
+  {
+    "issues": [
+      {
+        "detail": "You said it is needed now; the Hindi does not say "now" or "urgent".",
+        "kind": "urgency_lost",
+      },
+      {
+        "detail": "Front tyre is missing from the Hindi.",
+        "kind": "item_lost",
+      },
+    ],
+    "ok": false,
+  },
+  {
+    "issues": [],
+    "ok": true,
+  },
+  {
+    "issues": [],
+    "ok": true,
+  },
+  {
+    "issues": [],
+    "ok": true,
+  },
+  {
+    "issues": [
+      {
+        "detail": "You said it is needed now; the Hindi does not say "now" or "urgent".",
+        "kind": "urgency_lost",
+      },
+    ],
+    "ok": false,
+  },
+  {
+    "issues": [],
+    "ok": true,
+  },
+  {
+    "issues": [],
+    "ok": true,
+  },
+  {
+    "issues": [],
+    "ok": true,
+  },
+  {
+    "issues": [
+      {
+        "detail": "The Hindi says "पहले ही" ("already" or "done"), which you did not say.",
+        "kind": "inversion",
+      },
+      {
+        "detail": "You said it is needed now; the Hindi does not say "now" or "urgent".",
+        "kind": "urgency_lost",
+      },
+    ],
+    "ok": false,
+  },
+  {
+    "issues": [
+      {
+        "detail": "You said it is needed now; the Hindi does not say "now" or "urgent".",
+        "kind": "urgency_lost",
+      },
+    ],
+    "ok": false,
+  },
+]
+`;
+
+exports[`DEC-230 garage pack = old behaviour (snapshot) > checkTranslation and translationRisks over every recorded ta->hi translation 2`] = `
+[
+  {
+    "issues": [],
+    "notices": [],
+  },
+  {
+    "issues": [],
+    "notices": [],
+  },
+  {
+    "issues": [],
+    "notices": [],
+  },
+  {
+    "issues": [],
+    "notices": [],
+  },
+  {
+    "issues": [],
+    "notices": [],
+  },
+  {
+    "issues": [],
+    "notices": [],
+  },
+  {
+    "issues": [],
+    "notices": [],
+  },
+  {
+    "issues": [],
+    "notices": [],
+  },
+  {
+    "issues": [],
+    "notices": [],
+  },
+  {
+    "issues": [],
+    "notices": [],
+  },
+  {
+    "issues": [],
+    "notices": [],
+  },
+  {
+    "issues": [],
+    "notices": [],
+  },
+  {
+    "issues": [],
+    "notices": [],
+  },
+  {
+    "issues": [],
+    "notices": [],
+  },
+  {
+    "issues": [],
+    "notices": [],
+  },
+  {
+    "issues": [],
+    "notices": [],
+  },
+]
+`;
+
+exports[`DEC-230 garage pack = old behaviour (snapshot) > checkTranslation and translationRisks over every recorded ta->hi translation 3`] = `
+[
+  [],
+  [],
+  [
+    "death",
+  ],
+  [],
+]
+`;
+
+exports[`DEC-230 garage pack = old behaviour (snapshot) > extractFindings over every recorded Tamil transcript 1`] = `
+[
+  {
+    "findings": [
+      {
+        "end": 87,
+        "index": 0,
+        "key": "headlight_bulb",
+        "source_phrase": "Headlight bulb-அ அடுத்த வாரம் மாத்திக்கலாம்",
+        "start": 44,
+        "urgency": "can_wait",
+        "urgency_phrase": "Headlight bulb-அ அடுத்த வாரம் மாத்திக்கலாம்",
+      },
+    ],
+    "unmatched": [],
+  },
+  {
+    "findings": [],
+    "unmatched": [],
+  },
+  {
+    "findings": [],
+    "unmatched": [],
+  },
+  {
+    "findings": [
+      {
+        "end": 74,
+        "index": 0,
+        "key": "brake_pad_set",
+        "source_phrase": "brake pad தேஞ்சிருக்கு. இல்லை இல்லை, front brake pad தான். அது urgent",
+        "start": 5,
+        "urgency": "urgent",
+        "urgency_phrase": "அது urgent",
+      },
+    ],
+    "unmatched": [
+      {
+        "end": 135,
+        "index": 0,
+        "start": 76,
+        "text": "அப்புறம் கொஞ்சம் oil leak இருக்கு. அது என்னன்னு பார்க்கணும்",
+      },
+    ],
+  },
+  {
+    "findings": [],
+    "unmatched": [],
+  },
+  {
+    "findings": [],
+    "unmatched": [],
+  },
+  {
+    "findings": [
+      {
+        "end": 85,
+        "index": 0,
+        "key": "brake_pad_set",
+        "source_phrase": "பிரேக் பேட் தேஞ்சிருக்கு. இல்லை இல்லை, ஃபிரண்ட் பிரேக் பேட் தான். அது அர்ஜெண்ட்",
+        "start": 6,
+        "urgency": "urgent",
+        "urgency_phrase": "அது அர்ஜெண்ட்",
+      },
+    ],
+    "unmatched": [
+      {
+        "end": 148,
+        "index": 0,
+        "start": 87,
+        "text": "அப்புறம் கொஞ்சம் ஆயில் லீக் இருக்கு. அது என்னன்னு பார்க்கணும்",
+      },
+    ],
+  },
+  {
+    "findings": [],
+    "unmatched": [],
+  },
+  {
+    "findings": [],
+    "unmatched": [],
+  },
+  {
+    "findings": [],
+    "unmatched": [],
+  },
+  {
+    "findings": [
+      {
+        "end": 46,
+        "index": 0,
+        "key": "horn",
+        "source_phrase": "horn பிறகு பார்க்கலாம்",
+        "start": 24,
+        "urgency": "can_wait",
+        "urgency_phrase": "horn பிறகு பார்க்கலாம்",
+      },
+    ],
+    "unmatched": [
+      {
+        "end": 22,
+        "index": 0,
+        "start": 0,
+        "text": "break-ஐ உடனே மாற்றணும்",
+      },
+    ],
+  },
+  {
+    "findings": [
+      {
+        "end": 62,
+        "index": 0,
+        "key": "brake_pad_set",
+        "source_phrase": "அண்ணா front brake pad ரொம்ப தேஞ்சிருக்கு, இதை urgent மாற்றணும்",
+        "start": 0,
+        "urgency": "urgent",
+        "urgency_phrase": "இதை urgent மாற்றணும்",
+      },
+      {
+        "end": 119,
+        "index": 1,
+        "key": "chain_set",
+        "source_phrase": "chain loose-ஆக இருக்கு, chain set மாற்றினா ரொம்ப நல்லது",
+        "start": 64,
+        "urgency": "unspecified",
+        "urgency_phrase": null,
+      },
+      {
+        "end": 164,
+        "index": 2,
+        "key": "horn",
+        "source_phrase": "horn work ஆகல, அதை அப்புறம் பார்த்துக்கலாம்",
+        "start": 121,
+        "urgency": "can_wait",
+        "urgency_phrase": "அதை அப்புறம் பார்த்துக்கலாம்",
+      },
+    ],
+    "unmatched": [],
+  },
+  {
+    "findings": [],
+    "unmatched": [
+      {
+        "end": 78,
+        "index": 0,
+        "start": 38,
+        "text": "ஆனால் டயரை மட்டும் இன்றைக்கே மாற்றிருங்க",
+      },
+    ],
+  },
+  {
+    "findings": [],
+    "unmatched": [],
+  },
+  {
+    "findings": [
+      {
+        "end": 72,
+        "index": 0,
+        "key": "front_tyre",
+        "source_phrase": "அண்ணா முன்னாடி டயர் ரொம்ப தேஞ்சிருக்கு. மழையில வழுக்கும். உடனே மாத்தணும்",
+        "start": 0,
+        "urgency": "urgent",
+        "urgency_phrase": "உடனே மாத்தணும்",
+      },
+      {
+        "end": 148,
+        "index": 1,
+        "key": "clutch_cable",
+        "source_phrase": "கிளட்ச் கேபிள் கொஞ்சம் இறுக்கமா இருக்கு. ஒரு மாசம் கழிச்சு மாத்துனா போதும்",
+        "start": 74,
+        "urgency": "can_wait",
+        "urgency_phrase": "ஒரு மாசம் கழிச்சு மாத்துனா போதும்",
+      },
+      {
+        "end": 195,
+        "index": 2,
+        "key": "spark_plug",
+        "source_phrase": "ஸ்பார்க் பிளக்கும் பழசு. ஆனா இப்போ தேவையில்லை",
+        "start": 150,
+        "urgency": "unspecified",
+        "urgency_phrase": null,
+      },
+    ],
+    "unmatched": [],
+  },
+  {
+    "findings": [
+      {
+        "end": 72,
+        "index": 0,
+        "key": "front_tyre",
+        "source_phrase": "அண்ணா முன்னாடி tyre ரொம்ப தேஞ்சிருக்கு. மழையில வழுக்கும். உடனே மாத்தணும்",
+        "start": 0,
+        "urgency": "urgent",
+        "urgency_phrase": "உடனே மாத்தணும்",
+      },
+      {
+        "end": 144,
+        "index": 1,
+        "key": "clutch_cable",
+        "source_phrase": "clutch cable கொஞ்சம் இறுக்கமா இருக்கு. 1 மாசம் கழிச்சு மாத்துனா போதும்",
+        "start": 74,
+        "urgency": "can_wait",
+        "urgency_phrase": "1 மாசம் கழிச்சு மாத்துனா போதும்",
+      },
+      {
+        "end": 187,
+        "index": 2,
+        "key": "spark_plug",
+        "source_phrase": "spark plug-உம் பழசு. ஆனா இப்போ தேவையில்லை",
+        "start": 146,
+        "urgency": "unspecified",
+        "urgency_phrase": null,
+      },
+    ],
+    "unmatched": [],
+  },
+  {
+    "findings": [],
+    "unmatched": [],
+  },
+  {
+    "findings": [],
+    "unmatched": [],
+  },
+  {
+    "findings": [
+      {
+        "end": 71,
+        "index": 0,
+        "key": "brake_pad_set",
+        "source_phrase": "ஃபிரண்ட் பிரேக் பேட் ரொம்ப தேஞ்சிருக்கு, இதை அர்ஜெண்ட் மாற்றணும்",
+        "start": 7,
+        "urgency": "urgent",
+        "urgency_phrase": "இதை அர்ஜெண்ட் மாற்றணும்",
+      },
+      {
+        "end": 128,
+        "index": 1,
+        "key": "chain_set",
+        "source_phrase": "செயின் லூசாக இருக்கு, செயின் செட் மாற்றினா ரொம்ப நல்லது",
+        "start": 73,
+        "urgency": "unspecified",
+        "urgency_phrase": null,
+      },
+      {
+        "end": 176,
+        "index": 2,
+        "key": "horn",
+        "source_phrase": "ஹார்ன் ஒர்க் ஆகல, அதை அப்புறம் பார்த்துக்கலாம்",
+        "start": 130,
+        "urgency": "can_wait",
+        "urgency_phrase": "அதை அப்புறம் பார்த்துக்கலாம்",
+      },
+    ],
+    "unmatched": [],
+  },
+  {
+    "findings": [
+      {
+        "end": 29,
+        "index": 0,
+        "key": "brake_pad_set",
+        "source_phrase": "பிரேக் பேட் தள்ளிப் போடாதீங்க",
+        "start": 0,
+        "urgency": "urgent",
+        "urgency_phrase": "பிரேக் பேட் தள்ளிப் போடாதீங்க",
+      },
+      {
+        "end": 98,
+        "index": 1,
+        "key": "headlight_bulb",
+        "source_phrase": "ஹெட்லைட் பல்பை அடுத்த வாரம் மாற்றிக்கலாம்",
+        "start": 57,
+        "urgency": "can_wait",
+        "urgency_phrase": "ஹெட்லைட் பல்பை அடுத்த வாரம் மாற்றிக்கலாம்",
+      },
+    ],
+    "unmatched": [],
+  },
+  {
+    "findings": [],
+    "unmatched": [],
+  },
+  {
+    "findings": [
+      {
+        "end": 103,
+        "index": 0,
+        "key": "front_tyre",
+        "source_phrase": "ஆனால் tyre-ஐ மட்டும் இன்றைக்கே மாற்றிருங்க, அதை தள்ளிப்போட வேண்டாம்",
+        "start": 36,
+        "urgency": "urgent",
+        "urgency_phrase": "ஆனால் tyre-ஐ மட்டும் இன்றைக்கே மாற்றிருங்க",
+      },
+    ],
+    "unmatched": [],
+  },
+  {
+    "findings": [
+      {
+        "end": 95,
+        "index": 0,
+        "key": "battery",
+        "source_phrase": "சார் பேட்டரி ரொம்ப வீக்காக இருக்குது, காலையில் செல்ஃப் ஸ்டார்ட் ஆகலை, இது இன்னைக்கே மாற்றிடலாம்",
+        "start": 0,
+        "urgency": "urgent",
+        "urgency_phrase": "இது இன்னைக்கே மாற்றிடலாம்",
+      },
+      {
+        "end": 183,
+        "index": 1,
+        "key": "headlight_bulb",
+        "source_phrase": "ஹெட்லைட் பல்பும் மங்கலாக எரியுது, ராத்திரியும் ஓட்டுனா கஷ்டம், அதையும் மாற்றினா நல்லது",
+        "start": 97,
+        "urgency": "unspecified",
+        "urgency_phrase": null,
+      },
+    ],
+    "unmatched": [],
+  },
+  {
+    "findings": [
+      {
+        "end": 89,
+        "index": 0,
+        "key": "battery",
+        "source_phrase": "battery ரொம்ப weak-ஆக இருக்குது. காலையில் self start ஆகலை. இது இன்னைக்கே மாற்றிடலாம்",
+        "start": 5,
+        "urgency": "urgent",
+        "urgency_phrase": "இது இன்னைக்கே மாற்றிடலாம்",
+      },
+      {
+        "end": 179,
+        "index": 1,
+        "key": "headlight_bulb",
+        "source_phrase": "Headlight bulb-உம் மங்கலாக எரியுது. ராத்திரியும் ஓட்டுனா கஷ்டம். அதையும் மாற்றினா நல்லது",
+        "start": 91,
+        "urgency": "unspecified",
+        "urgency_phrase": null,
+      },
+    ],
+    "unmatched": [],
+  },
+  {
+    "findings": [],
+    "unmatched": [],
+  },
+  {
+    "findings": [
+      {
+        "end": 23,
+        "index": 0,
+        "key": "brake_pad_set",
+        "source_phrase": "பிரேக்கை உடனே மாற்றணும்",
+        "start": 0,
+        "urgency": "urgent",
+        "urgency_phrase": "பிரேக்கை உடனே மாற்றணும்",
+      },
+      {
+        "end": 48,
+        "index": 1,
+        "key": "horn",
+        "source_phrase": "ஹாரன் பிறகு பார்க்கலாம்",
+        "start": 25,
+        "urgency": "can_wait",
+        "urgency_phrase": "ஹாரன் பிறகு பார்க்கலாம்",
+      },
+    ],
+    "unmatched": [],
+  },
+  {
+    "findings": [
+      {
+        "end": 41,
+        "index": 0,
+        "key": "brake_pad_set",
+        "source_phrase": "பிரேக் பேட் தேஞ்சு போச்சு, உடனே மாத்தணும்",
+        "start": 0,
+        "urgency": "urgent",
+        "urgency_phrase": "உடனே மாத்தணும்",
+      },
+    ],
+    "unmatched": [
+      {
+        "end": 80,
+        "index": 0,
+        "start": 43,
+        "text": "ஆயில் லீக் இருக்கு, அதை செக் பண்ணணும்",
+      },
+    ],
+  },
+  {
+    "findings": [
+      {
+        "end": 17,
+        "index": 0,
+        "key": "puncture_repair",
+        "source_phrase": "பின் டயர்ல பஞ்சர்",
+        "start": 0,
+        "urgency": "unspecified",
+        "urgency_phrase": null,
+      },
+      {
+        "end": 49,
+        "index": 1,
+        "key": "horn",
+        "source_phrase": "ஹாரன் அப்புறம் பார்த்துக்கலாம்",
+        "start": 19,
+        "urgency": "can_wait",
+        "urgency_phrase": "ஹாரன் அப்புறம் பார்த்துக்கலாம்",
+      },
+    ],
+    "unmatched": [],
+  },
+  {
+    "findings": [
+      {
+        "end": 12,
+        "index": 0,
+        "key": "battery",
+        "source_phrase": "battery dead",
+        "start": 0,
+        "urgency": "unspecified",
+        "urgency_phrase": null,
+      },
+    ],
+    "unmatched": [],
+  },
+  {
+    "findings": [],
+    "unmatched": [
+      {
+        "end": 21,
+        "index": 0,
+        "start": 0,
+        "text": "சைலன்சர் சத்தம் வருது",
+      },
+      {
+        "end": 42,
+        "index": 1,
+        "start": 23,
+        "text": "மிரர் உடைஞ்ச போச்சு",
+      },
+    ],
+  },
+]
+`;
+
+exports[`DEC-230 garage pack = old behaviour (snapshot) > parseCustomerIntent over every recorded Hindi transcript 1`] = `[]`;

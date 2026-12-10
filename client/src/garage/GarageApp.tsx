@@ -27,7 +27,8 @@ import { clipRecording, leaveSample, useConfig, useScenario, type ClipStatus, ty
 import { ComputedChip, ProvChip, SampleBanner, WhatsReal } from '../ui/Provenance.tsx';
 import { DisplayProvider, DisplayToggle, GlossBlock, useDisplay, useDisplayPref } from '../ui/bilingual.tsx';
 import { fill, Tx, txs, type Pair } from '../ui/tx.tsx';
-import { G, type GKey } from './strings.ts';
+import { DOMAIN_FORM, DOMAIN_LABEL, forDomain, G, type GarageDomain, type GKey } from './strings.ts';
+import { domainOfCase } from '../../../src/understand/domain-pack.ts';
 import { InfoTip } from '../ui/InfoTip.tsx';
 import { getVoiceSource, voiceBody } from '../lib/voice/source.ts';
 import { VoiceLayer } from '../lib/voice/VoiceLayer.tsx';
@@ -81,11 +82,13 @@ function useCmd(override?: (v: MechanicView) => void) {
 }
 
 // ---------------- B8: bilingual strings with the customer's name filled in ----------------
-const NamesCtx = createContext<{ name: string; nameTa: string }>({ name: 'Deepak', nameTa: 'தீபக்' });
+const NamesCtx = createContext<{ name: string; nameTa: string; domain?: GarageDomain }>({ name: 'Deepak', nameTa: 'தீபக்' });
+/** DEC-236: the RO service is offered only with GL_DOMAIN_RO=1 (/api/config shows domainRo: true only then). */
+const roOffered = (config: unknown): boolean => (config as { domainRo?: unknown } | null)?.domainRo === true;
 function useG() {
-  const names = useContext(NamesCtx);
+  const { domain = 'garage', ...names } = useContext(NamesCtx);
   const d = useDisplay();
-  const p = (k: GKey, vars: Readonly<Record<string, string | number>> = {}): Pair => fill(G[k], { ...names, ...vars });
+  const p = (k: GKey, vars: Readonly<Record<string, string | number>> = {}): Pair => fill(forDomain(G[k], domain), { ...names, ...vars });
   return { p, s: (k: GKey, vars?: Readonly<Record<string, string | number>>) => txs(p(k, vars), d.pref, 'ta') };
 }
 function GT({ k, vars, inline = false, className }: { k: GKey; vars?: Readonly<Record<string, string | number>>; inline?: boolean; className?: string }) {
@@ -228,9 +231,26 @@ function CaseList() {
   const cmd = useCmd();
   const config = useConfig();
   const [cases, setCases] = useState<CaseListEntry[] | null>(null);
-  const [vehicle, setVehicle] = useState('Demo bike');
-  const [name, setName] = useState('Deepak');
-  const [nameTa, setNameTa] = useState('தீபக்');
+  // DEC-236: "/garage?domain=ro" (the home's RO entry) preselects the RO service; it is sent only when offered.
+  const [domain, setDomainState] = useState<GarageDomain>(() => (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('domain') === 'ro' ? 'ro' : 'garage'));
+  const ro = roOffered(config);
+  const formDomain: GarageDomain = ro ? domain : 'garage';
+  const [vehicle, setVehicle] = useState(DOMAIN_FORM[domain].subjectDefault);
+  const [name, setName] = useState(DOMAIN_FORM[domain].customer);
+  const [nameTa, setNameTa] = useState(DOMAIN_FORM[domain].customerTa);
+  const setDomain = (d: GarageDomain) => {
+    // Untouched defaults follow the domain; anything typed stays.
+    const was = DOMAIN_FORM[formDomain];
+    const to = DOMAIN_FORM[d];
+    if (vehicle === was.subjectDefault) setVehicle(to.subjectDefault);
+    if (name === was.customer) setName(to.customer);
+    if (nameTa === was.customerTa) setNameTa(to.customerTa);
+    setDomainState(d);
+  };
+  useEffect(() => {
+    // The flag is known only after /api/config: without it, an RO preselection falls back to the garage defaults.
+    if (config && !ro && domain === 'ro') setDomain('garage');
+  }, [config, ro]);
   const [lang, setLang] = useState<'hi' | 'en'>('hi');
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -262,6 +282,7 @@ function CaseList() {
             const r = await cmd<{ case_id: string }>('POST', '/api/cases', {
               vehicle_label: vehicle.trim(),
               customer_language: lang,
+              ...(ro ? { domain: formDomain } : {}),
               ...(name.trim() ? { customer_name: name.trim() } : {}),
               ...(nameTa.trim() ? { customer_name_ta: nameTa.trim() } : {}),
             });
@@ -271,8 +292,20 @@ function CaseList() {
           }}
         >
           <h2>New case</h2>
+          {ro && (
+            <div className="field">
+              <span>Service</span>
+              <div className="segmented" role="group" aria-label="Service" data-domain-field="yes">
+                {(['garage', 'ro'] as const).map((d) => (
+                  <button key={d} type="button" aria-pressed={formDomain === d} onClick={() => setDomain(d)} data-domain={d}>
+                    {DOMAIN_LABEL[d].en}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <label className="field">
-            <span>Vehicle</span>
+            <span>{DOMAIN_FORM[formDomain].subject.en}</span>
             <input value={vehicle} onChange={(e) => setVehicle(e.target.value)} maxLength={80} />
           </label>
           <label className="field">
@@ -317,6 +350,7 @@ function CaseList() {
                     <span>
                       {c.vehicle_label ?? c.case_id}
                       <span className="twin">
+                        {ro ? `${DOMAIN_LABEL[domainOfCase(c.case_id)].en} · ` : ''}
                         {c.items} item{c.items === 1 ? '' : 's'} · {c.opened_at ? new Date(c.opened_at).toLocaleString() : ''}
                       </span>
                     </span>
@@ -1827,6 +1861,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
   // Finale Phase 1 (fix 6): opening a case clears unsent drafts of any other case in this tab.
   useEffect(() => clearDrafts('garage', caseId), [caseId]);
   const flags = useGarageFlags();
+  const config = useConfig();
   const scenario = useScenario(view?.scenario_id ?? null);
   const [whatsReal, setWhatsReal] = useState(false);
   // B7: தமிழ் + English (default) | தமிழ் | English. Display only: nothing reaches the server.
@@ -1842,8 +1877,9 @@ function CaseScreen({ caseId }: { caseId: string }) {
   const [toastMsg, toast] = useToast();
   const errRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    void api<{ items: RateCardEntry[] }>('GET', '/api/rate-card').then((r) => r.ok && setCard(r.data.items));
-  }, []);
+    // DEC-230: an RO case asks for its own card; a garage case makes the same request as before.
+    void api<{ items: RateCardEntry[] }>('GET', domainOfCase(caseId) === 'ro' ? `/api/rate-card?case_id=${encodeURIComponent(caseId)}` : '/api/rate-card').then((r) => r.ok && setCard(r.data.items));
+  }, [caseId]);
   useEffect(() => {
     if (error) errRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [error]);
@@ -1873,7 +1909,8 @@ function CaseScreen({ caseId }: { caseId: string }) {
   }
   if (!view) return shell(<Skeleton lines={5} label={G.loadingCase.en} />);
 
-  const names = { name: view.customer_name, nameTa: view.customer_name_ta ?? view.customer_name };
+  const caseDomain = domainOfCase(view.case_id);
+  const names = { name: view.customer_name, nameTa: view.customer_name_ta ?? view.customer_name, ...(caseDomain === 'ro' ? { domain: caseDomain } : {}) };
   const drafts = view.items.filter((i) => i.state === 'PROPOSED');
   const activeSel = view.selection?.status === 'ACTIVE' ? view.selection : null;
   const inSel = (id: string) => !!activeSel && (activeSel.items.some((i) => i.item_id === id) || activeSel.deferred.some((d) => d.item_id === id));
@@ -2144,7 +2181,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
         <DisplayProvider side="mechanic" pref={pref}>
           {/* In the guided demo the pane is the workspace itself: no second app bar; the display toggle sits in the pinned bar. */}
           {!EMBEDDED && (
-            <AppBar role={<Tx p={G.garage} inline />} wide={liveHead}>
+            <AppBar role={<Tx p={forDomain(G.garage, caseDomain)} inline />} wide={liveHead}>
               <UpdatedAgo transport={transport} updatedAt={updatedAt} />
               <DisplayToggle side="mechanic" pref={pref} onChange={setPref} />
             </AppBar>
@@ -2176,6 +2213,13 @@ function CaseScreen({ caseId }: { caseId: string }) {
                     <Chip>
                       <Icon name="chat" size={16} /> {view.customer_language === 'hi' ? <span lang="hi">हिन्दी</span> : 'English'}
                     </Chip>
+                    {(caseDomain === 'ro' || roOffered(config)) && (
+                      <Chip>
+                        <Icon name="wrench" size={16} /> <span data-case-domain={caseDomain}>
+                          <Tx p={DOMAIN_LABEL[caseDomain]} inline />
+                        </span>
+                      </Chip>
+                    )}
                     {!readOnly && (
                       <StatusPill tone={stage === 'stageConfirmed' ? 'confirmed' : stage === 'stageReauth' ? 'stale' : 'pending'} icon={stage === 'stageConfirmed' ? 'check' : stage === 'stageReauth' ? 'alert' : 'clock'}>
                         <span data-stage={stage}>
