@@ -270,3 +270,36 @@ Start the app with `GL_VOICE=1` (add `GL_VOICE_DEBUG=1` locally to type commands
 6. **Wide screens unchanged.** On a laptop wider than 1100 px, the voice panel is the expandable "Voice N" panel with the labelled mic pill, exactly as before.
 
 Automated: `npm run build && node scripts/voice-mobile-check.ts` asserts by bounding boxes, at 390x844 and 360x740, that the mic, toast and sheet never meet the primary bottom button or its bar (screenshots in /tmp/gl-mobile-voice/).
+
+## 15. Verify showcase: confirmation fingerprint, QR, chain explorer, signed head (about 8 minutes)
+
+Start the app with `GL_SIGNING_KEY_FILE=<a path outside DATA_DIR>` (for example `/tmp/gl-keys/signing.pem`; it is generated at start when missing). Use a Live or Sample case with three sent items and the customer link open on a phone. Keep a second device (or a private window) for the juror.
+
+1. **Confirm.** On the phone, choose two items and tap Confirm.
+   Expect: the confirmed screen shows a "Confirmation code" card below the Receipt button: two groups of four characters (like `ab12 cd34`), the caption "A short code for this confirmation. Compare it on the receipt.", and a QR code.
+2. **Nothing covered.** Scroll the confirmed screen to the top, then to the bottom.
+   Expect: the code and the QR never overlap the Receipt button or the "See all work" bar.
+3. **Download the record.** Tap Receipt, then Download record.
+   Expect: a `greenlight-record-….json` file is saved on the phone.
+4. **Scan.** Scan the QR with the juror device's camera.
+   Expect: the juror device opens `/verify` and shows "Fingerprint from the confirmation QR: <8 characters>… (full 64-character hash)".
+5. **Check the file.** On the juror device, choose or paste the record file from step 3.
+   Expect: VALID, and a green line "Fingerprint match: entry N (CUSTOMER_CONFIRM) has exactly this hash, and every entry up to it is linked and unchanged."
+6. **Later entries.** On the garage screen, add one more item and send it. On the phone, download the record again; check that new file on the juror device with the same QR address.
+   Expect: still a fingerprint match at the same entry N, with "1 entry was added after it" (or the number of new entries).
+7. **Short code.** On the juror device open `/verify#fp=<the 8 characters from step 1, no space>` and check the same file.
+   Expect: "Short code match (weaker): …" at the same entry.
+8. **Mismatch.** Open `/verify#h=` followed by 64 zeros, and check the same file.
+   Expect: red "No event with this fingerprint in this record."
+9. **No fragment.** Open plain `/verify` and check the same file.
+   Expect: no fingerprint line at all; the page looks as before.
+10. **Chain explorer.** Open "How this record is chained".
+    Expect: one row per entry (entry, event, by Mechanic/Customer/System, time, hash and previous hash, 8 characters each) with "linked" ticks; no item names, prices or transcripts; below the table, "This server signs each record's latest entry with its Ed25519 key <16 characters>…".
+11. **Tampering demo.** Tap "Try tampering".
+    Expect: INVALID; in the chain explorer the changed entry shows "fails" and later rows "not checked".
+12. **Public key.** Open `/api/signing-key`.
+    Expect: JSON with `key_id` (the same 16 characters as step 10), `public_key_pem` and `"algorithm":"Ed25519"`; no private key.
+13. **Keyless.** Restart without `GL_SIGNING_KEY_FILE`; open `/verify`, check any record and open the chain explorer.
+    Expect: "This server does not sign records."; `/api/signing-key` answers 404; everything else works as before.
+
+Wording: the signature shows origin only (this server signed this head). Its time is this server's own clock, not an independent time source. Automated: `npm run build && node scripts/verify-showcase-check.ts` (port 3210, Chrome debug port 3211; screenshots in /tmp/gl-verify/).
