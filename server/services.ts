@@ -6,7 +6,8 @@ import path from 'node:path';
 import type { Command } from '../src/engine/commands.ts';
 import type { RateCard } from '../src/engine/rate-card.ts';
 import { CaseStore, type ExecuteResult } from '../src/ledger/case-store.ts';
-import { loadRateCardFile } from '../src/ledger/rate-card-file.ts';
+import { cardSelector, loadDomainCard } from '../src/ledger/rate-card-file.ts';
+import type { DomainCard } from '../src/understand/domain-pack.ts';
 import { loadLibrary, recordedStt, recordedTranslate, recordedTts, translateKey, type RecordedLibrary } from '../src/speech/recorded.ts';
 import { stripVocative } from '../src/understand/translation.ts';
 import { sarvamStt, type SttProvider } from '../src/speech/stt.ts';
@@ -42,7 +43,10 @@ export interface Services {
   readonly config: Config;
   readonly now: () => Date;
   readonly log: (line: string) => void;
+  /** The garage card (every case without the "ro-" prefix). */
   readonly rateCard: RateCard;
+  /** DEC-230: the card of a case's domain, chosen by its ID prefix; throws DomainCardUnavailable (no fallback). */
+  cardFor(caseId: string): DomainCard;
   readonly voices: Voices;
   readonly store: CaseStore;
   readonly sessions: SessionStore;
@@ -85,10 +89,14 @@ function glossFor(lib: RecordedLibrary, cfg: SpeechConfig, text: string, source:
 export async function createServices(config: Config, overrides: ServiceOverrides = {}): Promise<Services> {
   const now = overrides.now ?? (() => new Date());
   const log = overrides.log ?? ((line: string) => console.log(line));
-  const rateCard = loadRateCardFile(path.resolve('config/rate-card.json'));
+  // DEC-230: the garage card loads at boot as before (a broken garage card stops the server, as it did); the RO card
+  // loads on first use by an "ro-" case, and if it is broken only those cases fail, visibly.
+  const configDir = path.resolve('config');
+  const rateCard = loadDomainCard('garage', configDir);
+  const cardFor = cardSelector((d) => (d === 'garage' ? rateCard : loadDomainCard(d, configDir)));
   const voices = parseVoices(JSON.parse(readFileSync(path.resolve('config/voices.json'), 'utf8')));
   const dataDir = path.resolve(config.dataDir);
-  const store = new CaseStore({ dir: path.join(dataDir, 'cases'), deps: { rateCard, now: () => now().toISOString(), newId } });
+  const store = new CaseStore({ dir: path.join(dataDir, 'cases'), depsFor: (caseId) => ({ rateCard: cardFor(caseId), now: () => now().toISOString(), newId }) });
   const reports = await store.boot();
   for (const r of reports) if (r.integrity === 'BROKEN') log(`case ${r.case_id} is read-only: ${r.reason ?? 'failed verification'}`);
   const sessions = await SessionStore.open(path.join(dataDir, 'sessions.json'), now, { passcode: config.garagePasscode, log });
@@ -107,6 +115,7 @@ export async function createServices(config: Config, overrides: ServiceOverrides
     spend,
     config: speechConfig,
     rateCard,
+    cardFor,
     now: () => now().getTime(),
     log,
   });
@@ -115,7 +124,7 @@ export async function createServices(config: Config, overrides: ServiceOverrides
     ? (overrides.library ?? loadLibrary({ manifest: path.join(samplesDir, 'recorded', 'manifest.json'), audioDir: path.join(samplesDir, 'recorded-audio'), samplesDir, audioMode: config.sampleAudio }))
     : null;
   if (library) log(`sample mode: ${library.manifest.translate.length} recorded translations, ${library.manifest.stt.length} transcripts, ${library.manifest.tts.length} voice clips listed (audio ${config.sampleAudio === 'off' ? 'off' : 'played only if its file exists'})`);
-  const sampleSpeech = library ? new SpeechService({ stt: recordedStt(library), translate: recordedTranslate(library), spend, config: speechConfig, rateCard, now: () => now().getTime(), log }) : null;
+  const sampleSpeech = library ? new SpeechService({ stt: recordedStt(library), translate: recordedTranslate(library), spend, config: speechConfig, rateCard, cardFor, now: () => now().getTime(), log }) : null;
   const sampleAudio = library ? new ReadbackAudio({ provider: recordedTts(library), voices, spend, now: () => now().getTime() }) : null;
   const isSampleCase = (caseId: string) => library !== null && (config.mode === 'sample' || caseId.startsWith('s-'));
   const speechFor = (caseId: string) => (isSampleCase(caseId) && sampleSpeech ? sampleSpeech : speech);
@@ -135,6 +144,7 @@ export async function createServices(config: Config, overrides: ServiceOverrides
     now,
     log,
     rateCard,
+    cardFor,
     voices,
     store,
     sessions,
@@ -163,7 +173,7 @@ export async function createServices(config: Config, overrides: ServiceOverrides
       const v = view(caseId);
       if (!v || v.state.case_id === null) return null;
       const a = audioFor(caseId);
-      return customerView(v.state, { rateCard, speech: a.status(v.state.customer_language), integrity: v.integrity, lines: v.lines, glossFor: glossViewFor(caseId), sample: isSampleCase(caseId), scenarioId: caseId.startsWith('s-') ? (caseId.split('-')[1]?.toUpperCase() ?? null) : null, hasAudio: (text) => a.has(v.state.customer_language, text) });
+      return customerView(v.state, { rateCard: cardFor(caseId), speech: a.status(v.state.customer_language), integrity: v.integrity, lines: v.lines, glossFor: glossViewFor(caseId), sample: isSampleCase(caseId), scenarioId: caseId.startsWith('s-') ? (caseId.split('-')[1]?.toUpperCase() ?? null) : null, hasAudio: (text) => a.has(v.state.customer_language, text) });
     },
 
     mechanicViewFor(caseId) {
@@ -174,7 +184,7 @@ export async function createServices(config: Config, overrides: ServiceOverrides
       return mechanicView(v.state, {
         caseId,
         lines: v.lines,
-        rateCard,
+        rateCard: cardFor(caseId),
         speech: a.status(v.state.customer_language),
         integrity: v.integrity,
         integrityReason: v.reason,

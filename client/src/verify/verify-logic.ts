@@ -2,12 +2,22 @@
 // then a re-fold of the events with the real engine to recompute what was authorised and compare it with the printed
 // receipt in the file. Nothing is sent anywhere.
 import rateCardJson from '../../../config/rate-card.json';
+import roRateCardJson from '../../../config/domains/ro/rate-card.json';
 import { parseRateCard, type RateCard } from '../../../src/engine/rate-card.ts';
+import { domainOfCase, type Domain } from '../../../src/understand/domain-pack.ts';
 import { buildReceipt, checkPrintedReceipt, ReceiptError, RECEIPT_FORMAT, type PrintedCheck, type Receipt } from '../../../src/render/receipt.ts';
 import { parseChainLines, verifyChainWith, webCryptoSha256, type ChainLine, type Sha256Hex } from '../../../src/ledger/verify-core.ts';
 
-let card: RateCard | null = null;
-const rateCard = (): RateCard => (card ??= parseRateCard(rateCardJson));
+// DEC-230: both domain cards are bundled; a record's case ID prefix ("ro-" = RO service) picks the card, never the other.
+const cards = new Map<Domain, RateCard>();
+const CARD_JSON: Record<Domain, unknown> = { garage: rateCardJson, ro: roRateCardJson };
+export const rateCardFor = (caseId: string): RateCard => {
+  const d = domainOfCase(caseId);
+  let c = cards.get(d);
+  if (!c) cards.set(d, (c = parseRateCard(CARD_JSON[d])));
+  return c;
+};
+const caseIdOf = (lines: readonly ChainLine[]): string => String((lines[0]?.event as { case_id?: unknown } | undefined)?.case_id ?? '');
 
 export type VerifyReport =
   | { readonly kind: 'unreadable'; readonly message: string }
@@ -46,7 +56,7 @@ function recompute(lines: readonly ChainLine[], printed: unknown): { receipt: Re
   const g = (printed as { generated_at?: unknown } | null)?.generated_at;
   const at = typeof g === 'string' && Number.isFinite(Date.parse(g)) ? g : String((lines.at(-1)?.event as { at?: unknown } | undefined)?.at ?? '2000-01-01T00:00:00.000Z');
   try {
-    return { receipt: buildReceipt(lines, rateCard(), at), note: null, printed: checkPrintedReceipt(printed, lines) };
+    return { receipt: buildReceipt(lines, rateCardFor(caseIdOf(lines)), at), note: null, printed: checkPrintedReceipt(printed, lines) };
   } catch (err) {
     const msg = err instanceof ReceiptError && err.code === 'NO_CONFIRMATION' ? 'The entries are intact, but nothing in them was confirmed.' : `The entries are linked correctly, but they do not replay as a valid case (${err instanceof Error ? err.message : 'error'}).`;
     return { receipt: null, note: msg, printed: { ok: false, mismatches: [msg] } };

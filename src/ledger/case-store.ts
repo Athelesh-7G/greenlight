@@ -12,7 +12,7 @@ import { sha256Hex } from './hash.ts';
 import { nodeLedgerIO, type LedgerIO } from './io.ts';
 import { loadCase, type Integrity } from './replay.ts';
 
-export type StoreCode = 'LEDGER_BROKEN' | 'LEDGER_WRITE_FAILED' | 'INVALID_CASE_ID' | 'CASE_NOT_FOUND' | 'INTERNAL';
+export type StoreCode = 'LEDGER_BROKEN' | 'LEDGER_WRITE_FAILED' | 'INVALID_CASE_ID' | 'CASE_NOT_FOUND' | 'RATE_CARD_UNAVAILABLE' | 'INTERNAL';
 
 export type ExecuteResult =
   | { readonly ok: true; readonly duplicate: false; readonly lines: readonly LedgerLine[]; readonly state: CaseState }
@@ -48,20 +48,27 @@ const CASE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 export interface CaseStoreOptions {
   /** Directory holding <case_id>.jsonl files (e.g. data/cases). */
   readonly dir: string;
-  readonly deps: EngineDeps;
+  /** One set of deps for every case (tests, scripts), or ... */
+  readonly deps?: EngineDeps;
+  /** ... DEC-230: deps per case, so each case gets its domain's rate card. Throwing means "this case's card is
+   * unavailable": its commands fail with RATE_CARD_UNAVAILABLE; nothing falls back to another card. */
+  readonly depsFor?: (caseId: string) => EngineDeps;
   readonly io?: LedgerIO;
 }
 
 export class CaseStore {
   private readonly dir: string;
-  private readonly deps: EngineDeps;
+  private readonly depsFor: (caseId: string) => EngineDeps;
   private readonly io: LedgerIO;
   private readonly cases = new Map<string, Runtime>();
   private readonly queues = new Map<string, Promise<void>>();
 
   constructor(options: CaseStoreOptions) {
     this.dir = options.dir;
-    this.deps = options.deps;
+    const { deps, depsFor } = options;
+    if (depsFor) this.depsFor = depsFor;
+    else if (deps) this.depsFor = () => deps;
+    else throw new Error('CaseStore needs deps or depsFor');
     this.io = options.io ?? nodeLedgerIO;
   }
 
@@ -88,14 +95,22 @@ export class CaseStore {
     const loaded = loadCase(text);
     const rt: Runtime = { state: loaded.state, lines: [...loaded.lines], integrity: loaded.integrity, reason: loaded.reason, bytes: loaded.valid_bytes, needsReload: false };
     let recovered = false;
-    if (loaded.integrity === 'OK' && loaded.partial !== null) {
+    // DEC-230: the recovery note needs this case's deps; if its card is unavailable the partial line stays where it
+    // is (replay ignores it) and the case's commands fail visibly until the card loads.
+    let deps: EngineDeps | null = null;
+    try {
+      deps = this.depsFor(caseId);
+    } catch {
+      deps = null;
+    }
+    if (loaded.integrity === 'OK' && loaded.partial !== null && deps !== null) {
       // Explicit, journalled recovery: keep the bytes in <case>.partial, cut them from the ledger, note it.
       await this.io.appendDurable(path.join(this.dir, `${caseId}.partial`), loaded.partial.endsWith('\n') ? loaded.partial : `${loaded.partial}\n`);
       await this.io.truncate(file, loaded.valid_bytes);
       const note = recoveryNoteEvent(
         caseId,
         `incomplete final line (${Buffer.byteLength(loaded.partial, 'utf8')} bytes, sha256 ${sha256Hex(loaded.partial)}) moved to ${caseId}.partial`,
-        this.deps,
+        deps,
       );
       const lines = buildLines(rt.lines.at(-1) ?? null, [note]);
       const data = serializeLines(lines);
@@ -170,7 +185,13 @@ export class CaseStore {
       return { ok: false, code: 'LEDGER_BROKEN', message: `This case cannot be changed; its record failed verification (${rt.reason ?? 'unknown'})` };
     }
 
-    const decision = decide(rt.state, command, this.deps);
+    let deps: EngineDeps;
+    try {
+      deps = this.depsFor(caseId);
+    } catch (e) {
+      return { ok: false, code: 'RATE_CARD_UNAVAILABLE', message: e instanceof Error ? e.message : String(e) };
+    }
+    const decision = decide(rt.state, command, deps);
     if (!decision.ok) return decision;
     if (decision.duplicate) return { ok: true, duplicate: true, event_ids: decision.event_ids, state: rt.state };
 

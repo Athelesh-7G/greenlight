@@ -1,0 +1,28 @@
+{
+  "label": "illustrative prices",
+  "note": "Illustrative synthetic prices for the prototype, not market prices.",
+  "currency": "INR",
+  "items": [
+    {
+      "key": "ro_visit",
+      "labels": { "en": "Service visit / inspection", "hi": "सर्विस विज़िट", "ta": "சர்வீஸ் விசிட்" },
+      "unit_price_paise": 29900,
+      "aliases": ["service visit", "visit charge", "சர்வீஸ் விசிட்", "விசிட்"],
+      "aliases_hi": ["सर्विस विज़िट", "विज़िट चार्ज", "विज़िट"]
+    },
+    {
+      "key": "ro_sediment_filter",
+      "labels": { "en": "Sediment (spun) filter", "hi": "सेडिमेंट फ़िल्टर", "ta": "செடிமென்ட் ஃபில்டர்" },
+      "unit_price_paise": 30000,
+      "aliases": ["sediment filter", "spun filter", "ஸ்பன் ஃபில்டர்", "செடிமென்ட் ஃபில்டர்"],
+      "aliases_hi": ["स्पन फ़िल्टर", "सेडिमेंट फ़िल्टर"]
+    },
+    {
+      "key": "ro_membrane",
+      "labels": { "en": "RO membrane", "hi": "आरओ मेम्ब्रेन", "ta": "ஆர்ஓ மெம்பரேன்" },
+      "unit_price_paise": 180000,
+      "aliases": ["ro membrane", "membrane", "ஆர்ஓ மெம்பரேன்", "மெம்பரேன்"],
+      "aliases_hi": ["आरओ मेम्ब्रेन", "मेम्ब्रेन"]
+    }
+  ]
+}

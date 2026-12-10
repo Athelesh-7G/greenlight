@@ -3,6 +3,7 @@
 // clause that says it (GL-10); anything that names no known part goes to "Needs attention" (DEC-58).
 import { normalizeForMatch } from '../engine/phrase.ts';
 import type { RateCard } from '../engine/rate-card.ts';
+import { packOf, type FindingLists } from './domain-pack.ts';
 
 export interface Finding {
   readonly index: number;
@@ -37,18 +38,8 @@ const CAN_WAIT = ['அப்புறம் பார்த்துக்கல
 const NEGATION = ['இல்லை', 'இல்ல', 'வேண்டாம்', 'not', 'no need', 'illa', 'vendam', 'ஆகலை', 'ஆகல', 'ஆகவில்லை', 'தேவையில்லை', 'தேவையில்ல', 'தேவை இல்லை'];
 /** A clause-initial அப்புறம் ("and then") is a sequence word, not "later", unless the clause ends in a -லாம் ("can") verb. */
 const SEQUENCE_START = ['அப்புறம்', 'அப்பறம்', 'அப்புறமா', 'அப்பறமா', 'அப்றம்', 'அப்றமா', 'appuram', 'apram', 'appurama', 'aprama'];
-/** A part-like word that names no rate-card item and needs diagnosis: always Needs attention (DEC-58), never "oil". */
-const TOPIC = ['leak', 'லீக்', 'லீக்கேஜ்', 'leakage'];
-const SUPPRESSED_BY_TOPIC = new Set(['engine_oil']);
-/** Finale Phase 3 (DEC-177): within ONE clause, naming the second item means the first is only its location ("பின் டயர்ல
- * பஞ்சர்", "tyre-ல puncture": a puncture repair, not a new front tyre). Inert if a key is not on the card. */
-const SUPPRESSED_IN_CLAUSE_BY: Readonly<Record<string, readonly string[]>> = { front_tyre: ['puncture_repair'] };
-/** Finale Phase 4 D3 (DEC-181): what makes a clause with no card item worth a Needs-attention entry. A PART word (a
- * two-wheeler part that is not on the card) or a REPAIR word (a change or repair verb, or a fault word). A clause with
- * neither ("So", "Also", "Okay", "பண்ணிடலாம் அண்ணா", "பிரச்சனை இல்ல") creates nothing; its words stay in the turn. Tamil
- * forms are loanword spellings of the English part names plus the verbs already used in this file's tests. */
-const PART_WORDS = ['silencer', 'சைலன்சர்', 'சைலென்சர்', 'mirror', 'மிரர்', 'seat', 'சீட்', 'stand', 'ஸ்டாண்ட்', 'handle', 'ஹேண்டில்', 'gear', 'கியர்', 'meter', 'மீட்டர்', 'speedometer', 'wiring', 'வயரிங்', 'indicator', 'இண்டிகேட்டர்', 'mudguard', 'suspension', 'shock absorber', 'ஷாக்', 'wheel', 'வீல்', 'rim', 'ரிம்', 'spoke', 'bearing', 'பேரிங்', 'kick', 'கிக்', 'self start', 'piston', 'பிஸ்டன்', 'valve', 'gasket', 'radiator', 'tank', 'டேங்க்', 'lock', 'லாக்', 'disc', 'டிஸ்க்', 'fork', 'tail light', 'light', 'லைட்'];
-const REPAIR_WORDS = ['மாத்த', 'மாற்ற', 'மாத்து', 'மாத்தி', 'ரிப்பேர்', 'சரி பண்ண', 'சரிபண்ண', 'ஒட்ட', 'சர்வீஸ்', 'repair', 'change', 'replace', 'fix', 'service', 'பிரச்சனை', 'பிரச்னை', 'problem', 'சத்தம்', 'noise', 'லூஸ்', 'loose', 'தேஞ்ச', 'worn', 'உடைஞ்ச', 'உடைந்த', 'broken', 'கிழிஞ்ச', 'அடைச்ச', 'போச்சு', 'போயிடுச்சு', 'வேலை செய்யல', 'work ஆகல', 'damage'];
+// The domain word lists (topic, part and repair words, clause suppressions) come from the case's domain pack
+// (DEC-230, src/understand/domain-pack.ts); the garage pack holds the lists this file had before (DEC-58, DEC-177, DEC-181).
 /** "no problem" is reassurance, not a fault */
 const NO_PROBLEM = ['பிரச்சனை இல்லை', 'பிரச்சனை இல்ல', 'பிரச்னை இல்ல', 'problem இல்ல', 'no problem', 'problem illa'];
 const VOCATIVES = ['அண்ணா', 'அண்ணே', 'அண்ணன்', 'anna', 'annan', 'anne', 'bro', 'sir', 'சார்'];
@@ -56,6 +47,10 @@ const REFERENCES = ['இதை', 'அதை', 'இது', 'அது', 'இத'
 
 const LATIN = /\p{Script=Latin}/u;
 const LETTER = /[\p{L}\p{M}]/u;
+const DEVANAGARI = /[\u0900-\u097F]/u;
+/** DEC-232: Hindi inflection endings a Devanagari alias may carry ("टायरों"); any other continuation is another word
+ * ("वायर" must not match inside "वायरिंग"). */
+const HI_SUFFIX = /^(?:ों|ें|े|ो|ी|ा|ं)?(?![\p{L}\p{M}])/u;
 
 /** Index of a normalised needle in a normalised haystack, respecting word starts (and word ends for Latin). */
 function findPhrase(hay: string, needle: string, from = 0): number {
@@ -64,7 +59,8 @@ function findPhrase(hay: string, needle: string, from = 0): number {
     const before = hay[i - 1] ?? ' ';
     const after = hay[i + needle.length] ?? ' ';
     const startOk = !LETTER.test(before);
-    const endOk = !LATIN.test(needle.at(-1) ?? '') || !LATIN.test(after);
+    const last = needle.at(-1) ?? '';
+    const endOk = DEVANAGARI.test(last) ? HI_SUFFIX.test(hay.slice(i + needle.length)) : !LATIN.test(last) || !LATIN.test(after);
     if (startOk && endOk) return i;
     i = hay.indexOf(needle, i + 1);
   }
@@ -143,8 +139,11 @@ function urgencyOf(norm: string): { negated: boolean; urgency: Finding['urgency'
   return { negated, urgency };
 }
 
-export function extractFindings(transcript: string, card: RateCard): Extraction {
+export function extractFindings(transcript: string, card: RateCard, lists: FindingLists = packOf(card).findings): Extraction {
   const aliases = mechanicAliases(card);
+  const TOPIC = lists.topic_words;
+  const SUPPRESSED_BY_TOPIC = new Set(lists.suppressed_by_topic);
+  const SUPPRESSED_IN_CLAUSE_BY = lists.suppressed_in_clause_by;
   const findings: Array<{ key: string; start: number; end: number; urgency: Finding['urgency']; urgency_phrase: string | null; lastClause: number }> = [];
   const unmatched: Unmatched[] = [];
   const cs = clauses(transcript);
@@ -226,7 +225,7 @@ export function extractFindings(transcript: string, card: RateCard): Extraction 
 
   return {
     findings: findings.map((f, index) => ({ index, key: f.key, source_phrase: transcript.slice(f.start, f.end), start: f.start, end: f.end, urgency: f.urgency, urgency_phrase: f.urgency_phrase })),
-    unmatched: needsAttention(transcript, unmatched, findings).map((u, index) => ({ ...u, index })),
+    unmatched: needsAttention(transcript, unmatched, findings, lists).map((u, index) => ({ ...u, index })),
   };
 }
 
@@ -243,7 +242,8 @@ function hasWord(norm: string, list: readonly string[]): string | null {
  * creates nothing; (2) a repair-only entry next to an unknown-part entry joins it; (3) one entry per unknown part
  * (the next clause about the same part joins it; a later, separate mention adds nothing). "Next to" means no card
  * item and no other kept entry in between (dropped fillers may be). Every entry stays an exact transcript slice. */
-function needsAttention(transcript: string, list: readonly Unmatched[], found: ReadonlyArray<{ start: number }>): Unmatched[] {
+function needsAttention(transcript: string, list: readonly Unmatched[], found: ReadonlyArray<{ start: number }>, lists: FindingLists): Unmatched[] {
+  const { part_words: PART_WORDS, repair_words: REPAIR_WORDS, topic_words: TOPIC } = lists;
   type E = { start: number; end: number; part: string | null; verb: boolean; topic: boolean };
   const kept: E[] = [];
   for (const u of list) {

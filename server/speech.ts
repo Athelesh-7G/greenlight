@@ -126,6 +126,8 @@ export class SpeechService {
   private readonly tr: TranslateProvider | null;
   private readonly spend: SpendGuard;
   private readonly card: RateCard;
+  /** DEC-230: the rate card of a case's domain (keyterms, meaning gate); default: the one card. */
+  private readonly cardFor: ((caseId: string) => RateCard) | null;
   private readonly limiter: RateLimiter;
   private readonly now: () => number;
   private readonly drafts = new Map<string, Draft>();
@@ -141,7 +143,7 @@ export class SpeechService {
   /** B6: recorded providers are replayed from files: no spend reservation, no usage line. */
   readonly recorded: boolean;
 
-  constructor(opts: { stt: SttProvider | null; translate: TranslateProvider | null; spend: SpendGuard; config: SpeechConfig; rateCard: RateCard; now: () => number; log?: (line: string) => void }) {
+  constructor(opts: { stt: SttProvider | null; translate: TranslateProvider | null; spend: SpendGuard; config: SpeechConfig; rateCard: RateCard; cardFor?: (caseId: string) => RateCard; now: () => number; log?: (line: string) => void }) {
     this.log = opts.log ?? (() => {});
     this.recorded = (opts.stt !== null && 'recorded' in opts.stt) || (opts.translate !== null && 'recorded' in opts.translate);
     this.stt = opts.stt;
@@ -149,6 +151,7 @@ export class SpeechService {
     this.spend = opts.spend;
     this.config = opts.config;
     this.card = opts.rateCard;
+    this.cardFor = opts.cardFor ?? null;
     this.now = opts.now;
     this.limiter = new RateLimiter(40, 60_000, opts.now);
   }
@@ -158,8 +161,12 @@ export class SpeechService {
   }
 
   /** Rate-card speech hints within the provider limit of 50 x 64 chars: round-robin over items, native script first (DEC-178). */
-  keyterms(role: 'mechanic' | 'customer'): string[] {
-    return keytermsFor(this.card, role);
+  keyterms(role: 'mechanic' | 'customer', caseId?: string): string[] {
+    return keytermsFor(caseId === undefined ? this.card : this.cardOf(caseId), role);
+  }
+
+  private cardOf(caseId: string): RateCard {
+    return this.cardFor ? this.cardFor(caseId) : this.card;
   }
 
   private draftKey(caseId: string, commandId: string): string {
@@ -219,7 +226,7 @@ export class SpeechService {
     if (fwd.status !== 'ok' || !fwd.text) return { ok: false, outcome: fwd };
     const back = target === 'ta' ? { status: 'ok' as const, text: fwd.text } : await this.translate(caseId, fwd.text, target, 'ta');
     const backText = back.status === 'ok' ? back.text : null;
-    const preview: AnswerPreview = { id: newPreviewId(), case_id: caseId, text_hash: textHash(caseId, text), target, translated: fwd.text, back: backText, check: checkTranslation({ source: fwd.sent_text, hindi: fwd.text, back: backText, card: this.card, reviewed: text }), provenance: fwd.provenance, at: this.now() };
+    const preview: AnswerPreview = { id: newPreviewId(), case_id: caseId, text_hash: textHash(caseId, text), target, translated: fwd.text, back: backText, check: checkTranslation({ source: fwd.sent_text, hindi: fwd.text, back: backText, card: this.cardOf(caseId), reviewed: text }), provenance: fwd.provenance, at: this.now() };
     this.previews.set(preview.id, preview);
     if (this.previews.size > 500) this.previews.delete(this.previews.keys().next().value!);
     return { ok: true, preview };
@@ -242,7 +249,7 @@ export class SpeechService {
       const b = await this.translate(caseId, outcome.text, target, 'ta');
       back = b.status === 'ok' ? b.text : null;
     }
-    const check = outcome.status === 'ok' && outcome.text ? checkTranslation({ source: outcome.sent_text, hindi: outcome.text, back, card: this.card, reviewed }) : { ok: true, issues: [] };
+    const check = outcome.status === 'ok' && outcome.text ? checkTranslation({ source: outcome.sent_text, hindi: outcome.text, back, card: this.cardOf(caseId), reviewed }) : { ok: true, issues: [] };
     const p: ReasonPreview = { id: newPreviewId(), case_id: caseId, item_id: item.item_id, item_version: item.version, source_text: sourceText, outcome, back, check, at: this.now() };
     this.reasonPreviews.set(p.id, p);
     if (this.reasonPreviews.size > 500) this.reasonPreviews.delete(this.reasonPreviews.keys().next().value!);
@@ -280,7 +287,7 @@ export class SpeechService {
       return r;
     }
     const b = await this.translate(caseId, hindi, lang, 'ta');
-    const r: ReasonCheck = b.status === 'ok' && b.text ? { status: 'ok', back: b.text, check: checkTranslation({ source, hindi, back: b.text, card: this.card, reviewed }) } : { status: 'failed', message: translationMessage(b.category) };
+    const r: ReasonCheck = b.status === 'ok' && b.text ? { status: 'ok', back: b.text, check: checkTranslation({ source, hindi, back: b.text, card: this.cardOf(caseId), reviewed }) } : { status: 'failed', message: translationMessage(b.category) };
     this.reasonChecks.set(key, r);
     if (this.reasonChecks.size > 2000) this.reasonChecks.delete(this.reasonChecks.keys().next().value!);
     return r;
@@ -347,9 +354,9 @@ export class SpeechService {
       reservations.push(r);
     }
     const t0 = this.now();
-    const opts = { model: cfg.model, mode: cfg.mode, language_code: languageCode, ...(cfg.keyterms ? { keyterms: this.keyterms(role) } : {}) } as const;
+    const opts = { model: cfg.model, mode: cfg.mode, language_code: languageCode, ...(cfg.keyterms ? { keyterms: this.keyterms(role, caseId) } : {}) } as const;
     const t = this.config.translation_stt;
-    const altOpts = { model: t.model, mode: t.mode, language_code: t.language_code === 'auto' ? null : t.language_code, ...(t.keyterms ? { keyterms: this.keyterms('mechanic') } : {}) } as const;
+    const altOpts = { model: t.model, mode: t.mode, language_code: t.language_code === 'auto' ? null : t.language_code, ...(t.keyterms ? { keyterms: this.keyterms('mechanic', caseId) } : {}) } as const;
     const stt = this.stt;
     // Phase 1.1: the one or two sibling calls share one operation state. The first terminal failure (or the operation
     // deadline) ends the operation: the sibling makes no further attempt and its in-flight request is aborted locally;
@@ -416,7 +423,7 @@ export class SpeechService {
       const recorded = this.tr.provenance?.(sent, CODE[source], CODE[target], opts) ?? null;
       // A replayed result has no latency of its own (never show the historical provider latency as this request's).
       const latency_ms = recorded ? 0 : this.now() - t0;
-      const out = normaliseItemNames(raw.trim(), this.card);
+      const out = normaliseItemNames(raw.trim(), this.cardOf(caseId));
       const guard = guardNumbers(sent, out);
       if (!guard.ok) return { ...failed('guard_number', { latency_ms }), detail: formatDetail('guard_number', null, guard.extra.join(', ')) };
       if (!out) return failed('empty', { latency_ms });
