@@ -43,6 +43,9 @@ export interface Config {
   readonly liveClip: boolean;
   /** Upgrade prep (DEC-203): GL_VOICE=1 mounts the voice-command layer (server/voice-routes.ts, client VoiceLayer). Default off. */
   readonly voice: boolean;
+  /** DEC-307: GL_VOICE_DEBUG=1 (with GL_VOICE=1) adds a typed-command box and the gated command-text routes, which
+   * register typed text exactly like a transcript (no speech-to-text, no spend). Default off; never set in a deploy file. */
+  readonly voiceDebug: boolean;
   /** Upgrade prep (DEC-201): GL_DOMAIN_RO=1 offers the RO / water-purifier service ("ro-" case IDs). Default off. */
   readonly domainRo: boolean;
   /** Upgrade prep (DEC-202): GL_TELUGU=1 offers Telugu as a customer language. Default off. */
@@ -56,6 +59,7 @@ export interface PublicConfig {
   readonly liveDemoUrl: string | null;
   /** Upgrade flags: present (true) only when on, so /api/config is byte-identical to before with every flag off. */
   readonly voice?: true;
+  readonly voiceDebug?: true;
   readonly domainRo?: true;
   readonly telugu?: true;
 }
@@ -153,6 +157,7 @@ export function loadConfig(env: Env): Config {
     publicUrlError: publicUrl && !publicUrl.ok ? publicUrl.reason : null,
     liveClip: clipFlag === '1',
     voice: flag01('GL_VOICE'),
+    voiceDebug: flag01('GL_VOICE_DEBUG'),
     domainRo: flag01('GL_DOMAIN_RO'),
     telugu: flag01('GL_TELUGU'),
   });
@@ -184,6 +189,7 @@ export function publicConfig(config: Config): PublicConfig {
     sampleEnabled: config.sampleEnabled,
     liveDemoUrl: config.liveDemoUrl,
     ...(config.voice ? { voice: true as const } : {}),
+    ...(config.voice && config.voiceDebug ? { voiceDebug: true as const } : {}),
     ...(config.domainRo ? { domainRo: true as const } : {}),
     ...(config.telugu ? { telugu: true as const } : {}),
   };

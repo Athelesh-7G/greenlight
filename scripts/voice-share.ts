@@ -30,13 +30,26 @@ export function classify(action: string): Share {
   return 'tap-only';
 }
 
-const rows = STEPS.map((s) => ({ step: s.id, control: S1_CONTROLS[s.id][0]!, share: classify(S1_CONTROLS[s.id][0]!) }));
+/** Policy v2 (DEC-303): voice can point at (highlight) a tap-only control; the person still taps it. Counted apart. */
+export const highlighted = (action: string): boolean => VOICE_ACTIONS.some((a) => a.dataAction === action && a.kind === 'prepare');
+
+const rows = STEPS.map((s) => {
+  const control = S1_CONTROLS[s.id][0]!;
+  const share = classify(control);
+  return { step: s.id, control, share, ...(share === 'tap-only' ? { voice_highlights: highlighted(control) } : {}) };
+});
 const count = (k: Share) => rows.filter((r) => r.share === k).length;
-const totals = { steps: rows.length, 'voice-run': count('voice-run'), 'voice-prepared': count('voice-prepared'), 'tap-only': count('tap-only') };
+const totals = {
+  steps: rows.length,
+  'voice-run': count('voice-run'),
+  'voice-prepared': count('voice-prepared'),
+  'tap-only': count('tap-only'),
+  'tap-only-voice-highlights': rows.filter((r) => r.share === 'tap-only' && highlighted(r.control)).length,
+};
 
 if (process.argv.includes('--json')) {
   console.log(JSON.stringify({ rows, totals }, null, 2));
 } else {
-  for (const r of rows) console.log(`${r.step.padEnd(9)} ${r.control.padEnd(16)} ${r.share}`);
-  console.log(`steps ${totals.steps}  voice-run ${totals['voice-run']}  voice-prepared ${totals['voice-prepared']}  tap-only ${totals['tap-only']}`);
+  for (const r of rows) console.log(`${r.step.padEnd(9)} ${r.control.padEnd(16)} ${r.share}${r.share === 'tap-only' && highlighted(r.control) ? ' (voice highlights it; the tap does it)' : ''}`);
+  console.log(`steps ${totals.steps}  voice-run ${totals['voice-run']}  voice-prepared ${totals['voice-prepared']}  tap-only ${totals['tap-only']} (of which voice highlights ${totals['tap-only-voice-highlights']})`);
 }

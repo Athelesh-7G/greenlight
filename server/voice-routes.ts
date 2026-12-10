@@ -117,6 +117,26 @@ export function registerVoiceRoutes(router: Router, s: Services, guards: Guards)
     await transcribe(req, res, id, 'customer', lang);
   });
 
+  // DEC-307: GL_VOICE_DEBUG=1 only. Typed text stands in for a transcript: registered in the same command registry for
+  // this session and role (so voice actions cite it exactly as they cite a spoken command). No speech-to-text, no
+  // spend, no ledger write. The routes do not exist without the flag.
+  if (s.config.voiceDebug) {
+    const TextBody = z.strictObject({ text: z.string().trim().min(1).max(200) });
+    const fromText = (req: Request, res: Response, caseId: string, role: VoiceRole) => {
+      if (!limiter.hit(`${role}:${caseId}`)) return fail(res, 429, 'RATE_LIMITED', 'Too many requests. Wait a moment and try again.');
+      const b = TextBody.safeParse(req.body);
+      if (!b.success) return fail(res, 400, 'INVALID_REQUEST', 'Type a command (1 to 200 characters).');
+      const commandId = s.commands.issue(voiceSessionKey(req, role, caseId, guards), role, b.data.text);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ transcript: b.data.text, commandId });
+    };
+    router.post('/cases/:id/command-text', requireGarage, (req, res) => {
+      const id = withCase(req, res);
+      if (id) fromText(req, res, id, 'mechanic');
+    });
+    router.post('/me/command-text', requireCustomer, (req, res) => fromText(req, res, String(res.locals['caseId']), 'customer'));
+  }
+
   // Read-only: what the grammar needs. Mechanic: card names plus the case's pending findings and items by key.
   router.get('/cases/:id/command-lexicon', requireGarage, (req, res) => {
     const id = withCase(req, res);

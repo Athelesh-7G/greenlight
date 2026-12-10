@@ -178,3 +178,27 @@ describe('the listening toggle (DEC-305)', () => {
     expect(f.calls).toEqual(['start', 'destroy']);
   });
 });
+
+describe('GL_VOICE_DEBUG text box (DEC-307)', () => {
+  it('registers typed text through command-text and runs it like a spoken command; absent without the flag', async () => {
+    const urls: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        urls.push(url);
+        if (url.endsWith('/command-text')) return new Response(JSON.stringify({ transcript: 'english', commandId: 'c-1' }), { status: 200 });
+        return new Response(JSON.stringify({ items: [], case_items: [] }), { status: 200 });
+      }),
+    );
+    const { unmount } = render(<ContinuousVoice side="customer" source={async () => fakeSource().src} />);
+    expect(screen.queryByText(/Type a command/)).toBeNull();
+    unmount();
+    render(<ContinuousVoice side="customer" debug source={async () => fakeSource().src} />);
+    fireEvent.change(screen.getByLabelText(/Type a command/), { target: { value: 'english' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+    for (let i = 0; i < 6; i += 1) await flush();
+    expect(urls[0]).toBe('/api/me/command-text');
+    expect(screen.getByText('english', { selector: 'q' })).toBeTruthy();
+    vi.unstubAllGlobals();
+  });
+});

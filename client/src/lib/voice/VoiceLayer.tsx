@@ -3,7 +3,7 @@
 // state chip; what is heard is parsed ONLY as a command (never as dictation). The command route returns
 // {transcript, commandId} and never writes the ledger; the grammar is pure; the queue presses the real controls one
 // action at a time and the feed shows what happened. No countdown; Undo instead.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { newCommandId } from '../api.ts';
 import { loadConfig } from '../sample.ts';
 import { VoiceController } from './controller.ts';
@@ -34,15 +34,58 @@ export function appAudioBusy(doc: Document = document): string | null {
 }
 
 export function VoiceLayer({ side, source }: { side: Side; source?: () => Promise<SpeechSource> }) {
-  const [on, setOn] = useState(false);
+  const [flags, setFlags] = useState<{ voice: boolean; debug: boolean }>({ voice: false, debug: false });
   useEffect(() => {
     let live = true;
-    void loadConfig().then((c) => live && setOn((c as { voice?: boolean } | null)?.voice === true));
+    void loadConfig().then((c) => {
+      const cfg = c as { voice?: boolean; voiceDebug?: boolean } | null;
+      if (live) setFlags({ voice: cfg?.voice === true, debug: cfg?.voiceDebug === true });
+    });
     return () => {
       live = false;
     };
   }, []);
-  return on ? <ContinuousVoice side={side} {...(source ? { source } : {})} /> : null;
+  return flags.voice ? <ContinuousVoice side={side} debug={flags.debug} {...(source ? { source } : {})} /> : null;
+}
+
+/** DEC-307 (GL_VOICE_DEBUG=1 only): typed text registered like a transcript; no speech-to-text, no spend. */
+export async function submitCommandText(base: string, text: string): Promise<{ transcript: string; commandId: string } | { error: string }> {
+  const res = await fetch(`${base}/command-text`, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) }).catch(() => null);
+  const body = (await res?.json().catch(() => null)) as { transcript?: string; commandId?: string; message?: string } | null;
+  if (!res?.ok || typeof body?.transcript !== 'string' || typeof body.commandId !== 'string') return { error: body?.message ?? 'Could not register the text.' };
+  return { transcript: body.transcript, commandId: body.commandId };
+}
+
+function DebugText({ ctl }: { ctl: VoiceController }) {
+  const [text, setText] = useState('');
+  const run = async () => {
+    const b = ctl.base();
+    const t = text.trim();
+    if (!t) return;
+    if (!b) return ctl.fail('Open a case first.');
+    const out = await submitCommandText(b, t);
+    if ('error' in out) return ctl.fail(out.error);
+    setText('');
+    void ctl.handle(out.transcript, out.commandId);
+  };
+  return (
+    <form
+      className="voice-debug"
+      data-voice="debug-text"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void run();
+      }}
+    >
+      <label>
+        <span>Type a command (debug, no speech-to-text)</span>
+        <input value={text} onChange={(e) => setText(e.target.value)} maxLength={200} autoComplete="off" />
+      </label>
+      <button type="submit" className="secondary small">
+        Run
+      </button>
+    </form>
+  );
 }
 
 /** POSTs a command clip; the server answers {transcript, commandId} (DEC-304). */
@@ -55,7 +98,7 @@ export async function uploadCommand(base: string, wav: Blob, ms: number): Promis
 
 const loadVad = async (): Promise<SpeechSource> => (await import('./vad-source.ts')).createVadSource();
 
-export function ContinuousVoice({ side, source = loadVad, debug }: { side: Side; source?: () => Promise<SpeechSource>; debug?: ReactNode }) {
+export function ContinuousVoice({ side, source = loadVad, debug = false }: { side: Side; source?: () => Promise<SpeechSource>; debug?: boolean }) {
   const listenerRef = useRef<Listener | null>(null);
   const ctl = useMemo(
     () =>
@@ -90,7 +133,7 @@ export function ContinuousVoice({ side, source = loadVad, debug }: { side: Side;
     <div className={`voice-layer voice-layer-${side}`} data-voice-layer={side}>
       <div className="voice-panel">
         <VoiceFeed store={ctl.feed} lang={side === 'mechanic' ? 'ta' : 'hi'} onUndo={() => void ctl.undoByTap()}>
-          {debug}
+          {debug ? <DebugText ctl={ctl} /> : null}
         </VoiceFeed>
       </div>
       <div className="voice-controls">

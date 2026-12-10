@@ -1,7 +1,7 @@
 // B7 criterion 4 (static half): finds every http(s) URL in the built client (client/dist), in the responses of a
 // RUNNING server, and in the server-side runtime code, and classifies each one. Only these are allowed:
 //   library      strings inside bundled libraries that are never fetched (React error-doc links, JSON-schema ids,
-//                SVG/XML namespaces, Zod's IPv6 validator template)
+//                SVG/XML namespaces, Zod's IPv6 validator template, two warning texts of the voice detector, DEC-308)
 //   navigational an <a href> the user may choose to follow (GitHub repo, a WhatsApp share link, docker.com)
 //   text         instructions shown as text (http://localhost:3000 ...)
 //   document     links inside served documents (README.md, LICENSE.txt) that are never fetched by the app
@@ -22,6 +22,9 @@ const failures: string[] = [];
 
 function classify(url: string, where: string): Kind {
   if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/.test(url)) return 'text';
+  // DEC-308: two message strings bundled with the voice-activity detector, never fetched: onnxruntime-web's
+  // single-thread warning and the bundler's CommonJS require() error text.
+  if (url === 'https://web.dev/cross-origin-isolation-guide/' || url === 'https://rolldown.rs/in-depth/bundling-cjs#require-external-modules') return 'library';
   if (/^https:\/\/react\.dev\/errors\//.test(url) || /^https?:\/\/json-schema\.org\//.test(url) || /^https?:\/\/www\.w3\.org\//.test(url) || /^http:\/\/\[\$\{/.test(url)) return 'library';
   if (/^https:\/\/github\.com\/Athelesh-7G\/greenlight/.test(url) || /^https:\/\/wa\.me\/\?text=/.test(url) || /^https:\/\/(www\.)?docker\.com/.test(url)) return 'navigational';
   if (/README\.md$|LICENSE\.txt$|NOTICE$/.test(where)) return 'document';
