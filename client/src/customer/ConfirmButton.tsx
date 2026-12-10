@@ -51,6 +51,7 @@ export function ConfirmButton({ selection, connection, busy, pending = false, on
       aria-disabled={!enabled}
       data-selection={selection?.selection_id}
       data-guide-target="confirm"
+      data-action="confirm"
       onClick={() => {
         if (enabled && selection) onConfirm(selection.selection_id, selection.total_paise);
       }}

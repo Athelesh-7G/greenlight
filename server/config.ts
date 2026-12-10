@@ -41,6 +41,12 @@ export interface Config {
   /** Finale Phase 1 (fix 7): GL_LIVE_CLIP=1 lets a Live case send the maintainer's committed A1 recording through the
    * real speech-to-text path, labelled "Recorded clip". Default off. */
   readonly liveClip: boolean;
+  /** Upgrade prep (DEC-203): GL_VOICE=1 mounts the voice-command layer (server/voice-routes.ts, client VoiceLayer). Default off. */
+  readonly voice: boolean;
+  /** Upgrade prep (DEC-201): GL_DOMAIN_RO=1 offers the RO / water-purifier service ("ro-" case IDs). Default off. */
+  readonly domainRo: boolean;
+  /** Upgrade prep (DEC-202): GL_TELUGU=1 offers Telugu as a customer language. Default off. */
+  readonly telugu: boolean;
 }
 
 export interface PublicConfig {
@@ -48,6 +54,10 @@ export interface PublicConfig {
   readonly mode: 'live' | 'sample';
   readonly sampleEnabled: boolean;
   readonly liveDemoUrl: string | null;
+  /** Upgrade flags: present (true) only when on, so /api/config is byte-identical to before with every flag off. */
+  readonly voice?: true;
+  readonly domainRo?: true;
+  readonly telugu?: true;
 }
 
 /** B8: an https URL without credentials, or null. */
@@ -113,6 +123,11 @@ export function loadConfig(env: Env): Config {
   if (sampleFlag !== '' && sampleFlag !== '0' && sampleFlag !== '1') throw new Error(`GL_SAMPLE_ENABLED must be 0 or 1 (got "${sampleFlag}")`);
   const clipFlag = read(env, 'GL_LIVE_CLIP');
   if (clipFlag !== '' && clipFlag !== '0' && clipFlag !== '1') throw new Error(`GL_LIVE_CLIP must be 0 or 1 (got "${clipFlag}")`);
+  const flag01 = (name: string): boolean => {
+    const v = read(env, name);
+    if (v !== '' && v !== '0' && v !== '1') throw new Error(`${name} must be 0 or 1 (got "${v}")`);
+    return v === '1';
+  };
   const publicUrl = parsePublicUrl(read(env, 'GL_PUBLIC_URL'));
   return Object.freeze({
     port: parsePort(read(env, 'PORT')),
@@ -137,6 +152,9 @@ export function loadConfig(env: Env): Config {
     publicUrl: publicUrl?.ok ? publicUrl.base : null,
     publicUrlError: publicUrl && !publicUrl.ok ? publicUrl.reason : null,
     liveClip: clipFlag === '1',
+    voice: flag01('GL_VOICE'),
+    domainRo: flag01('GL_DOMAIN_RO'),
+    telugu: flag01('GL_TELUGU'),
   });
 }
 
@@ -160,5 +178,13 @@ export function garageAccess(config: Config): GarageAccess {
 
 /** The only configuration a browser may see. Never add secrets here. */
 export function publicConfig(config: Config): PublicConfig {
-  return { liveAvailable: isLiveAvailable(config), mode: config.mode, sampleEnabled: config.sampleEnabled, liveDemoUrl: config.liveDemoUrl };
+  return {
+    liveAvailable: isLiveAvailable(config),
+    mode: config.mode,
+    sampleEnabled: config.sampleEnabled,
+    liveDemoUrl: config.liveDemoUrl,
+    ...(config.voice ? { voice: true as const } : {}),
+    ...(config.domainRo ? { domainRo: true as const } : {}),
+    ...(config.telugu ? { telugu: true as const } : {}),
+  };
 }

@@ -25,6 +25,8 @@ import { AudioChip, ComputedChip, DeviceVoice, ProvChip, SampleAudioNote, Sample
 import { InfoTip } from '../ui/InfoTip.tsx';
 import { Banners } from './Banners.tsx';
 import { ConfirmButton } from './ConfirmButton.tsx';
+import { getVoiceSource, voiceBody } from '../lib/voice/source.ts';
+import { VoiceLayer } from '../lib/voice/VoiceLayer.tsx';
 import { both, pair, t, type StringKey } from './strings.ts';
 import { T } from './T.tsx';
 import { fill, Tx, useTxs } from '../ui/tx.tsx';
@@ -137,7 +139,7 @@ export function ItemRow({ item, locale, children, showReason = false, sample = f
         )}
         {showReason && item.has_audio && (
           <span className="audio-with-chip">
-            <AudioButton src={`/api/me/audio/item/${encodeURIComponent(item.item_id)}`} labels={audioLabels(locale, 'listenHindi')} failText={<T k="audioFailed" />} className="secondary small" />
+            <AudioButton src={`/api/me/audio/item/${encodeURIComponent(item.item_id)}`} labels={audioLabels(locale, 'listenHindi')} failText={<T k="audioFailed" />} className="secondary small" action="listen-item" />
             <AudioChip sample={sample} />
           </span>
         )}
@@ -279,13 +281,14 @@ export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null, 
   }, [heard?.text]);
 
   const send = async () => {
+    const voice = getVoiceSource();
     if (!heard) return;
     setBusy('sending');
     // The id is stored with the draft BEFORE the request, so a refresh mid-send repeats the same command (a duplicate).
     const c = sendCmd.current ?? newCommandId();
     sendCmd.current = c;
     if (scope) saveDraft('customer', scope, slot, { text: heard.text, draft_id: heard.draft, send_cmd: c });
-    const r = await command('POST', '/api/me/questions', { text: heard.text, ...(heard.draft ? { draft_id: heard.draft } : {}) }, c);
+    const r = await command('POST', '/api/me/questions', { text: heard.text, ...(heard.draft ? { draft_id: heard.draft, ...voiceBody(voice) } : {}) }, c);
     setBusy(null);
     if (r.ok) {
       sendCmd.current = null;
@@ -465,6 +468,7 @@ export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null, 
           <button
             type="button"
             className="secondary"
+            data-action="record-again"
             onClick={() => {
               setHeard(null);
               void rec.start();
@@ -528,7 +532,7 @@ function Questions({ view, locale }: { view: CustomerView; locale: UiLocale }) {
                 <GlossBlock text={a.text} lang="hi" gloss={a.gloss} retryUrl="/api/me/gloss/retry" />
                 {a.has_audio && (
                   <span className="audio-with-chip">
-                    <AudioButton src={`/api/me/audio/answer/${encodeURIComponent(a.answer_id)}`} labels={audioLabels(locale)} failText={<T k="audioFailed" />} className="secondary small" />
+                    <AudioButton src={`/api/me/audio/answer/${encodeURIComponent(a.answer_id)}`} labels={audioLabels(locale)} failText={<T k="audioFailed" />} className="secondary small" action="listen-answer" />
                     <AudioChip sample={view.mode === 'sample'} />
                   </span>
                 )}
@@ -594,7 +598,7 @@ function BudgetScreen({ view, locale, go, onPreset, setBudget, speak }: { view: 
   const valid = rupees.trim() !== '' && Number.isInteger(parsed) && parsed >= 0 && parsed <= 99999;
   return (
     <section className="screen">
-      <button type="button" className="link-back" onClick={() => go('items')} data-guide-target="back-to-items">
+      <button type="button" className="link-back" onClick={() => go('items')} data-guide-target="back-to-items" data-action="back">
         <Icon name="arrow-left" size={16} /> <T k="back" inline />
       </button>
       <h2>
@@ -614,6 +618,7 @@ function BudgetScreen({ view, locale, go, onPreset, setBudget, speak }: { view: 
             type="button"
             className="chip-button"
             disabled={busy}
+            data-action="budget-preset"
             onClick={() => {
               setRupees(String(v));
               void save(v);
@@ -646,7 +651,7 @@ function BudgetScreen({ view, locale, go, onPreset, setBudget, speak }: { view: 
           <ul className="option-list" data-guide-target="budget-options">
             {view.options.options.map((o) => (
               <li key={o.item_ids.join('+')}>
-                <button type="button" className="option-card" onClick={() => onPreset(o.item_ids)} data-option={o.item_ids.length}>
+                <button type="button" className="option-card" onClick={() => onPreset(o.item_ids)} data-option={o.item_ids.length} data-action="choose-option">
                   <Bi hi={o.labels.join(' + ')} en={o.labels_en.join(' + ')} locale={locale} />
                   <strong>{o.total_display}</strong>
                 </button>
@@ -690,7 +695,7 @@ export function ChooseScreen({ view, locale, preset, go, review }: { view: Custo
   };
   return (
     <section className="screen">
-      <button type="button" className="link-back" onClick={() => go('items')} data-guide-target="back-to-items">
+      <button type="button" className="link-back" onClick={() => go('items')} data-guide-target="back-to-items" data-action="back">
         <Icon name="arrow-left" size={16} /> <T k="back" inline />
       </button>
       <h2>
@@ -704,7 +709,7 @@ export function ChooseScreen({ view, locale, preset, go, review }: { view: Custo
               <span className="sr-only">{s({ hi: i.label, en: i.label_en })}</span>
             </label>
             {!picked.has(i.item_id) && (
-              <button type="button" className={`later-toggle${later.has(i.item_id) ? ' on' : ''}`} aria-pressed={later.has(i.item_id)} onClick={() => setLater((p) => toggle(p, i.item_id))}>
+              <button type="button" className={`later-toggle${later.has(i.item_id) ? ' on' : ''}`} aria-pressed={later.has(i.item_id)} onClick={() => setLater((p) => toggle(p, i.item_id))} data-action="later-toggle">
                 <T k="later" inline />
               </button>
             )}
@@ -774,7 +779,7 @@ export function ReviewScreen({ view, locale, connection, onConfirm, busy, onChan
           </span>
           {sel.has_audio ? (
             <span className="audio-with-chip">
-              <AudioButton src={`/api/me/selection/${encodeURIComponent(sel.selection_id)}/audio`} prefetch labels={audioLabels(locale)} failText={<T k="audioFailed" />} onPlaying={() => readyTimer.current?.()} />
+              <AudioButton src={`/api/me/selection/${encodeURIComponent(sel.selection_id)}/audio`} prefetch labels={audioLabels(locale)} failText={<T k="audioFailed" />} onPlaying={() => readyTimer.current?.()} action="listen-selection" />
               <AudioChip sample={view.mode === 'sample'} />
             </span>
           ) : view.mode === 'sample' ? (
@@ -804,7 +809,7 @@ export function ReviewScreen({ view, locale, connection, onConfirm, busy, onChan
               <T k="overBudget" />
             </p>
           )}
-          <button type="button" className="secondary" onClick={onChange}>
+          <button type="button" className="secondary" onClick={onChange} data-action="change-selection">
             <L k="change" locale={locale} />
           </button>
         </>
@@ -872,7 +877,7 @@ function DoneScreen({ view, locale, go }: { view: CustomerView; locale: UiLocale
       )}
       <Questions view={view} locale={locale} />
       <div className="action-bar">
-        <button type="button" className="secondary" onClick={() => go('items')}>
+        <button type="button" className="secondary" onClick={() => go('items')} data-action="see-all-work">
           <L k="seeAllWork" locale={locale} />
         </button>
       </div>
@@ -883,11 +888,11 @@ function DoneScreen({ view, locale, go }: { view: CustomerView; locale: UiLocale
 export function LocaleToggle({ locale, setLocale }: { locale: UiLocale; setLocale: (l: UiLocale) => void }) {
   return (
     <div className="locale-toggle" role="group" aria-label="Screen language">
-      <button type="button" aria-pressed={locale === 'hi'} onClick={() => setLocale('hi')} lang="hi">
+      <button type="button" aria-pressed={locale === 'hi'} onClick={() => setLocale('hi')} lang="hi" data-action="locale-hi">
         हिन्दी
       </button>
       <span aria-hidden="true">|</span>
-      <button type="button" aria-pressed={locale === 'en'} onClick={() => setLocale('en')}>
+      <button type="button" aria-pressed={locale === 'en'} onClick={() => setLocale('en')} data-action="locale-en">
         EN
       </button>
     </div>
@@ -991,8 +996,9 @@ export function CustomerApp() {
 
   // Writes return the new view: apply it directly (no refetch). Errors re-read state (DEC-30).
   const setBudget = async (paise: number): Promise<boolean> => {
+    const voice = voiceBody(getVoiceSource());
     const done = startTiming('budget');
-    const r = await command<{ view: CustomerView }>('POST', '/api/me/budget', { amount_paise: paise });
+    const r = await command<{ view: CustomerView }>('POST', '/api/me/budget', { amount_paise: paise, ...voice });
     if (r.ok) accept(r.data.view);
     else await refetch();
     done();
@@ -1100,6 +1106,7 @@ export function CustomerApp() {
         )}
         <DebugOverlay />
       </main>
+      <VoiceLayer side="customer" />
     </DisplayProvider>
   );
 }

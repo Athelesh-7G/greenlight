@@ -27,6 +27,7 @@ import type { CaseListEntry, RateCardEntry } from './view-types.ts';
 import { findingsFor } from './views.ts';
 import { itemSpeech, readbackSpeech } from './spoken.ts';
 import { sampleRoutes, scenarioIdOf } from './sample.ts';
+import { registerVoiceRoutes } from './voice-routes.ts';
 
 export const GARAGE_COOKIE = 'gl_garage';
 export const CUSTOMER_COOKIE = 'gl_customer';
@@ -125,6 +126,10 @@ function caseIdFor(commandId: string): string {
 
 export function apiRoutes(s: Services): Router {
   const r = Router();
+  // DEC-203 (D4): the optional `source` a voice-run request may carry. Only 'stt', only on the seven routes that use
+  // it, and only with GL_VOICE=1; with the flag off any `source` is rejected (byte-identical to before).
+  const voiceSource = s.config.voice ? z.literal('stt').optional() : z.undefined().optional();
+  if (s.config.voice) registerVoiceRoutes(r, s);
   const nowMs = () => s.now().getTime();
   const loginLimiter = new RateLimiter(5, 60_000, nowMs);
   const customerWrites = new RateLimiter(30, 60_000, nowMs);
@@ -247,13 +252,13 @@ export function apiRoutes(s: Services): Router {
 
   c.post('/budget', async (req, res) => {
     if (!writeLimit(res)) return;
-    const b = body(req, res, { amount_paise: z.number() });
+    const b = body(req, res, { amount_paise: z.number(), source: voiceSource });
     if (!b) return;
     // B3 fix 2: the same amount again (for example a repeated tap) is a no-op: current view, no ledger line.
     const st = s.store.get(caseOf(res))?.state;
     if (st?.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.customerViewFor(caseOf(res)) });
     if (st?.budget_paise === b.amount_paise) return res.json({ ok: true, duplicate: false, unchanged: true, view: s.customerViewFor(caseOf(res)) });
-    await runC(res, { command_id: b.command_id, case_id: caseOf(res), type: 'set_budget', actor: 'customer', source: 'tap', budget_paise: b.amount_paise });
+    await runC(res, { command_id: b.command_id, case_id: caseOf(res), type: 'set_budget', actor: 'customer', source: b.source ?? 'tap', budget_paise: b.amount_paise });
   });
 
   c.post('/selection', async (req, res) => {
@@ -383,8 +388,10 @@ export function apiRoutes(s: Services): Router {
 
   c.post('/questions', async (req, res) => {
     if (!writeLimit(res)) return;
-    const b = body(req, res, { text: z.string().trim().min(1).max(2000), draft_id: CommandIdField.optional() });
+    const b = body(req, res, { text: z.string().trim().min(1).max(2000), draft_id: CommandIdField.optional(), source: voiceSource });
     if (!b) return;
+    // D4: a spoken "send" records 'stt' only when the question itself is a speech draft; typed text sent by voice is ambiguous: rejected.
+    if (b.source && !b.draft_id) return fail(res, 400, 'VOICE_NEEDS_DRAFT', 'A spoken send needs a speech draft');
     const id = caseOf(res);
     const state = s.store.get(id)!.state;
     if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.customerViewFor(id) });
@@ -540,23 +547,25 @@ export function apiRoutes(s: Services): Router {
   g.post('/cases/:id/items', async (req, res) => {
     const id = withCase(req, res);
     if (!id) return;
-    const b = body(req, res, { key: z.string().min(1).max(64), qty: z.number(), urgency: z.enum(['urgent', 'can_wait', 'unspecified']) });
+    const b = body(req, res, { key: z.string().min(1).max(64), qty: z.number(), urgency: z.enum(['urgent', 'can_wait', 'unspecified']), source: voiceSource });
     if (!b) return;
-    await run(res, id, { command_id: b.command_id, case_id: id, type: 'propose_item', actor: 'mechanic', source: 'tap', key: b.key, qty: b.qty, item_origin: 'mechanic_manual', urgency: b.urgency });
+    await run(res, id, { command_id: b.command_id, case_id: id, type: 'propose_item', actor: 'mechanic', source: b.source ?? 'tap', key: b.key, qty: b.qty, item_origin: 'mechanic_manual', urgency: b.urgency });
   });
 
   g.patch('/cases/:id/items/:item_id', async (req, res) => {
     const id = withCase(req, res);
     if (!id) return;
-    const b = body(req, res, { qty: z.number().optional(), unit_price_paise: z.number().optional(), urgency: z.enum(['urgent', 'can_wait', 'unspecified']).optional(), expected_version: z.number().int().optional() });
+    const b = body(req, res, { qty: z.number().optional(), unit_price_paise: z.number().optional(), urgency: z.enum(['urgent', 'can_wait', 'unspecified']).optional(), expected_version: z.number().int().optional(), source: voiceSource });
     if (!b) return;
+    // D4 / GL-6: voice may change the quantity only; a spoken price (or any other change) is never entered.
+    if (b.source && (b.qty === undefined || b.unit_price_paise !== undefined || b.urgency !== undefined)) return fail(res, 400, 'VOICE_QTY_ONLY', 'Voice can change only the quantity');
     const changes = { ...(b.qty === undefined ? {} : { qty: b.qty }), ...(b.unit_price_paise === undefined ? {} : { unit_price_paise: b.unit_price_paise }), ...(b.urgency === undefined ? {} : { urgency: b.urgency }) };
     await run(res, id, {
       command_id: b.command_id,
       case_id: id,
       type: 'edit_item',
       actor: 'mechanic',
-      source: 'typed',
+      source: b.source ?? 'typed',
       item_id: String(req.params['item_id']),
       changes,
       ...(b.expected_version === undefined ? {} : { expected_version: b.expected_version }),
@@ -785,8 +794,10 @@ export function apiRoutes(s: Services): Router {
   g.post('/cases/:id/turns', async (req, res) => {
     const id = withCase(req, res);
     if (!id) return;
-    const b = body(req, res, { text: z.string().trim().min(1).max(4000), draft_id: CommandIdField.optional() });
+    const b = body(req, res, { text: z.string().trim().min(1).max(4000), draft_id: CommandIdField.optional(), source: voiceSource });
     if (!b) return;
+    // D4: record_turn's source names where the transcript came from; a spoken "use this" on typed text is ambiguous: rejected.
+    if (b.source && !b.draft_id) return fail(res, 400, 'VOICE_NEEDS_DRAFT', 'A spoken "use this" needs a speech draft');
     const draft = b.draft_id ? s.speechFor(id).draft(id, b.draft_id) : undefined;
     await run(res, id, {
       command_id: b.command_id,
@@ -807,7 +818,7 @@ export function apiRoutes(s: Services): Router {
   g.post('/cases/:id/findings/accept', async (req, res) => {
     const id = withCase(req, res);
     if (!id) return;
-    const b = body(req, res, { finding_id: z.string().max(160), qty: z.number().optional(), urgency: z.enum(['urgent', 'can_wait', 'unspecified']).optional() });
+    const b = body(req, res, { finding_id: z.string().max(160), qty: z.number().optional(), urgency: z.enum(['urgent', 'can_wait', 'unspecified']).optional(), source: voiceSource });
     if (!b) return;
     const state = s.store.get(id)!.state;
     if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
@@ -822,7 +833,7 @@ export function apiRoutes(s: Services): Router {
       type: 'propose_item',
       actor: 'mechanic',
       // Proposed by rules from his words; if he changes the urgency by tap, it is recorded as his tap (GL-10).
-      source: fromSpeech ? 'rules' : 'tap',
+      source: b.source ?? (fromSpeech ? 'rules' : 'tap'),
       key: f.key!,
       qty: b.qty ?? 1,
       item_origin: 'transcript',
@@ -839,7 +850,7 @@ export function apiRoutes(s: Services): Router {
   g.post('/cases/:id/findings/map', async (req, res) => {
     const id = withCase(req, res);
     if (!id) return;
-    const b = body(req, res, { finding_id: z.string().max(160), key: z.string().min(1).max(64), qty: z.number().optional(), urgency: z.enum(['urgent', 'can_wait', 'unspecified']).optional() });
+    const b = body(req, res, { finding_id: z.string().max(160), key: z.string().min(1).max(64), qty: z.number().optional(), urgency: z.enum(['urgent', 'can_wait', 'unspecified']).optional(), source: voiceSource });
     if (!b) return;
     const state = s.store.get(id)!.state;
     if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
@@ -851,7 +862,7 @@ export function apiRoutes(s: Services): Router {
       case_id: id,
       type: 'propose_item',
       actor: 'mechanic',
-      source: 'tap',
+      source: b.source ?? 'tap',
       key: b.key,
       qty: b.qty ?? 1,
       item_origin: 'transcript',

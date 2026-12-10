@@ -29,6 +29,8 @@ import { DisplayProvider, DisplayToggle, GlossBlock, useDisplay, useDisplayPref 
 import { fill, Tx, txs, type Pair } from '../ui/tx.tsx';
 import { G, type GKey } from './strings.ts';
 import { InfoTip } from '../ui/InfoTip.tsx';
+import { getVoiceSource, voiceBody } from '../lib/voice/source.ts';
+import { VoiceLayer } from '../lib/voice/VoiceLayer.tsx';
 
 /** B6: what a sample scenario offers to a composer: a recorded clip and/or scenario texts (for example GATE's answer). */
 /** B11 1.4: an English gloss for the mechanic's own Tamil, for understanding only (never sent, never in the record). */
@@ -147,11 +149,11 @@ function QtyStepper({ value, onChange }: { value: number; onChange: (n: number) 
   const { s } = useG();
   return (
     <div className="qty-stepper" role="group" aria-label={s('quantity')}>
-      <button type="button" aria-label={s('less')} onClick={() => onChange(Math.max(1, value - 1))}>
+      <button type="button" aria-label={s('less')} onClick={() => onChange(Math.max(1, value - 1))} data-action="qty-less">
         <Icon name="minus" />
       </button>
       <output aria-live="polite">{value}</output>
-      <button type="button" aria-label={s('more')} onClick={() => onChange(Math.min(99, value + 1))}>
+      <button type="button" aria-label={s('more')} onClick={() => onChange(Math.min(99, value + 1))} data-action="qty-more">
         <Icon name="plus" />
       </button>
     </div>
@@ -163,7 +165,7 @@ function UrgencyPicker({ value, onChange }: { value: Urgency; onChange: (u: Urge
   return (
     <div className="segmented" role="group" aria-label={s('urgency')}>
       {URGENCY.map((u) => (
-        <button key={u.v} type="button" aria-pressed={value === u.v} onClick={() => onChange(u.v)}>
+        <button key={u.v} type="button" aria-pressed={value === u.v} onClick={() => onChange(u.v)} data-action={`urgency-${u.v}`}>
           <Icon name={u.icon} size={16} />
           <GT k={u.k} inline />
         </button>
@@ -311,7 +313,7 @@ function CaseList() {
             <ul className="plain-list">
               {cases.map((c) => (
                 <li key={c.case_id}>
-                  <button type="button" className="row-button" onClick={() => navigate(`/garage/case/${c.case_id}`)}>
+                  <button type="button" className="row-button" onClick={() => navigate(`/garage/case/${c.case_id}`)} data-action="open-case">
                     <span>
                       {c.vehicle_label ?? c.case_id}
                       <span className="twin">
@@ -672,8 +674,10 @@ function FindingCard({ caseId, f, transcript, card, onError }: { caseId: string;
   const [mapKey, setMapKey] = useState('');
   const [busy, setBusy] = useState(false);
   const act = async (path: string, body: Record<string, unknown>) => {
+    // DEC-203 (D4): read synchronously at call time; dismiss is tap-only and never carries a source.
+    const voice = path === 'dismiss' ? {} : voiceBody(getVoiceSource());
     setBusy(true);
-    const r = await cmd('POST', `/api/cases/${caseId}/findings/${path}`, { finding_id: f.finding_id, ...body });
+    const r = await cmd('POST', `/api/cases/${caseId}/findings/${path}`, { finding_id: f.finding_id, ...body, ...voice });
     setBusy(false);
     onError(r.ok ? null : r.message);
   };
@@ -834,10 +838,12 @@ function AddFinding({ caseId, card, onError }: { caseId: string; card: RateCard;
         loading={busy}
         loadingText={<GT k="adding" inline />}
         disabled={!chosen}
+        data-action="add-item"
         onClick={async () => {
+          const voice = voiceBody(getVoiceSource());
           if (!chosen) return;
           setBusy(true);
-          const r = await cmd('POST', `/api/cases/${caseId}/items`, { key: chosen.key, qty, urgency });
+          const r = await cmd('POST', `/api/cases/${caseId}/items`, { key: chosen.key, qty, urgency, ...voice });
           setBusy(false);
           onError(r.ok ? null : r.message);
           if (r.ok) {
@@ -1168,10 +1174,10 @@ export function ReasonBlock({ caseId, item, foldCheck = false }: { caseId: strin
             </div>
           )}
           <div className="actions">
-            <Button variant="primary" icon="check" onClick={() => void apply(phase.preview_id)}>
+            <Button variant="primary" icon="check" onClick={() => void apply(phase.preview_id)} data-action="apply-reason">
               <GT k="useThisTranslation" inline />
             </Button>
-            <Button variant="secondary" onClick={() => setPhase({ kind: 'idle' })}>
+            <Button variant="secondary" onClick={() => setPhase({ kind: 'idle' })} data-action="keep-reason">
               <GT k="keepCurrent" inline />
             </Button>
           </div>
@@ -1197,6 +1203,7 @@ function ItemCard({ caseId, item, inSelection, onError, foldCheck = false }: { c
   const [confirmRemove, setConfirmRemove] = useState(false);
   const sensitive = item.state === 'APPROVED' || inSelection;
   const save = async () => {
+    const voice = getVoiceSource();
     const rupees = Number(price);
     if (!Number.isFinite(rupees) || rupees < 0) return onError(s('enterPrice'));
     const paise = Math.round(rupees * 100);
@@ -1204,6 +1211,8 @@ function ItemCard({ caseId, item, inSelection, onError, foldCheck = false }: { c
     if (paise !== item.unit_price_paise) body['unit_price_paise'] = paise;
     if (qty !== item.qty) body['qty'] = qty;
     if (Object.keys(body).length === 1) return setEditing(false);
+    // D4 / GL-6: a voice-run save is recorded 'stt' only when the quantity is the only change.
+    if (voice && body['qty'] !== undefined && body['unit_price_paise'] === undefined) body['source'] = voice;
     setBusy(true);
     const r = await cmd('PATCH', `/api/cases/${caseId}/items/${item.item_id}`, body);
     setBusy(false);
@@ -1279,6 +1288,7 @@ function ItemCard({ caseId, item, inSelection, onError, foldCheck = false }: { c
               type="button"
               className="danger small"
               disabled={busy}
+              data-action="confirm-remove-item"
               onClick={async () => {
                 setBusy(true);
                 const r = await cmd('DELETE', `/api/cases/${caseId}/items/${item.item_id}`);
@@ -1289,7 +1299,7 @@ function ItemCard({ caseId, item, inSelection, onError, foldCheck = false }: { c
               <GT k={sensitive ? 'removeVoids' : 'yesRemove'} inline />
             </button>
           ) : (
-            <button type="button" className="secondary small" onClick={() => setConfirmRemove(true)}>
+            <button type="button" className="secondary small" onClick={() => setConfirmRemove(true)} data-action="remove-item">
               <GT k="remove" inline />
             </button>
           )}
@@ -1456,6 +1466,7 @@ export function QuestionCard({ caseId, q, onError, sample = null, primary = fals
                   variant="secondary"
                   small
                   icon="edit"
+                  data-action="simpler-words"
                   onClick={() => {
                     setEdit({ text: preview.text, hint: 'simplerHint' });
                     setComposerKey((k) => k + 1);
@@ -1895,7 +1906,8 @@ function CaseScreen({ caseId }: { caseId: string }) {
           liveClip={view.mode !== 'sample' && flags.live_clip}
           useLabel="useTranscript"
           onUse={async (text, draftId, commandId) => {
-            const r = await cmd('POST', `/api/cases/${caseId}/turns`, { text, ...(draftId ? { draft_id: draftId } : {}) }, commandId);
+            const voice = draftId ? voiceBody(getVoiceSource()) : {};
+            const r = await cmd('POST', `/api/cases/${caseId}/turns`, { text, ...(draftId ? { draft_id: draftId } : {}), ...voice }, commandId);
             setError(r.ok ? null : r.message);
             return r.ok;
           }}
@@ -2112,7 +2124,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
   const tabBar = (
     <div className="ws-tabs" role="tablist" aria-label={txs(G.workspaceTabs, pref, 'ta')}>
       {tabs.map((t) => (
-        <button key={t.id} type="button" role="tab" id={`ws-tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`ws-panel-${t.id}`} onClick={() => setTab(t.id)} data-guide-target={`tab-${t.id}`} data-tab={t.id}>
+        <button key={t.id} type="button" role="tab" id={`ws-tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`ws-panel-${t.id}`} onClick={() => setTab(t.id)} data-guide-target={`tab-${t.id}`} data-tab={t.id} data-action={`tab-${t.id}`}>
           <Icon name={t.icon} size={16} />
           <GT k={t.k} inline />
           {(t.badge ?? 0) > 0 && (
@@ -2388,5 +2400,10 @@ export function GarageApp({ path }: { path: string }) {
       </>
     );
   }
-  return m ? <CaseScreen caseId={m[1]!} /> : <CaseList />;
+  return (
+    <>
+      {m ? <CaseScreen caseId={m[1]!} /> : <CaseList />}
+      <VoiceLayer side="mechanic" />
+    </>
+  );
 }
