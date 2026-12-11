@@ -86,6 +86,7 @@ t.retry,"Try again, or type instead.","மீண்டும் முயலு�
 t.ro_greeting,Murugan has checked your water purifier. Tap to listen.,,మురుగన్ మీ వాటర్ ప్యూరిఫైయర్ తనిఖీ చేసింది. వినడానికి నొక్కండి.,మురుగన్ మీ వాటర్ ప్యూరిఫైయర్‌ను చెక్ చేశాడు. వినడానికి నొక్కండి.,y
 t.ro_answer_label,Murugan's answer · machine-translated · spoken by Greenlight,,మురుగన్ సమాధానం · యంత్ర అనువాదం · గ్రీన్‌లైట్ ద్వారా మాట్లాడబడింది,మురుగన్ సమాధానం · మెషిన్ అనువాదం · Greenlight చదివి వినిపించింది,y
 t.ro_reason_chip,Murugan said · machine-translated,,మురుగన్ చెప్పింది · యంత్ర అనువాదం,మురుగన్ చెప్పాడు · మెషిన్ అనువాదం,y
+t.ro_urgent_chip,Technician marked this urgent,,,ఇది అర్జెంట్ అని టెక్నీషియన్ చెప్పారు,y
 r.title,Greenlight record,Greenlight பதிவு,గ్రీన్ లైట్ రికార్డు,Greenlight రికార్డు,y
 r.receipt,Receipt,ரசீது,రసీదు,,y
 r.case_label,Case,கேஸ்,కేసు,జాబ్,y

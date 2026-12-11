@@ -208,7 +208,7 @@ export const retryPrompt = (lang: Lang): string => FIXED_TEMPLATES.retry[lang];
 
 /** DEC-236: the fixed templates that name the technician or the vehicle, for the RO / water-purifier service ("ro-"
  * cases; technician Murugan, synthetic like Selvam). Every other template is the same in both domains. Hindi and
- * Tamil need native review. server/views.ts uses FIXED_TEMPLATES; switching it to fixedTemplatesFor(caseId) is an
+ * Tamil of greeting, answer_label and reason_chip need native review; urgent_chip was reviewed natively (DEC-381). server/views.ts uses FIXED_TEMPLATES; switching it to fixedTemplatesFor(caseId) is an
  * integrator step (views.ts is outside lane B). */
 const RO_FIXED = {
   greeting: {
@@ -225,6 +225,12 @@ const RO_FIXED = {
     hi: 'मुरुगन ने कहा · मशीन अनुवाद',
     ta: 'முருகன் சொன்னது · இயந்திர மொழிபெயர்ப்பு',
     en: 'Murugan said · machine-translated',
+  },
+  /** DEC-381: as given by native speakers of Hindi, Tamil (the maintainer) and Telugu on 11 Dec 2026. */
+  urgent_chip: {
+    hi: 'टेक्नीशियन ने इसे अर्जेंट बताया',
+    ta: 'டெக்னீஷியன் இதை அவசரம் என்று குறிப்பிட்டார்',
+    en: 'Technician marked this urgent',
   },
 } as const;
 export function fixedTemplatesFor(caseId: string): Readonly<Record<keyof typeof FIXED_TEMPLATES, Readonly<Record<Lang, string>>>> {

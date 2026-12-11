@@ -451,6 +451,11 @@
       "text": "మురుగన్ చెప్పాడు · మెషిన్ అనువాదం",
       "reviewed": true
     },
+    "t.ro_urgent_chip": {
+      "english": "Technician marked this urgent",
+      "text": "ఇది అర్జెంట్ అని టెక్నీషియన్ చెప్పారు",
+      "reviewed": true
+    },
     "r.title": {
       "english": "Greenlight record",
       "tamil": "Greenlight பதிவு",
