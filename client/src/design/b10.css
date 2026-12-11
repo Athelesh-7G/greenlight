@@ -626,3 +626,17 @@ html[data-ws-scaled] [data-side='customer'] .infotip > summary.prov-i[class][cla
   margin: 0;
   color: var(--ink-2);
 }
+
+/* ---------- phones (DEC-385): the app bar's theme menu takes the "Updated … ago" slot, and type is ~6% smaller.
+   The guided demo's framed panes keep their size. ---------- */
+@media (max-width: 520px) {
+  html:not([data-embedded]) {
+    font-size: 93.75%;
+  }
+  .appbar .updated {
+    display: none;
+  }
+  .appbar-actions:has(.updated) > .theme-menu {
+    order: -1;
+  }
+}
