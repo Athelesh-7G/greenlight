@@ -8,6 +8,7 @@
 // round by round: every item's 1st form, then every item's 2nd form, and so on, until 50. Every item gets hint slots
 // (at least 3 each while the card has at most 16 items); no item's names are dropped wholesale for being last.
 import type { RateCard } from '../engine/rate-card.ts';
+import { packOf } from './domain-pack.ts';
 
 export const KEYTERM_MAX = 50;
 export const KEYTERM_MAX_CHARS = 64;
@@ -22,7 +23,8 @@ const DEVANAGARI = /[ऀ-ॿ]/u;
 
 export function keytermsFor(card: RateCard, role: 'mechanic' | 'customer'): string[] {
   const native = role === 'mechanic' ? TAMIL : DEVANAGARI;
-  const seen = new Set<string>();
+  // DEC-376: a card alias the pack lists as a mishearing is matched in transcripts but never offered as a hint.
+  const seen = new Set<string>(packOf(card).misheard_aliases ?? []);
   const perItem = card.items.slice(0, KEYTERM_ITEMS).map((i) => {
     const forms = role === 'mechanic' ? [i.labels.ta, ...i.aliases] : [i.labels.hi, ...(i.aliases_hi ?? [])];
     const ordered = [...forms.filter((f) => native.test(f)), ...forms.filter((f) => !native.test(f))];

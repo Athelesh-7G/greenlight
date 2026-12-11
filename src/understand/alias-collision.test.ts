@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { normalizeForMatch } from '../engine/phrase.ts';
 import type { RateCard } from '../engine/rate-card.ts';
 import { loadDomainCard } from '../ledger/rate-card-file.ts';
-import { extractFindings } from './findings.ts';
+import { extractFindings, keysIn, mechanicAliases } from './findings.ts';
 import { parseCustomerIntent } from './intent.ts';
 import { KEYTERM_MAX, keytermsFor } from './keyterms.ts';
 
@@ -125,6 +125,21 @@ describe('B2 RO extraction (RO card and RO pack)', () => {
     expect(line('selection')).toEqual({ kind: 'selection', keys: ['ro_membrane', 'ro_visit'], deferred_keys: ['ro_sediment_filter'] });
     expect(cust('मेम्ब्रेन और सर्विस विजिट कर दो, स्पन फिल्टर बाद में।', ro)).toEqual(['ro_membrane', 'ro_visit', 'ro_sediment_filter']);
     expect(ro.items.some((i) => i.key === r1.price_edit.key)).toBe(true);
+  });
+  // DEC-376: Saaras wrote "sponge filter" for the maintainer's "spun filter" (R1 paid run, 2026-12-11).
+  it.each(['sponge filter', 'ஸ்பாஞ்ச் ஃபில்டர்', 'ஸ்பாஞ்ச் பில்டர்'])('misheard alias "%s": the RO spun filter item; no garage alias table entry; never a speech hint', (a) => {
+    const n = normalizeForMatch(a);
+    expect(keysIn(n, mechanicAliases(ro))).toEqual(['ro_sediment_filter']);
+    expect(mechanicAliases(ro).filter((x) => x.alias === n).map((x) => x.key)).toEqual(['ro_sediment_filter']);
+    // Garage card: no item carries this alias (the garage card is unchanged; its own bare "filter" alias still exists).
+    expect(mechanicAliases(garage).filter((x) => x.alias === n)).toEqual([]);
+    expect(garage.items.some((i) => i.aliases.some((x) => normalizeForMatch(x) === n))).toBe(false);
+    expect(keytermsFor(ro, 'mechanic')).not.toContain(a);
+    expect(ro.pack?.misheard_aliases).toContain(a);
+  });
+  it('every pack-listed misheard alias is an alias on that card (no stray entries)', () => {
+    for (const a of ro.pack?.misheard_aliases ?? []) expect(ro.items.some((i) => i.aliases.includes(a)), a).toBe(true);
+    expect(garage.pack?.misheard_aliases).toBeUndefined();
   });
   it('RO cases never see garage items, and the RO Hindi side selects RO items', () => {
     expect(mech('பிரேக் பேட் தேஞ்சிருக்கு', ro)).toEqual('Needs attention');

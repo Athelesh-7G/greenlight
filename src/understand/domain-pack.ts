@@ -39,6 +39,10 @@ const DomainPackSchema = z.strictObject({
     /** Gate-only Tamil-side aliases that are not rate-card aliases (B6: Saaras writes "break" for brake). */
     gate_aliases: z.array(z.strictObject({ key: z.string().min(1), alias: z.string().min(1) })),
   }),
+  /** DEC-376: card aliases that are recorded mishearings (Saaras wrote "sponge filter" for "spun filter"). They match
+   * transcripts like any alias but are never sent as speech hints (keyterms.ts), so the hint list does not invite the
+   * mishearing. Absent = none (the garage pack). */
+  misheard_aliases: Words.optional(),
 });
 
 export type DomainPack = z.infer<typeof DomainPackSchema>;
