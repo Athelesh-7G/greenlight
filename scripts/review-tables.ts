@@ -2,19 +2,40 @@
 //   docs/TAMIL-REVIEW.md  (Selvam's workspace: client/src/garage/strings.ts + inline Tamil pairs)
 //   docs/HINDI-REVIEW.md  (Deepak's phone: client/src/customer/strings.ts + inline Hindi pairs)
 // Ordered by how visible each string is to a judge (the screen order of the guided demo). Columns: key | native |
-// English | Correction (blank: none recorded; "pending native review" on rows added after the review). Corrections from review are applied in the
-// source and logged in docs/DECISIONS.md.
+// English | Correction (blank: none recorded; rows added after the main review show their own status: reviewed, from
+// REVIEWED_AFTER, or "pending native review", from PENDING). Corrections from review are applied in the source and
+// logged in docs/DECISIONS.md.
 // Run: npm run review-tables
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { DISCLAIMER, PRIVACY_NOTICE, RECEIPT_TEXT } from '../src/render/receipt.ts';
+import { fixedTemplatesFor } from '../src/render/templates.ts';
 
 type Row = { key: string; native: string; en: string };
-/** Rows added after the native review (10-11 Dec 2026), shown as pending until a reviewer signs them off. */
-const PENDING: Record<string, Record<string, string>> = {
-  // keyed by "key|English", because a key can repeat across sections (e.g. "garage")
-  Hindi: { 'fpTitle|Confirmation code': 'DEC-322', 'fpCaption|A short code for this confirmation. Compare it on the receipt.': 'DEC-322', fpQr: 'DEC-322', fpQrAlt: 'DEC-322' },
-  Tamil: { 'garage|Two-wheeler garage': 'DEC-201', 'ro|RO / water purifier service': 'DEC-201', 'crossCheck|Cross-check': 'DEC-339', crossCheckHint: 'DEC-339', priceSanity: 'DEC-350' },
+type LangName = 'Hindi' | 'Tamil' | 'Telugu';
+/** Rows added after the main native review, still waiting for a reviewer (keyed by "key|English" or key). */
+const PENDING: Partial<Record<LangName, Record<string, string>>> = {};
+/** Rows added after the main native review and then reviewed (DEC-381). `match` is "key|English" (a key can repeat
+ * across sections, e.g. "garage") or a bare key; `by` names the reviewer's role only, never a person. Telugu entries
+ * are recorded here for completeness; the Telugu review file is docs/reviews/telugu-strings-reviewed.csv. */
+const REVIEWED_AFTER: ReadonlyArray<{ lang: LangName; match: string; dec: string; date: string; by: string }> = [
+  { lang: 'Hindi', match: 'fpTitle|Confirmation code', dec: 'DEC-322', date: '11 Dec 2026', by: 'a native Hindi speaker' },
+  { lang: 'Hindi', match: 'fpCaption|A short code for this confirmation. Compare it on the receipt.', dec: 'DEC-322', date: '11 Dec 2026', by: 'a native Hindi speaker' },
+  { lang: 'Hindi', match: 'fpQr', dec: 'DEC-322', date: '11 Dec 2026', by: 'a native Hindi speaker' },
+  { lang: 'Hindi', match: 'fpQrAlt', dec: 'DEC-322', date: '11 Dec 2026', by: 'a native Hindi speaker' },
+  { lang: 'Tamil', match: 'garage|Two-wheeler garage', dec: 'DEC-201', date: '11 Dec 2026', by: 'a native Tamil speaker (the maintainer)' },
+  { lang: 'Tamil', match: 'ro|RO / water purifier service', dec: 'DEC-201', date: '11 Dec 2026', by: 'a native Tamil speaker (the maintainer)' },
+  { lang: 'Tamil', match: 'crossCheck|Cross-check', dec: 'DEC-339', date: '11 Dec 2026', by: 'a native Tamil speaker (the maintainer)' },
+  { lang: 'Tamil', match: 'crossCheckHint', dec: 'DEC-339', date: '11 Dec 2026', by: 'a native Tamil speaker (the maintainer)' },
+  { lang: 'Tamil', match: 'priceSanity', dec: 'DEC-350', date: '11 Dec 2026', by: 'a native Tamil speaker (the maintainer)' },
+  { lang: 'Hindi', match: 'ro.urgent_chip', dec: 'DEC-381', date: '11 Dec 2026', by: 'a native Hindi speaker' },
+  { lang: 'Tamil', match: 'ro.urgent_chip', dec: 'DEC-381', date: '11 Dec 2026', by: 'a native Tamil speaker (the maintainer)' },
+  { lang: 'Telugu', match: 't.ro_urgent_chip', dec: 'DEC-381', date: '11 Dec 2026', by: 'a native Telugu speaker' },
+];
+/** The RO urgent chip (src/render/templates.ts RO_FIXED; DEC-381), a customer template with its own review row. */
+const roChipRows = (lang: 'hi' | 'ta'): Row[] => {
+  const t = fixedTemplatesFor('ro-').urgent_chip;
+  return [{ key: 'ro.urgent_chip', native: t[lang], en: t.en }];
 };
 const esc = (s: string) => s.replace(/\|/g, '\\|').replace(/\n/g, ' ');
 
@@ -55,14 +76,21 @@ function inlinePairs(lang: 'ta' | 'hi', skip: string[]): Row[] {
   return rows;
 }
 
-function write(file: string, title: string, intro: string, sections: Array<{ section: string; rows: Row[] }>, langName: string) {
+function status(langName: LangName, r: Row): string {
+  const hit = (m: string) => m === `${r.key}|${r.en}` || m === r.key;
+  const done = REVIEWED_AFTER.find((x) => x.lang === langName && hit(x.match));
+  if (done) return ` reviewed after the main review by ${done.by}, ${done.date} (${done.dec})`;
+  const dec = PENDING[langName]?.[`${r.key}|${r.en}`] ?? PENDING[langName]?.[r.key];
+  return dec ? ` pending native review (${dec})` : '';
+}
+
+function write(file: string, title: string, intro: string, sections: Array<{ section: string; rows: Row[] }>, langName: LangName) {
   const total = sections.reduce((n, s) => n + s.rows.length, 0);
-  const lines = [`# ${title}`, '', intro, '', `Generated by \`npm run review-tables\` from the source; ${total} strings. Status: Tamil strings reviewed by a native Tamil speaker (the maintainer); Hindi strings reviewed by a native Hindi speaker; Telugu strings reviewed by a native Telugu speaker. Corrections from review are applied in the source and logged in docs/DECISIONS.md (for example DEC-373, Hindi item names). Rows marked \"pending native review\" were added after that review.`, ''];
+  const lines = [`# ${title}`, '', intro, '', `Generated by \`npm run review-tables\` from the source; ${total} strings. Status: Tamil strings reviewed by a native Tamil speaker (the maintainer); Hindi strings reviewed by a native Hindi speaker; Telugu strings reviewed by a native Telugu speaker. Corrections from review are applied in the source and logged in docs/DECISIONS.md (for example DEC-373, Hindi item names). Rows added after that review say so in the Correction column, with who reviewed them and when.`, ''];
   for (const s of sections) {
     lines.push(`## ${s.section}`, '', `| key | ${langName} | English | Correction |`, '|---|---|---|---|');
     for (const r of s.rows) {
-      const dec = PENDING[langName]?.[`${r.key}|${r.en}`] ?? PENDING[langName]?.[r.key];
-      lines.push(`| ${esc(r.key)} | ${esc(r.native)} | ${esc(r.en)} |${dec ? ` pending native review (${dec})` : ''} |`);
+      lines.push(`| ${esc(r.key)} | ${esc(r.native)} | ${esc(r.en)} |${status(langName, r)} |`);
     }
     lines.push('');
   }
@@ -104,8 +132,8 @@ const hiAll = parseTable('client/src/customer/strings.ts', 'hi').flatMap((s) => 
 const hiSections = HI_ORDER.map(([section]) => ({ section, rows: [] as Row[] }));
 for (const r of hiAll) hiSections[HI_ORDER.findIndex(([, re]) => re.test(r.key))]!.rows.push(r);
 const hiInline = inlinePairs('hi', ['client/src/customer/strings.ts']);
-write('docs/HINDI-REVIEW.md', 'Hindi strings (Deepak\'s phone)', 'Every fixed Hindi string the customer can see, with its English twin. Content from the server templates (read-back, review line, confirmation) is reviewed in `src/render/` separately; recorded Sarvam outputs are not edited by hand.', [...hiSections.filter((s) => s.rows.length > 0), { section: 'Receipt (src/render/receipt.ts)', rows: receiptRows('hi') }, { section: "Deepak's scripted lines (samples/scenarios)", rows: scenarioLines() }, ...(hiInline.length ? [{ section: 'Inline pairs in components', rows: hiInline }] : [])], 'Hindi');
+write('docs/HINDI-REVIEW.md', 'Hindi strings (Deepak\'s phone)', 'Every fixed Hindi string the customer can see, with its English twin. Content from the server templates (read-back, review line, confirmation) is reviewed in `src/render/` separately; recorded Sarvam outputs are not edited by hand.', [...hiSections.filter((s) => s.rows.length > 0), { section: 'Receipt (src/render/receipt.ts)', rows: receiptRows('hi') }, { section: 'RO customer template: urgent chip (src/render/templates.ts)', rows: roChipRows('hi') }, { section: "Deepak's scripted lines (samples/scenarios)", rows: scenarioLines() }, ...(hiInline.length ? [{ section: 'Inline pairs in components', rows: hiInline }] : [])], 'Hindi');
 
 const taSections = parseTable('client/src/garage/strings.ts', 'ta');
 const taInline = inlinePairs('ta', ['client/src/garage/strings.ts']);
-write('docs/TAMIL-REVIEW.md', 'Tamil strings (Selvam\'s workspace)', 'Every fixed Tamil string the mechanic can see, with its English twin, in the order of the workspace. Written in B8/B9.', [...taSections, { section: 'Receipt (src/render/receipt.ts; the garage receipt)', rows: receiptRows('ta') }, ...(taInline.length ? [{ section: 'Inline pairs in components', rows: taInline }] : [])], 'Tamil');
+write('docs/TAMIL-REVIEW.md', 'Tamil strings (Selvam\'s workspace)', 'Every fixed Tamil string the mechanic can see, with its English twin, in the order of the workspace. Written in B8/B9.', [...taSections, { section: 'Receipt (src/render/receipt.ts; the garage receipt)', rows: receiptRows('ta') }, { section: 'RO customer template: urgent chip (src/render/templates.ts)', rows: roChipRows('ta') }, ...(taInline.length ? [{ section: 'Inline pairs in components', rows: taInline }] : [])], 'Tamil');

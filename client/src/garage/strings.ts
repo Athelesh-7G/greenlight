@@ -80,7 +80,7 @@ const S = {
   mapTo: { ta: 'ரேட் கார்டு பொருளுடன் இணையுங்கள்…', en: 'Map to a rate-card item…' },
   fromRateCard: { ta: 'ரேட் கார்டிலிருந்து', en: 'From rate card' },
   yourPrice: { ta: 'உங்கள் விலை', en: 'Your price' },
-  // DEC-350: price-sanity note (Tamil is a draft for native review).
+  // DEC-350: price-sanity note (Tamil reviewed by a native Tamil speaker, the maintainer, 11 Dec 2026; DEC-381).
   priceSanity: { ta: 'ரேட் கார்டு: {card}. நீங்கள் வைத்தது: {set}.', en: 'Rate card: {card}. You set {set}.' },
   proposed: { ta: 'முன்மொழிவு', en: 'Proposed' },
   // items
@@ -147,7 +147,7 @@ const S = {
   // Finale Phase 2 (A3): one bilingual line per deterministic screen (src/understand/translation-risk.ts). Drafts.
   riskSensitiveAdded: { ta: 'நீங்கள் சொல்லாத உணர்ச்சிகரமான சொற்கள் இந்த மொழிபெயர்ப்பில் உள்ளன.', en: 'The translation contains sensitive wording that is not in what you said.' },
   riskSensitiveSaid: { ta: 'நீங்கள் சொன்ன உணர்ச்சிகரமான சொற்கள் இதில் உள்ளன. வாடிக்கையாளர் அதை நீங்கள் சொன்னபடியே பார்ப்பார்.', en: 'This contains sensitive wording that you said. The customer will see it as you said it.' },
-  // GL_SECOND_TRANSLATOR=1 only: warn-only anchor cross-check (a second translation by the same vendor). Tamil is a draft.
+  // GL_SECOND_TRANSLATOR=1 only: warn-only anchor cross-check (a second translation by the same vendor). Tamil reviewed 11 Dec 2026 (DEC-381).
   crossCheck: { ta: 'குறுக்குச் சரிபார்ப்பு', en: 'Cross-check' },
   crossCheckHint: { ta: 'இரண்டாவது மொழிபெயர்ப்பு சில முக்கிய விவரங்களில் வேறுபடுகிறது. அனுப்பும் முன் தமிழ்ச் சரிபார்ப்பைப் படியுங்கள். இது அனுப்புவதைத் தடுக்காது.', en: 'A second translation differs on a key detail. Read the Tamil read-back before you send. This does not stop sending.' },
   riskSource: { ta: 'மொழிபெயர்க்கப்பட்ட உரை நீங்கள் சரிபார்த்த உரை அல்ல.', en: 'The text that was translated is not the text you checked.' },
@@ -292,7 +292,8 @@ export const G: Record<GKey, Pair> = S;
 
 // Upgrade (DEC-236): per-domain words for the RO / water-purifier service ("ro-" cases). Garage cases use S exactly
 // as above. For RO the technician is Murugan (முருகன்) and the default customer Priya (ப்ரியா): synthetic names, like
-// Selvam and Deepak. The Tamil needs native review (lane notes). The domain label is shown only with GL_DOMAIN_RO=1.
+// Selvam and Deepak. The Tamil of the swap words below needs native review (lane notes).
+// Domain labels, shown only with GL_DOMAIN_RO=1 (Tamil reviewed by a native Tamil speaker, the maintainer, 11 Dec 2026; DEC-381).
 export type GarageDomain = 'garage' | 'ro';
 export const DOMAIN_LABEL: Readonly<Record<GarageDomain, Pair>> = {
   garage: { ta: 'டூ-வீலர் கேரேஜ்', en: 'Two-wheeler garage' },
