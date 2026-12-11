@@ -63,7 +63,7 @@ Rate cards and their metadata sidecars are read from `config/` in the image; the
 
 **Render free:** no persistent disk: `DATA_DIR` is `/tmp/greenlight-data` (`render.yaml`), so every case is lost on restart or redeploy. The free service spins down when idle **[UNVERIFIED: after 15 minutes]** and the next visit waits for it to wake.
 
-**`GL_VOICE_DEBUG` must never be set on a stage or hosted server.** Its typed commands are recorded with source `stt`, exactly like spoken ones, so a record from such a server would show typed text as speech. It is in no deployment file (`render.yaml`, `fly.toml`, `docker-compose.yml`; pinned by `server/compose-env.test.ts`).
+**`GL_VOICE_DEBUG` must never be set on a stage or hosted server.** Its typed commands are recorded with source `stt`, exactly like spoken ones, so a record from such a server would show typed text as speech. It is in no deployment file (`render.yaml`, `fly.toml`, `docker-compose.yml`; pinned by `server/compose-env.test.ts`). On the finale MacBook, start the stage with `scripts/stage-start.sh <tunnel URL>`, which refuses to start when it (or GL_SECOND_TRANSLATOR or GL_TELUGU_UNREVIEWED) is set, and confirm with `npm run stage:check -- <tunnel URL>` (docs/TEST-SCRIPT.md section 20).
 
 ## Content Security Policy and voice
 

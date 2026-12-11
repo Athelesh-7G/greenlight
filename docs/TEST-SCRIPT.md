@@ -411,3 +411,21 @@ Precondition: R1 has been recorded (`node --env-file=.env scripts/record-samples
    Expect: Selvam, Deepak and the S1 coaching exactly as before.
 
 Automated: `server/sample-ro.test.ts` (RO case IDs, loading from samples/scenarios/ro/, offered only when recorded, RO card findings and Murugan greeting on a fixture library), `client/src/sample/walkthrough-ro.test.ts` (every coach state in the R1 story; garage text unchanged).
+
+## 20. Stage procedure: finale MacBook through a quick tunnel (about 5 minutes)
+Precondition: `.env` in the repo folder holds SARVAM_API_KEY and GARAGE_PASSCODE, and nothing else that starts with GL_VOICE_DEBUG, GL_SECOND_TRANSLATOR or GL_TELUGU_UNREVIEWED. Two Terminal windows, both in the repo folder. The quick-tunnel URL changes on every start, so steps 1-4 are repeated each time. **GL_VOICE_DEBUG must never be set on stage**; `stage-start.sh` refuses to start if it is.
+
+1. **Start the tunnel.** In terminal 1: `cloudflared tunnel --url http://localhost:3160`
+   Expect: a box with `https://<words>.trycloudflare.com`. Leave it running.
+2. **Copy the URL.** Copy that https address exactly, without a slash at the end.
+   Expect: it starts with `https://` and ends in `.trycloudflare.com`.
+3. **Start the stage server.** In terminal 2: `scripts/stage-start.sh <the URL>`
+   Expect: a banner listing GL_VOICE=1, GL_DOMAIN_RO=1, GL_TELUGU=1, GL_SAMPLE_ENABLED=1, PORT=3160, your URL, SARVAM_API_KEY: set, GARAGE_PASSCODE: set; then the build; then "Greenlight listening" and "Garage access: passcode required". A line starting with REFUSED means nothing started: do what it says and run the command again. Leave it running.
+4. **Check the stage.** In a third terminal tab: `npm run stage:check -- <the URL>`
+   Expect: 16 PASS lines and `STAGE CHECK: PASS`. Any FAIL: stop the server (Ctrl-C), fix what the line names, go back to step 3.
+5. **Open the Mac and the iPhone.** On the Mac open `<the URL>` and enter the garage passcode; on the iPhone open the customer link from the garage screen (or `<the URL>/sample` for the Guided demo).
+   Expect: the garage screen in Live mode; the customer page on the iPhone; the Guided demo picker shows six cards ending with R1.
+6. **Shut down.** Ctrl-C in terminal 2 (server), then Ctrl-C in terminal 1 (tunnel).
+   Expect: both return to the prompt. Cases stay in `~/greenlight-stage/data` and the signing key in `~/greenlight-stage/signing.key` for the next start; old customer links stop working once the tunnel URL changes.
+
+Automated: `scripts/stage-start.test.ts` (refusals, dry-run banner, no secret values printed) and `scripts/stage-check.test.ts` (Live-mode pass, keyless skips, GL_VOICE_DEBUG server fails). `scripts/stage-start.sh --dry-run <URL>` prints the banner and the command without building or starting anything.
