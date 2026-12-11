@@ -31,13 +31,16 @@ export function applyReview(table: TeluguTable, rows: readonly (readonly string[
     const key = get('key');
     const e = entries[key];
     if (!e) return void errors.push(`${at}: unknown key "${key}"`);
+    // A string whose English ends in a space is a prefix joined to more text (r.share_intro): keep that tail.
+    const tail = /\s$/.test(e.english);
+    const text_ = (h: 'english' | 'corrected_telugu' | 'draft_telugu') => (tail ? (r[idx[h]] ?? '').trimStart() : get(h));
     if (seen.has(key)) return void errors.push(`${at}: key "${key}" appears twice`);
     seen.add(key);
-    if (get('english') !== e.english) return void errors.push(`${at}: "${key}" English changed since the CSV was made (re-export it)`);
+    if (text_('english') !== e.english) return void errors.push(`${at}: "${key}" English changed since the CSV was made (re-export it)`);
     const ok = get('ok').toLowerCase();
     if (!['y', 'n', ''].includes(ok)) return void errors.push(`${at}: ok must be y or n (got "${get('ok')}")`);
-    const fix = get('corrected_telugu').normalize('NFC');
-    const text = fix || get('draft_telugu').normalize('NFC') || e.text;
+    const fix = get('corrected_telugu') ? text_('corrected_telugu').normalize('NFC') : '';
+    const text = fix || (get('draft_telugu') ? text_('draft_telugu').normalize('NFC') : '') || e.text;
     const next = { ...e, text: text || null, reviewed: ok === 'y' };
     if (ok === 'y' && !usable(next)) return void errors.push(`${at}: "${key}" has no usable Telugu (empty, or a {placeholder} of the English is missing)`);
     if (fix) corrected += 1;

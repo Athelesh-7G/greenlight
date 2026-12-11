@@ -25,6 +25,11 @@ const reviewedAll = (t: TeluguTable): TeluguTable => ({ ...t, entries: Object.fr
 const useReviewedTables = () => {
   restore = setTeluguTablesForTest({ labels: reviewedAll(teluguTables().labels), strings: reviewedAll(teluguTables().strings) });
 };
+// The committed tables are reviewed since DEC-372; the closed-gate and dev-mode paths are tested on an unreviewed copy.
+const draftAll = (t: TeluguTable): TeluguTable => ({ ...t, entries: Object.fromEntries(Object.entries(t.entries).map(([k, e]) => [k, { ...e, reviewed: false }])) });
+const useDraftTables = () => {
+  restore = setTeluguTablesForTest({ labels: draftAll(teluguTables().labels), strings: draftAll(teluguTables().strings) });
+};
 
 const TE_REASON = 'హారన్ పనిచేయడం లేదు. తర్వాత చూసుకోవచ్చు.';
 const TA_BACK = 'ஹாரன் வேலை செய்யல. அப்புறம் பார்த்துக்கலாம்.';
@@ -60,7 +65,8 @@ describe('DEC-367: the Telugu review gate', () => {
     expect(kit.services.store.caseIds()).toEqual([]);
   });
 
-  it('flag on but the tables are unreviewed (the committed drafts): still not offered, te rejected', async () => {
+  it('flag on but the tables are unreviewed (drafts): still not offered, te rejected', async () => {
+    useDraftTables();
     kit = await makeKit({ GL_TELUGU: '1' });
     await login(kit);
     const cfg = (await kit.garage.get('/api/config')).body;
@@ -74,6 +80,14 @@ describe('DEC-367: the Telugu review gate', () => {
     await login(kit);
     expect((await kit.garage.get('/api/config')).body.telugu).toBeUndefined();
     expect((await create(kit, 'te')).status).toBe(400);
+  });
+
+  it('DEC-372: the committed (reviewed) tables open the gate with GL_TELUGU=1 alone, no draft flag', async () => {
+    kit = await makeKit({ GL_TELUGU: '1' });
+    await login(kit);
+    const cfg = (await kit.garage.get('/api/config')).body;
+    expect(cfg).toMatchObject({ telugu: true });
+    expect(cfg.teluguDraft).toBeUndefined();
   });
 
   it('flag on and every label and core string reviewed: offered (no draft flag); the customer view has no draft banner flag', async () => {
@@ -91,7 +105,8 @@ describe('DEC-367: the Telugu review gate', () => {
     expect(v.telugu_draft).toBeUndefined();
   });
 
-  it('dev mode (GL_TELUGU=1 + GL_TELUGU_UNREVIEWED=1): offered as a draft; every Telugu customer view carries the draft flag', async () => {
+  it('dev mode (GL_TELUGU=1 + GL_TELUGU_UNREVIEWED=1) on unreviewed tables: offered as a draft; every Telugu customer view carries the draft flag', async () => {
+    useDraftTables();
     kit = await makeKit({ GL_TELUGU: '1', GL_TELUGU_UNREVIEWED: '1' }, { telugu: fakeTelugu() });
     await login(kit);
     expect((await kit.garage.get('/api/config')).body).toMatchObject({ telugu: true, teluguDraft: true });

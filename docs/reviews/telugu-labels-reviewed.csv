@@ -1,0 +1,51 @@
+﻿key,english,tamil,draft_telugu,corrected_telugu,ok
+brake_pad_set,Brake pad set (front),பிரேக் பேட் செட்,బ్రేక్ ప్యాడ్ సెట్ (ఫ్రంట్),బ్రేక్ ప్యాడ్ సెట్ (ముందు),y
+chain_set,Chain set,செயின் செட்,గొలుసు సెట్,చైన్ సెట్,y
+horn,Horn,ஹாரன்,కొమ్ము,హారన్,y
+clutch_cable,Clutch cable,கிளட்ச் கேபிள்,క్లచ్ కేబుల్,,y
+spark_plug,Spark plug,ஸ்பார்க் பிளக்,స్పార్క్ ప్లగ్,,y
+headlight_bulb,Headlight bulb,ஹெட்லைட் பல்ப்,హెడ్‌లైట్ బల్బ్,,y
+front_tyre,Front tyre,முன் டயர்,ముందు టైరు,,y
+battery,Battery,பேட்டரி,బ్యాటరీ,,y
+engine_oil,Engine oil,இன்ஜின் ஆயில்,ఇంజిన్ ఆయిల్,,y
+air_filter,Air filter,ஏர் ஃபில்டர்,గాలి వడపోత (ఎయిర్ ఫిల్టర్),ఎయిర్ ఫిల్టర్,y
+water_wash,Water wash,வாட்டர் வாஷ்,నీటితో కడగడం,వాటర్ వాష్,y
+general_service,General service,ஜெனரல் சர்வீஸ்,సాధారణ సేవ,జనరల్ సర్వీస్,y
+puncture_repair,Puncture repair (tube),டியூப் பஞ்சர் ஒட்டுதல்,పంక్చర్ రిపేర్ (ట్యూబ్),,y
+accelerator_cable,Accelerator cable,ஆக்சிலரேட்டர் கேபிள்,యాక్సిలరేటర్ కేబుల్,,y
+carburettor_cleaning,Carburettor cleaning,கார்பரேட்டர் கிளீனிங்,కార్బ్యురేటర్ శుభ్రపరచడం,కార్బరేటర్ క్లీనింగ్,y
+rear_tyre,Rear tyre,பின் டயர்,వెనుక టైరు,,y
+front_tube,Front tube,முன் டியூப்,ముందు గొట్టం,ముందు ట్యూబ్,y
+rear_tube,Rear tube,பின் டியூப்,వెనుక గొట్టం,వెనుక ట్యూబ్,y
+rear_brake_shoe,Brake shoe (rear),பிரேக் ஷூ,బ్రేక్ షూ (వెనుక),,y
+brake_cable,Brake cable,பிரேக் கேபிள்,బ్రేక్ కేబుల్,,y
+speedometer_cable,Speedometer cable,மீட்டர் கேபிள்,స్పీడోమీటర్ కేబుల్,,y
+oil_filter,Oil filter,ஆயில் ஃபில்டர்,ఆయిల్ ఫిల్టర్,,y
+clutch_plates,Clutch plates,கிளட்ச் பிளேட்,క్లచ్ ప్లేట్లు,,y
+indicator_bulb,Indicator bulb,இண்டிகேட்டர் பல்பு,సూచిక బల్బ్,ఇండికేటర్ బల్బ్,y
+tail_lamp_bulb,Tail lamp bulb,டெயில் லைட் பல்பு,వెనుక లైట్ బల్బ్,టెయిల్ లైట్ బల్బ్,y
+mirror,Mirror,மிரர்,అద్దం,,y
+side_stand_spring,Side stand spring,சைடு ஸ்டாண்ட் ஸ்ப்ரிங்,సైడ్ స్టాండ్ స్ప్రింగ్,,y
+self_motor_repair,Self-starter repair,செல்ஃப் மோட்டார் ரிப்பேர்,స్వయం-ప్రారంభ మరమ్మత్తు,సెల్ఫ్ స్టార్టర్ రిపేర్,y
+fork_oil_seal,Front fork oil seal,ஃபோர்க் சீல்,ఫ్రంట్ ఫోర్క్ ఆయిల్ సీల్,,y
+rear_shock_absorber,Rear shock absorber,பின் ஷாக் அப்சார்பர்,వెనుక షాక్ అబ్జార్బర్,,y
+wheel_bearing,Wheel bearing,வீல் பேரிங்,చక్ర బేరింగ్,వీల్ బేరింగ్,y
+chain_adjust,Chain lube and adjust,செயின் டைட் மற்றும் லூப்,గొలుసు లూబ్రికెంట్ వేసి సరిచేయండి.,చైన్ టైట్ చేసి ఆయిల్ వేయడం,y
+drive_belt,Drive belt (scooter),பெல்ட்,డ్రైవ్ బెల్ట్ (స్కూటర్),,y
+roller_weights,Roller weights (scooter),ரோலர்,రోలర్ వెయిట్స్ (స్కూటర్),,y
+wiring_repair,Wiring repair,வயரிங் ரிப்பேர்,వైరింగ్ మరమ్మత్తు,వైరింగ్ రిపేర్,y
+ro_visit,Service visit / inspection,சர்வீஸ் விசிட்,సేవా సందర్శన / తనిఖీ,సర్వీస్ విజిట్ / చెకింగ్,y
+ro_sediment_filter,Sediment (spun) filter,செடிமென்ட் ஃபில்டர்,సెడిమెంట్ (స్పిన్) ఫిల్టర్,,y
+ro_pre_carbon,Pre-carbon filter,ப்ரீ கார்பன் ஃபில்டர்,ప్రీ-కార్బన్ ఫిల్టర్,,y
+ro_post_carbon,Post-carbon filter,போஸ்ட் கார்பன் ஃபில்டர்,పోస్ట్-కార్బన్ ఫిల్టర్,,y
+ro_membrane,RO membrane,ஆர்ஓ மெம்பரேன்,RO పొర,RO మెంబ్రేన్,y
+ro_uv_lamp,UV lamp,யூவி லேம்ப்,UV దీపం,UV ల్యాంప్,y
+ro_uf_membrane,UF membrane,யூஎஃப் மெம்பரேன்,UF పొర,UF మెంబ్రేన్,y
+ro_booster_pump,Booster pump,பூஸ்டர் பம்ப்,బూస్టర్ పంప్,,y
+ro_smps,SMPS / adaptor,அடாப்டர் (SMPS),SMPS / అడాప్టర్,,y
+ro_solenoid_valve,Solenoid valve,சோலனாய்டு வால்வு,సోలెనాయిడ్ వాల్వ్,,y
+ro_float_valve,Float valve,ஃப்ளோட் வால்வு,ఫ్లోట్ వాల్వ్,,y
+ro_tank_cleaning,Tank cleaning,டேங்க் கிளீனிங்,ట్యాంక్ శుభ్రపరచడం,ట్యాంక్ క్లీనింగ్,y
+ro_mineral_cartridge,Mineral / TDS cartridge,மினரல் கார்ட்ரிட்ஜ்,ఖనిజ / టిడిఎస్ గుళిక,మినరల్ / TDS కార్ట్రిడ్జ్,y
+ro_pipe_fitting,Pipe / tap / fitting,பைப் / டேப் / ஃபிட்டிங்,పైపు / కుళాయి / బిగికట్టు,పైప్ / ట్యాప్ / ఫిట్టింగ్,y
+ro_installation,Installation / reinstallation,இன்ஸ்டலேஷன்,సంస్థాపన / పునర్నిర్మాణం,ఇన్‌స్టలేషన్ / రీఇన్‌స్టలేషన్,y

@@ -332,25 +332,25 @@ Use a Live or Sample garage case on a laptop, with the customer link open on a p
 
 Automated: `npm run build && node scripts/price-sanity-mobile-check.ts` (port 3240, Chrome debug port 9491; screenshots and JSON in /tmp/gl-price-sanity/).
 
-## 17. Telugu customer language (GL_TELUGU, default off; draft until native review; about 10 minutes)
-Telugu is offered only in Live mode with a key. It is never offered in keyless Sample mode, because no recorded Telugu exists. Hindi stays the stage language. Start a Live server by hand on a port from 3250 to 3259: `GL_PORT=3250 GL_TELUGU=1 GL_TELUGU_UNREVIEWED=1 node --env-file=.env server/index.ts` (dev mode: draft translations). Keep the garage on a laptop and the customer link on a phone.
+## 17. Telugu customer language (GL_TELUGU, default off; reviewed by a native Telugu speaker, DEC-372; about 10 minutes)
+Telugu is offered only in Live mode with a key. It is never offered in keyless Sample mode, because no recorded Telugu exists. Hindi stays the stage language. Start a Live server by hand on a port from 3250 to 3259: `GL_PORT=3250 GL_TELUGU=1 node --env-file=.env server/index.ts`. The committed Telugu labels and core strings were reviewed by a native Telugu speaker (docs/reviews/), so `GL_TELUGU=1` alone opens the gate; `GL_TELUGU_UNREVIEWED` is only for unreviewed tables and changes nothing here. Keep the garage on a laptop and the customer link on a phone.
 
 1. **Gate off.** Restart without `GL_TELUGU`. Open /garage and look at "Customer language".
    Expect: only हिन्दी and English; `/api/config` has no `telugu`.
-2. **Gate, flag only.** Restart with `GL_TELUGU=1` but without `GL_TELUGU_UNREVIEWED`.
-   Expect: still no Telugu choice. The committed tables are drafts, so the review gate holds.
-3. **Dev mode.** Restart with both flags. Open /garage.
-   Expect: a third choice "తెలుగు · தெலுங்கு (draft)"; हिन्दी is still selected by default.
+2. **Gate open.** Restart with `GL_TELUGU=1` only.
+   Expect: `/api/config` has `"telugu":true` and no `teluguDraft`.
+3. **Choice.** Open /garage.
+   Expect: a third choice "తెలుగు · தெலுங்கு" with no "(draft)"; हिन्दी is still selected by default.
 4. **Create.** Choose Telugu, enter a vehicle, tap New case.
    Expect: the case opens; its chip shows తెలుగు.
 5. **Findings.** Type a Tamil turn that names the horn and "later". Accept the finding, add Brake pad set from the rate card, then tap Send.
    Expect: each item shows a Telugu reason with a Tamil check under it, in the same place the Hindi reason appears today.
 6. **Customer link.** Create the link and open it on the phone.
-   Expect: an orange "Draft translation, not yet reviewed by a native speaker" note at the top. It has no close button.
+   Expect: no "Draft translation" note (the tables are reviewed).
 7. **Item names.** Read the item cards.
-   Expect: the item names are the Telugu label-table names (draft); English names sit beneath when "తెలుగు + English" is on. Prices are digits from the rate card.
+   Expect: the item names are the reviewed Telugu label-table names; English names sit beneath when "తెలుగు + English" is on. Prices are digits from the rate card.
 8. **Display toggle.** Tap the display control.
-   Expect: three choices, "తెలుగు + English", "తెలుగు" and "English". The draft note stays in every choice.
+   Expect: three choices, "తెలుగు + English", "తెలుగు" and "English". No draft note in any choice.
 9. **Ask.** Type a short Telugu question and send it.
    Expect: the garage shows it in Tamil, marked machine-translated.
 10. **Answer.** In the garage, type a Tamil answer and tap Check translation.
@@ -366,13 +366,13 @@ Telugu is offered only in Live mode with a key. It is never offered in keyless S
 15. **Keyless.** Start keyless (`docker compose up`, no `.env`) with both flags in the environment.
     Expect: Sample mode as before. No Telugu choice anywhere.
 
-Review: the native Telugu speaker edits `telugu-labels-review.csv` and `telugu-strings-review.csv` (column `ok` = y or n; `corrected_telugu` when the draft is wrong). Then run `node scripts/apply-telugu-review.ts <file>` for each file. Only when every row is ok=y does step 2 offer Telugu, and step 6 then has no draft note. Automated: `server/telugu-flow.test.ts`, `server/telugu-speech.test.ts`, `client/src/customer/telugu.test.tsx`, `scripts/lib/telugu-review.test.ts`, `src/engine/telugu-locale.test.ts`.
+Review: the native Telugu speaker edits `telugu-labels-review.csv` and `telugu-strings-review.csv` (column `ok` = y or n; `corrected_telugu` when the draft is wrong). Then run `node scripts/apply-telugu-review.ts <file>` for each file. Only when every row is ok=y does step 2 offer Telugu, and step 6 then has no draft note. Done on 2026-12-11 (DEC-372): 50 labels and 146 core strings, all ok=y; the reviewed files are kept in docs/reviews/. Automated: `server/telugu-flow.test.ts`, `server/telugu-speech.test.ts`, `client/src/customer/telugu.test.tsx`, `scripts/lib/telugu-review.test.ts`, `src/engine/telugu-locale.test.ts`.
 
 ## 18. Telugu voice: Listen and a spoken question (DEC-371; same gate as section 17; about 8 minutes)
-Use the dev-mode server from section 17 (`GL_PORT=3250 GL_TELUGU=1 GL_TELUGU_UNREVIEWED=1 node --env-file=.env server/index.ts`), a Telugu case with items sent, and the customer link on a phone over HTTPS (`npm run tunnel`). Every step makes paid calls: a few paise each.
+Use the server from section 17 (`GL_PORT=3250 GL_TELUGU=1 node --env-file=.env server/index.ts`), a Telugu case with items sent, and the customer link on a phone over HTTPS (`npm run tunnel`). Every step makes paid calls: a few paise each.
 
 1. **Listen.** On the phone, tap Listen on the Brake pad set card.
-   Expect: the item is read in Telugu (speaker kavitha_te_conversation), with the rate-card amount. The draft note stays at the top.
+   Expect: the item is read in Telugu (speaker kavitha_te_conversation), with the rate-card amount.
 2. **Listen to the read-back.** Choose items, tap Review, then tap Listen on the read-back.
    Expect: the Telugu read-back is spoken. The Confirm button does not change while it plays; only your tap confirms.
 3. **Speak a question.** Tap the microphone and say in Telugu "బ్రేక్ ఇప్పుడే మార్చాలా?" (must the brake be changed now?). Stop.

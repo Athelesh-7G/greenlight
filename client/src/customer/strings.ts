@@ -155,7 +155,7 @@ export type StringKey = keyof typeof S;
 
 // ---------------- Lane T (DEC-366): Telugu customer screen ----------------
 // For a Telugu case the native half of every pair comes from the Telugu strings table ("c.<key>", src/render/telugu.ts),
-// DRAFT until a native Telugu speaker reviews it; a key outside the core flow (or without usable text) shows English.
+// reviewed by a native Telugu speaker (DEC-372, docs/reviews/); a key outside the core flow (or without usable text) shows English.
 // The English that names the customer's language says Telugu instead of Hindi.
 export type CustomerNative = 'hi' | 'te';
 let native: CustomerNative = 'hi';

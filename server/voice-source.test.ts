@@ -34,8 +34,8 @@ describe('voice source plumbing (DEC-203)', () => {
     kit = await makeKit({ GL_VOICE: '1', GL_DOMAIN_RO: '1', GL_TELUGU: '1' });
     await login(kit);
     expect((await kit.garage.get('/api/config')).body).toMatchObject({ voice: true, domainRo: true });
-    // Lane T (DEC-367): GL_TELUGU alone no longer shows telugu: the review gate needs reviewed tables (or the dev flag).
-    expect((await kit.garage.get('/api/config')).body.telugu).toBeUndefined();
+    // Lane T (DEC-367, DEC-372): the committed tables are reviewed, so GL_TELUGU alone opens the review gate.
+    expect((await kit.garage.get('/api/config')).body.telugu).toBe(true);
     const id = (await newCase(kit)).case_id;
     const said = () => spoken(kit.garage, `/api/cases/${id}/command-audio`, 'சேர்');
     let r = await kit.garage.post(`/api/cases/${id}/items`).send({ command_id: cmd(), key: 'horn', qty: 1, urgency: 'unspecified', source: 'stt', commandId: await said() });
