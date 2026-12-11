@@ -806,6 +806,11 @@
       "english": "Water purifier",
       "text": "వాటర్ ప్యూరిఫైయర్",
       "reviewed": true
+    },
+    "r.ro_urgent": {
+      "english": "Technician said: urgent",
+      "text": "టెక్నీషియన్ చెప్పారు: అర్జెంట్",
+      "reviewed": true
     }
   }
 }

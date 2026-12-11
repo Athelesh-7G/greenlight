@@ -15,7 +15,7 @@ describe('HTTP seed scenario (AT-2, FR-M1, FR-M5, FR-M7, FR-C3, FR-C6, FR-C7, FR
     // 1. Items from Selvam, Hindi labels and prices from the rate card; urgent chip only on brake.
     let me = customerView((await customer.get('/api/me')).body);
     expect(me.items.map((i) => [i.label, i.price_display, i.urgency_chip?.text ?? null, i.state])).toEqual([
-      ['ब्रेक पैड सेट', '₹450', 'मैकेनिक ने इसे ज़रूरी बताया', 'SENT'],
+      ['ब्रेक पैड सेट', '₹450', 'मैकेनिक ने इसे अर्जेंट बताया', 'SENT'],
       ['चेन सेट', '₹120', null, 'SENT'],
       ['हॉर्न', '₹250', null, 'SENT'],
     ]);

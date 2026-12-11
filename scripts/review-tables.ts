@@ -8,7 +8,7 @@
 // Run: npm run review-tables
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { DISCLAIMER, PRIVACY_NOTICE, RECEIPT_TEXT } from '../src/render/receipt.ts';
+import { DISCLAIMER, PRIVACY_NOTICE, RECEIPT_TEXT, RO_URGENT } from '../src/render/receipt.ts';
 import { fixedTemplatesFor } from '../src/render/templates.ts';
 
 type Row = { key: string; native: string; en: string };
@@ -31,11 +31,22 @@ const REVIEWED_AFTER: ReadonlyArray<{ lang: LangName; match: string; dec: string
   { lang: 'Hindi', match: 'ro.urgent_chip', dec: 'DEC-381', date: '11 Dec 2026', by: 'a native Hindi speaker' },
   { lang: 'Tamil', match: 'ro.urgent_chip', dec: 'DEC-381', date: '11 Dec 2026', by: 'a native Tamil speaker (the maintainer)' },
   { lang: 'Telugu', match: 't.ro_urgent_chip', dec: 'DEC-381', date: '11 Dec 2026', by: 'a native Telugu speaker' },
+  { lang: 'Hindi', match: 'garage.urgent_chip', dec: 'DEC-382', date: '11 Dec 2026', by: 'a native Hindi speaker' },
+  { lang: 'Hindi', match: 'receipt.urgent|Mechanic said: urgent', dec: 'DEC-382', date: '11 Dec 2026', by: 'a native Hindi speaker' },
+  { lang: 'Hindi', match: 'ro.receipt.urgent', dec: 'DEC-382', date: '11 Dec 2026', by: 'a native Hindi speaker' },
+  { lang: 'Tamil', match: 'ro.receipt.urgent', dec: 'DEC-382', date: '11 Dec 2026', by: 'a native Tamil speaker (the maintainer)' },
+  { lang: 'Telugu', match: 'r.ro_urgent', dec: 'DEC-382', date: '11 Dec 2026', by: 'a native Telugu speaker' },
 ];
-/** The RO urgent chip (src/render/templates.ts RO_FIXED; DEC-381), a customer template with its own review row. */
-const roChipRows = (lang: 'hi' | 'ta'): Row[] => {
-  const t = fixedTemplatesFor('ro-').urgent_chip;
-  return [{ key: 'ro.urgent_chip', native: t[lang], en: t.en }];
+/** The urgency wording with its own review rows: the RO chip (DEC-381), the garage Hindi chip and the RO receipt line
+ * (DEC-382). Garage Tamil chip wording is unchanged and not listed here. */
+const urgencyRows = (lang: 'hi' | 'ta'): Row[] => {
+  const ro = fixedTemplatesFor('ro-').urgent_chip;
+  const garage = fixedTemplatesFor('c').urgent_chip;
+  return [
+    ...(lang === 'hi' ? [{ key: 'garage.urgent_chip', native: garage.hi, en: garage.en }] : []),
+    { key: 'ro.urgent_chip', native: ro[lang], en: ro.en },
+    { key: 'ro.receipt.urgent', native: RO_URGENT[lang], en: RO_URGENT.en },
+  ];
 };
 const esc = (s: string) => s.replace(/\|/g, '\\|').replace(/\n/g, ' ');
 
@@ -132,8 +143,8 @@ const hiAll = parseTable('client/src/customer/strings.ts', 'hi').flatMap((s) => 
 const hiSections = HI_ORDER.map(([section]) => ({ section, rows: [] as Row[] }));
 for (const r of hiAll) hiSections[HI_ORDER.findIndex(([, re]) => re.test(r.key))]!.rows.push(r);
 const hiInline = inlinePairs('hi', ['client/src/customer/strings.ts']);
-write('docs/HINDI-REVIEW.md', 'Hindi strings (Deepak\'s phone)', 'Every fixed Hindi string the customer can see, with its English twin. Content from the server templates (read-back, review line, confirmation) is reviewed in `src/render/` separately; recorded Sarvam outputs are not edited by hand.', [...hiSections.filter((s) => s.rows.length > 0), { section: 'Receipt (src/render/receipt.ts)', rows: receiptRows('hi') }, { section: 'RO customer template: urgent chip (src/render/templates.ts)', rows: roChipRows('hi') }, { section: "Deepak's scripted lines (samples/scenarios)", rows: scenarioLines() }, ...(hiInline.length ? [{ section: 'Inline pairs in components', rows: hiInline }] : [])], 'Hindi');
+write('docs/HINDI-REVIEW.md', 'Hindi strings (Deepak\'s phone)', 'Every fixed Hindi string the customer can see, with its English twin. Content from the server templates (read-back, review line, confirmation) is reviewed in `src/render/` separately; recorded Sarvam outputs are not edited by hand.', [...hiSections.filter((s) => s.rows.length > 0), { section: 'Receipt (src/render/receipt.ts)', rows: receiptRows('hi') }, { section: 'Urgency wording: customer chip (src/render/templates.ts) and RO receipt line (src/render/receipt.ts)', rows: urgencyRows('hi') }, { section: "Deepak's scripted lines (samples/scenarios)", rows: scenarioLines() }, ...(hiInline.length ? [{ section: 'Inline pairs in components', rows: hiInline }] : [])], 'Hindi');
 
 const taSections = parseTable('client/src/garage/strings.ts', 'ta');
 const taInline = inlinePairs('ta', ['client/src/garage/strings.ts']);
-write('docs/TAMIL-REVIEW.md', 'Tamil strings (Selvam\'s workspace)', 'Every fixed Tamil string the mechanic can see, with its English twin, in the order of the workspace. Written in B8/B9.', [...taSections, { section: 'Receipt (src/render/receipt.ts; the garage receipt)', rows: receiptRows('ta') }, { section: 'RO customer template: urgent chip (src/render/templates.ts)', rows: roChipRows('ta') }, ...(taInline.length ? [{ section: 'Inline pairs in components', rows: taInline }] : [])], 'Tamil');
+write('docs/TAMIL-REVIEW.md', 'Tamil strings (Selvam\'s workspace)', 'Every fixed Tamil string the mechanic can see, with its English twin, in the order of the workspace. Written in B8/B9.', [...taSections, { section: 'Receipt (src/render/receipt.ts; the garage receipt)', rows: receiptRows('ta') }, { section: 'Urgency wording: customer chip (src/render/templates.ts) and RO receipt line (src/render/receipt.ts)', rows: urgencyRows('ta') }, ...(taInline.length ? [{ section: 'Inline pairs in components', rows: taInline }] : [])], 'Tamil');

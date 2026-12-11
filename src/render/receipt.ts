@@ -275,7 +275,7 @@ const RECEIPT_BASE: Readonly<Record<Lang, Wording>> = {
     history: 'मंज़ूरी का इतिहास',
     rate_card: 'रेट कार्ड से',
     mechanic_typed: 'मैकेनिक ने लिखा',
-    urgent: 'मैकेनिक ने कहा: ज़रूरी',
+    urgent: 'मैकेनिक ने कहा: अर्जेंट',
     can_wait: 'मैकेनिक ने कहा: रुक सकता है',
     each: 'प्रति नग',
     confirmed_at: (t) => `${t} पर ग्राहक ने टैप करके पक्का किया`,
@@ -405,7 +405,7 @@ export function receiptTeluguSources(): Array<{ key: string; english: string }> 
       if (!TE_KEEP.has(k) && v) list.push({ key: `r.${k}`, english: v });
     } else list.push({ key: `r.${k}`, english: v.length <= 1 ? (v as Fn1x)('{a}') : (v as Fn2x)('{a}', '{b}') });
   }
-  list.push({ key: 'r.disclaimer', english: DISCLAIMER.en }, { key: 'r.privacy', english: PRIVACY_NOTICE.en }, { key: 'r.ro_vehicle', english: 'Water purifier' });
+  list.push({ key: 'r.disclaimer', english: DISCLAIMER.en }, { key: 'r.privacy', english: PRIVACY_NOTICE.en }, { key: 'r.ro_vehicle', english: 'Water purifier' }, { key: 'r.ro_urgent', english: 'Technician said: urgent' });
   return list;
 }
 export const RECEIPT_TEXT: Readonly<Record<CustomerLang, Wording>> = {
@@ -594,9 +594,13 @@ export function historyText(h: ApprovalRecord, lang: CustomerLang): string {
 /** DEC-236: the receipt noun for what was serviced, by the case's domain ("ro-" case IDs are the RO / water-purifier
  * service). Every other word is the same in both domains. */
 const RO_SUBJECT: Readonly<Record<Lang, string>> = { en: 'Water purifier', hi: 'वॉटर प्यूरीफ़ायर', ta: 'வாட்டர் ப்யூரிஃபையர்' };
+/** DEC-382: the RO receipt's urgency line, as given by native speakers of Hindi, Telugu and Tamil (the maintainer) on
+ * 11 Dec 2026 (Telugu from the strings table, "r.ro_urgent"). */
+export const RO_URGENT: Readonly<Record<Lang, string>> = { en: 'Technician said: urgent', hi: 'टेक्नीशियन ने कहा: अर्जेंट', ta: 'டெக்னீஷியன் சொன்னார்: அவசரம்' };
 export function receiptWording(lang: CustomerLang, caseId: string): Wording {
-  const subject = lang === 'te' ? teString('r.ro_vehicle', RO_SUBJECT.en) : RO_SUBJECT[lang];
-  return caseId.startsWith('ro-') ? { ...RECEIPT_TEXT[lang], vehicle: subject } : RECEIPT_TEXT[lang];
+  if (!caseId.startsWith('ro-')) return RECEIPT_TEXT[lang];
+  const te = lang === 'te';
+  return { ...RECEIPT_TEXT[lang], vehicle: te ? teString('r.ro_vehicle', RO_SUBJECT.en) : RO_SUBJECT[lang], urgent: te ? teString('r.ro_urgent', RO_URGENT.en) : RO_URGENT[lang] };
 }
 
 /** Plain-text rendering (print view, evidence, tests). The verification block is last, under the plain sentence. */

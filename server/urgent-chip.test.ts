@@ -10,7 +10,7 @@ import type { CustomerView, MechanicView } from './view-types.ts';
 const CHIP = {
   garage: {
     en: 'Mechanic marked this urgent',
-    hi: 'मैकेनिक ने इसे ज़रूरी बताया',
+    hi: 'मैकेनिक ने इसे अर्जेंट बताया',
     te: 'ఇది అర్జెంట్ అని మెకానిక్ చెప్పారు',
   },
   ro: {

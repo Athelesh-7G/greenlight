@@ -184,7 +184,7 @@ try {
   await phone.goto(link);
   await phone.waitText('ब्रेक पैड सेट');
   ok((await phone.eval<string>('location.pathname')) === '/c', 'customer: token exchanged, address bar shows /c only');
-  ok((await phone.text()).includes('मैकेनिक ने इसे ज़रूरी बताया'), 'customer: Hindi items with the urgent chip on brake only');
+  ok((await phone.text()).includes('मैकेनिक ने इसे अर्जेंट बताया'), 'customer: Hindi items with the urgent chip on brake only');
   await phone.shot('2-customer-items.png');
   await phone.click('button', 'बजट बताइए');
   await phone.click('.chip-button', '₹700');

@@ -183,7 +183,7 @@ export const FIXED_TEMPLATES = {
     en: 'Something changed. Please review the new details.',
   },
   urgent_chip: {
-    hi: 'मैकेनिक ने इसे ज़रूरी बताया',
+    hi: 'मैकेनिक ने इसे अर्जेंट बताया',
     ta: 'மெக்கானிக் இதை அவசரம் என்று குறிப்பிட்டார்',
     en: 'Mechanic marked this urgent',
   },

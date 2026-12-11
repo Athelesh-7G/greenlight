@@ -112,7 +112,7 @@ describe('other templates (Appendix B)', () => {
   });
   it('urgent chip and machine label', () => {
     expect(urgentChip('en')).toBe('Mechanic marked this urgent');
-    expect(urgentChip('hi')).toBe('मैकेनिक ने इसे ज़रूरी बताया');
+    expect(urgentChip('hi')).toBe('मैकेनिक ने इसे अर्जेंट बताया');
     expect(machineLabel('hi')).toBe('मशीन अनुवाद');
     expect(machineLabel('ta')).toBe('இயந்திர மொழிபெயர்ப்பு');
   });
@@ -129,11 +129,11 @@ describe('other templates (Appendix B)', () => {
   });
 });
 
-// DEC-381: the RO urgent chip, as given by native speakers on 11 Dec 2026; garage cases keep the garage wording.
+// DEC-381/DEC-382: the urgent chip, as given by native speakers on 11 Dec 2026 (RO all languages; garage Hindi DEC-382).
 describe('DEC-381: urgent chip per domain and language', () => {
   const GARAGE = {
     en: 'Mechanic marked this urgent',
-    hi: 'मैकेनिक ने इसे ज़रूरी बताया',
+    hi: 'मैकेनिक ने इसे अर्जेंट बताया',
     ta: 'மெக்கானிக் இதை அவசரம் என்று குறிப்பிட்டார்',
     te: 'ఇది అర్జెంట్ అని మెకానిక్ చెప్పారు',
   } as const;
@@ -149,7 +149,11 @@ describe('DEC-381: urgent chip per domain and language', () => {
       expect(fixedTemplate('urgent_chip', lang, 'ro-0123456789abcde'), `ro ${lang}`).toBe(RO[lang]);
     }
   });
-  it('the garage-only helper is unchanged', () => {
+  it('DEC-382: the Hindi garage chip says अर्जेंट, not ज़रूरी', () => {
+    expect(fixedTemplate('urgent_chip', 'hi', 'c0123456789abcde')).not.toContain('ज़रूरी');
+    expect(urgentChip('hi')).not.toContain('ज़रूरी');
+  });
+  it('the garage-only helper matches', () => {
     for (const lang of ['en', 'hi', 'ta'] as const) expect(urgentChip(lang)).toBe(GARAGE[lang]);
   });
 });

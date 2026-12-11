@@ -64,7 +64,6 @@ What Greenlight does not do, or does not do well yet. Each limit is stated as pl
 - **`GL_VOICE_DEBUG` is for development only.** Typed debug commands are recorded with source `stt`, like spoken ones; never set it on a stage or hosted server (DEC-307).
 
 ## RO / water-purifier service
-- **The receipt's urgency chip uses the garage wording on an RO case** ("मैकेनिक ने कहा: ज़रूरी" / "Mechanic said: urgent"): no reviewed RO version of the receipt line exists yet. The customer screen's chip has the reviewed RO wording ("Technician marked this urgent", DEC-381).
 - **The RO Guided scene (R1) has one recorded run.** Its answer's Hindi drops "later"; the meaning check flags it and the scene waits for the person's own "send anyway", recorded as an override (DEC-378).
 
 ## Running it

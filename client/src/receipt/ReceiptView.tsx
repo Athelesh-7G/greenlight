@@ -56,9 +56,10 @@ function Tw({ twin, primary, text }: { twin: Lang | null; primary: Lang; text: s
   );
 }
 
-function Line({ l, primary, twin, extra }: { l: ReceiptLine; primary: Lang; twin: Lang | null; extra: Lang | null }) {
-  const w = RECEIPT_TEXT[primary];
-  const tw = RECEIPT_TEXT[twin ?? primary];
+function Line({ l, primary, twin, extra, caseId }: { l: ReceiptLine; primary: Lang; twin: Lang | null; extra: Lang | null; caseId: string }) {
+  // DEC-382: per-domain wording (the RO urgency line says "Technician").
+  const w = receiptWording(primary, caseId);
+  const tw = receiptWording(twin ?? primary, caseId);
   return (
     <li className="item-row receipt-line">
       <div>
@@ -238,7 +239,7 @@ export function ReceiptView({ receipt: r, primary, twin = null, extraName = null
         </h3>
         <ul className="item-list">
           {r.authorised.map((l) => (
-            <Line key={l.item_id} l={l} primary={primary} twin={twin} extra={extraName} />
+            <Line key={l.item_id} l={l} primary={primary} twin={twin} extra={extraName} caseId={r.case_id} />
           ))}
         </ul>
         <p className="receipt-total">
@@ -266,7 +267,7 @@ export function ReceiptView({ receipt: r, primary, twin = null, extraName = null
           </h3>
           <ul className="item-list">
             {r.pending.map((l) => (
-              <Line key={l.item_id} l={l} primary={primary} twin={twin} extra={extraName} />
+              <Line key={l.item_id} l={l} primary={primary} twin={twin} extra={extraName} caseId={r.case_id} />
             ))}
           </ul>
         </section>

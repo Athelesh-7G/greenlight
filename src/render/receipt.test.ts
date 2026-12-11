@@ -14,6 +14,7 @@ import {
   RECEIPT_FORMAT,
   RECEIPT_TEXT,
   receiptText,
+  receiptWording,
   shareText,
   whatsappUrl,
   type Receipt,
@@ -256,5 +257,33 @@ describe('B4 printed summary check', () => {
 
   it('an unreadable printed receipt is flagged, not trusted', () => {
     expect(checkPrintedReceipt({ nonsense: true }, lines).ok).toBe(false);
+  });
+});
+
+// DEC-382: the receipt's urgency line per domain and language, as given by native speakers on 11 Dec 2026. Garage
+// English, Telugu and Tamil stay byte-identical; garage Hindi moves to "अर्जेंट".
+describe('DEC-382: receipt urgency line, every language x both domains', () => {
+  const GARAGE = { en: 'Mechanic said: urgent', hi: 'मैकेनिक ने कहा: अर्जेंट', ta: 'மெக்கானிக் சொன்னது: அவசரம்', te: 'మెకానిక్ చెప్పారు: అర్జెంట్' } as const;
+  const RO = { en: 'Technician said: urgent', hi: 'टेक्नीशियन ने कहा: अर्जेंट', ta: 'டெக்னீஷியன் சொன்னார்: அவசரம்', te: 'టెక్నీషియన్ చెప్పారు: అర్జెంట్' } as const;
+  const r = buildReceipt(linesOf(seedFull().events), card, NOW);
+  const asRo: Receipt = { ...r, case_id: `ro-${r.case_id}` };
+  it('wording and the rendered receipt', () => {
+    for (const lang of ['en', 'hi', 'ta', 'te'] as const) {
+      expect(receiptWording(lang, r.case_id).urgent, `garage ${lang}`).toBe(GARAGE[lang]);
+      expect(RECEIPT_TEXT[lang].urgent, `base ${lang}`).toBe(GARAGE[lang]);
+      expect(receiptWording(lang, asRo.case_id).urgent, `ro ${lang}`).toBe(RO[lang]);
+      expect(receiptText(r, lang), `garage text ${lang}`).toContain(`; ${GARAGE[lang]}; `);
+      expect(receiptText(asRo, lang), `ro text ${lang}`).toContain(`; ${RO[lang]}; `);
+      expect(receiptText(asRo, lang)).not.toContain(GARAGE[lang]);
+    }
+  });
+  it('the Hindi garage receipt and chip no longer say ज़रूरी', () => {
+    expect(receiptText(r, 'hi')).not.toContain('ज़रूरी');
+    expect(receiptWording('hi', r.case_id).urgent).not.toContain('ज़रूरी');
+  });
+  it('an RO receipt changes only the vehicle noun and the urgency line', () => {
+    const g = receiptWording('hi', r.case_id) as unknown as Record<string, unknown>;
+    const o = receiptWording('hi', asRo.case_id) as unknown as Record<string, unknown>;
+    expect(Object.keys(o).filter((k) => o[k] !== g[k]).sort()).toEqual(['urgent', 'vehicle']);
   });
 });
