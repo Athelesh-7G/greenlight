@@ -2,7 +2,7 @@
 
 Every public statement Greenlight makes (home page, README, guided demo, receipt, /verify, /diag), mapped to the test, script, file or primary source that supports it. A statement with no evidence is not made: see "What Greenlight does not claim" at the end.
 
-Re-check commands are in the README (Tests and verification). "Tests" means `npm run check` (1,201 unit and property tests in 109 files on branch finale-tier3, 11 Dec 2026; the same count as README and docs/TESTING.md).
+Re-check commands are in the README (Tests and verification). "Tests" means `npm run check` (1,229 unit and property tests in 113 files on branch finale-tier3, 11 Dec 2026; the same count as README).
 
 ## Product behaviour
 
@@ -31,7 +31,7 @@ Re-check commands are in the README (Tests and verification). "Tests" means `npm
 | Every Verify entry point in the demo opens the same Verify module with the case's record | `scripts/b10-audit.ts` (receipt buttons on the phone, the fingerprint link, the Verify tab, a new tab); `/verify` stays unframeable (`server/security.test.ts`) |
 | After a price change the phone moves to the re-confirm screen by itself; the old tap never approves the new price | `scripts/b10-audit.ts` (two-pane and single-pane); GL-3/GL-4 tests unchanged |
 | The printed receipt is black on white in every display choice | `scripts/b9-print.ts`, `results/b9-print.json`, `docs/screens/b9-print-*.png` |
-| Two domains on one engine: the two-wheeler garage and RO / water-purifier service (README, home with `GL_DOMAIN_RO=1`, Guided demo scene R1) | DEC-201, DEC-230, DEC-375; `server/domain.test.ts`, `server/sample-ro.test.ts`, `src/understand/alias-collision.test.ts`; R1 end to end in `scripts/sample-check.ts` (checks 44-67) |
+| Two domains on one engine: the two-wheeler garage and RO / water-purifier service (README, home, Guided demo scene R1; new Live RO cases need `GL_DOMAIN_RO=1`) | DEC-201, DEC-230, DEC-375; `server/domain.test.ts`, `server/sample-ro.test.ts`, `src/understand/alias-collision.test.ts`; R1 end to end in `scripts/sample-check.ts` (checks 44-67) |
 | The engine is frozen except two additive changes: the voice-provenance sources (DEC-300/301) and the 'te' customer locale (DEC-202, DEC-360); the golden ledger heads are unchanged | `src/engine/replay-golden.test.ts` (receipt-seed head `bdde429c…`, golden flow head `7a0acf92…`); `git diff tier3-reviewed -- src/engine` empty |
 | Voice never sends, approves or sets a price: login, send items, send answer, create/revoke link, delete case and logout (mechanic) and Confirm, Send question and Submit selection (customer) are tap-only; Decline has no route and stays tap-only; a spoken price only fills the field for the mechanic's tap (GL-6 unchanged) | DEC-302, DEC-303 (server answers 400 `VOICE_TAP_ONLY` / `VOICE_QTY_ONLY` with `GL_VOICE=1`); `client/src/lib/voice/registry.test.ts`, `server/voice-commands.test.ts` |
 | Voice writes the ledger only through the real action routes; the command-audio routes return a transcript and a commandId and never write the ledger; no audio is stored | DEC-304, DEC-305; `server/voice-routes.test.ts`, `server/voice-commands.test.ts` |
@@ -53,22 +53,22 @@ Re-check commands are in the README (Tests and verification). "Tests" means `npm
 | Recorded Sarvam outputs are replayed by exact match; kept translations were selected from 6 recorded candidates, all kept | `samples/recorded/manifest.json`, `samples/recorded/takes.json`, `samples/recorded/take-selections.json`; `src/speech/recorded.test.ts`; `scripts/retake-customer-lines.ts --rebuild` reproduces the stored selection fields with no provider calls |
 | The device voice is offered only when the device reports a local Hindi voice | `client/src/ui/provenance.test.tsx`; DEC-142 |
 
-## Numbers on the home page (A1)
+## Sourced figures (README, "The problem")
 
-| Figure (exact wording on the page) | Source (primary) | Scope stated on the page |
+| Figure | Source (primary) | Scope stated with the figure |
 |---|---|---|
 | **28,24,79,760** two-wheelers registered in India (about 28.25 crore, electric and ICE combined), Vahan data as of 4 Dec 2024 | Lok Sabha Unstarred Question No. 2303, Ministry of Heavy Industries, answered 10 Dec 2024 (annexure: https://sansad.in/getFile/loksabhaquestions/annex/183/AU2303_7aU34D.pdf?source=pqals). Annexure totals: 28,55,015 electric + 27,96,24,745 ICE = 28,24,79,760 (sum re-checked in B9) | "A registration count, not active vehicles, riders, garages or a market size." |
 | **121** languages with 10,000 or more speakers in Census 2011: 22 scheduled and 99 non-scheduled | Census of India 2011, Language, India, States and Union Territories (Table C-16), Paper 1 of 2018, general note ("The total number of languages arrived at is 121"; Part A 22 scheduled, Part B 99 non-scheduled), censusindia.gov.in catalogue 42458 | "A Census classification, not the languages Greenlight supports." |
 
-The headline "India runs on two wheels" rests on the first figure and its stated scope. No market size, garage count or user count is claimed.
+The headline "The voice-first consent layer for Bharat's service jobs" (home, README) is positioning wording; no figure rests on it. No market size, garage count or user count is claimed.
 
 ## Language scope (A4)
 
 | Claim | Evidence |
 |---|---|
-| "Tested today: Tamil/Tanglish mechanic and Hindi customer, with English as a companion." | `results/b3-eval.json`, `results/answers-eval.json` (real Sarvam runs), the recorded library, `scripts/browser-check-b3.ts`. Tested by the maintainer. Tamil strings reviewed by a native Tamil speaker (the maintainer); Hindi strings reviewed by a native Hindi speaker; Telugu strings reviewed by a native Telugu speaker. The Hindi review included two corrections, now applied (DEC-373); the RO scene's Hindi customer lines were checked by a native Hindi speaker (DEC-375) |
+| "The tested pair is a Tamil/Tanglish mechanic or technician and a Hindi customer, with English as a companion." (README) | `results/b3-eval.json`, `results/answers-eval.json` (real Sarvam runs), the recorded library, `scripts/browser-check-b3.ts`. Tested by the maintainer. Tamil strings reviewed by a native Tamil speaker (the maintainer); Hindi strings reviewed by a native Hindi speaker; Telugu strings reviewed by a native Telugu speaker. The Hindi review included two corrections, now applied (DEC-373); the RO scene's Hindi customer lines were checked by a native Hindi speaker (DEC-375) |
 | "Telugu is a third customer language behind GL_TELUGU." | DEC-360, DEC-367, DEC-371, DEC-372; `docs/reviews/telugu-labels-reviewed.csv`, `docs/reviews/telugu-strings-reviewed.csv`; `results/telugu-smoke.json` (n = 3, no quality claim) |
-| "Designed to extend to more Indian languages, one pair at a time, as each is tested and reviewed by native speakers." (marked **Roadmap**) | A design intent only. No other pair is tested |
+| "More Indian languages, one at a time, each reviewed by native speakers." (README, marked **Roadmap**) | A design intent only. No other pair is tested |
 
 The word "validated" is not used for any language pair.
 

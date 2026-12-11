@@ -1,8 +1,8 @@
 # Greenlight
 
-**India runs on two wheels. Repair conversations need to work both ways.**
+**The voice-first consent layer for Bharat's service jobs.**
 
-Greenlight is a voice-first repair dialogue and explicit-consent protocol for India's multilingual service jobs. Two domains run on one consent engine: the two-wheeler garage (Selvam, a Tamil-speaking mechanic, and Deepak, a Hindi-speaking rider) and RO / water-purifier service (Murugan, a Tamil-speaking technician, and Priya, a Hindi-speaking customer). The technician explains in his own language, the customer understands and asks in hers or his, and only the customer's own confirm tap approves the work. All people, cases and prices in the repository are synthetic.
+Greenlight is the voice-first consent layer for Bharat's service jobs. Two domains run on one consent engine: the two-wheeler garage (Selvam, a Tamil-speaking mechanic, and Deepak, a Hindi-speaking rider) and RO / water-purifier service (Murugan, a Tamil-speaking technician, and Priya, a Hindi-speaking customer). The technician explains in his own language, the customer understands and asks in hers or his, and only the customer's own confirm tap approves the work. All people, cases and prices in the repository are synthetic.
 
 **Rules decide. AI proposes. Customer confirms.**
 
@@ -75,12 +75,12 @@ Wispr Flow is a development tool here, not a runtime dependency: the product has
 
 | Sarvam does (Live mode) | Greenlight does itself |
 |---|---|
-| Saaras v4: speech-to-text for Selvam's Tamil/Tanglish and Deepak's Hindi | The consent engine: items, versions, selections, approvals (invariants GL-1..GL-18, unit and property tests) |
+| Saaras v4: speech-to-text for Selvam's Tamil/Tanglish and Deepak's Hindi (and a Telugu customer's, behind `GL_TELUGU`) | The consent engine: items, versions, selections, approvals (invariants GL-1..GL-18, unit and property tests) |
 | Mayura: translation between Tamil, Hindi and English | The meaning gate: every answer is read back into Tamil and screened before it can be sent; overrides are recorded |
 | Sarvam-Translate: Telugu free text (behind `GL_TELUGU`) and the optional cross-check (`GL_SECOND_TRANSLATOR`) | Item names in Telugu from the reviewed label table, never from translation |
 | Bulbul v4-flash: the Hindi voice (and Telugu behind the gate) | Prices and totals from the rate card (integer paise), never from speech or translation |
 | | The hash-chained ledger, Ed25519-signed heads (optional), the Decision Receipt and the in-browser verifier; the server-side spend guard |
-| | Voice commands (`GL_VOICE=1`): on-device speech detection (Silero VAD), a deterministic grammar, an action queue with undo; voice never sends, approves or sets a price |
+| | Voice commands (`GL_VOICE=1`): continuous listening, on-device speech detection (Silero VAD), a deterministic grammar for Tamil, Hindi and English commands, an action queue with undo; voice never sends, approves or sets a price |
 
 **Guided demo vs Live mode.** The Guided demo runs Greenlight's real logic with no key: the speech results were recorded once from Sarvam and are replayed by exact match, so it makes no outbound request. Live mode uses the same interface with real Sarvam calls when you supply your own key.
 
@@ -136,14 +136,14 @@ All optional; the defaults run the keyless Guided demo. [.env.example](.env.exam
 > 1. `cp .env.example .env`, then set `SARVAM_API_KEY` and a `GARAGE_PASSCODE` of your choice. Passcode rules (from `server/config.ts` and the login route): any characters, up to 200, surrounding spaces trimmed, not one of the `.env.example` placeholders; 6+ characters recommended. With a key and no passcode the garage stays locked. A wrong passcode gets "That passcode is not right."; the value is never logged or echoed, and attempts are rate-limited.
 > 2. Your Sarvam account needs access to **Saaras v4** (speech-to-text), **Mayura** (translation) and **Bulbul v4-flash** (text-to-speech), and some credits.
 > 3. `docker compose up --build`. With `GL_MODE=auto` a key means Live; without one you get the Guided demo. Add `GL_SAMPLE_ENABLED=1` to keep the Guided demo available on the Live server too.
-> 4. Open http://localhost:3000/garage and sign in with your passcode. A microphone works on `http://localhost` on a computer; **a phone needs HTTPS**: `brew install cloudflared`, then `npm run tunnel` (or `cloudflared tunnel --no-autoupdate --url http://localhost:3000`), open the printed `https://…/garage`, and create the customer link there (or set `GL_PUBLIC_URL` to the tunnel address). Before going on stage, `npm run preflight -- --tunnel https://…` checks the server, key and passcode (yes/no only), link address, spend headroom, disk, Docker and the tunnel, with no paid calls.
+> 4. Open http://localhost:3000/garage and sign in with your passcode. A microphone works on `http://localhost` on a computer; **a phone needs HTTPS**: `brew install cloudflared`, then `npm run tunnel` (or `cloudflared tunnel --no-autoupdate --url http://localhost:3000`), open the printed `https://…/garage`, and create the customer link there (or set `GL_PUBLIC_URL` to the tunnel address). For a staged run, `scripts/stage-start.sh https://…` starts the server with the stage flags after refusing unsafe setups, and `npm run stage:check` runs its checks (DEC-380). Before going on stage, `npm run preflight -- --tunnel https://…` checks the server, key and passcode (yes/no only), link address, spend headroom, disk, Docker and the tunnel, with no paid calls.
 > 5. Cost: the measured runs in [docs/LIVE-EVIDENCE.md](docs/LIVE-EVIDENCE.md) used about 16 provider calls and an estimated ₹2.17 for one full run, and 51 calls (₹6.24) across four runs. Greenlight's own spend caps (`GL_SPEND_*`) and the meaning gate apply whichever key you use.
 >
 > If Live shows a provider error ("The speech provider rejected the API key", no credits, a model not enabled), remove the key or set `GL_MODE=sample` to use the Guided demo, which needs no key. A rejected key is not retried and costs nothing; a busy provider is retried at most twice with backoff. `/api/config` and `/diag` show only "key set: yes/no". Translations can differ from run to run; when the meaning gate asks Selvam to review a translation, that is the safety check working.
 
 ## Proof
 
-- 1,201 unit and property tests (109 files), including every consent invariant (GL-1..GL-18) under random event sequences.
+- 1,229 unit and property tests (113 files), including every consent invariant (GL-1..GL-18) under random event sequences.
 - Browser walkthroughs with real clicks through all six scenarios (S1-S4, GATE and the RO scene R1; `npm run sample:check`: 69/69), in light and dark, at laptop and phone sizes, with accessibility checks (axe) and zero outbound requests in the keyless demo.
 - A fresh clone of the pushed commit is built and run with no `.env` before every release.
 - One real-Sarvam Live run of the full spoken loop passed 35/35 ([docs/LIVE-EVIDENCE.md](docs/LIVE-EVIDENCE.md)).
