@@ -351,6 +351,9 @@ export function forTelugu(k: GKey, p: Pair, te: boolean): Pair {
   if (!te) return p;
   return { en: p.en.replace(/\bHindi\b/g, 'Telugu'), ...(p.hi !== undefined ? { hi: p.hi } : {}), ...(p.ta !== undefined ? { ta: taWithLanguage(k, p.ta, 'te') } : {}) };
 }
+/** DEC-379: a case-history chip (server/views.ts writes the garage's English, e.g. "Selvam said") in the case's
+ * domain, through the same swap table: "Murugan said" on an RO case; every garage chip unchanged. */
+export const feedChip = (chip: string, domain: GarageDomain): string => (domain === 'garage' ? chip : swap(chip)!);
 export function forDomain(p: Pair, domain: GarageDomain): Pair {
   if (domain === 'garage') return p;
   return { en: swap(p.en)!, ...(p.hi !== undefined ? { hi: swap(p.hi)! } : {}), ...(p.ta !== undefined ? { ta: swap(p.ta)! } : {}) };

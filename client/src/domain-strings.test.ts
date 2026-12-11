@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { entryCards, heroCtas, type LiveState } from './Home.tsx';
 import { pair, pairFor } from './customer/strings.ts';
-import { DOMAIN_FORM, forDomain, G } from './garage/strings.ts';
+import { DOMAIN_FORM, feedChip, forDomain, G } from './garage/strings.ts';
 import { receiptWording, RECEIPT_TEXT } from '../../src/render/receipt.ts';
 import { FIXED_TEMPLATES, fixedTemplatesFor } from '../../src/render/templates.ts';
 
@@ -30,6 +30,12 @@ describe('DEC-236 per-domain words', () => {
     expect(pairFor('title', 'ro').en).toBe('Your water purifier service');
     expect(pairFor('fromSelvam', 'ro')).toEqual({ hi: 'मुरुगन के बताए काम', en: 'Work Murugan found' });
     expect(pairFor('invalidLink', 'ro').en).toMatch(/service centre/);
+  });
+  it('DEC-379 case history: every chip server/views.ts writes; RO says "Murugan said", the garage is byte-identical', () => {
+    const CHIPS = ['Selvam said', 'You added', 'From rate card', 'Your price', 'Voice', 'Typed', 'Machine-translated', 'Customer asked', 'Customer confirmed', 'Customer tapped', 'Heard (evidence only)', 'System', 'You', 'Customer'];
+    for (const c of CHIPS) expect(feedChip(c, 'garage')).toBe(c);
+    expect(feedChip('Selvam said', 'ro')).toBe('Murugan said');
+    for (const c of CHIPS.slice(1)) expect(feedChip(c, 'ro')).toBe(c);
   });
   it('garage workspace: RO swaps the technician in Tamil (both forms) and English; garage keeps Selvam', () => {
     expect(forDomain(G.useClip, 'garage')).toBe(G.useClip);

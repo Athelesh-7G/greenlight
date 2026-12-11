@@ -27,7 +27,7 @@ import { clipRecording, leaveSample, useConfig, useScenario, type ClipStatus, ty
 import { ComputedChip, ProvChip, SampleBanner, WhatsReal } from '../ui/Provenance.tsx';
 import { DisplayProvider, DisplayToggle, GlossBlock, useDisplay, useDisplayPref } from '../ui/bilingual.tsx';
 import { fill, Tx, txs, type Pair } from '../ui/tx.tsx';
-import { DOMAIN_FORM, DOMAIN_LABEL, forDomain, forTelugu, G, type GarageDomain, type GKey } from './strings.ts';
+import { DOMAIN_FORM, DOMAIN_LABEL, feedChip, forDomain, forTelugu, G, type GarageDomain, type GKey } from './strings.ts';
 import { domainOfCase } from '../../../src/understand/domain-pack.ts';
 import { InfoTip } from '../ui/InfoTip.tsx';
 import { priceSanity } from './price-sanity.ts';
@@ -2202,7 +2202,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
             <span className="chips">
               {f.chips.map((c) => (
                 <Chip key={c} kind={c.startsWith('Machine') ? 'machine' : 'neutral'}>
-                  {c}
+                  {feedChip(c, domainOfCase(caseId))}
                 </Chip>
               ))}
             </span>{' '}
