@@ -25,6 +25,7 @@
     "preflight": "node --env-file-if-exists=.env scripts/preflight.ts",
     "record:samples": "node --env-file=.env scripts/record-samples.ts",
     "sample:check": "node scripts/sample-check.ts",
+    "stage:check": "node scripts/stage-check.ts",
     "review-tables": "node scripts/review-tables.ts"
   },
   "dependencies": {
