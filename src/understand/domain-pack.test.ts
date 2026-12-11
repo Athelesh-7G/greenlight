@@ -16,10 +16,14 @@ const ORIGINAL_15 = ['brake_pad_set', 'chain_set', 'horn', 'clutch_cable', 'spar
 const full = parseRateCard(JSON.parse(readFileSync('config/rate-card.json', 'utf8')));
 const card = { ...full, items: full.items.filter((i) => ORIGINAL_15.includes(i.key)) };
 interface Manifest {
-  stt: Array<{ transcript: string; language_code: string }>;
-  translate: Array<{ input: string; output: string; source: string; target: string }>;
+  stt: Array<{ transcript: string; language_code: string; scenario_id?: string }>;
+  translate: Array<{ input: string; output: string; source: string; target: string; scenario_id?: string }>;
 }
-const m = JSON.parse(readFileSync('samples/recorded/manifest.json', 'utf8')) as Manifest;
+// DEC-378: the garage snapshot covers the garage scenes' entries only; RO scenes (R1, recorded on the RO card) were
+// never part of it and are checked against the RO card in alias-collision.test.ts.
+const all = JSON.parse(readFileSync('samples/recorded/manifest.json', 'utf8')) as Manifest;
+const garageEntry = (e: { scenario_id?: string }) => !/^R\d+$/.test(e.scenario_id ?? '');
+const m: Manifest = { stt: all.stt.filter(garageEntry), translate: all.translate.filter(garageEntry) };
 const HAND = [
   'பிரேக் பேட் தேஞ்சு போச்சு, உடனே மாத்தணும். ஆயில் லீக் இருக்கு, அதை செக் பண்ணணும்.',
   'பின் டயர்ல பஞ்சர். ஹாரன் அப்புறம் பார்த்துக்கலாம்.',

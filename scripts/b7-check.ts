@@ -187,7 +187,7 @@ try {
   await scheme(d, 'light');
 
   await d.goto(`${BASE}/sample`);
-  await d.waitFor(`document.querySelectorAll('[data-scenario]').length === 5`);
+  await d.waitFor(`document.querySelectorAll('[data-scenario]').length === 6`);
   await station(d, '/sample', ['page'], 'sample-picker-desktop');
 
   await startSample(d, 'S1');
@@ -300,7 +300,7 @@ try {
   await sleep(500);
   await station(ph, '/ (phone)', ['page'], 'home-phone');
   await ph.goto(`${BASE}/sample`);
-  await ph.waitFor(`document.querySelectorAll('[data-scenario]').length === 5`);
+  await ph.waitFor(`document.querySelectorAll('[data-scenario]').length === 6`);
   await station(ph, '/sample (phone)', ['page'], 'sample-picker-phone');
   await startSample(ph, 'S2');
   await station(ph, '/sample/run (phone, S2 start)', ['page', 'garage', 'customer'], 'sample-split-phone');
@@ -321,7 +321,7 @@ try {
   const w = await newPage(chrome, 'widths', 320, 720);
   for (const [route, slug, wait] of [
     ['/', 'home', `document.querySelector('.hero-demo')`],
-    ['/sample', 'sample', `document.querySelectorAll('[data-scenario]').length === 5`],
+    ['/sample', 'sample', `document.querySelectorAll('[data-scenario]').length === 6`],
   ] as const) {
     for (const [width, height] of [[320, 720], [1280, 800], [1920, 1080]] as const) {
       await w.size(width, height);

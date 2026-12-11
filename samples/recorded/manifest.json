@@ -1,7 +1,7 @@
 {
  "format": "greenlight-recorded/1",
  "note": "Real Sarvam outputs recorded once by npm run record:samples through the app's own adapters (B6). Text fixtures only: Bulbul audio files are not in the repository (samples/recorded-audio/ is gitignored; docs/ASSETS.md). Replayed by exact content hash in Sample mode; anything else needs a key.",
- "generated_at": "2026-11-29T19:28:06.283Z",
+ "generated_at": "2026-12-11T03:21:37.766Z",
  "stt": [
   {
    "hash": "02d42fb998febcec3f1a2b60162c07a64e20d972a6a9aee303cc5155362de221",
@@ -34,6 +34,22 @@
    "captured_at": "2026-11-29T06:34:12.789Z",
    "scenario_id": "S4",
    "step_id": "budget"
+  },
+  {
+   "hash": "1d1d19671a68b7a467460f1e79eaa7f33ed540560b97635405cf58115812b6b6",
+   "audio_sha256": "83f827cddd1948a46164a78f1dc59019e88216b89e1a0f24ac780690d68a146b",
+   "model": "saaras:v4",
+   "mode": "codemix",
+   "language_code": "ta-IN",
+   "keyterms": false,
+   "keyterms_count": 0,
+   "transcript": "membrane-ஐ உடனே மாற்றணும். spun filter அப்புறம் பார்க்கலாம்.",
+   "detected_language": "ta-IN",
+   "language_probability": null,
+   "voice": "maintainer",
+   "captured_at": "2026-12-11T03:05:07.878Z",
+   "scenario_id": "R1",
+   "step_id": "answer"
   },
   {
    "hash": "2e7bd5eea537ee272e20e48f8722740a3548d673aee4c604027c5e7ff1c6cd20",
@@ -97,6 +113,22 @@
    "voice": "synthetic_customer",
    "captured_at": "2026-11-29T06:32:37.456Z",
    "scenario_id": "S3",
+   "step_id": "budget"
+  },
+  {
+   "hash": "35e551d2c58c97744d4fd38963cc84db44398cf75d46af20f9a28ce78520a288",
+   "audio_sha256": "7ad74706f037cfabdf5e1f2ba31f6b1b9137cb5949cad9a2faded6e49c3bc743",
+   "model": "saaras:v4",
+   "mode": "transcribe",
+   "language_code": null,
+   "keyterms": true,
+   "keyterms_count": 50,
+   "transcript": "मेरे पास 2200 रुपये हैं।",
+   "detected_language": "hi-IN",
+   "language_probability": 1,
+   "voice": "synthetic_customer",
+   "captured_at": "2026-12-11T03:05:12.891Z",
+   "scenario_id": "R1",
    "step_id": "budget"
   },
   {
@@ -260,6 +292,22 @@
    "step_id": "findings"
   },
   {
+   "hash": "82be291c7db0e59467342f75fcaa5192e264fec8cc7ac0f4e44d627ca54d823c",
+   "audio_sha256": "21364bccb84735c3317a208b6d570ce6fca8020dcdd0524593442a463484801d",
+   "model": "saaras:v4",
+   "mode": "codemix",
+   "language_code": "ta-IN",
+   "keyterms": false,
+   "keyterms_count": 0,
+   "transcript": "அக்கா RO membrane ரொம்ப அடைச்சிருக்கு, தண்ணி ரொம்ப மெதுவாக வருது, இதை உடனே மாற்றணும், sponge filter அழுக்காக இருக்கு, அதை அப்புறம் மாற்றிக்கலாம், இன்னைக்கு service visit charge மட்டும் இருக்கு.",
+   "detected_language": "ta-IN",
+   "language_probability": null,
+   "voice": "maintainer",
+   "captured_at": "2026-12-11T03:04:58.297Z",
+   "scenario_id": "R1",
+   "step_id": "findings"
+  },
+  {
    "hash": "8560d7f7f09835e5b29c1282c638bfdf6a5778f6c2d9e9caf4f983ba6d18ba5b",
    "audio_sha256": "284b3fe197a719b3555630d4acee138facfad53cf5d1cab0edc9b7268fc1b41c",
    "model": "saaras:v4",
@@ -328,6 +376,38 @@
    "step_id": "answer"
   },
   {
+   "hash": "a78620dd84c5fc70e88c046b70455be62f5e6f1a8fcec76606653c00ef522d49",
+   "audio_sha256": "83f827cddd1948a46164a78f1dc59019e88216b89e1a0f24ac780690d68a146b",
+   "model": "saaras:v4",
+   "mode": "transcribe",
+   "language_code": "ta-IN",
+   "keyterms": true,
+   "keyterms_count": 50,
+   "transcript": "மெம்பரென்ன உடனே மாற்றணும், ஸ்பன் ஃபில்டர் அப்புறம் பார்க்கலாம்.",
+   "detected_language": "ta-IN",
+   "language_probability": null,
+   "voice": "maintainer",
+   "captured_at": "2026-12-11T03:05:07.989Z",
+   "scenario_id": "R1",
+   "step_id": "answer"
+  },
+  {
+   "hash": "b3c5aaf8e26895cddab0d8adc553a709f4fac04457a1a242f61792c39a6c84eb",
+   "audio_sha256": "21364bccb84735c3317a208b6d570ce6fca8020dcdd0524593442a463484801d",
+   "model": "saaras:v4",
+   "mode": "transcribe",
+   "language_code": "ta-IN",
+   "keyterms": true,
+   "keyterms_count": 50,
+   "transcript": "அக்கா ஆர்ஓ மெம்பரேன் ரொம்ப அடைச்சிருக்கு, தண்ணி ரொம்ப மெதுவாக வருது, இதை உடனே மாற்றணும், ஸ்பன் ஃபில்டர் அழுக்காக இருக்கு, அதை அப்புறம் மாற்றிக்கலாம், இன்னைக்கு சர்வீஸ் விசிட் சார்ஜ் மட்டும் இருக்கு.",
+   "detected_language": "ta-IN",
+   "language_probability": null,
+   "voice": "maintainer",
+   "captured_at": "2026-12-11T03:04:58.328Z",
+   "scenario_id": "R1",
+   "step_id": "findings"
+  },
+  {
    "hash": "b3f51484fc9f02af705fdb9f9f9d8d0bc7b680ee02dc9bc8b120fbdf139a97c1",
    "audio_sha256": "710b0a42c7019020d5a004de0398eaefff0d0ed9c45263cbfcd6e3a0391634ef",
    "model": "saaras:v4",
@@ -342,6 +422,22 @@
    "captured_at": "2026-11-29T06:34:14.969Z",
    "scenario_id": "S4",
    "step_id": "selection"
+  },
+  {
+   "hash": "bd84d5cd0a3554638eba639b24e62985d04a75f81a0b15aa84111661b9ea864d",
+   "audio_sha256": "ef608201bb5636543198da8379d7706acd1c310c3d30dedfbf5392971938b284",
+   "model": "saaras:v4",
+   "mode": "transcribe",
+   "language_code": null,
+   "keyterms": true,
+   "keyterms_count": 50,
+   "transcript": "मेम्ब्रेन अभी बदलना ज़रूरी है क्या और फ़िल्टर बाद में बदल सकते हैं?",
+   "detected_language": "hi-IN",
+   "language_probability": 1,
+   "voice": "synthetic_customer",
+   "captured_at": "2026-12-11T03:05:05.210Z",
+   "scenario_id": "R1",
+   "step_id": "question"
   },
   {
    "hash": "c4af001498665c7f3e0b72bc35076ede48662b6506079a29a119f4a8639616a9",
@@ -408,6 +504,22 @@
    "step_id": "budget"
   },
   {
+   "hash": "f17859a66582220b424ca7a1cd8c6495a95db1f8e3a34bd755d322dbac717d00",
+   "audio_sha256": "6b371c35cf1960fc579d5f06479ddd49faf8dd87fcc74ad29c1233102cf37012",
+   "model": "saaras:v4",
+   "mode": "transcribe",
+   "language_code": null,
+   "keyterms": true,
+   "keyterms_count": 50,
+   "transcript": "मेम्ब्रेन और सर्विस विज़िट कर दो, स्पन फिल्टर बाद में।",
+   "detected_language": "hi-IN",
+   "language_probability": 1,
+   "voice": "synthetic_customer",
+   "captured_at": "2026-12-11T03:05:17.090Z",
+   "scenario_id": "R1",
+   "step_id": "selection"
+  },
+  {
    "hash": "f4d04ddc225c62eec128f27d423be95a20c3d193d4a7c6249575f9c6c54c5bb3",
    "audio_sha256": "86cb638fc13cad34c50dbcc158fa267846006dec833033b7f884dcf6bc2c443a",
    "model": "saaras:v4",
@@ -455,6 +567,34 @@
    "captured_at": "2026-11-29T06:31:29.080Z",
    "scenario_id": "S2",
    "step_id": "gloss:reason:headlight_bulb"
+  },
+  {
+   "hash": "0a226a22bbaa580bb00362865deb115d4c2b204a0fa3c83ece1c958991c9c673",
+   "model": "mayura:v1",
+   "mode": "code-mixed",
+   "source": "ta-IN",
+   "target": "en-IN",
+   "speaker_gender": "Male",
+   "input": "ஸ்பன் ஃபில்டர் அழுக்காக இருக்கு, அதை அப்புறம் மாற்றிக்கலாம்",
+   "output": "The spun filter is dirty, you can change it later",
+   "purpose": "reason-check:ro_membrane",
+   "captured_at": "2026-12-11T03:20:27.460Z",
+   "scenario_id": "R1",
+   "step_id": "reason-check:ro_membrane"
+  },
+  {
+   "hash": "1c194e742f502250e421e619b931219dcdd32a46045705677aba73735a55fc63",
+   "model": "mayura:v1",
+   "mode": "code-mixed",
+   "source": "hi-IN",
+   "target": "ta-IN",
+   "speaker_gender": "Male",
+   "input": "Spun filter dirty है, आप इसे बाद में change कर सकते हैं",
+   "output": "Spun filter dirty-ஆ இருக்கு. நீங்க அப்பறமா மாத்திக்கலாம்",
+   "purpose": "reason-check:ro_membrane",
+   "captured_at": "2026-12-11T03:20:28.250Z",
+   "scenario_id": "R1",
+   "step_id": "reason-check:ro_membrane"
   },
   {
    "hash": "2535443d84d0cb72e21ba7cfdb4a44817f4521add6baf59b492bb01ba7b56e85",
@@ -516,6 +656,20 @@
    "step_id": "answer"
   },
   {
+   "hash": "2a310067403ac1e016d5939c4516c819f1e8e2b099e6049dbd9a6e4a7b37b701",
+   "model": "mayura:v1",
+   "mode": "code-mixed",
+   "source": "hi-IN",
+   "target": "en-IN",
+   "speaker_gender": "Male",
+   "input": "मेम्ब्रेन अभी बदलना ज़रूरी है क्या और फ़िल्टर बाद में बदल सकते हैं?",
+   "output": "Is it necessary to change the membrane now, and can the filter be changed later?",
+   "purpose": "gloss:question",
+   "captured_at": "2026-12-11T03:05:07.580Z",
+   "scenario_id": "R1",
+   "step_id": "gloss:question"
+  },
+  {
    "hash": "2c424a990ae5daf3b5650b9a98b27545b7710eaa88d55127cda87c62462ba008",
    "model": "mayura:v1",
    "mode": "code-mixed",
@@ -531,6 +685,20 @@
    "captured_at": "2026-11-29T10:38:06.941Z",
    "scenario_id": "S3",
    "step_id": "answer"
+  },
+  {
+   "hash": "2c5facda7fefd836670726badd84f3feb62109a6c44876fe4f42a7030bb64200",
+   "model": "mayura:v1",
+   "mode": "code-mixed",
+   "source": "hi-IN",
+   "target": "ta-IN",
+   "speaker_gender": "Male",
+   "input": "RO membrane clogged है, पानी बहुत slowly आ रहा है, इसे immediately change करना ज़रूरी है",
+   "output": "RO filter block ஆகி, water flow ரொம்ப slow-ஆ இருக்கற இந்த point-ல, நீங்க உடனே RO membrane-அ மாத்தணும்னு நான் suggest பண்றேன்",
+   "purpose": "reason-check:ro_membrane",
+   "captured_at": "2026-12-11T03:20:28.618Z",
+   "scenario_id": "R1",
+   "step_id": "reason-check:ro_membrane"
   },
   {
    "hash": "2cecf9196cd288e92e7954ee1ee080e19636cb003bf15bd7f6c9466b9f04d9c4",
@@ -620,6 +788,20 @@
    "step_id": "gloss:question"
   },
   {
+   "hash": "46e2f0edfa2a09b30f9088d2efe8a3c61b6bd03e299703759952c1debfed9dd9",
+   "model": "mayura:v1",
+   "mode": "code-mixed",
+   "source": "ta-IN",
+   "target": "en-IN",
+   "speaker_gender": "Male",
+   "input": "membrane-ஐ உடனே மாற்றணும். spun filter அப்புறம் பார்க்கலாம்.",
+   "output": "The membrane should be replaced immediately. We can also check for spun filter.",
+   "purpose": "gloss:answer",
+   "captured_at": "2026-12-11T03:05:11.505Z",
+   "scenario_id": "R1",
+   "step_id": "gloss:answer"
+  },
+  {
    "hash": "487ed5f835d30b20e372f7c19889492cb7ed0f7fc60206339bb99e30f8bf8687",
    "model": "mayura:v1",
    "mode": "code-mixed",
@@ -646,6 +828,20 @@
    "captured_at": "2026-11-29T10:37:19.195Z",
    "scenario_id": "S2",
    "step_id": "alt:s2-corrected (back)"
+  },
+  {
+   "hash": "48f485fae02c841d275c59305bde0b81b5b88b2e8eb52f794e45ef50aa347e6b",
+   "model": "mayura:v1",
+   "mode": "code-mixed",
+   "source": "ta-IN",
+   "target": "hi-IN",
+   "speaker_gender": "Male",
+   "input": "membrane-ஐ உடனே மாற்றணும். spun filter அப்புறம் பார்க்கலாம்.",
+   "output": "Membrane को immediately replace कर देना चाहिए। हम spun filter भी check कर सकते हैं।",
+   "purpose": "answer",
+   "captured_at": "2026-12-11T03:05:09.388Z",
+   "scenario_id": "R1",
+   "step_id": "answer"
   },
   {
    "hash": "4ce44b824f8baa5145c30e085e5233c812e0fa6ca3e52b30a9766b39bee6665a",
@@ -704,6 +900,34 @@
    "step_id": "reasons (back)"
   },
   {
+   "hash": "58a8ff61903cb9c8c85e9ed863f9d6a09a760af555260733be655ad8d87b06f3",
+   "model": "mayura:v1",
+   "mode": "code-mixed",
+   "source": "hi-IN",
+   "target": "ta-IN",
+   "speaker_gender": "Male",
+   "input": "आज, सिर्फ़ service visit charge हैं",
+   "output": "இன்னைக்கு service visit charge மட்டும் தான் இருக்கு",
+   "purpose": "reason-check:ro_membrane",
+   "captured_at": "2026-12-11T03:05:01.630Z",
+   "scenario_id": "R1",
+   "step_id": "reason-check:ro_membrane"
+  },
+  {
+   "hash": "5bdf71ee7b6d993ff8e49eefb718269b680c5ec464ee47432787119c8c02cd63",
+   "model": "mayura:v1",
+   "mode": "code-mixed",
+   "source": "ta-IN",
+   "target": "hi-IN",
+   "speaker_gender": "Male",
+   "input": "ஸ்பன் ஃபில்டர் அழுக்காக இருக்கு, அதை அப்புறம் மாற்றிக்கலாம்",
+   "output": "Spun filter dirty है, आप इसे बाद में change कर सकते हैं",
+   "purpose": "reasons",
+   "captured_at": "2026-12-11T03:20:26.436Z",
+   "scenario_id": "R1",
+   "step_id": "reasons"
+  },
+  {
    "hash": "5caeea47fc85ec1ab94a501cc3625ea759c01326aa8b19cf48ed7edd7f59dba7",
    "model": "mayura:v1",
    "mode": "code-mixed",
@@ -758,6 +982,20 @@
    "captured_at": "2026-11-29T10:34:54.165Z",
    "scenario_id": "S1",
    "step_id": "reasons (back)"
+  },
+  {
+   "hash": "65ce4c225274406d049f1911637edfd918a232a048aeb209516c8f7f359476bb",
+   "model": "mayura:v1",
+   "mode": "code-mixed",
+   "source": "hi-IN",
+   "target": "ta-IN",
+   "speaker_gender": "Male",
+   "input": "Membrane को immediately replace कर देना चाहिए। हम spun filter भी check कर सकते हैं।",
+   "output": "Membrane-அ உடனே மாத்தணும். Spun filter use பண்ண முடியுமான்னு நாங்களும் check பண்ணிப் பாக்கலாம்.",
+   "purpose": "answer",
+   "captured_at": "2026-12-11T03:05:10.825Z",
+   "scenario_id": "R1",
+   "step_id": "answer"
   },
   {
    "hash": "69756d7ffdd7daa745b16c1794bbff888c622df1267619a2231737b099e06f18",
@@ -906,6 +1144,20 @@
    "step_id": "answer (back)"
   },
   {
+   "hash": "8d431b32e2482385088a57e7061f3d191835eab1d8f6a48f922328748e8cb4f0",
+   "model": "mayura:v1",
+   "mode": "code-mixed",
+   "source": "ta-IN",
+   "target": "en-IN",
+   "speaker_gender": "Male",
+   "input": "அக்கா ஆர்ஓ மெம்பரேன் ரொம்ப அடைச்சிருக்கு, தண்ணி ரொம்ப மெதுவாக வருது, இதை உடனே மாற்றணும்",
+   "output": "The RO membrane is clogged, the water is coming very slowly, this needs to be changed immediately",
+   "purpose": "reason-check:ro_membrane",
+   "captured_at": "2026-12-11T03:20:27.573Z",
+   "scenario_id": "R1",
+   "step_id": "reason-check:ro_membrane"
+  },
+  {
    "hash": "90182e53dd3fb05a40c081263a18559a0a91fcbabb293d7bf4c28b5e2b963a85",
    "model": "mayura:v1",
    "mode": "code-mixed",
@@ -1041,6 +1293,34 @@
    "step_id": "gloss:question"
   },
   {
+   "hash": "ac46bc7f50fd7ce78ee3619a405cadff558685028b7f3693910bfd983d26adc8",
+   "model": "mayura:v1",
+   "mode": "code-mixed",
+   "source": "ta-IN",
+   "target": "hi-IN",
+   "speaker_gender": "Male",
+   "input": "இன்னைக்கு சர்வீஸ் விசிட் சார்ஜ் மட்டும் இருக்கு",
+   "output": "आज, सिर्फ़ service visit charges हैं",
+   "purpose": "reasons",
+   "captured_at": "2026-12-11T03:04:59.716Z",
+   "scenario_id": "R1",
+   "step_id": "reasons"
+  },
+  {
+   "hash": "b0d789d2a5a6faccf234d11caf681dfa9aa218fcbda6a33d3f20c53d01981a82",
+   "model": "mayura:v1",
+   "mode": "code-mixed",
+   "source": "ta-IN",
+   "target": "en-IN",
+   "speaker_gender": "Male",
+   "input": "இன்னைக்கு சர்வீஸ் விசிட் சார்ஜ் மட்டும் இருக்கு",
+   "output": "Today, only service visit charges are there",
+   "purpose": "reason-check:ro_membrane",
+   "captured_at": "2026-12-11T03:05:00.841Z",
+   "scenario_id": "R1",
+   "step_id": "reason-check:ro_membrane"
+  },
+  {
    "hash": "b8407bded478af66b1876f7f32ce2a5b0b32005a308bef422fc4b66d5a4b94f3",
    "model": "mayura:v1",
    "mode": "code-mixed",
@@ -1084,6 +1364,20 @@
    "captured_at": "2026-11-29T10:36:57.654Z",
    "scenario_id": "S2",
    "step_id": "answer (back)"
+  },
+  {
+   "hash": "bf086abbfc6353ff50e1172c0aeddcb0f0499c7460c410795b125d80fe9da562",
+   "model": "mayura:v1",
+   "mode": "code-mixed",
+   "source": "hi-IN",
+   "target": "ta-IN",
+   "speaker_gender": "Male",
+   "input": "मेम्ब्रेन अभी बदलना ज़रूरी है क्या और फ़िल्टर बाद में बदल सकते हैं?",
+   "output": "இப்போ membrane-அ மாத்தணுமா? அப்பறம் அப்பறமா filter-அ மாத்த முடியுமா?",
+   "purpose": "question",
+   "captured_at": "2026-12-11T03:05:06.663Z",
+   "scenario_id": "R1",
+   "step_id": "question"
   },
   {
    "hash": "c8623afdf903ba2b42f3079bd4b9ca01203287fe936b4b9f2dc0f768e59d0422",
@@ -1202,6 +1496,20 @@
    "captured_at": "2026-11-29T06:32:21.132Z",
    "scenario_id": "S3",
    "step_id": "question"
+  },
+  {
+   "hash": "eb3a3540e6f1be9f1424d79382126ed1949357bb8b8535533b51f8bfb0a0f903",
+   "model": "mayura:v1",
+   "mode": "code-mixed",
+   "source": "ta-IN",
+   "target": "hi-IN",
+   "speaker_gender": "Male",
+   "input": "அக்கா ஆர்ஓ மெம்பரேன் ரொம்ப அடைச்சிருக்கு, தண்ணி ரொம்ப மெதுவாக வருது, இதை உடனே மாற்றணும்",
+   "output": "RO membrane clogged है, पानी बहुत slowly आ रहा है, इसे immediately change करना ज़रूरी है",
+   "purpose": "reasons",
+   "captured_at": "2026-12-11T03:20:26.614Z",
+   "scenario_id": "R1",
+   "step_id": "reasons"
   },
   {
    "hash": "edd2ed9f89a69a1f0786f128a796f5af0f10f05bb927ad3573dbf457912f4fbb",
@@ -1359,6 +1667,21 @@
    "step_id": "readback:initial:chain_set"
   },
   {
+   "hash": "30e00a53fc28b14eca3c325558e065ee244bca94cb81b9ab01e8aa241ad2587e",
+   "model": "bulbul:v4-flash",
+   "language_code": "hi-IN",
+   "speaker": "aparna_hi_customer",
+   "pace": 1,
+   "text": "सेडिमेंट फ़िल्टर, तीन सौ रुपये। Spun filter dirty है, आप इसे बाद में change कर सकते हैं",
+   "audio_file": "tts-30e00a53fc28b14eca3c3255.wav",
+   "audio_sha256": "e401e71d10965a414cc6e22da7ba08eb1b1534590b2c3234bad270d9ea9f0c22",
+   "bytes": 250532,
+   "chunks": 1,
+   "captured_at": "2026-12-11T03:20:30.516Z",
+   "scenario_id": "R1",
+   "step_id": "item-audio:ro_sediment_filter"
+  },
+  {
    "hash": "3335b1f0d2614085bdac8aa5db41e710cc3306f1f1b4c45c5ba7a1bb2fe29198",
    "model": "bulbul:v4-flash",
    "language_code": "hi-IN",
@@ -1372,6 +1695,21 @@
    "captured_at": "2026-11-29T06:33:57.397Z",
    "scenario_id": "S3",
    "step_id": "readback:initial:clutch_cable+spark_plug"
+  },
+  {
+   "hash": "44b3dce4323570e45b1d8d3eda43c4d5cf16013cac638c92715bb51b906f33c0",
+   "model": "bulbul:v4-flash",
+   "language_code": "hi-IN",
+   "speaker": "aparna_hi_customer",
+   "pace": 1,
+   "text": "आपने ये काम चुने हैं: आरओ मेम्ब्रेन एक हज़ार आठ सौ रुपये। कुल एक हज़ार आठ सौ रुपये। पक्का करने के लिए हरा बटन दबाइए।",
+   "audio_file": "tts-44b3dce4323570e45b1d8d3e.wav",
+   "audio_sha256": "686d6298b3e512c4129772c840db4506a4c801fb7438136e16488fc6f0dba121",
+   "bytes": 363428,
+   "chunks": 1,
+   "captured_at": "2026-12-11T03:05:13.958Z",
+   "scenario_id": "R1",
+   "step_id": "readback:initial:ro_membrane"
   },
   {
    "hash": "4733dbb36eee56c5210290e280dd99773a976492e032f9fb924ec50449c9ba1a",
@@ -1434,6 +1772,21 @@
    "step_id": "readback:initial:clutch_cable"
   },
   {
+   "hash": "533bd7ee890e6a58f3585b8145e6e254c6ae8b10c2917699b0251d706d052eb0",
+   "model": "bulbul:v4-flash",
+   "language_code": "hi-IN",
+   "speaker": "aparna_hi_customer",
+   "pace": 1,
+   "text": "आपने ये काम चुने हैं: आरओ मेम्ब्रेन एक हज़ार नौ सौ रुपये। कुल एक हज़ार नौ सौ रुपये। पक्का करने के लिए हरा बटन दबाइए।",
+   "audio_file": "tts-533bd7ee890e6a58f3585b81.wav",
+   "audio_sha256": "5790e14d9abe3c179e02c7525b78ce7a3b525779203724a85c3a0d3de7e1ccc6",
+   "bytes": 352844,
+   "chunks": 1,
+   "captured_at": "2026-12-11T03:05:18.158Z",
+   "scenario_id": "R1",
+   "step_id": "readback:after-price-edit:ro_membrane"
+  },
+  {
    "hash": "537fd0724e425f4b2abd67a45f0bb7c9e90f6e5ba1b3438b2126f8b5e26e1911",
    "model": "bulbul:v4-flash",
    "language_code": "hi-IN",
@@ -1492,6 +1845,36 @@
    "captured_at": "2026-11-29T06:34:21.728Z",
    "scenario_id": "GATE",
    "step_id": "alt:gate-rephrase"
+  },
+  {
+   "hash": "6af2946655a15da5ab5d15cbc6d48312900fc5edb8cdb1e07a0dd3ab68d6391f",
+   "model": "bulbul:v4-flash",
+   "language_code": "hi-IN",
+   "speaker": "aparna_hi_customer",
+   "pace": 1,
+   "text": "आपने ये काम चुने हैं: सर्विस विज़िट दो सौ निन्यानवे रुपये। कुल दो सौ निन्यानवे रुपये। पक्का करने के लिए हरा बटन दबाइए।",
+   "audio_file": "tts-6af2946655a15da5ab5d15cb.wav",
+   "audio_sha256": "ed3644599e44348d1aa4ecd776ec463a1ad7ccae9f1e3ced6ebdfd305515f011",
+   "bytes": 363428,
+   "chunks": 1,
+   "captured_at": "2026-12-11T03:05:14.983Z",
+   "scenario_id": "R1",
+   "step_id": "readback:initial:ro_visit"
+  },
+  {
+   "hash": "6b329c365097bb01d8e8dd1ce5baeaa6e1db648a8d33366561b200e5f09337da",
+   "model": "bulbul:v4-flash",
+   "language_code": "hi-IN",
+   "speaker": "aparna_hi_customer",
+   "pace": 1,
+   "text": "आरओ मेम्ब्रेन, एक हज़ार आठ सौ रुपये। RO membrane clogged है, पानी बहुत slowly आ रहा है, इसे immediately change करना ज़रूरी है",
+   "audio_file": "tts-6b329c365097bb01d8e8dd1c.wav",
+   "audio_sha256": "03e5fda4f87a1e382794c37eec1ffb8e9e7e993d6e488d811922f66b975581cc",
+   "bytes": 398708,
+   "chunks": 1,
+   "captured_at": "2026-12-11T03:20:29.795Z",
+   "scenario_id": "R1",
+   "step_id": "item-audio:ro_membrane"
   },
   {
    "hash": "748d8119681030bc9bed13b9180acc6cff26e89dc3756121112da33e60fd9d93",
@@ -1569,6 +1952,21 @@
    "step_id": "readback:initial:front_tyre"
   },
   {
+   "hash": "91791bccc52959eb3b7e89bc93a2777f46bd53d6a468191f65c77961f1c4922c",
+   "model": "bulbul:v4-flash",
+   "language_code": "hi-IN",
+   "speaker": "aparna_hi_customer",
+   "pace": 1,
+   "text": "आपने ये काम चुने हैं: आरओ मेम्ब्रेन एक हज़ार आठ सौ रुपये, सेडिमेंट फ़िल्टर तीन सौ रुपये और सर्विस विज़िट दो सौ निन्यानवे रुपये। कुल दो हज़ार तीन सौ निन्यानवे रुपये। पक्का करने के लिए हरा बटन दबाइए।",
+   "audio_file": "tts-91791bccc52959eb3b7e89bc.wav",
+   "audio_sha256": "9fe3e2e969c60301fe39ab9e676570c9ec2353736ead66091f37ef1d1207aebd",
+   "bytes": 610388,
+   "chunks": 1,
+   "captured_at": "2026-12-11T03:21:37.682Z",
+   "scenario_id": "R1",
+   "step_id": "readback:initial:ro_membrane+ro_sediment_filter+ro_visit"
+  },
+  {
    "hash": "977df2f9af48b4368f248a3750b425d5a420709068b74e6225049477a0820cb5",
    "model": "bulbul:v4-flash",
    "language_code": "hi-IN",
@@ -1584,6 +1982,21 @@
    "step_id": "readback:initial:battery"
   },
   {
+   "hash": "9c808971c71423b2aac034ce295504d844506f8a17a6636f08d2cf1c0f5fe773",
+   "model": "bulbul:v4-flash",
+   "language_code": "hi-IN",
+   "speaker": "aparna_hi_customer",
+   "pace": 1,
+   "text": "आपने ये काम चुने हैं: आरओ मेम्ब्रेन एक हज़ार आठ सौ रुपये और सर्विस विज़िट दो सौ निन्यानवे रुपये। कुल दो हज़ार निन्यानवे रुपये। पक्का करने के लिए हरा बटन दबाइए।",
+   "audio_file": "tts-9c808971c71423b2aac034ce.wav",
+   "audio_sha256": "14cde783bc1b1fde924fef39d5cc6ad524a25b6b260897ca17ab28fda3fa9725",
+   "bytes": 486908,
+   "chunks": 1,
+   "captured_at": "2026-12-11T03:05:16.220Z",
+   "scenario_id": "R1",
+   "step_id": "readback:initial:ro_membrane+ro_visit"
+  },
+  {
    "hash": "9fd92d45fc22f3778fa3b6df75ec484e081147421654a0ab9aff34646002e253",
    "model": "bulbul:v4-flash",
    "language_code": "hi-IN",
@@ -1597,6 +2010,21 @@
    "captured_at": "2026-11-29T06:29:53.804Z",
    "scenario_id": "S1",
    "step_id": "readback:initial:brake_pad_set+chain_set"
+  },
+  {
+   "hash": "ae63e63fe10b0ddf7cb52d3ae369eb748012efcee07caf1082ffb58d378de2fb",
+   "model": "bulbul:v4-flash",
+   "language_code": "hi-IN",
+   "speaker": "aparna_hi_customer",
+   "pace": 1,
+   "text": "आपने ये काम चुने हैं: आरओ मेम्ब्रेन एक हज़ार आठ सौ रुपये और सेडिमेंट फ़िल्टर तीन सौ रुपये। कुल दो हज़ार एक सौ रुपये। पक्का करने के लिए हरा बटन दबाइए।",
+   "audio_file": "tts-ae63e63fe10b0ddf7cb52d3a.wav",
+   "audio_sha256": "419dd718137f20a22b456b6e799e9b211b2a463b2a31c14e0550ee28337e9e0b",
+   "bytes": 448100,
+   "chunks": 1,
+   "captured_at": "2026-12-11T03:20:32.725Z",
+   "scenario_id": "R1",
+   "step_id": "readback:initial:ro_membrane+ro_sediment_filter"
   },
   {
    "hash": "b69ab523a2bc8ed0ebd6439fc61c49f4d0e23fdef1ca44533778ac259b8d4b44",
@@ -1629,6 +2057,36 @@
    "step_id": "readback:initial:battery+headlight_bulb"
   },
   {
+   "hash": "befc403c8bc2720a7cd1f4a8057b5972b8501caa36668dfef40e54fd49d15acd",
+   "model": "bulbul:v4-flash",
+   "language_code": "hi-IN",
+   "speaker": "aparna_hi_customer",
+   "pace": 1,
+   "text": "सर्विस विज़िट, दो सौ निन्यानवे रुपये। आज, सिर्फ़ service visit charge हैं",
+   "audio_file": "tts-befc403c8bc2720a7cd1f4a8.wav",
+   "audio_sha256": "809a23bbd68d8d1ef7b9af42f0b4d6f00ce1f561d8b5a169fc9afb09ad1867fa",
+   "bytes": 194084,
+   "chunks": 1,
+   "captured_at": "2026-12-11T03:05:04.281Z",
+   "scenario_id": "R1",
+   "step_id": "item-audio:ro_visit"
+  },
+  {
+   "hash": "c02475874c8deb6d1205cb255754cfb9e05fae602133987c1c9a58d681ebd4f0",
+   "model": "bulbul:v4-flash",
+   "language_code": "hi-IN",
+   "speaker": "aparna_hi_customer",
+   "pace": 1,
+   "text": "आपने ये काम चुने हैं: सेडिमेंट फ़िल्टर तीन सौ रुपये। कुल तीन सौ रुपये। पक्का करने के लिए हरा बटन दबाइए।",
+   "audio_file": "tts-c02475874c8deb6d1205cb25.wav",
+   "audio_sha256": "9c1afbd4dbc1c4ccaeeb4881d6011c211b1c4c1865f327a057690ac26fb29b3b",
+   "bytes": 324620,
+   "chunks": 1,
+   "captured_at": "2026-12-11T03:20:31.570Z",
+   "scenario_id": "R1",
+   "step_id": "readback:initial:ro_sediment_filter"
+  },
+  {
    "hash": "c186c3a7d7b0ceb6f393e990fa9f836572128d2ecc4690dc0b838bac2255c27f",
    "model": "bulbul:v4-flash",
    "language_code": "hi-IN",
@@ -1657,6 +2115,21 @@
    "captured_at": "2026-11-29T06:29:58.005Z",
    "scenario_id": "S1",
    "step_id": "readback:initial:brake_pad_set+horn"
+  },
+  {
+   "hash": "d0d5928ac0e8b01a37b0e41680723586f441948f95b6644699eb0818c1a2f9b0",
+   "model": "bulbul:v4-flash",
+   "language_code": "hi-IN",
+   "speaker": "aparna_hi_customer",
+   "pace": 1,
+   "text": "आपने ये काम चुने हैं: सेडिमेंट फ़िल्टर तीन सौ रुपये और सर्विस विज़िट दो सौ निन्यानवे रुपये। कुल पाँच सौ निन्यानवे रुपये। पक्का करने के लिए हरा बटन दबाइए।",
+   "audio_file": "tts-d0d5928ac0e8b01a37b0e416.wav",
+   "audio_sha256": "7f8f7fdfe488ea0f5113113fc6d505caf17f3ddf93ff8ed3288259a0ac872c33",
+   "bytes": 437516,
+   "chunks": 1,
+   "captured_at": "2026-12-11T03:20:33.886Z",
+   "scenario_id": "R1",
+   "step_id": "readback:initial:ro_sediment_filter+ro_visit"
   },
   {
    "hash": "d1ee0dfbb8869a1b19edf5bdd92e85a32148f015b9a835994d39ecb987071585",
@@ -1702,6 +2175,21 @@
    "captured_at": "2026-11-29T10:36:54.328Z",
    "scenario_id": "S2",
    "step_id": "item-audio:headlight_bulb"
+  },
+  {
+   "hash": "d7f3fb1ae3a291395644af0a634400a6661883583d7e82d428768d9a7ea50719",
+   "model": "bulbul:v4-flash",
+   "language_code": "hi-IN",
+   "speaker": "aparna_hi_customer",
+   "pace": 1,
+   "text": "Membrane को immediately replace कर देना चाहिए। हम spun filter भी check कर सकते हैं।",
+   "audio_file": "tts-d7f3fb1ae3a291395644af0a.wav",
+   "audio_sha256": "57d4c3c65d83b63c644d69bd466117bb4dac7b23807539d7365480835fa6736d",
+   "bytes": 232892,
+   "chunks": 1,
+   "captured_at": "2026-12-11T03:05:12.191Z",
+   "scenario_id": "R1",
+   "step_id": "answer-audio"
   },
   {
    "hash": "ec79de18bf48bcd21ed172c5ec4263f1343ce13d89c5789e2f9275f54d0a0a00",
@@ -1762,6 +2250,71 @@
    "captured_at": "2026-11-29T06:24:36.880Z",
    "scenario_id": "S1",
    "step_id": "findings"
+  },
+  {
+   "clip_id": "r1-answer",
+   "audio_sha256": "83f827cddd1948a46164a78f1dc59019e88216b89e1a0f24ac780690d68a146b",
+   "mime": "audio/mp4",
+   "duration_ms": 5376,
+   "voice": "maintainer",
+   "file": "samples/ro/r1_answer_ta.m4a",
+   "committed": true,
+   "text": null,
+   "captured_at": "2026-12-11T03:05:07.611Z",
+   "scenario_id": "R1",
+   "step_id": "answer"
+  },
+  {
+   "clip_id": "r1-budget",
+   "audio_sha256": "7ad74706f037cfabdf5e1f2ba31f6b1b9137cb5949cad9a2faded6e49c3bc743",
+   "mime": "audio/wav",
+   "duration_ms": 1680,
+   "voice": "synthetic_customer",
+   "file": "recorded-audio/clip-r1-budget.wav",
+   "committed": false,
+   "text": "मेरे पास बाईस सौ रुपये हैं।",
+   "captured_at": "2026-12-11T03:05:12.605Z",
+   "scenario_id": "R1",
+   "step_id": "budget"
+  },
+  {
+   "clip_id": "r1-findings",
+   "audio_sha256": "21364bccb84735c3317a208b6d570ce6fca8020dcdd0524593442a463484801d",
+   "mime": "audio/mp4",
+   "duration_ms": 12373,
+   "voice": "maintainer",
+   "file": "samples/ro/r1_technician_ta.m4a",
+   "committed": true,
+   "text": null,
+   "captured_at": "2026-12-11T03:04:57.344Z",
+   "scenario_id": "R1",
+   "step_id": "findings"
+  },
+  {
+   "clip_id": "r1-question",
+   "audio_sha256": "ef608201bb5636543198da8379d7706acd1c310c3d30dedfbf5392971938b284",
+   "mime": "audio/wav",
+   "duration_ms": 4080,
+   "voice": "synthetic_customer",
+   "file": "recorded-audio/clip-r1-question.wav",
+   "committed": false,
+   "text": "मेम्ब्रेन अभी बदलना ज़रूरी है क्या? और फ़िल्टर बाद में बदल सकते हैं?",
+   "captured_at": "2026-12-11T03:05:04.895Z",
+   "scenario_id": "R1",
+   "step_id": "question"
+  },
+  {
+   "clip_id": "r1-selection",
+   "audio_sha256": "6b371c35cf1960fc579d5f06479ddd49faf8dd87fcc74ad29c1233102cf37012",
+   "mime": "audio/wav",
+   "duration_ms": 3360,
+   "voice": "synthetic_customer",
+   "file": "recorded-audio/clip-r1-selection.wav",
+   "committed": false,
+   "text": "मेम्ब्रेन और सर्विस विज़िट कर दो, स्पन फ़िल्टर बाद में।",
+   "captured_at": "2026-12-11T03:05:16.748Z",
+   "scenario_id": "R1",
+   "step_id": "selection"
   },
   {
    "clip_id": "s1-answer",
@@ -2003,6 +2556,120 @@
   }
  ],
  "checks": [
+  {
+   "scenario": "R1",
+   "step": "reason:ro_membrane",
+   "kind": "reason",
+   "source": "அக்கா ஆர்ஓ மெம்பரேன் ரொம்ப அடைச்சிருக்கு, தண்ணி ரொம்ப மெதுவாக வருது, இதை உடனே மாற்றணும்",
+   "hindi": "RO membrane clogged है, पानी बहुत slowly आ रहा है, इसे immediately change करना ज़रूरी है",
+   "back": "RO filter block ஆகி, water flow ரொம்ப slow-ஆ இருக்கற இந்த point-ல, நீங்க உடனே RO membrane-அ மாத்தணும்னு நான் suggest பண்றேன்",
+   "check": {
+    "ok": true,
+    "issues": []
+   }
+  },
+  {
+   "scenario": "R1",
+   "step": "gloss:reason:ro_membrane",
+   "kind": "gloss",
+   "source": "அக்கா ஆர்ஓ மெம்பரேன் ரொம்ப அடைச்சிருக்கு, தண்ணி ரொம்ப மெதுவாக வருது, இதை உடனே மாற்றணும்",
+   "english": "The RO membrane is clogged, the water is coming very slowly, this needs to be changed immediately",
+   "status": "ok",
+   "check": {
+    "ok": true,
+    "issues": []
+   }
+  },
+  {
+   "scenario": "R1",
+   "step": "reason:ro_sediment_filter",
+   "kind": "reason",
+   "source": "ஸ்பன் ஃபில்டர் அழுக்காக இருக்கு, அதை அப்புறம் மாற்றிக்கலாம்",
+   "hindi": "Spun filter dirty है, आप इसे बाद में change कर सकते हैं",
+   "back": "Spun filter dirty-ஆ இருக்கு. நீங்க அப்பறமா மாத்திக்கலாம்",
+   "check": {
+    "ok": true,
+    "issues": []
+   }
+  },
+  {
+   "scenario": "R1",
+   "step": "gloss:reason:ro_sediment_filter",
+   "kind": "gloss",
+   "source": "ஸ்பன் ஃபில்டர் அழுக்காக இருக்கு, அதை அப்புறம் மாற்றிக்கலாம்",
+   "english": "The spun filter is dirty, you can change it later",
+   "status": "ok",
+   "check": {
+    "ok": true,
+    "issues": []
+   }
+  },
+  {
+   "scenario": "R1",
+   "step": "reason:ro_visit",
+   "kind": "reason",
+   "source": "இன்னைக்கு சர்வீஸ் விசிட் சார்ஜ் மட்டும் இருக்கு",
+   "hindi": "आज, सिर्फ़ service visit charge हैं",
+   "back": "இன்னைக்கு service visit charge மட்டும் தான் இருக்கு",
+   "check": {
+    "ok": true,
+    "issues": []
+   }
+  },
+  {
+   "scenario": "R1",
+   "step": "gloss:reason:ro_visit",
+   "kind": "gloss",
+   "source": "இன்னைக்கு சர்வீஸ் விசிட் சார்ஜ் மட்டும் இருக்கு",
+   "english": "Today, only service visit charge are there",
+   "status": "ok",
+   "check": {
+    "ok": true,
+    "issues": []
+   }
+  },
+  {
+   "scenario": "R1",
+   "step": "gloss:question",
+   "kind": "gloss",
+   "source": "मेम्ब्रेन अभी बदलना ज़रूरी है क्या और फ़िल्टर बाद में बदल सकते हैं?",
+   "english": "Is it necessary to change the membrane now, and can the filter be changed later?",
+   "status": "ok"
+  },
+  {
+   "scenario": "R1",
+   "step": "answer",
+   "kind": "answer",
+   "source": "membrane-ஐ உடனே மாற்றணும். spun filter அப்புறம் பார்க்கலாம்.",
+   "hindi": "Membrane को immediately replace कर देना चाहिए। हम spun filter भी check कर सकते हैं।",
+   "back": "Membrane-அ உடனே மாத்தணும். Spun filter use பண்ண முடியுமான்னு நாங்களும் check பண்ணிப் பாக்கலாம்.",
+   "check": {
+    "ok": false,
+    "issues": [
+     {
+      "kind": "later_lost",
+      "detail": "You said something can wait; the Hindi does not say \"later\"."
+     }
+    ]
+   }
+  },
+  {
+   "scenario": "R1",
+   "step": "gloss:answer",
+   "kind": "gloss",
+   "source": "membrane-ஐ உடனே மாற்றணும். spun filter அப்புறம் பார்க்கலாம்.",
+   "english": "The membrane should be replaced immediately. We can also check for spun filter.",
+   "status": "ok",
+   "check": {
+    "ok": false,
+    "issues": [
+     {
+      "kind": "later_lost",
+      "detail": "The Tamil says something can wait; the English does not say \"later\"."
+     }
+    ]
+   }
+  },
   {
    "scenario": "GATE",
    "step": "reason:brake_pad_set",
@@ -2604,6 +3271,19 @@
     "tts": 0
    },
    "est_paise_app": 555,
+   "fresh": false
+  },
+  {
+   "at": "2026-12-11T03:21:37.766Z",
+   "scenarios": [
+    "R1"
+   ],
+   "calls": {
+    "stt": 0,
+    "translate": 7,
+    "tts": 6
+   },
+   "est_paise_app": 619,
    "fresh": false
   }
  ]

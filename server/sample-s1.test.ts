@@ -24,7 +24,8 @@ describe('B6 S1 in Sample mode on the real recorded library (keyless, no audio f
     kit = await makeKit({ SARVAM_API_KEY: '', GARAGE_PASSCODE: '', GL_SAMPLE_AUDIO: 'off' });
     expect(kit.services.config.mode).toBe('sample');
     const scenarios = (await kit.garage.get('/api/sample/scenarios')).body.scenarios as Array<{ id: string; findings: { audio_available: boolean }; answer: { audio_available: boolean } }>;
-    expect(scenarios.map((s) => s.id)).toEqual(['S1', 'S2', 'S3', 'S4', 'GATE']);
+    // DEC-375/378: R1 is offered once recorded (it is), after the garage scenes.
+    expect(scenarios.map((s) => s.id)).toEqual(['S1', 'S2', 'S3', 'S4', 'GATE', 'R1']);
     expect(scenarios[0]!.findings.audio_available).toBe(true); // the maintainer's clip is committed
     expect(scenarios[0]!.answer.audio_available).toBe(true); // B6b: S1's answer is the maintainer's own clip (committed)
     const a = request.agent(kit.app);

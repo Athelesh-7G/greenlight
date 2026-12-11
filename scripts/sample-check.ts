@@ -4,7 +4,9 @@
 // the coach offers it): recorded clip -> findings -> send -> question -> answer (meaning check) -> budget -> choose ->
 // the real Confirm tap -> price edit -> re-confirm -> receipt -> /verify VALID -> tamper INVALID, with provenance
 // chips asserted; then S2 (the judge overrides a meaning-check warning), S3, S4 (no recorded answer) and GATE
-// (reword instead of override). Screenshots docs/screens/sample-*.png; axe-core on the page and both panes.
+// (reword instead of override), then R1 (DEC-378: the RO scene, Murugan and Priya, end to end like S1: the real
+// confirm taps, the person's own override of the recorded "later" warning, price edit, /verify). Screenshots
+// docs/screens/sample-*.png; axe-core on the page and both panes.
 // Zero outbound Sarvam requests: /api/health must report outbound_requests_blocked 0 at the end (sample mode).
 // Run: node scripts/sample-check.ts [base]   (default http://localhost:3000)
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -62,8 +64,8 @@ try {
   await p.waitFor(`!!document.querySelector('[data-action="open-sample"]')`);
   ok((await p.eval<string>(`document.querySelector('[data-action="open-sample"]').textContent`)).includes('Explore the demo'), 'home shows "Explore the demo"');
   await p.goto(`${BASE}/sample`);
-  await p.waitFor(`document.querySelectorAll('[data-scenario]').length === 5`);
-  ok(true, 'picker lists S1, S2, S3, S4, GATE');
+  await p.waitFor(`document.querySelectorAll('[data-scenario]').length === 6`);
+  ok((await p.eval<string>(`[...document.querySelectorAll('[data-scenario]')].map((e) => e.dataset.scenario).join(',')`)) === 'S1,S2,S3,S4,GATE,R1', 'picker lists S1, S2, S3, S4, GATE, then R1 (recorded)');
   await shot(p, 'home-1440');
 
   // ---------------- S1 ----------------
@@ -184,6 +186,50 @@ try {
   await sleep(1200);
   ok((await view(p, caseG)).answers === 1 && !(await view(p, caseG)).meaning.includes('override'), 'GATE: the reworded answer was sent without an override');
   void typeInto;
+
+  // ---------------- R1: the RO scene, end to end like S1 (DEC-375, DEC-378) ----------------
+  const caseR1 = await start(p, 'R1');
+  ok(caseR1.startsWith('ro-s-'), `R1 runs on an RO sample case (${caseR1.slice(0, 5)}...)`);
+  const coachText = () => p.eval<string>(`document.querySelector('.coach')?.innerText ?? ''`);
+  const ct0 = await coachText();
+  ok(ct0.includes('Murugan') && !/Selvam|Deepak|scooter|brake/i.test(ct0), 'R1 coach: Murugan and Priya; no Selvam, Deepak, scooter or brake');
+  const R1 = { onWarn: 'stop' as const, pick: [1], selectionLine: true, priceEdit: { key: 'ro_membrane', rupees: 1900 } };
+  ok((await walk(p, R1, 'send')) === 'send', 'R1: clip, transcript and findings done by the judge\'s own clicks');
+  const r1f = await p.eval<string>(`fetch('/api/cases/${caseR1}', { credentials: 'same-origin' }).then((r) => r.json()).then((j) => j.view.findings.map((f) => f.kind + ':' + f.key + ':' + f.urgency).join(','))`);
+  ok(r1f === 'match:ro_membrane:urgent,match:ro_sediment_filter:can_wait,match:ro_visit:unspecified', `R1 findings: membrane urgent, spun filter can wait, visit; nothing in Needs attention (${r1f})`);
+  ok(!(await paneText(p, 'garage')).includes('Needs attention'), 'R1 garage: no Needs-attention entry shown');
+  ok((await walk(p, R1, 'ask')) === 'ask', 'R1: sent to Priya');
+  const r1phone = await paneText(p, 'customer');
+  ok((r1phone.includes('Murugan') || r1phone.includes('मुरुगन')) && /water purifier|वॉटर प्यूरीफ़ायर/.test(r1phone) && !/Deepak|दीपक|Selvam|सेल्वम/.test(r1phone), 'R1 phone: Priya\'s screen names Murugan and the water purifier; no garage names');
+  ok(await paneHas(p, 'customer', '[data-prov-label="Recorded from Sarvam · Mayura v1"] summary'), 'R1 phone: reasons carry provenance "Recorded from Sarvam · Mayura v1"');
+  ok((await walk(p, R1, 'answer')) === 'answer', 'R1: question sent (recorded synthetic customer line)');
+  await walk(p, R1, 'choose', 12);
+  const r1gate = await p.eval<string | null>(inPane('garage', `d.querySelector('[data-gate]')?.dataset.gate ?? null`));
+  ok(r1gate === 'warn', `R1 answer preview: ${r1gate} (the recorded Hindi drops "later"; the meaning check holds it)`);
+  const r1pause = await coach(p);
+  ok(r1pause.step === 'answer' && r1pause.doForMe === null && (await view(p, caseR1)).answers === 0, 'R1: the coach waits for the judge (no shortcut), nothing sent');
+  await shot(p, 'r1-answer-gate-1440', ['page', 'garage']);
+  ok((await walk(p, { ...R1, onWarn: 'override' }, 'choose')) === 'choose', 'R1: the judge ticks "send anyway" (recorded override); answer sent');
+  ok((await view(p, caseR1)).answers === 1, 'R1: one answer sent');
+  ok((await walk(p, R1, 'confirm')) === 'confirm', 'R1: budget ₹2,200 and the recorded selection made');
+  ok((await paneText(p, 'customer')).includes('₹2,099'), 'R1 phone: review of ₹2,099 (membrane + service visit; filter later)');
+  const r1c = await coach(p);
+  ok(r1c.realTap && r1c.doForMe === null, 'R1 confirm step: real tap only, no walkthrough shortcut');
+  ok((await walk(p, R1, 'receipt')) === 'receipt', 'R1: confirmed by the real tap');
+  ok((await view(p, caseR1)).total === 209900, 'R1 after the first confirm tap: authorised ₹2,099');
+  ok((await walk(p, R1, 'verify')) === 'verify', 'R1: record opened, membrane price changed to ₹1,900, re-confirmed by the real tap');
+  ok((await view(p, caseR1)).total === 219900, 'R1 after the price change and the second confirm tap: authorised ₹2,199');
+  await shot(p, 'r1-confirmed-1440', ['page', 'garage', 'customer']);
+  const r1mc = await p.eval<string>(`fetch('/api/cases/${caseR1}/receipt.json', { credentials: 'same-origin' }).then((r) => r.json()).then((j) => JSON.stringify(j.events.filter((l) => l.event.type === 'ANSWER_SENT').map((l) => l.event.payload.meaning_check ?? null)))`);
+  ok((await view(p, caseR1)).answers === 1 && r1mc === '[{"status":"override","issues":["later_lost"]}]', `R1: the record (available once confirmed) holds the judge's override of the later_lost warning (${r1mc})`);
+  await doForMe(p, 'open-verify');
+  await p.waitFor(inPane('verify', `!!d.querySelector('[data-verdict="VALID"]')`) + ' === true', 15000);
+  ok(true, 'R1 /verify (inside the demo): the record is VALID');
+  await doForMe(p, 'tamper-copy');
+  await p.waitFor(inPane('verify', `!!d.querySelector('[data-verdict="INVALID"]')`) + ' === true', 15000);
+  ok(true, 'R1 /verify: tampering one price in a copy makes it INVALID');
+  await sleep(1200);
+  ok((await coach(p)).step === 'done', 'R1: all steps done');
 
   const health = (await (await fetch(`${BASE}/api/health`)).json()) as { outbound_requests_blocked?: number };
   ok(health.outbound_requests_blocked === 0, `zero outbound requests during the run (network guard count: ${health.outbound_requests_blocked})`);
