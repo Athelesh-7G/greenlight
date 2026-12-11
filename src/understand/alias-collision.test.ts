@@ -112,6 +112,32 @@ describe('B2 RO extraction (RO card and RO pack)', () => {
       expect(ex.unmatched.map((u) => u.text)).toEqual([t]);
     } else expect(ex.findings.map((f) => [f.key, f.urgency])).toEqual(want);
   });
+  // DEC-377: the Saaras code-mix transcript of the R1 findings clip (paid run 2026-12-11), verbatim.
+  const R1_HEARD = 'அக்கா RO membrane ரொம்ப அடைச்சிருக்கு, தண்ணி ரொம்ப மெதுவாக வருது, இதை உடனே மாற்றணும், sponge filter அழுக்காக இருக்கு, அதை அப்புறம் மாற்றிக்கலாம், இன்னைக்கு service visit charge மட்டும் இருக்கு.';
+  it('DEC-377 (a): the R1 transcript as Saaras heard it -> membrane urgent, spun filter can_wait, visit unspecified, nothing in Needs attention', () => {
+    const ex = extractFindings(R1_HEARD, ro);
+    expect(ex.findings.map((f) => [f.key, f.urgency, f.source_phrase])).toEqual([
+      ['ro_membrane', 'urgent', 'அக்கா RO membrane ரொம்ப அடைச்சிருக்கு, தண்ணி ரொம்ப மெதுவாக வருது, இதை உடனே மாற்றணும்'],
+      ['ro_sediment_filter', 'can_wait', 'sponge filter அழுக்காக இருக்கு, அதை அப்புறம் மாற்றிக்கலாம்'],
+      ['ro_visit', 'unspecified', 'இன்னைக்கு service visit charge மட்டும் இருக்கு'],
+    ]);
+    expect(ex.unmatched).toEqual([]);
+  });
+  it('DEC-377 (b): an unknown part in that clause is never folded into the membrane; it is ONE Needs-attention entry', () => {
+    const t = R1_HEARD.replace('sponge filter', 'xyz filter');
+    const ex = extractFindings(t, ro);
+    expect(ex.findings.map((f) => [f.key, f.urgency, f.source_phrase])).toEqual([
+      ['ro_membrane', 'urgent', 'அக்கா RO membrane ரொம்ப அடைச்சிருக்கு, தண்ணி ரொம்ப மெதுவாக வருது, இதை உடனே மாற்றணும்'],
+      ['ro_visit', 'unspecified', 'இன்னைக்கு service visit charge மட்டும் இருக்கு'],
+    ]);
+    expect(ex.unmatched.map((u) => u.text)).toEqual(['xyz filter அழுக்காக இருக்கு, அதை அப்புறம் மாற்றிக்கலாம்']);
+    expect(t.slice(ex.unmatched[0]!.start, ex.unmatched[0]!.end)).toBe(ex.unmatched[0]!.text);
+  });
+  it('DEC-377: a part-less filler clause is still bridged as before (B6 "tyre worn. slips in the rain. change it now.")', () => {
+    const ex = extractFindings('மெம்பரேன் அடைச்சிருக்கு, தண்ணி ரொம்ப மெதுவா வருது, இதை உடனே மாத்தணும்', ro);
+    expect(ex.findings.map((f) => [f.key, f.urgency])).toEqual([['ro_membrane', 'urgent']]);
+    expect(ex.unmatched).toEqual([]);
+  });
   it('the R1 guided scene (samples/scenarios/ro/R1.json): findings, budget and selection read as scripted', () => {
     const r1 = JSON.parse(readFileSync('samples/scenarios/ro/R1.json', 'utf8')) as { findings_clip: { text_ta: string }; customer_lines: Array<{ line_id: string; text_hi: string }>; price_edit: { key: string } };
     expect(extractFindings(r1.findings_clip.text_ta, ro).findings.map((f) => [f.key, f.urgency])).toEqual([

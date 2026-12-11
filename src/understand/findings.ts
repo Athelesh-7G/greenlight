@@ -173,7 +173,9 @@ export function extractFindings(transcript: string, card: RateCard, lists: Findi
   // B6: an unknown topic ("oil leak") that later clauses may refer to; and the one part-less clause that may sit
   // between a finding and a clause continuing it ("tyre worn. slips in the rain. change it now.").
   let topic: { u: Unmatched; lastClause: number } | null = null;
-  let soft: { u: Unmatched; ci: number } | null = null;
+  // DEC-377: `part` = the held clause names a part that is not on the card ("xyz filter dirty"); a later continuing
+  // clause ("change it later") never bridges over it into the previous finding: both stay in Needs attention.
+  let soft: { u: Unmatched; ci: number; part: boolean } | null = null;
   const drop = (u: Unmatched) => unmatched.splice(unmatched.indexOf(u), 1);
 
   cs.forEach((c, ci) => {
@@ -215,6 +217,7 @@ export function extractFindings(transcript: string, card: RateCard, lists: Findi
       return;
     }
     const reference = REFERENCES.some((r) => c.norm.startsWith(normalizeForMatch(r)));
+    const namesOtherPart = hasWord(c.norm, lists.part_words) !== null;
     const continues = urgency !== 'unspecified' || reference || negated;
     // A clause about the unknown topic ("it needs checking") stays with it in Needs attention.
     const t = topic as { u: Unmatched; lastClause: number } | null;
@@ -226,8 +229,8 @@ export function extractFindings(transcript: string, card: RateCard, lists: Findi
       return;
     }
     const f = last as (typeof findings)[number] | null;
-    const bridged = soft as { u: Unmatched; ci: number } | null;
-    const followsLast = f !== null && (f.lastClause === ci - 1 || (bridged !== null && f.lastClause === ci - 2 && bridged.ci === ci - 1));
+    const bridged = soft as { u: Unmatched; ci: number; part: boolean } | null;
+    const followsLast = f !== null && (f.lastClause === ci - 1 || (bridged !== null && !bridged.part && f.lastClause === ci - 2 && bridged.ci === ci - 1));
     if (f && followsLast && continues) {
       if (bridged && bridged.ci === ci - 1) drop(bridged.u);
       soft = null;
@@ -241,7 +244,7 @@ export function extractFindings(transcript: string, card: RateCard, lists: Findi
     }
     const u = { index: unmatched.length, text: c.text, start: c.start, end: c.end };
     unmatched.push(u);
-    soft = { u, ci };
+    soft = { u, ci, part: namesOtherPart };
     topic = null;
   });
 
