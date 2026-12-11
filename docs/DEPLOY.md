@@ -36,6 +36,38 @@ with `fly secrets set`.
 | `GL_PUBLIC_URL` | no | optional | optional, e.g. `https://<app>.fly.dev` | Base address for customer links |
 | `GL_SPEND_DAILY_PAISE`, `GL_SPEND_TOTAL_PAISE` | no | not needed (no key) | optional; consider a lower daily cap on a public host | Speech spend caps (defaults 20000 and 100000 paise) |
 | `GL_RETENTION_DAYS` | no | optional (default 7) | optional (default 7) | Days a case is kept |
+| `GL_SIGNING_KEY_FILE` | the key file is | optional | optional, a path outside `/data` | Ed25519 key for signed heads (DEC-320). A path inside `DATA_DIR` disables signing |
+| `GL_VOICE` | no | optional | optional | `1` turns on voice commands and adds `'wasm-unsafe-eval'` to the CSP (see [Content Security Policy](#content-security-policy-and-voice)) |
+| `GL_VOICE_DEBUG` | no | **never set** | **never set** | Development only: typed debug commands are recorded as speech-sourced (DEC-307) |
+
+## What a server stores and sends
+
+This applies to every target, including `docker compose up` on your own machine.
+
+**Stored, in `DATA_DIR`** (from `server/services.ts`):
+
+| Path | What | Notes |
+|---|---|---|
+| `cases/` | One append-only JSONL ledger per case, SHA-256 hash-chained | Synthetic demo data only in this repository |
+| `heads/` | Signed-head sidecar per case: case, sequence, head hash, key id, `signed_at`, signature | Only when `GL_SIGNING_KEY_FILE` is set; removed with its case |
+| `sessions.json`, `tokens.json` | Garage sessions and customer link tokens, stored as hashes only | Never the raw token |
+| `usage.jsonl` | Speech-usage estimates for the spend caps | No case data |
+
+Rate cards and their metadata sidecars are read from `config/` in the image; they are not written to `DATA_DIR`. Cases are deleted after `GL_RETENTION_DAYS` (default 7) or when the mechanic deletes them. **Audio is held in memory only** for the speech call and is never written to disk.
+
+**Sent to Sarvam, in Live mode only** (only when `SARVAM_API_KEY` is set): recorded audio for speech-to-text (Saaras), text for translation (Mayura; Sarvam-Translate for Telugu and for the optional cross-check) and text for speech synthesis (Bulbul). Sarvam processes that audio and text on its own servers under its own terms. The Guided demo sends nothing: its results are replayed from the repository, and its server counts 0 outbound requests.
+
+**Spend caps:** `GL_SPEND_DAILY_PAISE` (default 20000) and `GL_SPEND_TOTAL_PAISE` (default 100000) are enforced on the server and survive restarts (`usage.jsonl`). When a cap is reached, Live speech pauses.
+
+**Passcode:** every hosted target needs `GARAGE_PASSCODE`; without it the Live garage is open to anyone (see each target below).
+
+**Render free:** no persistent disk: `DATA_DIR` is `/tmp/greenlight-data` (`render.yaml`), so every case is lost on restart or redeploy. The free service spins down when idle **[UNVERIFIED: after 15 minutes]** and the next visit waits for it to wake.
+
+**`GL_VOICE_DEBUG` must never be set on a stage or hosted server.** Its typed commands are recorded with source `stt`, exactly like spoken ones, so a record from such a server would show typed text as speech. It is in no deployment file (`render.yaml`, `fly.toml`, `docker-compose.yml`; pinned by `server/compose-env.test.ts`).
+
+## Content Security Policy and voice
+
+The server sends a strict Content Security Policy (`script-src 'self'`, `connect-src 'self'`, no inline scripts). With `GL_VOICE=1`, and only then, `script-src` also allows `'wasm-unsafe-eval'`, which permits WebAssembly compilation for the on-device speech detector; JavaScript `eval` stays blocked. With the flag off the policy is byte-identical (`server/security.ts`, DEC-308). The detector's files (the Silero VAD model, 2.3 MB, and the ONNX runtime's WebAssembly, about 15 MB, 3.88 MB gzip) are self-hosted under `/vad/`, never fetched from a CDN, and loaded lazily only when "Start listening" is pressed. Licences: `@ricky0123/vad-web` ISC, `onnxruntime-web` MIT, Silero VAD model MIT.
 
 ## Target R: Render (free, Guided demo only)
 
