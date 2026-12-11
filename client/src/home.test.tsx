@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// Batch G (G1, DEC-200; was F2, DEC-198): the home page's actions. On a Live server: "Open the Live garage" (no "Start a
-// new case", no "Back to the Live garage", no open-case check), with "Explore the demo" beside it only when the Guided
+// Batch G (G1, DEC-200; was F2, DEC-198): the home page's actions. On a Live server: "Open the live garage" (no "Start a
+// new case", no "Back to the Live garage", no open-case check), with "Go to the guided demo" beside it only when the Guided
 // demo is enabled. The keyless app and the unknown state are unchanged.
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -11,15 +11,15 @@ const keyless: LiveState = { kind: 'known', liveAvailable: false, mode: 'sample'
 const row = (c: ReturnType<typeof heroCtas>) => c.map((x) => `${x.variant}:${x.label} -> ${x.href}`);
 
 describe('F2: home page actions', () => {
-  it('keyless app (sample mode) and while checking: only "Explore the demo", as before', () => {
-    expect(row(heroCtas(keyless))).toEqual(['primary:Explore the demo -> /sample']);
-    expect(row(heroCtas({ kind: 'checking' }))).toEqual(['primary:Explore the demo -> /sample']);
+  it('keyless app (sample mode) and while checking: only "Go to the guided demo", as before', () => {
+    expect(row(heroCtas(keyless))).toEqual(['primary:Go to the guided demo -> /sample']);
+    expect(row(heroCtas({ kind: 'checking' }))).toEqual(['primary:Go to the guided demo -> /sample']);
   });
-  it('Live + Guided demo: Open the Live garage, then Explore the demo', () => {
-    expect(row(heroCtas(live(true)))).toEqual(['primary:Open the Live garage -> /garage', 'secondary:Explore the demo -> /sample']);
+  it('Live + Guided demo: Open the live garage, then Go to the guided demo', () => {
+    expect(row(heroCtas(live(true)))).toEqual(['primary:Open the live garage -> /garage', 'secondary:Go to the guided demo -> /sample']);
   });
-  it('Live without the Guided demo (GL_SAMPLE_ENABLED unset): only Open the Live garage, no Guided button (it would 404)', () => {
-    expect(row(heroCtas(live(false)))).toEqual(['primary:Open the Live garage -> /garage']);
+  it('Live without the Guided demo (GL_SAMPLE_ENABLED unset): only Open the live garage, no Guided button (it would 404)', () => {
+    expect(row(heroCtas(live(false)))).toEqual(['primary:Open the live garage -> /garage']);
   });
 
   describe('rendered home on a Live server', () => {
@@ -41,7 +41,7 @@ describe('F2: home page actions', () => {
       const r = render(<Home initialLive={true} />);
       await vi.waitFor(() => expect(r.container.querySelector('[data-action="open-sample"]')).not.toBeNull());
       const labels = [...r.container.querySelectorAll('.hero-ctas a')].map((a) => a.textContent);
-      expect(labels).toEqual(['Open the Live garage', 'Explore the demo', 'See how it works']);
+      expect(labels).toEqual(['Open the live garage', 'Go to the guided demo', 'See how it works']);
       expect(r.container.textContent).not.toContain('Start a new case');
       expect(r.container.textContent).not.toContain('Back to the Live garage');
       expect(calls).toEqual(['/api/config']);

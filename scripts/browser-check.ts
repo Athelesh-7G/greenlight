@@ -145,7 +145,7 @@ try {
   await garage.goto(`${BASE}/`);
   await garage.waitText('Greenlight');
   // B8: the home page leads with the positioning; in Live mode its primary action opens the garage workspace.
-  ok((await garage.text()).includes('India runs on two wheels') && (await garage.text()).includes('Open the Live garage'), 'landing page renders (headline, "Open the Live garage" in Live mode)');
+  ok((await garage.text()).includes('The voice-first consent layer') && (await garage.text()).includes('Open the live garage'), 'landing page renders (headline, "Open the live garage" in Live mode)');
   await garage.goto(`${BASE}/garage`);
   await garage.waitFor(`document.body.innerText.includes('Garage passcode') || document.body.innerText.includes('New case')`);
   if (await garage.eval<boolean>('document.body.innerText.includes("Garage passcode")')) {

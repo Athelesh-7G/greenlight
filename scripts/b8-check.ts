@@ -670,8 +670,8 @@ await part('home', async () => {
       })`);
       if (w === 1440 && theme === 'light') {
         ok(P, m.eyebrow === "An explicit-consent protocol for India's two-wheeler garages", 'eyebrow copy (B9)', m.eyebrow);
-        ok(P, m.h1 === 'India runs on two wheels. Repair conversations need to work both ways.', 'headline copy (B9)', m.h1);
-        ok(P, /Explore the demo/.test(m.cta) && !/guided/i.test(m.cta), 'primary CTA is "Explore the demo"', m.cta);
+        ok(P, m.h1 === 'The voice-first consent layer for Bharat\'s service jobs.', 'headline copy (B9)', m.h1);
+        ok(P, /Go to the guided demo/.test(m.cta), 'primary CTA is "Go to the guided demo"', m.cta);
         ok(P, !m.keychip, 'no "key not set" chip in the hero');
         ok(P, !m.live, 'no "Open live workspace" without GL_LIVE_DEMO_URL');
       }

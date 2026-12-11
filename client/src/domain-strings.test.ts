@@ -13,13 +13,13 @@ const live = (domainRo?: boolean): LiveState => ({ kind: 'known', liveAvailable:
 describe('DEC-236 home entries', () => {
   it('flag off: no entry cards, the hero actions are as before', () => {
     expect(entryCards(live())).toBeNull();
-    expect(heroCtas(live()).map((c) => c.label)).toEqual(['Open the Live garage']);
+    expect(heroCtas(live()).map((c) => c.label)).toEqual(['Open the live garage']);
     expect(entryCards({ kind: 'known', liveAvailable: false, mode: 'sample', sampleEnabled: true, liveDemoUrl: null, domainRo: true })).toBeNull();
   });
   it('flag on (Live): garage first, then the RO service, both links into the Live workspace', () => {
     expect(entryCards(live(true))!.map((e) => [e.title, e.href])).toEqual([
-      ['Open the Live garage', '/garage'],
-      ['Open the Live RO service', '/garage?domain=ro'],
+      ['Open the live garage', '/garage'],
+      ['Open the live RO service', '/garage?domain=ro'],
     ]);
   });
 });

@@ -62,7 +62,7 @@ try {
 
   await p.goto(`${BASE}/`);
   await p.waitFor(`!!document.querySelector('[data-action="open-sample"]')`);
-  ok((await p.eval<string>(`document.querySelector('[data-action="open-sample"]').textContent`)).includes('Explore the demo'), 'home shows "Explore the demo"');
+  ok((await p.eval<string>(`document.querySelector('[data-action="open-sample"]').textContent`)).includes('Go to the guided demo'), 'home shows "Go to the guided demo"');
   await p.goto(`${BASE}/sample`);
   await p.waitFor(`document.querySelectorAll('[data-scenario]').length === 6`);
   ok((await p.eval<string>(`[...document.querySelectorAll('[data-scenario]')].map((e) => e.dataset.scenario).join(',')`)) === 'S1,S2,S3,S4,GATE,R1', 'picker lists S1, S2, S3, S4, GATE, then R1 (recorded)');
