@@ -2,7 +2,7 @@
 
 Every public statement Greenlight makes (home page, README, guided demo, receipt, /verify, /diag), mapped to the test, script, file or primary source that supports it. A statement with no evidence is not made: see "What Greenlight does not claim" at the end.
 
-Re-check commands are in the README (Tests and verification). "Tests" means `npm run check` (722 unit and property tests in 72 files at the finale-polish batch F commit; the same count as README and docs/TESTING.md).
+Re-check commands are in the README (Tests and verification). "Tests" means `npm run check` (1,201 unit and property tests in 109 files on branch finale-tier3, 11 Dec 2026; the same count as README and docs/TESTING.md).
 
 ## Product behaviour
 
@@ -31,6 +31,18 @@ Re-check commands are in the README (Tests and verification). "Tests" means `npm
 | Every Verify entry point in the demo opens the same Verify module with the case's record | `scripts/b10-audit.ts` (receipt buttons on the phone, the fingerprint link, the Verify tab, a new tab); `/verify` stays unframeable (`server/security.test.ts`) |
 | After a price change the phone moves to the re-confirm screen by itself; the old tap never approves the new price | `scripts/b10-audit.ts` (two-pane and single-pane); GL-3/GL-4 tests unchanged |
 | The printed receipt is black on white in every display choice | `scripts/b9-print.ts`, `results/b9-print.json`, `docs/screens/b9-print-*.png` |
+| Two domains on one engine: the two-wheeler garage and RO / water-purifier service (README, home with `GL_DOMAIN_RO=1`, Guided demo scene R1) | DEC-201, DEC-230, DEC-375; `server/domain.test.ts`, `server/sample-ro.test.ts`, `src/understand/alias-collision.test.ts`; R1 end to end in `scripts/sample-check.ts` (checks 44-67) |
+| The engine is frozen except two additive changes: the voice-provenance sources (DEC-300/301) and the 'te' customer locale (DEC-202, DEC-360); the golden ledger heads are unchanged | `src/engine/replay-golden.test.ts` (receipt-seed head `bdde429c…`, golden flow head `7a0acf92…`); `git diff tier3-reviewed -- src/engine` empty |
+| Voice never sends, approves or sets a price: login, send items, send answer, create/revoke link, delete case and logout (mechanic) and Confirm, Send question and Submit selection (customer) are tap-only; Decline has no route and stays tap-only; a spoken price only fills the field for the mechanic's tap (GL-6 unchanged) | DEC-302, DEC-303 (server answers 400 `VOICE_TAP_ONLY` / `VOICE_QTY_ONLY` with `GL_VOICE=1`); `client/src/lib/voice/registry.test.ts`, `server/voice-commands.test.ts` |
+| Voice writes the ledger only through the real action routes; the command-audio routes return a transcript and a commandId and never write the ledger; no audio is stored | DEC-304, DEC-305; `server/voice-routes.test.ts`, `server/voice-commands.test.ts` |
+| Voice share of the S1 walkthrough: 3 of 9 steps run by voice, 0 voice-prepared, 6 tap-only (voice highlights 4 of them) | `node scripts/voice-share.ts` (counts each S1 walkthrough step by the voice registry entry of its own control; run 11 Dec 2026) |
+| The confirmation code (8 hex) is a human-comparison convenience only; the QR carries the full 64-hex hash; `/verify` checks an uploaded record in the browser and sends nothing to any server | DEC-322, DEC-323, DEC-327; `client/src/verify/fingerprint.test.tsx`, `scripts/verify-showcase-check.ts` |
+| Signed heads (Ed25519, `GL_SIGNING_KEY_FILE`, off when unset) prove origin only; `signed_at` is the signing server's own clock | DEC-320, DEC-321; `server/signing.test.ts` |
+| The cross-check (`GL_SECOND_TRANSLATOR=1`, off by default) is a same-vendor second pass (Sarvam-Translate), warn-only, never blocks Send and is not recorded in the ledger. On 16 recorded samples: all anchors agree on 9; 7 warnings (3 false, 4 real catches); 2 Mayura anchor errors not flagged. Amount mini-eval: 12/12 sentences with the numbers correct in both translators | DEC-334..DEC-340; `scripts/cross-check-eval.ts`; amount mini-eval in the maintainer's lane notes (`xcheck-amounts-eval.json`, 10 Dec 2026; 12 sentences, 24 calls) |
+| Telugu is gated in code: offered only with `GL_TELUGU=1`, in Live mode, and only when every label and core string is reviewed; item names come only from the reviewed label table | DEC-360, DEC-363, DEC-367, DEC-372; `server/telugu-*.test.ts`, `src/render/telugu.ts` |
+| Noise: on one clip with synthetic noise at 15, 8 and 3 dB SNR the transcript kept every anchor; RNNoise did not help and is not used | DEC-355, DEC-356 (spend 24 paise; one clip, one speaker) |
+| The price-sanity note is shown to the mechanic only, at 3 times or a third of the card price, is not stored and never blocks | DEC-350..DEC-353; `client/src/garage/price-sanity.test.ts`, `server/price-sanity.test.ts` |
+| A clause naming a part that is not on the card goes to Needs attention instead of being folded into the previous finding | DEC-377; `src/understand/alias-collision.test.ts` (rows (a) and (b)) |
 
 ## Recordings and voices
 
@@ -54,7 +66,8 @@ The headline "India runs on two wheels" rests on the first figure and its stated
 
 | Claim | Evidence |
 |---|---|
-| "Tested today: Tamil/Tanglish mechanic and Hindi customer, with English as a companion." | `results/b3-eval.json`, `results/answers-eval.json` (real Sarvam runs), the recorded library, `scripts/browser-check-b3.ts`. Tested by the maintainer. Tamil strings reviewed by a native Tamil speaker (the maintainer); Hindi strings reviewed by a native Hindi speaker |
+| "Tested today: Tamil/Tanglish mechanic and Hindi customer, with English as a companion." | `results/b3-eval.json`, `results/answers-eval.json` (real Sarvam runs), the recorded library, `scripts/browser-check-b3.ts`. Tested by the maintainer. Tamil strings reviewed by a native Tamil speaker (the maintainer); Hindi strings reviewed by a native Hindi speaker; Telugu strings reviewed by a native Telugu speaker. The Hindi review included two corrections, now applied (DEC-373); the RO scene's Hindi customer lines were checked by a native Hindi speaker (DEC-375) |
+| "Telugu is a third customer language behind GL_TELUGU." | DEC-360, DEC-367, DEC-371, DEC-372; `docs/reviews/telugu-labels-reviewed.csv`, `docs/reviews/telugu-strings-reviewed.csv`; `results/telugu-smoke.json` (n = 3, no quality claim) |
 | "Designed to extend to more Indian languages, one pair at a time, as each is tested and reviewed by native speakers." (marked **Roadmap**) | A design intent only. No other pair is tested |
 
 The word "validated" is not used for any language pair.
@@ -70,8 +83,8 @@ The word "validated" is not used for any language pair.
 
 | Statement | Status |
 |---|---|
-| "The garage owner pays, the mechanic operates it, and the rider uses it free." | A business-model hypothesis; not tested |
-| "Pilot target: about 8 garages and about 100 riders." | A target for a pilot; no pilot has run; not traction |
+| "The garage owner pays, the mechanic operates it, and the rider uses it free." | The business model, stated as a plan |
+| "Launch plan: start with about 8 garages and about 100 riders." | The launch plan, stated as a plan |
 
 ## Comparisons
 
@@ -83,8 +96,10 @@ The only comparison wording allowed is: "The published workflows we found descri
 - It does not prevent overcharging, catch dishonest mechanics, or judge whether a repair is needed or safe. There is no AI diagnosis.
 - The receipt is not legally binding, not a bill, not an invoice, not a contract and not proof of payment.
 - The meaning check does not catch every translation error, and no accuracy figure is claimed for any model.
-- Tamil strings reviewed by a native Tamil speaker (the maintainer); Hindi strings reviewed by a native Hindi speaker. No accent support is claimed.
+- Tamil strings reviewed by a native Tamil speaker (the maintainer); Hindi strings reviewed by a native Hindi speaker; Telugu strings reviewed by a native Telugu speaker. No accent support is claimed, and no claim is made about how the Telugu voice output sounds.
+- The cross-check is never called independent: both translators come from the same vendor.
+- A signed head is not proof of time: `signed_at` is the signing server's own clock.
 - No market size, garage count, user count, testimonial or adoption figure is claimed.
-- No hosted deployment is claimed: none exists.
+- No hosted deployment is claimed.
 - No WCAG conformance is claimed (axe results only).
 - No Wispr product integration is claimed.
