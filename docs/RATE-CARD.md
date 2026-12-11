@@ -41,7 +41,7 @@ Sources (fetched by the upgrade audit on 10 Dec 2026; some were search results o
 | `indicator_bulb` | Indicator bulb | இண்டிகேட்டர் பல்பு | इंडिकेटर बल्ब | ₹60 | part | ₹3-40 | IM2 (part 3-40; price incl. fitting) | Electrical |
 | `tail_lamp_bulb` | Tail lamp bulb | டெயில் லைட் பல்பு | टेल लाइट बल्ब | ₹60 | part | ₹3-40 | IM2 (part 3-40; price incl. fitting) | Electrical |
 | `mirror` | Mirror | மிரர் | शीशा | ₹150 | part | ₹128 | Z (OEM 128) | Body |
-| `side_stand_spring` | Side stand spring | சைடு ஸ்டாண்ட் ஸ்ப்ரிங் | स्टैंड स्प्रिंग | ₹80 | part | ₹30-80 | [EST]; stand 153 (Z) | Body |
+| `side_stand_spring` | Side stand spring | சைடு ஸ்டாண்ட் ஸ்ப்ரிங் | साइड स्टैंड स्प्रिंग | ₹80 | part | ₹30-80 | [EST]; stand 153 (Z) | Body |
 | `self_motor_repair` | Self-starter repair | செல்ஃப் மோட்டார் ரிப்பேர் | सेल्फ़ मोटर रिपेयर | ₹550 | labour | ₹300-800 | [EST] labour; motor 1,715 (Z) | Electrical |
 | `fork_oil_seal` | Front fork oil seal | ஃபோர்க் சீல் | फ़ोर्क सील | ₹900 | service_estimate | ₹700-1,400 | R3 | Suspension |
 | `rear_shock_absorber` | Rear shock absorber | பின் ஷாக் அப்சார்பர் | पीछे का शॉकर | ₹1,750 | part | ₹1,748 | Z (set 1,748) | Suspension |
