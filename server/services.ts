@@ -20,7 +20,7 @@ import { parseVoices, type Voices } from '../src/speech/voices.ts';
 import { CommandRegistry } from './command-registry.ts';
 import { ReadbackAudio } from './audio.ts';
 import { teluguOffer, type Config } from './config.ts';
-import { loadScenarios, type Scenario } from './sample.ts';
+import { isSampleCaseId, loadScenarios, scenarioIdOf, type Scenario } from './sample.ts';
 import { SessionStore } from './sessions.ts';
 import { loadSpeechConfig, SpeechService, type SpeechConfig } from './speech.ts';
 import { HeadSigner, loadSigningKey } from './signing.ts';
@@ -147,7 +147,7 @@ export async function createServices(config: Config, overrides: ServiceOverrides
   if (library) log(`sample mode: ${library.manifest.translate.length} recorded translations, ${library.manifest.stt.length} transcripts, ${library.manifest.tts.length} voice clips listed (audio ${config.sampleAudio === 'off' ? 'off' : 'played only if its file exists'})`);
   const sampleSpeech = library ? new SpeechService({ stt: recordedStt(library), translate: recordedTranslate(library), spend, config: speechConfig, rateCard, cardFor, now: () => now().getTime(), log }) : null;
   const sampleAudio = library ? new ReadbackAudio({ provider: recordedTts(library), voices, spend, now: () => now().getTime() }) : null;
-  const isSampleCase = (caseId: string) => library !== null && (config.mode === 'sample' || caseId.startsWith('s-'));
+  const isSampleCase = (caseId: string) => library !== null && (config.mode === 'sample' || isSampleCaseId(caseId));
   const speechFor = (caseId: string) => (isSampleCase(caseId) && sampleSpeech ? sampleSpeech : speech);
   const audioFor = (caseId: string) => (isSampleCase(caseId) && sampleAudio ? sampleAudio : audio);
   const hub = new SseHub();
@@ -202,7 +202,7 @@ export async function createServices(config: Config, overrides: ServiceOverrides
       if (!v || v.state.case_id === null) return null;
       const a = audioFor(caseId);
       // DEC-236: an RO case's customer view says so (domain: 'ro'), for the customer strings; garage views are unchanged.
-      const cv = customerView(v.state, { rateCard: cardFor(caseId), speech: a.status(v.state.customer_language), integrity: v.integrity, lines: v.lines, glossFor: glossViewFor(caseId), sample: isSampleCase(caseId), scenarioId: caseId.startsWith('s-') ? (caseId.split('-')[1]?.toUpperCase() ?? null) : null, hasAudio: (text) => a.has(v.state.customer_language, text) });
+      const cv = customerView(v.state, { rateCard: cardFor(caseId), speech: a.status(v.state.customer_language), integrity: v.integrity, lines: v.lines, glossFor: glossViewFor(caseId), sample: isSampleCase(caseId), scenarioId: scenarioIdOf(caseId), hasAudio: (text) => a.has(v.state.customer_language, text) });
       return domainOfCase(caseId) === 'ro' ? Object.assign(cv, { domain: 'ro' as const }) : cv;
     },
 

@@ -17,6 +17,10 @@ These are the only audio files in the repository. In the guided demo, Selvam's w
 | s3-findings | `samples/s3_mechanic_ta.m4a` | 11.5 s | S3 findings | |
 | s3-answer | `samples/s3_answer_ta.m4a` | 5.2 s | S3 answer | |
 | s4-findings | `samples/s4_mechanic_ta.m4a` | 8.7 s | S4 findings | (S4 has no recorded answer) |
+| r1-findings | `samples/ro/r1_technician_ta.m4a` | 12.4 s | R1 (RO) findings | Murugan: membrane urgent, spun filter later, service visit today (not yet offered, see below) |
+| r1-answer | `samples/ro/r1_answer_ta.m4a` | 5.4 s | R1 (RO) answer | "மெம்பரேனை உடனே மாத்தணும். ஸ்பன் ஃபில்டர் அப்புறம் பார்க்கலாம்." (not yet offered) |
+
+R1 (DEC-375): the two RO clips are committed, but no Saaras, Mayura or Bulbul result exists for them yet, and the three R1 customer clips (r1-question, r1-budget, r1-selection) have not been generated. The server offers an RO scene only once its findings clip is in `samples/recorded/manifest.json`, so R1 is not in the picker until `npm run record:samples -- --scenario R1` has run.
 
 They are played through `/api/sample/clips/:id` (same origin). "Use Selvam's recorded clip" feeds the same bytes through the normal upload path.
 

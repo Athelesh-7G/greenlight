@@ -13,6 +13,7 @@ import type { ReasonCheck } from './speech.ts';
 import { summary } from '../src/engine/summary.ts';
 import type { LedgerLine } from '../src/ledger/chain.ts';
 import { formatRupees } from '../src/render/numbers.ts';
+import { scenarioIdOf } from './sample.ts';
 import { budgetSet, confirmedByCustomer, confirmedNotice, FIXED_TEMPLATES, fixedTemplate, fixedTemplatesFor, itemLine, readback } from '../src/render/templates.ts';
 import { labelIn, teluguReviewState } from '../src/render/telugu.ts';
 import { extractFindings } from '../src/understand/findings.ts';
@@ -523,6 +524,6 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
         : null,
     speech: ctx.speech,
     mode: ctx.sample ? 'sample' : 'live',
-    scenario_id: ctx.caseId.startsWith('s-') ? (ctx.caseId.split('-')[1]?.toUpperCase() ?? null) : null,
+    scenario_id: scenarioIdOf(ctx.caseId),
   };
 }

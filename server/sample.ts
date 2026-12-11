@@ -40,18 +40,32 @@ export const ScenarioSchema = z.strictObject({
   /** Findings the recorder dismisses (unknown phrases go to Needs attention; the judge decides). */
   note: z.string().nullable(),
 });
-export type Scenario = z.infer<typeof ScenarioSchema>;
+/** DEC-375: a scene's domain comes from where its file lives: samples/scenarios/*.json = garage, ro/*.json = RO. */
+export type SampleDomain = 'garage' | 'ro';
+export type Scenario = z.infer<typeof ScenarioSchema> & { readonly domain: SampleDomain };
 
-export function loadScenarios(dir: string): Scenario[] {
+function readDir(dir: string, domain: SampleDomain): Scenario[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
     .filter((f) => f.endsWith('.json'))
-    .map((f) => ScenarioSchema.parse(JSON.parse(readFileSync(path.join(dir, f), 'utf8'))))
+    .map((f) => ({ ...ScenarioSchema.parse(JSON.parse(readFileSync(path.join(dir, f), 'utf8'))), domain }))
     .sort((a, b) => a.order - b.order);
 }
+/** Garage scenes first (unchanged order), then the RO scenes from samples/scenarios/ro/. */
+export function loadScenarios(dir: string): Scenario[] {
+  return [...readDir(dir, 'garage'), ...readDir(path.join(dir, 'ro'), 'ro')];
+}
 
-export const sampleCaseId = (scenarioId: string, commandId: string): string => `s-${scenarioId.toLowerCase()}-${createHash('sha256').update(`sample:${commandId}`).digest('hex').slice(0, 12)}`;
-export const scenarioIdOf = (caseId: string): string | null => (caseId.startsWith('s-') ? (caseId.split('-')[1]?.toUpperCase() ?? null) : null);
+const hash12 = (commandId: string) => createHash('sha256').update(`sample:${commandId}`).digest('hex').slice(0, 12);
+/** Garage scenes: "s-<scenario>-<hash>" (unchanged). RO scenes: "ro-s-<scenario>-<hash>", so the "ro-" prefix gives the
+ * case the RO card, pack and templates exactly as a live RO case (DEC-375). */
+export const sampleCaseId = (scenarioId: string, commandId: string, domain: SampleDomain = 'garage'): string => `${domain === 'ro' ? 'ro-s-' : 's-'}${scenarioId.toLowerCase()}-${hash12(commandId)}`;
+export const isSampleCaseId = (caseId: string): boolean => caseId.startsWith('s-') || caseId.startsWith('ro-s-');
+export const scenarioIdOf = (caseId: string): string | null =>
+  caseId.startsWith('s-') ? (caseId.split('-')[1]?.toUpperCase() ?? null) : caseId.startsWith('ro-s-') ? (caseId.split('-')[2]?.toUpperCase() ?? null) : null;
+/** An RO scene is offered only once its findings clip is in the recorded library (otherwise its speech has nothing to
+ * replay). Garage scenes are always listed, as before. */
+export const scenarioOffered = (sc: Scenario, lib: RecordedLibrary | null): boolean => sc.domain === 'garage' || lib?.clip(sc.findings_clip.clip_id) !== undefined;
 
 /** What the client may know about a scenario's clips: whether each one's audio can be played/fed in this checkout. */
 export function clipStatus(lib: RecordedLibrary | null, clipId: string): { clip_id: string; recorded: boolean; audio_available: boolean; voice: string | null; duration_ms: number | null; mime: string | null; selection_note: string | null } {
@@ -71,6 +85,7 @@ export function selectionNote(lib: RecordedLibrary, c: ClipEntry): string | null
 export function scenarioSummary(sc: Scenario, lib: RecordedLibrary | null) {
   return {
     id: sc.id,
+    domain: sc.domain,
     title: sc.title,
     summary: sc.summary,
     oneline: sc.oneline ?? sc.summary,
@@ -97,16 +112,16 @@ export function sampleRoutes(s: Services, cookieNames: { garage: string; custome
 
   r.get('/scenarios', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    res.json({ scenarios: s.scenarios.map((sc) => scenarioSummary(sc, s.library)), audio: s.config.sampleAudio, recorded_at: s.library!.manifest.generated_at || null });
+    res.json({ scenarios: s.scenarios.filter((sc) => scenarioOffered(sc, s.library)).map((sc) => scenarioSummary(sc, s.library)), audio: s.config.sampleAudio, recorded_at: s.library!.manifest.generated_at || null });
   });
 
   r.post('/start', async (req: Request, res: Response) => {
     if (!limiter.hit(req.ip ?? 'unknown')) return void res.status(429).json({ code: 'RATE_LIMITED', message: 'Too many samples started. Wait a minute.' });
     const b = StartBody.safeParse(req.body ?? {});
     if (!b.success) return void res.status(400).json({ code: 'INVALID_REQUEST', message: 'scenario_id and command_id are required' });
-    const sc = s.scenarios.find((x) => x.id === b.data.scenario_id);
+    const sc = s.scenarios.find((x) => x.id === b.data.scenario_id && scenarioOffered(x, s.library));
     if (!sc) return void res.status(404).json({ code: 'NO_SCENARIO', message: 'No such sample scenario' });
-    const caseId = sampleCaseId(sc.id, b.data.command_id);
+    const caseId = sampleCaseId(sc.id, b.data.command_id, sc.domain);
     if (!s.store.get(caseId)) {
       // B11: a public demo must not fill disk or memory: keep at most GL_MAX_SAMPLE_CASES demo cases, removing the
       // oldest first (its visitor sees "This guided demo has ended"). Live cases are never touched.

@@ -72,6 +72,8 @@ export interface PaneFacts {
   readonly verifyInvalidSeen: boolean;
 }
 export interface ScenarioFacts {
+  /** DEC-375: the RO scene (R1) is the Murugan / Priya water-purifier story; absent = garage. */
+  readonly domain?: SceneDomain;
   readonly hasAnswer: boolean;
   readonly answerIsClip: boolean;
   readonly priceEdit: { readonly key: string; readonly rupees: number } | null;
@@ -94,6 +96,37 @@ export const STEPS: ReadonlyArray<{ readonly id: StepId; readonly title: string;
   { id: 'receipt', title: 'The record', short: 'Record' },
   { id: 'verify', title: 'Verify the record', short: 'Verify' },
 ];
+
+export type SceneDomain = 'garage' | 'ro';
+/** The two people of each story (synthetic names). Priya is "she"; Deepak is "he". */
+export const SCENE_PEOPLE: Readonly<Record<SceneDomain, { readonly tech: string; readonly customer: string; readonly place: string }>> = {
+  garage: { tech: 'Selvam', customer: 'Deepak', place: 'garage' },
+  ro: { tech: 'Murugan', customer: 'Priya', place: 'service' },
+};
+/** R1's coaching (DEC-375): every garage sentence that names the vehicle, the parts or a pronoun for the customer has
+ * its own RO sentence here; the remaining sentences only swap the two names. A test walks every guide state. */
+const RO_COACH: Readonly<Record<string, string>> = {
+  "Selvam has checked the scooter. Listen to his voice note, then send it.": "Murugan has checked Priya's water purifier. Listen to his voice note, then send it.",
+  "Selvam has checked the scooter. Hear his voice note, then send it.": "Murugan has checked Priya's water purifier. Hear his voice note, then send it.",
+  'Deepak hears why the brake pad matters and asks Selvam a question.': 'Priya hears why the RO membrane matters and asks Murugan a question.',
+  'Deepak sets a budget. Greenlight works out what fits.': 'Priya sets a budget. Greenlight works out what fits.',
+  'The price changed, so the earlier approval no longer counts. Deepak confirms the new total with his own tap.': 'The price changed, so the earlier approval no longer counts. Priya confirms the new total with her own tap.',
+  'The price changed: Deepak reviews the new total before he can confirm again.': 'The price changed: Priya reviews the new total before she can confirm again.',
+  "Deepak's approval is sealed. Open the record: what he approved, at which versions, and the total.": "Priya's approval is sealed. Open the record: what she approved, at which versions, and the total.",
+  'Save the new price. Deepak will have to confirm again.': 'Save the new price. Priya will have to confirm again.',
+  'Try ₹400 or ₹500, or any price': 'Try ₹1,900, or any price',
+};
+const RO_CONFIRM = (total: string) => `This is exactly what Priya approves${total}. Only her own tap on the green Confirm button approves; the walkthrough cannot.`;
+const swapNames = (t: string) => t.replace(/Selvam/g, 'Murugan').replace(/Deepak/g, 'Priya');
+/** A text of the walkthrough in the scene's story (unchanged for the garage). */
+export function sceneText(t: string, domain: SceneDomain | undefined): string {
+  if (domain !== 'ro') return t;
+  return RO_COACH[t] ?? swapNames(t);
+}
+/** The step strip in the scene's story. */
+export function stepsFor(domain: SceneDomain | undefined): typeof STEPS {
+  return domain === 'ro' ? STEPS.map((st) => ({ ...st, title: swapNames(st.title) })) : STEPS;
+}
 
 /** Each step's completion, from real state only. */
 export function completion(f: Facts): Record<StepId, boolean> {
@@ -140,6 +173,13 @@ const g = (step: StepId, pane: PaneId | null, targets: readonly string[], instru
 
 /** The current real next action: where it is, what to press, and whether a whitelisted shortcut exists. */
 export function guide(f: Facts): Guide {
+  const r = guideGarage(f);
+  if (f.s.domain !== 'ro') return r;
+  const confirm = r.step === 'confirm' && r.realTapOnly && r.arrow;
+  const total = f.c.selectionTotal ? `: these items for ${f.c.selectionTotal}` : '';
+  return { ...r, instruction: confirm ? RO_CONFIRM(total) : sceneText(r.instruction, 'ro'), tag: r.tag === null ? null : sceneText(r.tag, 'ro') };
+}
+function guideGarage(f: Facts): Guide {
   const { m, c, p, s } = f;
   const step = currentStep(f);
   switch (step) {
@@ -189,7 +229,7 @@ export function guide(f: Facts): Guide {
         return g('receipt', 'customer', ['review', 'choose-items', 'choose'], 'The price changed: Deepak reviews the new total before he can confirm again.', { realTapOnly: true });
       }
       if (!p.receiptSeen) return g('receipt', 'customer', ['open-receipt', 'receipt'], "Deepak's approval is sealed. Open the record: what he approved, at which versions, and the total.", { doForMe: 'open-receipt' });
-      const key = m.editKey ?? s.priceEdit?.key ?? 'brake_pad_set';
+      const key = m.editKey ?? s.priceEdit?.key ?? (s.domain === 'ro' ? 'ro_membrane' : 'brake_pad_set');
       if (p.priceEditorOpen) {
         if (p.priceDirty) return g('receipt', 'garage', ['apply-change'], 'Save the new price. Deepak will have to confirm again.', { tab: 'findings', arrow: true, tag: 'Save the new price', skip: true });
         return g('receipt', 'garage', ['price-input'], 'Type a new price for this item.', { tab: 'findings', arrow: true, tag: 'Try ₹400 or ₹500, or any price', skip: true });

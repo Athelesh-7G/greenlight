@@ -14,7 +14,7 @@ import { Wordmark } from '../ui/Wordmark.tsx';
 import { OPEN_VERIFY, SHOW_PHONE } from '../lib/demo-bridge.ts';
 import { AppBar, Banner, Button, ErrorLine, Skeleton } from '../ui/components.tsx';
 import { RunItLive, SampleBanner, WhatsReal } from '../ui/Provenance.tsx';
-import { DO_FOR_ME_PRESS, guide, completion, STEPS, type DoForMeId, type Facts, type Guide, type PaneFacts, type PaneId } from './walkthrough.ts';
+import { DO_FOR_ME_PRESS, guide, completion, SCENE_PEOPLE, stepsFor, type DoForMeId, type Facts, type Guide, type PaneFacts, type PaneId } from './walkthrough.ts';
 
 export function SamplePicker() {
   const config = useConfig();
@@ -93,11 +93,12 @@ export function SamplePicker() {
 
 // ---------------- the walkthrough ----------------
 type Mode = 'guided' | 'explore';
-const PANE_LABEL: Record<PaneId, { text: string; icon: IconName; side: 'left' | 'right' }> = {
-  garage: { text: "Selvam's workspace", icon: 'laptop', side: 'left' },
-  customer: { text: "Deepak's phone", icon: 'phone', side: 'right' },
+type People = (typeof SCENE_PEOPLE)[keyof typeof SCENE_PEOPLE];
+const paneLabel = (who: People): Record<PaneId, { text: string; icon: IconName; side: 'left' | 'right' }> => ({
+  garage: { text: `${who.tech}'s workspace`, icon: 'laptop', side: 'left' },
+  customer: { text: `${who.customer}'s phone`, icon: 'phone', side: 'right' },
   verify: { text: '/verify', icon: 'shield', side: 'right' },
-};
+});
 
 function useEvery(ms: number, fn: () => void) {
   const ref = useRef(fn);
@@ -127,7 +128,7 @@ function viewFacts(mv: MechanicView, cv: CustomerView | null, scenario: Scenario
       editKey: pe?.key ?? mv.items.find((i) => i.state === 'APPROVED')?.key ?? null,
     },
     c: { items: cv?.items.length ?? 0, budgetSet: cv?.budget_paise != null, selection: cv?.selection?.status ?? null, selectionTotal: cv?.selection ? cv.selection.total_display : null },
-    s: { hasAnswer: scenario?.answer != null, answerIsClip: scenario?.answer?.kind === 'clip', priceEdit: pe ? { key: pe.key, rupees: pe.to_paise / 100 } : null },
+    s: { ...(scenario?.domain === 'ro' ? { domain: 'ro' as const } : {}), hasAnswer: scenario?.answer != null, answerIsClip: scenario?.answer?.kind === 'clip', priceEdit: pe ? { key: pe.key, rupees: pe.to_paise / 100 } : null },
   };
 }
 
@@ -189,6 +190,9 @@ export function SampleRun({ caseId }: { caseId: string }) {
   const verify = useRef<HTMLIFrameElement>(null);
   const spotted = useRef<string>('');
   const scenario = useScenario(mv?.scenario_id ?? null);
+  // DEC-375: R1 is the Murugan / Priya RO story; the garage scenes keep Selvam / Deepak exactly as before.
+  const who = SCENE_PEOPLE[scenario?.domain ?? 'garage'];
+  const STEPS = stepsFor(scenario?.domain);
 
   // The page itself never scrolls: each pane scrolls inside itself.
   useEffect(() => {
@@ -451,7 +455,7 @@ export function SampleRun({ caseId }: { caseId: string }) {
       </>
     );
   }
-  const where = g?.pane ? PANE_LABEL[g.pane] : null;
+  const where = g?.pane ? paneLabel(who)[g.pane] : null;
   const rightPane: 'customer' | 'verify' = verifyOpen ? 'verify' : 'customer';
   // B10 Phase 5: after a price change the phone needs Deepak (re-confirm): its tab pulses in Guided and Explore alike.
   const reconfirm = !!mv?.items.some((i) => i.state === 'REAUTH_REQUIRED');
@@ -479,7 +483,7 @@ export function SampleRun({ caseId }: { caseId: string }) {
         </button>
       </AppBar>
       <main className="gd-main">
-        <h1 className="sr-only">Guided demo {mv?.scenario_id ?? ''}: Selvam's garage and Deepak's phone on one case</h1>
+        <h1 className="sr-only">Guided demo {mv?.scenario_id ?? ''}: {who.tech}'s {who.place} and {who.customer}'s phone on one case</h1>
 
         {/* B9: ONE merged progress + coach bar. */}
         <section className="coach" aria-label="Guided walkthrough" data-coach-step={g?.step ?? 'done'}>
@@ -549,7 +553,7 @@ export function SampleRun({ caseId }: { caseId: string }) {
             )}
             {mode === 'guided' && g?.realTapOnly && (
               <span className="coach-realtap" data-coach="real-tap-only">
-                <Icon name="lock" size={16} /> Only Deepak's own tap confirms
+                <Icon name="lock" size={16} /> Only {who.customer}'s own tap confirms
               </span>
             )}
             {mode === 'guided' && !g?.step && (
@@ -590,21 +594,21 @@ export function SampleRun({ caseId }: { caseId: string }) {
 
         <div className="pane-tabs gd-tabs" role="tablist" aria-label="Which screen">
           <button type="button" role="tab" aria-selected={tab === 'garage'} onClick={() => setTab('garage')} data-attention={attention === 'garage' ? 'yes' : undefined}>
-            <Icon name="laptop" size={16} /> Selvam (garage)
+            <Icon name="laptop" size={16} /> {who.tech} ({who.place})
           </button>
           <button type="button" role="tab" aria-selected={tab === 'customer'} onClick={() => setTab('customer')} data-attention={attention === 'right' ? 'yes' : undefined}>
-            <Icon name={verifyOpen ? 'shield' : 'phone'} size={16} /> {verifyOpen ? 'Verify' : 'Deepak (phone)'}
+            <Icon name={verifyOpen ? 'shield' : 'phone'} size={16} /> {verifyOpen ? 'Verify' : `${who.customer} (phone)`}
           </button>
         </div>
 
         <div className="gd-panes" data-tab={tab}>
-          <section className="gd-pane gd-pane-garage" aria-label="Selvam's garage workspace" data-attention={attention === 'garage' ? 'yes' : undefined}>
-            <iframe ref={garage} src={`/sample/garage/${caseId}`} title="Selvam's garage workspace (the real garage app)" />
+          <section className="gd-pane gd-pane-garage" aria-label={`${who.tech}'s ${who.place} workspace`} data-attention={attention === 'garage' ? 'yes' : undefined}>
+            <iframe ref={garage} src={`/sample/garage/${caseId}`} title={`${who.tech}'s ${who.place} workspace (the real ${who.place} app)`} />
           </section>
-          <section className="gd-pane gd-pane-right" aria-label={rightPane === 'verify' ? 'Verify the record' : "Deepak's phone"} data-attention={attention === 'right' ? 'yes' : undefined}>
+          <section className="gd-pane gd-pane-right" aria-label={rightPane === 'verify' ? 'Verify the record' : `${who.customer}'s phone`} data-attention={attention === 'right' ? 'yes' : undefined}>
             <div className="gd-right-switch" role="group" aria-label="Right-hand screen">
               <button type="button" aria-pressed={rightPane === 'customer'} onClick={() => setVerifyOpen(false)}>
-                <Icon name="phone" size={14} /> Deepak's phone
+                <Icon name="phone" size={14} /> {who.customer}'s phone
               </button>
               <button type="button" aria-pressed={rightPane === 'verify'} disabled={!mv?.has_receipt} onClick={() => (verifySrc ? setVerifyOpen(true) : void openVerifyManually(null))} data-action="open-verify-pane">
                 <Icon name="shield" size={14} /> Verify the record
@@ -616,7 +620,7 @@ export function SampleRun({ caseId }: { caseId: string }) {
               )}
             </div>
             <div className="gd-phone" hidden={rightPane !== 'customer'}>
-              <iframe ref={customer} src="/sample/customer" title="Deepak's phone (the real customer app)" />
+              <iframe ref={customer} src="/sample/customer" title={`${who.customer}'s phone (the real customer app)`} />
             </div>
             {verifySrc && (
               <div className="gd-verify" hidden={rightPane !== 'verify'}>

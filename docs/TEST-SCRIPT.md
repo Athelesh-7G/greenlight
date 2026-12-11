@@ -389,3 +389,25 @@ Use the server from section 17 (`GL_PORT=3250 GL_TELUGU=1 node --env-file=.env s
    Expect: the Hindi voice and the Hindi question flow, exactly as before.
 
 Automated: `server/telugu-voice.test.ts` (fake providers: TTS carries te-IN, STT carries te-IN with no keyterms, question end to end, gate closed = no Telugu audio call, Hindi unchanged).
+
+## 19. RO guided scene R1: Murugan and Priya (DEC-375; about 6 minutes)
+Precondition: R1 has been recorded (`node --env-file=.env scripts/record-samples.ts --scenario R1 --cap-paise <approved cap>`; check first with `node scripts/record-samples.ts --estimate --scenario R1`, which makes no call). Until then R1 is not offered, by design. Start the app keyless: `docker compose up --build` (or `GL_PORT=3281 docker compose up --build`).
+
+1. **Picker.** Open `/sample`.
+   Expect: S1-S4 and the meaning-check demo as before, then "Scenario R1 · Membrane urgent, filter later". Before the recording, R1 is absent and nothing else changed.
+2. **Start R1.** Press "Start scenario R1".
+   Expect: the left pane is Murugan's workspace, the right pane Priya's phone; the step strip says "Murugan's voice note", "Send to Priya", "Priya confirms". The coach says "Murugan has checked Priya's water purifier. Hear his voice note, then send it." No "Selvam", "Deepak", scooter or brake anywhere in the coach.
+3. **Findings.** Hear the clip, send it, accept the transcript.
+   Expect: three findings from the RO card: RO membrane (urgent, ₹1,800), Sediment (spun) filter (can wait, ₹300), Service visit (₹299). Nothing in Needs attention.
+4. **Send and greet.** Send to Priya.
+   Expect: Priya's phone greets in Hindi naming Murugan and the water purifier ("मुरुगन ने आपका वॉटर प्यूरीफ़ायर देख लिया है…").
+5. **Ask, answer, budget, choose.** Use the recorded question, Murugan's recorded answer (preview and meaning check stay yours), the ₹2,200 budget and the recorded selection.
+   Expect: membrane + service visit selected, spun filter later; total ₹2,099 within ₹2,200.
+6. **Confirm.** Tap Confirm yourself.
+   Expect: the coach says only Priya's own tap approves; there is no shortcut. Confirmed ₹2,099.
+7. **Price change.** Edit the membrane to ₹1,900 and save.
+   Expect: the approval no longer counts; Priya confirms ₹2,199 with her own tap; the receipt and /verify behave as in S1 (VALID, then INVALID on the tampered copy).
+8. **Garage scenes unchanged.** Start S1.
+   Expect: Selvam, Deepak and the S1 coaching exactly as before.
+
+Automated: `server/sample-ro.test.ts` (RO case IDs, loading from samples/scenarios/ro/, offered only when recorded, RO card findings and Murugan greeting on a fixture library), `client/src/sample/walkthrough-ro.test.ts` (every coach state in the R1 story; garage text unchanged).
