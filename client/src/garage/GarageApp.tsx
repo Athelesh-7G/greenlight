@@ -93,7 +93,7 @@ const teluguDraft = (config: unknown): boolean => (config as { teluguDraft?: unk
 function useG() {
   const { domain = 'garage', te = false, ...names } = useContext(NamesCtx);
   const d = useDisplay();
-  const p = (k: GKey, vars: Readonly<Record<string, string | number>> = {}): Pair => fill(forTelugu(forDomain(G[k], domain), te), { ...names, ...vars });
+  const p = (k: GKey, vars: Readonly<Record<string, string | number>> = {}): Pair => fill(forTelugu(k, forDomain(G[k], domain), te), { ...names, ...vars });
   return { p, s: (k: GKey, vars?: Readonly<Record<string, string | number>>) => txs(p(k, vars), d.pref, 'ta') };
 }
 function GT({ k, vars, inline = false, className }: { k: GKey; vars?: Readonly<Record<string, string | number>>; inline?: boolean; className?: string }) {

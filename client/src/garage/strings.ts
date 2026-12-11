@@ -317,11 +317,39 @@ const RO_SWAPS: ReadonlyArray<readonly [RegExp, string]> = [
 ];
 const swap = (s: string | undefined) => (s === undefined ? undefined : RO_SWAPS.reduce((x, [re, to]) => x.replace(re, to), s));
 /** A label for a case's domain: unchanged for the garage; technician and "garage" words swapped for RO. */
-/** Lane T: a Telugu case names Telugu where the strings say Hindi (Tamil "தெலுங்கு" is a DRAFT, needs native review). */
-export function forTelugu(p: Pair, te: boolean): Pair {
+/** DEC-374: the customer language's name in Tamil, one form per grammatical case (no substring swap). */
+export type TaCase = 'nom' | 'acc' | 'loc' | 'abl' | 'dat';
+export const TA_LANGUAGE_FORMS: Readonly<Record<'hi' | 'te', Readonly<Record<TaCase, string>>>> = {
+  hi: { nom: 'இந்தி', acc: 'இந்தியை', loc: 'இந்தியில்', abl: 'இந்தியிலிருந்து', dat: 'இந்திக்கு' },
+  te: { nom: 'தெலுங்கு', acc: 'தெலுங்கை', loc: 'தெலுங்கில்', abl: 'தெலுங்கிலிருந்து', dat: 'தெலுங்குக்கு' },
+};
+/** The Tamil strings that name the customer language, and the case form of each mention, in order of appearance. */
+export const TA_LANGUAGE_SLOTS: Readonly<Partial<Record<GKey, readonly TaCase[]>>> = {
+  fromHindi: ['abl'],
+  riskAddedHindi: ['nom'],
+  riskLeakTamil: ['loc'],
+  convCaption: ['loc', 'loc'],
+  questionDir: ['loc'],
+  answerDir: ['loc'],
+};
+/** Rewrites each Hindi mention (exactly the Hindi form of its slot, in order) with the target language's form. */
+export function taWithLanguage(k: GKey, ta: string, lang: 'hi' | 'te'): string {
+  const slots = TA_LANGUAGE_SLOTS[k];
+  if (!slots || lang === 'hi') return ta;
+  let out = '';
+  let rest = ta;
+  for (const c of slots) {
+    const at = rest.indexOf(TA_LANGUAGE_FORMS.hi[c]);
+    if (at < 0) throw new Error(`Tamil string ${k}: no ${c} form of the language name`);
+    out += rest.slice(0, at) + TA_LANGUAGE_FORMS[lang][c];
+    rest = rest.slice(at + TA_LANGUAGE_FORMS.hi[c].length);
+  }
+  return out + rest;
+}
+/** Lane T: a Telugu case names Telugu where the strings say Hindi; Tamil uses the per-case table above (DEC-374). */
+export function forTelugu(k: GKey, p: Pair, te: boolean): Pair {
   if (!te) return p;
-  const sw = (s: string | undefined) => s?.replace(/\bHindi\b/g, 'Telugu').replace(/இந்தி/g, 'தெலுங்கு');
-  return { en: sw(p.en)!, ...(p.hi !== undefined ? { hi: p.hi } : {}), ...(p.ta !== undefined ? { ta: sw(p.ta)! } : {}) };
+  return { en: p.en.replace(/\bHindi\b/g, 'Telugu'), ...(p.hi !== undefined ? { hi: p.hi } : {}), ...(p.ta !== undefined ? { ta: taWithLanguage(k, p.ta, 'te') } : {}) };
 }
 export function forDomain(p: Pair, domain: GarageDomain): Pair {
   if (domain === 'garage') return p;
