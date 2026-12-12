@@ -54,6 +54,8 @@ export interface ListenerDeps {
   /** Why the app is using audio right now (playing, speaking, recording), or null. */
   readonly appBusy: () => string | null;
   readonly onChange: (s: ListenState) => void;
+  /** DEC-390: a clip ended and is about to be uploaded (the customer side starts its lexicon fetch here). */
+  readonly onClip?: () => void;
 }
 
 export class Listener {
@@ -187,6 +189,7 @@ export class Listener {
     this.state = { ...this.state, clips };
     this.inFlight += 1;
     this.settled();
+    this.deps.onClip?.();
     const wav = encodeWav(clip);
     // Uploads run in order, so commands reach the queue in the order they were spoken.
     this.chain = this.chain.then(async () => {

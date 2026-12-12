@@ -104,6 +104,13 @@ const loadVad = async (): Promise<SpeechSource> => {
   await awaitVadPreload();
   return (await import('./vad-source.ts')).createVadSource();
 };
+// DEC-390: the customer's detector ends a command after a shorter silence; the garage keeps the library default.
+const loadVadFor = async (side: Side): Promise<SpeechSource> => {
+  if (side !== 'customer') return loadVad();
+  await awaitVadPreload();
+  const m = await import('./vad-source.ts');
+  return m.createVadSource({ redemptionMs: m.CUSTOMER_REDEMPTION_MS });
+};
 
 export function ContinuousVoice({ side, source = loadVad, debug = false, heardLang = 'ta' }: { side: Side; source?: () => Promise<SpeechSource>; debug?: boolean; heardLang?: 'ta' | 'hi' }) {
   const listenerRef = useRef<Listener | null>(null);
@@ -119,7 +126,8 @@ export function ContinuousVoice({ side, source = loadVad, debug = false, heardLa
   const [state, setState] = useState<ListenState>({ phase: 'off', clips: 0 });
   const listener = useMemo(() => {
     const l = new Listener({
-      source,
+      source: source === loadVad ? () => loadVadFor(side) : source,
+      onClip: () => ctl.prefetchLexicon(),
       upload: async (wav, ms) => {
         const b = ctl.base();
         return b ? uploadCommand(b, wav, ms) : { error: 'Open a case first.' };
@@ -131,7 +139,7 @@ export function ContinuousVoice({ side, source = loadVad, debug = false, heardLa
     });
     listenerRef.current = l;
     return l;
-  }, [ctl, source]);
+  }, [ctl, source, side]);
   useEffect(() => () => void listener.stop(), [listener]);
   // DEC-389: only where the real detector would load (an injected source, as in tests, never preloads).
   useEffect(() => (source === loadVad ? scheduleVadPreload(side === 'mechanic' ? 'garage' : 'customer') : undefined), [source, side]);

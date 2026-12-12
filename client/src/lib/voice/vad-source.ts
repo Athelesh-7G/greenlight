@@ -13,7 +13,10 @@ const micStream = () => navigator.mediaDevices.getUserMedia({ audio: { ...AUDIO.
  *  it through this same import, so the tap reuses the loaded module. */
 export const loadVadLibrary = () => import('@ricky0123/vad-web');
 
-export async function createVadSource(): Promise<SpeechSource> {
+/** DEC-390: end-of-speech silence for the customer's commands (vad-web's default, 1400 ms, stays for the garage). */
+export const CUSTOMER_REDEMPTION_MS = 800;
+
+export async function createVadSource(opts: { redemptionMs?: number } = {}): Promise<SpeechSource> {
   const { MicVAD } = await loadVadLibrary();
   let cb: SpeechCallbacks | null = null;
   const vad = await MicVAD.new({
@@ -22,6 +25,7 @@ export async function createVadSource(): Promise<SpeechSource> {
     onnxWASMBasePath: VAD_BASE,
     startOnLoad: false,
     minSpeechMs: MIN_SPEECH_MS,
+    ...(opts.redemptionMs ? { redemptionMs: opts.redemptionMs } : {}),
     // Pausing (app audio, hidden tab, the 12 s force-end) submits what was heard so far.
     submitUserSpeechOnPause: true,
     // Explicit capture constraints: echo cancellation, noise suppression, auto gain, mono.

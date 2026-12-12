@@ -12,6 +12,7 @@ export type Role = 'mechanic' | 'customer';
 export type Urgency = 'urgent' | 'can_wait' | 'unspecified';
 export type MechanicScreen = 'list' | 'findings' | 'conversation' | 'session' | 'other';
 export type CustomerScreen = 'items' | 'budget' | 'choose' | 'review' | 'done' | 'other';
+export type CustomerSection = 'questions' | 'work' | 'budget' | 'choose' | 'receipt';
 /** Workspace modules (data-module in GarageApp): what panel navigation can bring into view. */
 export type Panel = 'findings' | 'items' | 'add' | 'conversation' | 'decision' | 'session' | 'log';
 /** Tap-only controls (DEC-303): voice only highlights them. `decline` is not built (D4). */
@@ -54,12 +55,15 @@ export type Command =
   | { readonly command: 'go_panel'; readonly args: { readonly panel: Panel } }
   | { readonly command: 'open_receipt'; readonly args: Record<string, never> }
   // customer
-  | { readonly command: 'replay'; readonly args: { readonly key?: string; readonly what?: 'answer' } }
+  | { readonly command: 'replay'; readonly args: { readonly key?: string; readonly what?: 'answer' | 'selection' } }
   | { readonly command: 'record_question'; readonly args: { readonly on: boolean } }
   | { readonly command: 'budget'; readonly args: { readonly amount_paise: number } }
   | { readonly command: 'choose'; readonly args: { readonly keys: readonly string[] } }
   | { readonly command: 'unchoose'; readonly args: { readonly keys: readonly string[] } }
-  | { readonly command: 'locale'; readonly args: { readonly locale: 'hi' | 'en' } }
+  /** DEC-390: 'hi' = the customer's own language (Hindi or Telugu), 'en' = English, 'both' = both, 'next' = the next display choice. */
+  | { readonly command: 'locale'; readonly args: { readonly locale: 'hi' | 'en' | 'both' | 'next' } }
+  /** DEC-390: customer screen sections (navigation only: nothing is pressed that writes, approves or sends). */
+  | { readonly command: 'go_section'; readonly args: { readonly section: CustomerSection } }
   // both
   | { readonly command: 'tap'; readonly args: { readonly target: TapTarget } }
   | { readonly command: 'next'; readonly args: Record<string, never> }
@@ -140,14 +144,94 @@ const DECLINE = ['decline', 'नहीं', 'नही', 'no', 'मना', 'न
 const SEND_HI = ['भेजो', 'भेज दो', 'भेजिए', 'भेज दीजिए', 'send', 'send question', 'bhejo', 'bhej do', 'सवाल भेजो'];
 const SUBMIT = ['review', 'review these', 'submit', 'यही चाहिए', 'चुन लिया', 'आगे बढ़ो'];
 const BUDGET = ['बजट', 'budget', 'मेरे पास', 'mere paas', 'रुपये', 'रुपए', 'रुपया', 'rupees', 'rs', '₹', 'तक', 'tak'];
-const REPLAY = ['फिर से सुनाओ', 'फिर से', 'दोबारा', 'सुनाओ', 'सुनना है', 'play again', 'replay', 'play', 'listen', 'dobara', 'sunao', 'phir se'];
+const REPLAY = ['फिर से सुनाओ', 'फिर से', 'दोबारा', 'सुनाओ', 'सुनना है', 'play again', 'replay', 'play', 'listen', 'dobara', 'sunao', 'phir se', 'audio', 'hear', 'listen again', 'hear it again'];
+/** DEC-390: "listen to my selection" plays the selection read-back. */
+const SELECTION = ['selection', 'my selection', 'summary', 'the summary'];
 const ANSWER = ['जवाब', 'उत्तर', 'answer', 'reply'];
-const ASK = ['सवाल पूछना है', 'सवाल पूछना', 'सवाल', 'पूछना है', 'पूछना', 'ask', 'question', 'sawal', 'puchna', 'start recording', 'रिकॉर्ड करो', 'रिकॉर्डिंग शुरू'];
-const STOP_RECORDING = ['stop recording', 'recording stop', 'रिकॉर्डिंग बंद', 'रिकॉर्डिंग बंद करो', 'बस हो गया', 'हो गया'];
-const UNCHOOSE = ['हटाओ', 'हटा दो', 'नहीं चाहिए', 'remove', 'मत करो', 'untick', 'निकालो'];
-const OPTIONS = ['विकल्प', 'विकल्प दिखाओ', 'options', 'show options', 'choose', 'चुनना है', 'चुनो', 'चुनें', 'tick', 'टिक', 'टिक करो'];
-const LOCALE_EN = ['english', 'अंग्रेज़ी', 'अंग्रेजी', 'इंग्लिश'];
-const LOCALE_HI = ['hindi', 'हिंदी', 'हिन्दी'];
+const ASK = ['सवाल पूछना है', 'सवाल पूछना', 'सवाल', 'पूछना है', 'पूछना', 'ask', 'question', 'sawal', 'puchna', 'start recording', 'रिकॉर्ड करो', 'रिकॉर्डिंग शुरू', 'ask a question', 'record a question', 'record question', 'record', 'new question'];
+const STOP_RECORDING = ['stop recording', 'recording stop', 'रिकॉर्डिंग बंद', 'रिकॉर्डिंग बंद करो', 'बस हो गया', 'हो गया', 'stop the recording', 'finish recording', 'end recording', 'recording done'];
+const UNCHOOSE = ['हटाओ', 'हटा दो', 'नहीं चाहिए', 'remove', 'मत करो', 'untick', 'निकालो', 'deselect', 'unselect', 'take off'];
+const OPTIONS = ['विकल्प', 'विकल्प दिखाओ', 'options', 'show options', 'choose', 'चुनना है', 'चुनो', 'चुनें', 'tick', 'टिक', 'टिक करो', 'select', 'pick'];
+const LOCALE_EN = ['english', 'अंग्रेज़ी', 'अंग्रेजी', 'इंग्लिश', 'english only'];
+const LOCALE_HI = ['hindi', 'हिंदी', 'हिन्दी', 'telugu', 'తెలుగు', 'hindi only', 'telugu only'];
+/** DEC-390: the display choice with both languages, and "change language" (the next display choice). */
+const LOCALE_BOTH = ['both', 'both languages', 'two languages', 'दोनों', 'दोनों भाषाएँ'];
+const LOCALE_NEXT = ['language', 'change language', 'switch language', 'other language', 'भाषा', 'भाषा बदलो'];
+/** Words around a language name ("switch to english", "हिंदी में दिखाओ"). */
+const LOCALE_FILLERS = ['में', 'mein', 'in', 'दिखाओ', 'switch to', 'change to', 'switch', 'screen', 'show', 'show me', 'set', 'make it', 'to', 'the'];
+
+// DEC-390: customer screen sections. ANY: a section by these words alone. WITH_GO: ambiguous words that name a section
+// only with a go word ("go to question", "सवाल दिखाओ"; a bare "सवाल" still starts a question, a bare "brake pad का काम"
+// still ticks the item).
+const SECTION_ANY: ReadonlyArray<{ section: CustomerSection; words: readonly string[] }> = [
+  { section: 'questions', words: ['questions', 'questions section', 'question section', 'questions and answers', 'सवाल जवाब', 'सवालों', 'सारे सवाल'] },
+  { section: 'work', words: ['see all work', 'all work', 'all the work', 'see all', 'work list', 'repairs', 'repair items', 'all items', 'सारा काम', 'सब काम', 'सभी काम', 'पूरा काम'] },
+  { section: 'budget', words: ['budget', 'set budget', 'my budget', 'set my budget', 'set a budget', 'change budget', 'budget section', 'बजट', 'बजट बताओ', 'बजट डालो'] },
+  { section: 'choose', words: ['change selection', 'change my selection', 'change the selection', 'edit selection', 'चुनाव बदलो', 'चुनाव बदलना है'] },
+  { section: 'receipt', words: ['receipt', 'open receipt', 'show receipt', 'my receipt', 'रसीद', 'रसीद दिखाओ'] },
+];
+const SECTION_WITH_GO: ReadonlyArray<{ section: CustomerSection; words: readonly string[] }> = [
+  { section: 'questions', words: ['question', 'सवाल', 'प्रश्न'] },
+  { section: 'work', words: ['work', 'items', 'the items', 'काम'] },
+];
+const SECTION_GO = ['go to', 'go', 'open', 'show', 'show me', 'take me to', 'scroll to', 'goto', 'tab', 'section', 'page', 'the', 'दिखाओ', 'खोलो', 'पर जाओ', 'पे जाओ', 'जाओ', 'पर चलो'];
+
+/**
+ * DEC-390: English command words as Saaras `transcribe` mode writes them in Devanagari or Telugu script ("लिसन", "ప్లే").
+ * Customer side only, applied per token, never inside an item name. These are English words in another script, not
+ * Hindi or Telugu command words (listed for native review in docs/VOICE-ENGLISH-SPELLINGS.md).
+ */
+export const ENGLISH_IN_SCRIPT: Readonly<Record<string, readonly string[]>> = {
+  listen: ['लिसन', 'लिसेन', 'लिस्न', 'లిసెన్', 'లిజన్', 'లిసన్'],
+  play: ['प्ले', 'ప్లే'],
+  audio: ['ऑडियो', 'आडियो', 'ओडियो', 'ఆడియో'],
+  again: ['अगेन', 'अगैन', 'అగైన్', 'అగేన్'],
+  replay: ['रिप्ले', 'రీప్లే'],
+  go: ['गो', 'గో'],
+  to: ['टू', 'टु', 'టు', 'టూ'],
+  question: ['क्वेश्चन', 'क्वेस्चन', 'क्वेशन', 'క్వశ్చన్', 'క్వెశ్చన్'],
+  questions: ['क्वेश्चन्स', 'क्वेश्चंस', 'क्वेस्चन्स', 'క్వశ్చన్స్', 'క్వెశ్చన్స్'],
+  back: ['బ్యాక్'],
+  next: ['नेक्स्ट', 'నెక్స్ట్'],
+  budget: ['బడ్జెట్'],
+  receipt: ['रिसीट', 'रिसिप्ट', 'रिसीप्ट', 'రిసీట్', 'రిసిప్ట్'],
+  work: ['वर्क', 'వర్క్'],
+  open: ['ओपन', 'ఓపెన్'],
+  show: ['शो', 'షో'],
+  click: ['क्लिक', 'క్లిక్'],
+  tap: ['टैप', 'ట్యాప్'],
+  press: ['प्रेस', 'ప్రెస్'],
+  button: ['बटन', 'బటన్'],
+  the: ['द', 'दि', 'ద', 'ది'],
+  stop: ['स्टॉप', 'स्टाप', 'స్టాప్'],
+  recording: ['रिकॉर्डिंग', 'रिकार्डिंग', 'రికార్డింగ్'],
+  record: ['रिकॉर्ड', 'रिकार्ड', 'రికార్డ్'],
+  answer: ['आंसर', 'आन्सर', 'ఆన్సర్'],
+  selection: ['सिलेक्शन', 'सेलेक्शन', 'సెలక్షన్', 'సెలెక్షన్'],
+  change: ['चेंज', 'చేంజ్'],
+  undo: ['అన్డూ'],
+  english: ['ఇంగ్లీష్', 'ఇంగ్లిష్'],
+  hindi: ['హిందీ'],
+  language: ['लैंग्वेज', 'లాంగ్వేజ్'],
+  listening: ['लिसनिंग', 'లిజనింగ్', 'లిసెనింగ్'],
+  ask: ['आस्क', 'ఆస్క్'],
+  see: ['सी', 'సీ'],
+  all: ['ऑल', 'ఆల్'],
+  select: ['सेलेक्ट', 'सिलेक्ट', 'సెలెక్ట్'],
+  choose: ['चूज़', 'चूज', 'చూజ్'],
+  remove: ['रिमूव', 'రిమూవ్'],
+  confirm: ['కన్ఫర్మ్'],
+  submit: ['सबमिट', 'సబ్మిట్'],
+  decline: ['डिक्लाइन', 'డిక్లైన్'],
+  send: ['सेंड', 'సెండ్'],
+  review: ['रिव्यू', 'రివ్యూ'],
+  items: ['आइटम्स', 'ఐటమ్స్'],
+  options: ['ऑप्शन्स', 'ఆప్షన్స్'],
+  please: ['प्लीज़', 'प्लीज', 'ప్లీజ్'],
+  section: ['सेक्शन', 'సెక్షన్'],
+  summary: ['समरी', 'సమ్మరీ'],
+  my: ['माय', 'మై'],
+};
 
 // Quantities 1..20 spoken bare ("ரெண்டு"); findNumbers counts bare words under 10 only next to a count word.
 const QTY_WORDS = new Map<string, number>(
@@ -178,8 +262,11 @@ const L = {
   dismiss: N(DISMISS), remove: N(REMOVE), price: N(PRICE), change: N(CHANGE), qty: N(QTY), urgent: N(URGENT), canWait: N(CAN_WAIT), receipt: N(RECEIPT),
   fillers: N(GO_FILLERS), next: N(NEXT), back: N(BACK), confirmLike: N(CONFIRM_LIKE), confirmAny: N(CONFIRM_ANY), decline: N(DECLINE), sendHi: N(SEND_HI),
   submit: N(SUBMIT), budget: N(BUDGET), replay: N(REPLAY), answer: N(ANSWER), ask: N(ASK), stopRec: N(STOP_RECORDING), unchoose: N(UNCHOOSE), options: N(OPTIONS),
-  en: N(LOCALE_EN), hi: N(LOCALE_HI),
+  en: N(LOCALE_EN), hi: N(LOCALE_HI), both: N(LOCALE_BOTH), langNext: N(LOCALE_NEXT), localeFillers: N(LOCALE_FILLERS), selection: N(SELECTION), sectionGo: N(SECTION_GO),
 };
+const SECTION_ANY_N = SECTION_ANY.map((x) => ({ section: x.section, words: N(x.words) }));
+const SECTION_GO_N = SECTION_WITH_GO.map((x) => ({ section: x.section, words: N(x.words) }));
+const SCRIPT_TO_LATIN = new Map<string, string>(Object.entries(ENGLISH_IN_SCRIPT).flatMap(([en, forms]) => forms.map((f) => [normCommand(f), en] as const)));
 const PANEL_WORDS = PANELS.map((p) => ({ panel: p.panel, words: N(p.words) }));
 const TAP_WORDS = TAP_PHRASES.map((t) => ({ target: t.target, words: N(t.words) }));
 /** A tap-only word in a long sentence is chat (or an injection), not a request: it is ignored, not highlighted. */
@@ -288,7 +375,7 @@ export function priceIn(text: string): number | undefined {
 export function parseCommand(text: string, ctx: CommandContext): ParseResult {
   // DEC-310: edge fillers off first ("please", "from repair items", "பண்ணிரு", "कर दीजिए"); never an item, a number or
   // an action word, so the raw text stays a valid price source.
-  const norm = tidy(normCommand(text), ctx);
+  const norm = tidy(prepared(text, ctx), ctx);
   if (!norm) return NONE;
   // More than 9 words and no action word at all: talk, not a command.
   if (wordCount(norm) > LONG_CHATTER && familiesIn(norm, ctx.role).length === 0) return NONE;
@@ -312,6 +399,21 @@ export const EDGE_FILLERS: readonly string[] = [
   'பண்ணு', 'பண்ணுங்க', 'பண்ணிடு', 'பண்ணிரு', 'வா', 'போ', 'कर दो', 'कर दीजिए', 'करो', 'कीजिए', 'दो',
 ];
 const FILLERS = N(EDGE_FILLERS).sort((a, b) => b.length - a.length);
+/** DEC-390: customer side only, words around a control's name ("click the listen button", "can you play the audio"). */
+export const CUSTOMER_EDGE_FILLERS: readonly string[] = ['click', 'tap on', 'tap', 'press', 'the', 'button', 'the button', 'can you', 'could you', 'i want to', 'let me', 'just', 'hey'];
+const CUSTOMER_FILLERS = [...FILLERS, ...N(CUSTOMER_EDGE_FILLERS)].sort((a, b) => b.length - a.length);
+
+/**
+ * normCommand, and for the customer (DEC-390) English command words written in Devanagari or Telugu script turned to
+ * Latin, token by token, never inside an item name ("बैक टायर" stays an item). The mechanic's text is untouched.
+ */
+function prepared(text: string, ctx: CommandContext): string {
+  const norm = normCommand(text);
+  if (ctx.role !== 'customer' || !norm) return norm;
+  const tokens = norm.split(' ');
+  const inItem = covered(tokens, [aliasesOf(ctx.items).map((a) => a.alias)]);
+  return normCommand(tokens.map((t, i) => (inItem.has(i) ? t : SCRIPT_TO_LATIN.get(t) ?? t)).join(' '));
+}
 const LONG_CHATTER = 9;
 /** Words a slot-read command may carry besides its action word and item ("the next section", "go to the items"). */
 const NEUTRAL = N(['section', 'screen', 'step', 'the', 'a', 'this', 'it', 'that', 'to', 'of', 'for', 'me', 'my', 'i', 'please', 'from', 'in', 'list', 'பகுதி', 'இந்த', 'அந்த', 'को', 'का', 'की', 'में', 'से', 'वाला', 'वाली']);
@@ -349,7 +451,8 @@ const FAMILIES: Readonly<Record<Role, readonly Family[]>> = {
     { id: 'options', words: L.options },
     { id: 'next', words: L.next },
     { id: 'back', words: L.back },
-    { id: 'locale', words: [...L.en, ...L.hi] },
+    { id: 'locale', words: [...L.en, ...L.hi, ...L.both, ...L.langNext] },
+    { id: 'section', words: SECTION_ANY_N.flatMap((x) => x.words) },
     { id: 'undo', words: L.undo },
     { id: 'stop', words: L.stop },
   ],
@@ -399,9 +502,10 @@ export function tidy(norm: string, ctx: CommandContext): string {
   };
   let lo = 0;
   let hi = tokens.length;
+  const fillers = ctx.role === 'customer' ? CUSTOMER_FILLERS : FILLERS;
   for (let moved = true; moved && lo < hi; ) {
     moved = false;
-    for (const f of FILLERS.map((x) => x.split(' '))) {
+    for (const f of fillers.map((x) => x.split(' '))) {
       if (lo + f.length <= hi && removable(lo, f)) {
         lo += f.length;
         moved = true;
@@ -589,12 +693,22 @@ function parseCustomer(norm: string, ctx: CommandContext): ParseResult {
   const keys = keysIn(norm, aliasesOf(ctx.items));
   if (any(norm, L.replay)) {
     if (any(norm, L.answer)) return { command: 'replay', args: { what: 'answer' } };
+    if (keys.length === 0 && any(norm, L.selection)) return { command: 'replay', args: { what: 'selection' } };
     return { command: 'replay', args: keys.length === 1 ? { key: keys[0]! } : {} };
   }
   if (exact(norm, L.next)) return { command: 'next', args: {} };
   if (exact(norm, L.back)) return { command: 'back', args: {} };
-  if (exact(norm, L.en) || exact(strip(norm, ['में', 'mein', 'in', 'दिखाओ'].map(normCommand)), L.en)) return { command: 'locale', args: { locale: 'en' } };
-  if (exact(norm, L.hi) || exact(strip(norm, ['में', 'mein', 'in', 'दिखाओ'].map(normCommand)), L.hi)) return { command: 'locale', args: { locale: 'hi' } };
+  const lang = strip(norm, L.localeFillers);
+  if (exact(norm, L.en) || exact(lang, L.en)) return { command: 'locale', args: { locale: 'en' } };
+  if (exact(norm, L.hi) || exact(lang, L.hi)) return { command: 'locale', args: { locale: 'hi' } };
+  if (exact(norm, L.both) || exact(lang, L.both)) return { command: 'locale', args: { locale: 'both' } };
+  if (exact(norm, L.langNext) || exact(lang, L.langNext)) return { command: 'locale', args: { locale: 'next' } };
+  // DEC-390: sections (navigation only).
+  if (keys.length === 0) {
+    const core = strip(norm, L.sectionGo);
+    for (const x of SECTION_ANY_N) if (core && exact(core, x.words)) return { command: 'go_section', args: { section: x.section } };
+    if (core && core !== norm) for (const x of SECTION_GO_N) if (exact(core, x.words)) return { command: 'go_section', args: { section: x.section } };
+  }
   if (keys.length > 0 && any(norm, L.unchoose)) return { command: 'unchoose', args: { keys } };
   if (any(norm, L.options) || keys.length > 0) return { command: 'choose', args: { keys } };
   if (any(norm, L.ask) && words.length <= 4) return { command: 'record_question', args: { on: true } };
@@ -614,7 +728,7 @@ const keyOf = (c: Command): string | undefined => ('key' in c.args && typeof c.a
  */
 function carryVerb(part: string, prev: Command | undefined, ctx: CommandContext): ParseResult {
   if (!prev) return NONE;
-  const norm = tidy(normCommand(part), ctx);
+  const norm = tidy(prepared(part, ctx), ctx);
   const aliases = aliasesOf(ctx.items);
   const keys = keysIn(norm, aliases);
   if (keys.length !== 1 || strip(norm, aliases.map((a) => a.alias)) !== '') return NONE;
@@ -642,7 +756,7 @@ function carryVerb(part: string, prev: Command | undefined, ctx: CommandContext)
 export function parseUtterance(text: string, ctx: CommandContext): UtteranceResult {
   const whole = parseCommand(text, ctx);
   // DEC-310: a clause of fillers only ("... horn dismiss, then please") is no clause.
-  const parts = text.split(SPLIT).map((p) => p.trim()).filter((p) => tidy(normCommand(p), ctx) !== '');
+  const parts = text.split(SPLIT).map((p) => p.trim()).filter((p) => tidy(prepared(p, ctx), ctx) !== '');
   let commands: Command[] | null = null;
   if (parts.length > 1) {
     const out: Command[] = [];

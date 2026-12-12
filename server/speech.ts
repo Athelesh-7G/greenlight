@@ -30,6 +30,8 @@ const SpeechConfigSchema = z.strictObject({
   mechanic_stt: SttConfig,
   translation_stt: SttConfig,
   customer_stt: SttConfig,
+  /** DEC-390: a customer's voice-command clip only. language_code "customer" = the case's customer language (hi-IN, te-IN). */
+  customer_command_stt: SttConfig.optional(),
   translate: z.strictObject({ model: z.literal('mayura:v1'), mode: z.literal('code-mixed'), speaker_gender: z.enum(['Male', 'Female']) }),
   translation_source: z.enum(['codemix', 'transcribe']),
   max_record_ms: z.number().int().positive(),
@@ -431,14 +433,17 @@ export class SpeechService {
     // DEC-371: Telugu speech only behind the Telugu review gate; refused before any spend or provider call.
     const teCustomer = role === 'customer' && lang === 'te';
     if (teCustomer && !this.teluguSpeech()) return this.fail(503, 'NO_VOICE', 'Telugu speech is not available on this server. Please type instead.', false, 'key_not_set');
-    const cfg = role === 'mechanic' ? this.config.mechanic_stt : this.config.customer_stt;
+    // DEC-390: a customer's command clip (never a question) uses its own settings when configured: codemix keeps English
+    // command words in Latin script, with the customer's language set (no auto-detect, no keyterms).
+    const commandCfg = role === 'customer' && input.commandOnly ? this.config.customer_command_stt : undefined;
+    const cfg = commandCfg ?? (role === 'mechanic' ? this.config.mechanic_stt : this.config.customer_stt);
     // DEC-386: for the mechanic, `lang` is the case's mechanic language. Tamil: exactly the configured calls. Hindi: the
     // same models, modes and keyterm switches with language_code hi-IN and the Hindi speech hints.
     const mech: MechLang = role === 'mechanic' && lang === 'hi' ? 'hi' : 'ta';
     const profile = profileOf(mech);
     // A Telugu customer: the same Saaras model and mode, language_code te-IN (no auto-detect) and no keyterms (the
     // customer keyterms are Hindi forms, DEC-178). Every other call is unchanged.
-    const languageCode = teCustomer ? CODE.te : cfg.language_code === 'auto' ? null : role === 'mechanic' ? (mech === 'hi' ? profile.sttCode : cfg.language_code) : CODE[lang];
+    const languageCode = commandCfg ? (commandCfg.language_code === 'auto' ? null : CODE[lang]) : teCustomer ? CODE.te : cfg.language_code === 'auto' ? null : role === 'mechanic' ? (mech === 'hi' ? profile.sttCode : cfg.language_code) : CODE[lang];
     // A voice-command clip (commandOnly) is never translated, so it skips the parallel transcribe-mode call: ONE call.
     const parallel = role === 'mechanic' && this.config.translation_source === 'transcribe' && !input.commandOnly;
     const calls = parallel ? 2 : 1;

@@ -3,7 +3,7 @@
 // runAsVoice(commandId), so the request carries {source:'stt', commandId}, and the job awaits the server's answer;
 // navigation presses controls that only move the screen; tap-only controls and a spoken price are only highlighted
 // (persistently) for the person to tap. Nothing here decides an approval, a send or a price (GL-1, GL-6).
-import type { Command, CommandContext, CustomerScreen, MechanicScreen, Panel, Urgency } from '../../../../src/understand/commands.ts';
+import type { Command, CommandContext, CustomerScreen, CustomerSection, MechanicScreen, Panel, Urgency } from '../../../../src/understand/commands.ts';
 import { highlight, navOutline } from './highlight.ts';
 import { NOTHING_TO_PRESS, humanError } from './feed.ts';
 import { ACTION_TIMEOUT_MS, type Job, type Outcome, type Undo } from './queue.ts';
@@ -147,12 +147,13 @@ export function labelFor(cmd: Command, lex: Lexicon): string {
     case 'apply_reason': return 'Use this translation';
     case 'go_panel': return `Go to ${PANEL_NAME[cmd.args.panel]}`;
     case 'open_receipt': return 'Open the receipt';
-    case 'replay': return cmd.args.what === 'answer' ? 'Play the answer again' : `Play again${cmd.args.key ? `: ${nameOf(lex, cmd.args.key)}` : ''}`;
+    case 'replay': return cmd.args.what === 'answer' ? 'Play the answer again' : cmd.args.what === 'selection' ? 'Play the selection' : `Play again${cmd.args.key ? `: ${nameOf(lex, cmd.args.key)}` : ''}`;
     case 'record_question': return cmd.args.on ? 'Record a question' : 'Stop recording';
     case 'budget': return `Budget ₹${(cmd.args.amount_paise / 100).toLocaleString('en-IN')}`;
     case 'choose': return cmd.args.keys.length ? `Tick ${cmd.args.keys.map((k) => nameOf(lex, k)).join(', ')}` : 'Choose the work';
     case 'unchoose': return `Untick ${cmd.args.keys.map((k) => nameOf(lex, k)).join(', ')}`;
-    case 'locale': return cmd.args.locale === 'en' ? 'English screen' : 'Hindi screen';
+    case 'locale': return cmd.args.locale === 'en' ? 'English screen' : cmd.args.locale === 'hi' ? 'Hindi screen' : cmd.args.locale === 'both' ? 'Both languages' : 'Next screen language';
+    case 'go_section': return SECTION_LABEL[cmd.args.section];
     case 'tap': return `Tap ${TAP_NAMES[cmd.args.target]}`;
     case 'next': return 'Next';
     case 'back': return 'Back';
@@ -464,6 +465,18 @@ async function addItem(key: string, urgency: Urgency | undefined, qty: number | 
 
 // ---------------------------------------------------------------- customer
 
+const SECTION_LABEL: Record<CustomerSection, string> = { questions: 'Go to questions', work: 'Go to the work', budget: 'Go to budget', choose: 'Change the selection', receipt: 'Open the receipt' };
+const DISPLAY_FOR = { hi: 'display-native', en: 'display-en', both: 'display-both' } as const;
+const DISPLAY_ID = { 'display-native': 'display_native', 'display-en': 'display_en', 'display-both': 'display_both' } as const;
+
+/** Scrolls a section into view with the soft navigation outline (nothing is pressed). */
+function reveal(el: HTMLElement | null): boolean {
+  if (!el) return false;
+  if (typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  navOutline(el);
+  return true;
+}
+
 async function runCustomer(cmd: Command, env: RunEnv): Promise<Outcome> {
   const lex = await env.lexicon();
   const screen = customerScreen();
@@ -484,7 +497,44 @@ async function runCustomer(cmd: Command, env: RunEnv): Promise<Outcome> {
     const id = lex.case_items.find((i) => i.key === key)?.item_id;
     return id ? document.querySelector<HTMLElement>(`li[data-item="${CSS.escape(id)}"]`) : null;
   };
+  // DEC-390: back to the work list (at most three navigation presses: review -> choose -> items, or done -> items).
+  const toItems = async (): Promise<boolean> => {
+    for (let i = 0; i < 3 && !document.querySelector('[data-guide-target="customer-items"]'); i += 1) {
+      const step = (find('see-all-work') && (['see_all_work', 'see-all-work'] as const)) || (find('back') && (['back', 'back'] as const)) || (find('change-selection') && (['change_selection', 'change-selection'] as const));
+      if (!step || !(await go(step[0], step[1]))) break;
+    }
+    return !!document.querySelector('[data-guide-target="customer-items"]');
+  };
   switch (cmd.command) {
+    case 'go_section': {
+      const s = cmd.args.section;
+      if (s === 'receipt') {
+        const el = find('open-receipt') ?? find('topbar-receipt');
+        if (!el) return ignored('The receipt appears after you confirm');
+        press(el.dataset['action'] === 'open-receipt' ? 'open_receipt_customer' : 'topbar_receipt', el);
+        return done();
+      }
+      if (s === 'choose') {
+        const change = find('change-selection');
+        if (change) {
+          press('change_selection', change);
+          return done();
+        }
+        if (screen === 'choose') return done();
+        if (!(await toItems())) return ignored();
+        return (await go('go_choose', 'choose')) ? done() : ignored();
+      }
+      if (s === 'budget') {
+        if (screen === 'budget') return reveal(document.querySelector<HTMLElement>('[data-guide-target="budget-input"]')) ? done() : ignored();
+        if (!(await toItems())) return ignored();
+        return (await go('go_budget', 'budget')) ? done() : ignored();
+      }
+      if (!(await toItems())) return ignored();
+      if (s === 'work') return reveal(document.querySelector<HTMLElement>('[data-guide-target="customer-items"]')) ? done() : ignored();
+      // questions: the questions list, else the speak card (where a question is asked).
+      const q = document.getElementById('q-title')?.closest('section') ?? document.querySelector<HTMLElement>('section.speak');
+      return reveal(q as HTMLElement | null) ? done() : ignored('No questions on this screen yet');
+    }
     case 'next':
       if (screen === 'choose') return pointAt('review');
       return nav('go_choose', 'choose');
@@ -502,6 +552,12 @@ async function runCustomer(cmd: Command, env: RunEnv): Promise<Outcome> {
         const answers = findAll('listen-answer');
         if (!answers.length) return ignored('No answer to play yet');
         press('replay_answer', answers.at(-1)!);
+        return done();
+      }
+      if (cmd.args.what === 'selection') {
+        const sel = find('listen-selection');
+        if (!sel) return ignored('No selection to play yet');
+        press('replay_selection', sel);
         return done();
       }
       const row = cmd.args.key ? rowOf(cmd.args.key) : null;
@@ -569,8 +625,23 @@ async function runCustomer(cmd: Command, env: RunEnv): Promise<Outcome> {
       if (review && want) highlight(review);
       return done(want && review ? 'Tap Review when the list is right' : undefined);
     }
-    case 'locale':
-      return nav(`locale_${cmd.args.locale}`, `locale-${cmd.args.locale}`);
+    case 'locale': {
+      // DEC-390: the display toggle (both / own language / English); the older locale buttons as a fallback.
+      const segs = Array.from(document.querySelectorAll<HTMLElement>('[data-action^="display-"]')).filter(usable);
+      let target: keyof typeof DISPLAY_ID | null = null;
+      if (cmd.args.locale === 'next') {
+        const at = segs.findIndex((b) => b.getAttribute('aria-checked') === 'true');
+        const nextEl = segs.length ? segs[(at + 1) % segs.length] : undefined;
+        target = (nextEl?.dataset['action'] as keyof typeof DISPLAY_ID | undefined) ?? null;
+      } else target = DISPLAY_FOR[cmd.args.locale];
+      const el = target ? find(target) : null;
+      if (el && target) {
+        press(DISPLAY_ID[target], el);
+        return done();
+      }
+      if (cmd.args.locale === 'hi' || cmd.args.locale === 'en') return nav(`locale_${cmd.args.locale}`, `locale-${cmd.args.locale}`);
+      return ignored();
+    }
     case 'tap':
       return pointAt(cmd.args.target);
     default:

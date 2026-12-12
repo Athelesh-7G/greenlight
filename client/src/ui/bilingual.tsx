@@ -119,9 +119,10 @@ function DisplaySegments({ side, native, pref, onChange }: { side: Side; native:
       value={pref}
       onChange={onChange}
       options={[
-        { value: 'both', label: <span><span lang={native.lang}>{native.label}</span> + <span className="seg-long">English</span><span className="seg-short" aria-hidden="true">EN</span></span> },
-        { value: 'native', label: native.label, lang: native.lang },
-        { value: 'en', label: <span><span className="seg-long">English</span><span className="seg-short" aria-hidden="true">EN</span></span>, lang: 'en' },
+        // DEC-390: the customer's choices carry data-action so a voice command can press them (navigation only).
+        { value: 'both', label: <span><span lang={native.lang}>{native.label}</span> + <span className="seg-long">English</span><span className="seg-short" aria-hidden="true">EN</span></span>, ...(side === 'customer' ? { action: 'display-both' } : {}) },
+        { value: 'native', label: native.label, lang: native.lang, ...(side === 'customer' ? { action: 'display-native' } : {}) },
+        { value: 'en', label: <span><span className="seg-long">English</span><span className="seg-short" aria-hidden="true">EN</span></span>, lang: 'en', ...(side === 'customer' ? { action: 'display-en' } : {}) },
       ]}
     />
   );
