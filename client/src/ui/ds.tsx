@@ -51,9 +51,9 @@ export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
 // ---------------- Urgency and item state ----------------
 export type Urgency = 'urgent' | 'can_wait' | 'optional';
 const URGENCY: Record<Urgency, { icon: IconName; en: string; hi: string; ta: string }> = {
-  urgent: { icon: 'flag', en: 'Urgent', hi: 'ज़रूरी', ta: 'அவசரம்' },
+  urgent: { icon: 'flag', en: 'Urgent', hi: 'अर्जेंट', ta: 'அவசரம்' },
   can_wait: { icon: 'clock', en: 'Can wait', hi: 'रुक सकता है', ta: 'காத்திருக்கலாம்' },
-  optional: { icon: 'minus', en: 'Optional', hi: 'वैकल्पिक', ta: 'விருப்பம்' },
+  optional: { icon: 'minus', en: 'Optional', hi: 'ज़रूरी नहीं', ta: 'விருப்பம்' },
 };
 export function UrgencyBadge({ urgency, lang = 'en' }: { urgency: Urgency; lang?: 'en' | 'hi' | 'ta' }) {
   const u = URGENCY[urgency];

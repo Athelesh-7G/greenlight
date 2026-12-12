@@ -1,6 +1,6 @@
 # Hindi garage workspace strings (DEC-387)
 
-**Status: awaiting native Hindi review.** None of the 255 strings below has been reviewed by a native Hindi speaker yet.
+**Status: reviewed by a native Hindi speaker (12 Dec 2026).** Corrections from that review are applied in the source and listed in docs/DECISIONS.md (DEC-388); every other row was read as correct.
 
 These are the fixed screen strings of the garage workspace in a Hindi-speaking mechanic's case (DEC-386): the display choice reads हिंदी + English, हिंदी, or English. Source: `client/src/garage/hindi-garage-strings.ts` (typed `Record<GKey, string>`, so a missing key fails typecheck). Tamil cases are unchanged and use `client/src/garage/strings.ts`.
 
@@ -15,7 +15,7 @@ Reviewer: mark a row by editing the Hindi in the source file; keep the slots exa
 | `caseWord` | Case | केस |
 | `tabFindings` | Findings | खराबियाँ |
 | `tabConversation` | Conversation | बातचीत |
-| `tabSession` | Customer & session | ग्राहक |
+| `tabSession` | Customer & session | ग्राहक और सेशन |
 | `workspaceTabs` | Workspace sections | वर्कस्पेस के हिस्से |
 | `newCount` | {n} new | {n} नए |
 | `customerLang` | Customer language | ग्राहक की भाषा |
@@ -28,7 +28,7 @@ Reviewer: mark a row by editing the Hindi in the source file; keep the slots exa
 | `stageReauth` | Needs re-confirmation | फिर से पक्का करना है |
 | `sumSent` | Sent | भेजा गया |
 | `sumSelection` | Selection | चुनाव |
-| `selNone` | None yet | अभी नहीं |
+| `selNone` | None yet | अभी कोई नहीं |
 | `selActive` | Reviewing | देख रहे हैं |
 | `selConfirmed` | Confirmed | पक्का हुआ |
 | `selStale` | Out of date | पुराना हो गया |
@@ -36,7 +36,7 @@ Reviewer: mark a row by editing the Hindi in the source file; keep the slots exa
 | `receipt` | Receipt | रसीद |
 | `decisionSummary` | Decision summary | फ़ैसले का सार |
 | `findTitle` | What the mechanic found | मैकेनिक को क्या मिला |
-| `findHint` | Selvam describes the problem in Hindi. Check the transcript before anything goes to the customer. | सेल्वम खराबी हिंदी में बताते हैं। ग्राहक को कुछ भी जाने से पहले लिखा हुआ टेक्स्ट जाँच लें। |
+| `findHint` | Selvam describes the problem in Hindi. Check the transcript before anything goes to the customer. | सेल्वम खराबी हिंदी में बताते हैं। ग्राहक को कुछ भी भेजने से पहले लिखा हुआ टेक्स्ट जाँच लें। |
 | `recordTa` | Speak in Hindi | हिंदी में बोलें |
 | `stopTimer` | Stop · {time} | रोकें · {time} |
 | `cancel` | Cancel | रद्द करें |
@@ -69,8 +69,8 @@ Reviewer: mark a row by editing the Hindi in the source file; keep the slots exa
 | `urgencyUrgent` | Fix now | अभी ठीक करें |
 | `urgencyCanWait` | Can wait | रुक सकता है |
 | `urgencyUnspecified` | Not stated | नहीं बताया |
-| `urgency` | Urgency | कितना ज़रूरी |
-| `urgencyYouDecide` | Urgency (you decide) | कितना ज़रूरी (आप तय करें) |
+| `urgency` | Urgency | कितना अर्जेंट |
+| `urgencyYouDecide` | Urgency (you decide) | कितना अर्जेंट (आप तय करें) |
 | `quantity` | Quantity | संख्या |
 | `less` | Less | कम |
 | `more` | More | ज़्यादा |
@@ -133,7 +133,7 @@ Reviewer: mark a row by editing the Hindi in the source file; keep the slots exa
 | `fromHindi` | Machine-translated from English | {c} से मशीन अनुवाद |
 | `qNotTranslated` | The question could not be translated. Ask the customer to type it again. | सवाल का अनुवाद नहीं हो सका। ग्राहक से फिर से टाइप करने को कहें। |
 | `customerSaid` | {name} said | {nameHi} ने कहा |
-| `youAnswered` | You answered | आपका जवाब |
+| `youAnswered` | You answered | आपने जवाब दिया |
 | `customerHears` | {name} hears (machine-translated) | {nameHi} को सुनाई देगा (मशीन अनुवाद) |
 | `yourAnswer` | Your answer | आपका जवाब |
 | `tamilCheckBack` | Hindi check · Back into Hindi, so you can check the meaning | हिंदी जाँच · मतलब जाँचने के लिए वापस हिंदी में |
@@ -161,7 +161,7 @@ Reviewer: mark a row by editing the Hindi in the source file; keep the slots exa
 | `linkRevoked` | Revoked | रद्द किया गया |
 | `linkNone` | Not created yet | अभी नहीं बना |
 | `linkSample` | In this demo, {name}'s phone is already connected (on the right). | इस डेमो में {nameHi} का फ़ोन पहले से जुड़ा है (दाईं ओर)। |
-| `shownOnce` | Shown once. Let {name} scan the code or send the link. | सिर्फ़ एक बार दिखेगा। {nameHi} QR स्कैन करें, या लिंक भेजें। |
+| `shownOnce` | Shown once. Let {name} scan the code or send the link. | सिर्फ़ एक बार दिखेगा। {nameHi} को QR स्कैन करने दें, या लिंक भेजें। |
 | `copyLink` | Copy link | लिंक कॉपी करें |
 | `linkCopied` | Link copied | लिंक कॉपी हो गया |
 | `copyFailed` | Could not copy. Select the link and copy it. | कॉपी नहीं हुआ। लिंक चुनकर कॉपी करें। |
@@ -170,7 +170,7 @@ Reviewer: mark a row by editing the Hindi in the source file; keep the slots exa
 | `newLink` | New link (old one stops working) | नया लिंक (पुराना काम नहीं करेगा) |
 | `createLink` | Create customer link | ग्राहक लिंक बनाएँ |
 | `revokeLink` | Revoke link | लिंक रद्द करें |
-| `working` | Working… | काम हो रहा है… |
+| `working` | Working… | हो रहा है… |
 | `linkLifetime` | Each link works for {hours} hours. | हर लिंक {hours} घंटे चलता है। |
 | `retention` | This case and its record are deleted automatically after {days} days. | यह केस और इसका रिकॉर्ड {days} दिन बाद अपने-आप मिट जाएगा। |
 | `audioMemory` | Recording audio stays in memory only; it is not stored. | रिकॉर्डिंग की आवाज़ सिर्फ़ मेमोरी में रहती है; सेव नहीं होती। |

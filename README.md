@@ -244,7 +244,6 @@ Every suite, command and latest result is in [docs/TESTING.md](docs/TESTING.md);
 - **Speech recognition and translation make mistakes.** Every transcript is reviewed by its speaker, and the meaning check catches the patterns it knows; no accuracy figure is claimed for any model. The recorded samples keep real errors.
 - **The record proves integrity, not identity or payment.** It shows that an approval came through the customer's link, not who held the phone; it is not a bill or a contract. Removing the newest entries is detectable against a fingerprint kept from the time. A signed head proves origin only (its `signed_at` is the server's own clock), and the optional cross-check is a second pass from the same vendor, not an independent one.
 - **Prices are illustrative and synthetic** ([docs/RATE-CARD.md](docs/RATE-CARD.md): garage 35 items, RO 15 items).
-- **The Hindi workspace strings (DEC-387) await native Hindi review** ([docs/HINDI-GARAGE-REVIEW.md](docs/HINDI-GARAGE-REVIEW.md)).
 
 The full list is in [docs/KNOWN-LIMITS.md](docs/KNOWN-LIMITS.md). What a hosted server stores and sends is in [docs/DEPLOY.md](docs/DEPLOY.md#what-a-server-stores-and-sends).
 

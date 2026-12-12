@@ -3,7 +3,7 @@
 // Slots: {nameHi} is the customer's name for Hindi lines (server customer_name_hi, else the typed name); {c} is the
 // customer language's Hindi name (अंग्रेज़ी or तेलुगु); {n}, {time}, {item}, {card}, {set}, {hours}, {days}, {host},
 // {reason}, {secs} are numbers, rate-card names or configuration values, exactly as in strings.ts.
-// STATUS: awaiting native Hindi review (docs/HINDI-GARAGE-REVIEW.md lists every string). Short, plain spoken Hindi;
+// STATUS: reviewed by a native Hindi speaker (12 Dec 2026, DEC-388; docs/HINDI-GARAGE-REVIEW.md lists every string). Short, plain spoken Hindi;
 // words a mechanic uses as they are (brake, chain, link, key, WhatsApp) stay in English or in Devanagari loan form.
 import type { Pair } from '../ui/tx.tsx';
 import { forHindiMechanic, type HiCustomer } from './hindi-mechanic-strings.ts';
@@ -15,7 +15,7 @@ export const HI_G: Readonly<Record<GKey, string>> = {
   caseWord: 'केस',
   tabFindings: 'खराबियाँ',
   tabConversation: 'बातचीत',
-  tabSession: 'ग्राहक',
+  tabSession: 'ग्राहक और सेशन',
   workspaceTabs: 'वर्कस्पेस के हिस्से',
   newCount: '{n} नए',
   customerLang: 'ग्राहक की भाषा',
@@ -28,7 +28,7 @@ export const HI_G: Readonly<Record<GKey, string>> = {
   stageReauth: 'फिर से पक्का करना है',
   sumSent: 'भेजा गया',
   sumSelection: 'चुनाव',
-  selNone: 'अभी नहीं',
+  selNone: 'अभी कोई नहीं',
   selActive: 'देख रहे हैं',
   selConfirmed: 'पक्का हुआ',
   selStale: 'पुराना हो गया',
@@ -36,7 +36,7 @@ export const HI_G: Readonly<Record<GKey, string>> = {
   receipt: 'रसीद',
   decisionSummary: 'फ़ैसले का सार',
   findTitle: 'मैकेनिक को क्या मिला',
-  findHint: 'सेल्वम खराबी हिंदी में बताते हैं। ग्राहक को कुछ भी जाने से पहले लिखा हुआ टेक्स्ट जाँच लें।',
+  findHint: 'सेल्वम खराबी हिंदी में बताते हैं। ग्राहक को कुछ भी भेजने से पहले लिखा हुआ टेक्स्ट जाँच लें।',
   recordTa: 'हिंदी में बोलें',
   stopTimer: 'रोकें · {time}',
   cancel: 'रद्द करें',
@@ -69,8 +69,8 @@ export const HI_G: Readonly<Record<GKey, string>> = {
   urgencyUrgent: 'अभी ठीक करें',
   urgencyCanWait: 'रुक सकता है',
   urgencyUnspecified: 'नहीं बताया',
-  urgency: 'कितना ज़रूरी',
-  urgencyYouDecide: 'कितना ज़रूरी (आप तय करें)',
+  urgency: 'कितना अर्जेंट',
+  urgencyYouDecide: 'कितना अर्जेंट (आप तय करें)',
   quantity: 'संख्या',
   less: 'कम',
   more: 'ज़्यादा',
@@ -133,7 +133,7 @@ export const HI_G: Readonly<Record<GKey, string>> = {
   fromHindi: '{c} से मशीन अनुवाद',
   qNotTranslated: 'सवाल का अनुवाद नहीं हो सका। ग्राहक से फिर से टाइप करने को कहें।',
   customerSaid: '{nameHi} ने कहा',
-  youAnswered: 'आपका जवाब',
+  youAnswered: 'आपने जवाब दिया',
   customerHears: '{nameHi} को सुनाई देगा (मशीन अनुवाद)',
   yourAnswer: 'आपका जवाब',
   tamilCheckBack: 'हिंदी जाँच · मतलब जाँचने के लिए वापस हिंदी में',
@@ -161,7 +161,7 @@ export const HI_G: Readonly<Record<GKey, string>> = {
   linkRevoked: 'रद्द किया गया',
   linkNone: 'अभी नहीं बना',
   linkSample: 'इस डेमो में {nameHi} का फ़ोन पहले से जुड़ा है (दाईं ओर)।',
-  shownOnce: 'सिर्फ़ एक बार दिखेगा। {nameHi} QR स्कैन करें, या लिंक भेजें।',
+  shownOnce: 'सिर्फ़ एक बार दिखेगा। {nameHi} को QR स्कैन करने दें, या लिंक भेजें।',
   copyLink: 'लिंक कॉपी करें',
   linkCopied: 'लिंक कॉपी हो गया',
   copyFailed: 'कॉपी नहीं हुआ। लिंक चुनकर कॉपी करें।',
@@ -170,7 +170,7 @@ export const HI_G: Readonly<Record<GKey, string>> = {
   newLink: 'नया लिंक (पुराना काम नहीं करेगा)',
   createLink: 'ग्राहक लिंक बनाएँ',
   revokeLink: 'लिंक रद्द करें',
-  working: 'काम हो रहा है…',
+  working: 'हो रहा है…',
   linkLifetime: 'हर लिंक {hours} घंटे चलता है।',
   retention: 'यह केस और इसका रिकॉर्ड {days} दिन बाद अपने-आप मिट जाएगा।',
   audioMemory: 'रिकॉर्डिंग की आवाज़ सिर्फ़ मेमोरी में रहती है; सेव नहीं होती।',
