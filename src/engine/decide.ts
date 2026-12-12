@@ -398,7 +398,7 @@ function eventsFor(command: Command, state: CaseState, deps: EngineDeps): Engine
           source: command.source,
           payload: {
             turn_id: command.turn_id,
-            language: 'ta',
+            language: command.language ?? 'ta',
             original_transcript: command.original_transcript ?? null,
             corrected_transcript: command.corrected_transcript.trim(),
             stt: command.stt ?? null,
