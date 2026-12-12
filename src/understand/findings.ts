@@ -45,6 +45,37 @@ const NO_PROBLEM = ['பிரச்சனை இல்லை', 'பிரச்
 const VOCATIVES = ['அண்ணா', 'அண்ணே', 'அண்ணன்', 'anna', 'annan', 'anne', 'bro', 'sir', 'சார்'];
 const REFERENCES = ['இதை', 'அதை', 'இது', 'அது', 'இத', 'அத', 'idhu', 'adhu', 'idha', 'adha', 'this', 'it', 'that'];
 
+/** DEC-386: the spoken-language word lists the extractor uses. TAMIL_SPEECH is exactly the lists above (every case before
+ * DEC-386 and every Tamil case after); a Hindi-speaking mechanic's case passes HINDI_SPEECH (src/understand/mechanic-language.ts). */
+export interface SpeechLists {
+  readonly lang: 'ta' | 'hi';
+  readonly urgent: readonly string[];
+  readonly canWait: readonly string[];
+  readonly negation: readonly string[];
+  readonly postponeNot: readonly string[];
+  readonly sequenceStart: readonly string[];
+  /** A clause ending in this verb form keeps a clause-initial sequence word as "later" (Tamil -லாம்); null = none. */
+  readonly canVerb: RegExp | null;
+  readonly noProblem: readonly string[];
+  readonly vocatives: readonly string[];
+  readonly references: readonly string[];
+  /** Conjunctions that also end a clause ("A घिस गया है और B बाद में" is two clauses); Tamil: none. */
+  readonly joiners: readonly string[];
+}
+export const TAMIL_SPEECH: SpeechLists = {
+  lang: 'ta',
+  urgent: URGENT,
+  canWait: CAN_WAIT,
+  negation: NEGATION,
+  postponeNot: POSTPONE_NOT,
+  sequenceStart: SEQUENCE_START,
+  canVerb: /லாம்(?![\u0B80-\u0BFF])/u,
+  noProblem: NO_PROBLEM,
+  vocatives: VOCATIVES,
+  references: REFERENCES,
+  joiners: [],
+};
+
 const LATIN = /\p{Script=Latin}/u;
 const LETTER = /[\p{L}\p{M}]/u;
 const DEVANAGARI = /[\u0900-\u097F]/u;
@@ -76,24 +107,40 @@ interface Clause {
   readonly norm: string;
 }
 
-function clauses(transcript: string): Clause[] {
+function clauses(transcript: string, joiners: readonly string[] = []): Clause[] {
   const out: Clause[] = [];
   const re = /[^.!?।\n,;]+/gu;
-  for (const m of transcript.matchAll(re)) {
-    const raw = m[0];
+  const push = (raw: string, at: number) => {
     const lead = raw.length - raw.trimStart().length;
     const text = raw.trim();
-    if (!text) continue;
-    const start = m.index + lead;
+    if (!text) return;
+    const start = at + lead;
     out.push({ text, start, end: start + text.length, norm: normalizeForMatch(text) });
+  };
+  // DEC-386: a joiner word between two words splits the clause; the joiner itself belongs to neither part.
+  const split = joiners.length > 0 ? new RegExp(`(?<=\\s)(?:${joiners.map((j) => j.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?=\\s)`, 'gu') : null;
+  for (const m of transcript.matchAll(re)) {
+    if (!split) {
+      push(m[0], m.index);
+      continue;
+    }
+    let from = 0;
+    for (const j of m[0].matchAll(split)) {
+      push(m[0].slice(from, j.index), m.index + from);
+      from = j.index + j[0].length;
+    }
+    push(m[0].slice(from), m.index + from);
   }
   return out;
 }
 
 /** Alias list for the mechanic side, longest first so "chain set" wins over "chain". */
-export function mechanicAliases(card: RateCard): Array<{ key: string; alias: string }> {
+export function mechanicAliases(card: RateCard, lang: 'ta' | 'hi' = 'ta'): Array<{ key: string; alias: string }> {
   const list: Array<{ key: string; alias: string }> = [];
-  for (const it of card.items) for (const a of [...it.aliases, it.labels.en, it.labels.ta]) list.push({ key: it.key, alias: normalizeForMatch(a.replace(/\s*\(.*\)$/, '')) });
+  // DEC-386: a Hindi-speaking mechanic's names are the card's Hindi label and Hindi aliases plus its Latin-script names
+  // (English label and Latin aliases); the Tamil-script forms are not his.
+  const namesOf = (it: RateCard['items'][number]) => (lang === 'hi' ? [it.labels.hi, ...(it.aliases_hi ?? []), it.labels.en, ...it.aliases.filter((a) => /^[\p{Script=Latin}\s'-]+$/u.test(a))] : [...it.aliases, it.labels.en, it.labels.ta]);
+  for (const it of card.items) for (const a of namesOf(it)) list.push({ key: it.key, alias: normalizeForMatch(a.replace(/\s*\(.*\)$/, '')) });
   return list.sort((a, b) => b.alias.length - a.alias.length);
 }
 
@@ -139,7 +186,7 @@ export function keysIn(norm: string, aliases: ReadonlyArray<{ key: string; alias
   return keys;
 }
 
-const isVocativeOnly = (norm: string) => VOCATIVES.some((v) => norm === normalizeForMatch(v));
+const isVocativeOnly = (norm: string, sp: SpeechLists) => sp.vocatives.some((v) => norm === normalizeForMatch(v));
 
 /** Removes listed phrases (word-start matches) so another list does not see their words ("தள்ளிப்போட வேண்டாம்"). */
 function without(norm: string, list: readonly string[]): string {
@@ -151,24 +198,24 @@ function without(norm: string, list: readonly string[]): string {
   return out;
 }
 
-function urgencyOf(norm: string): { negated: boolean; urgency: Finding['urgency'] } {
-  const negated = has(without(norm, POSTPONE_NOT), NEGATION);
-  const first = SEQUENCE_START.map(normalizeForMatch).find((w) => norm.startsWith(`${w} `));
+function urgencyOf(norm: string, sp: SpeechLists): { negated: boolean; urgency: Finding['urgency'] } {
+  const negated = has(without(norm, sp.postponeNot), sp.negation);
+  const first = sp.sequenceStart.map(normalizeForMatch).find((w) => norm.startsWith(`${w} `));
   const rest = first ? norm.slice(first.length + 1) : norm;
-  const forWait = first && !/லாம்(?![\u0B80-\u0BFF])/u.test(rest) ? rest : norm;
-  const urgency: Finding['urgency'] = has(norm, POSTPONE_NOT) ? 'urgent' : negated ? 'unspecified' : has(norm, URGENT) ? 'urgent' : has(forWait, CAN_WAIT) ? 'can_wait' : 'unspecified';
+  const forWait = first && !(sp.canVerb?.test(rest) ?? false) ? rest : norm;
+  const urgency: Finding['urgency'] = has(norm, sp.postponeNot) ? 'urgent' : negated ? 'unspecified' : has(norm, sp.urgent) ? 'urgent' : has(forWait, sp.canWait) ? 'can_wait' : 'unspecified';
   return { negated, urgency };
 }
 
-export function extractFindings(transcript: string, card: RateCard, lists: FindingLists = packOf(card).findings): Extraction {
-  const aliases = mechanicAliases(card);
+export function extractFindings(transcript: string, card: RateCard, lists: FindingLists = packOf(card).findings, sp: SpeechLists = TAMIL_SPEECH): Extraction {
+  const aliases = mechanicAliases(card, sp.lang);
   const context = contextAliases(card);
   const TOPIC = lists.topic_words;
   const SUPPRESSED_BY_TOPIC = new Set(lists.suppressed_by_topic);
   const SUPPRESSED_IN_CLAUSE_BY = lists.suppressed_in_clause_by;
   const findings: Array<{ key: string; start: number; end: number; urgency: Finding['urgency']; urgency_phrase: string | null; lastClause: number }> = [];
   const unmatched: Unmatched[] = [];
-  const cs = clauses(transcript);
+  const cs = clauses(transcript, sp.joiners);
   let last: (typeof findings)[number] | null = null;
   // B6: an unknown topic ("oil leak") that later clauses may refer to; and the one part-less clause that may sit
   // between a finding and a clause continuing it ("tyre worn. slips in the rain. change it now.").
@@ -179,8 +226,8 @@ export function extractFindings(transcript: string, card: RateCard, lists: Findi
   const drop = (u: Unmatched) => unmatched.splice(unmatched.indexOf(u), 1);
 
   cs.forEach((c, ci) => {
-    if (isVocativeOnly(c.norm)) return;
-    const { negated, urgency } = urgencyOf(c.norm);
+    if (isVocativeOnly(c.norm, sp)) return;
+    const { negated, urgency } = urgencyOf(c.norm, sp);
     const isTopic = has(c.norm, TOPIC);
     const named = keysIn(c.norm, aliases, context).filter((k) => !(isTopic && SUPPRESSED_BY_TOPIC.has(k)));
     const keys = named.filter((k) => !(SUPPRESSED_IN_CLAUSE_BY[k] ?? []).some((by) => named.includes(by)));
@@ -216,7 +263,7 @@ export function extractFindings(transcript: string, card: RateCard, lists: Findi
       }
       return;
     }
-    const reference = REFERENCES.some((r) => c.norm.startsWith(normalizeForMatch(r)));
+    const reference = sp.references.some((r) => c.norm.startsWith(normalizeForMatch(r)));
     const namesOtherPart = hasWord(c.norm, lists.part_words) !== null;
     const continues = urgency !== 'unspecified' || reference || negated;
     // A clause about the unknown topic ("it needs checking") stays with it in Needs attention.
@@ -250,7 +297,7 @@ export function extractFindings(transcript: string, card: RateCard, lists: Findi
 
   return {
     findings: findings.map((f, index) => ({ index, key: f.key, source_phrase: transcript.slice(f.start, f.end), start: f.start, end: f.end, urgency: f.urgency, urgency_phrase: f.urgency_phrase })),
-    unmatched: needsAttention(transcript, unmatched, findings, lists).map((u, index) => ({ ...u, index })),
+    unmatched: needsAttention(transcript, unmatched, findings, lists, sp).map((u, index) => ({ ...u, index })),
   };
 }
 
@@ -267,7 +314,7 @@ function hasWord(norm: string, list: readonly string[]): string | null {
  * creates nothing; (2) a repair-only entry next to an unknown-part entry joins it; (3) one entry per unknown part
  * (the next clause about the same part joins it; a later, separate mention adds nothing). "Next to" means no card
  * item and no other kept entry in between (dropped fillers may be). Every entry stays an exact transcript slice. */
-function needsAttention(transcript: string, list: readonly Unmatched[], found: ReadonlyArray<{ start: number }>, lists: FindingLists): Unmatched[] {
+function needsAttention(transcript: string, list: readonly Unmatched[], found: ReadonlyArray<{ start: number }>, lists: FindingLists, sp: SpeechLists): Unmatched[] {
   const { part_words: PART_WORDS, repair_words: REPAIR_WORDS, topic_words: TOPIC } = lists;
   type E = { start: number; end: number; part: string | null; verb: boolean; topic: boolean };
   const kept: E[] = [];
@@ -275,7 +322,7 @@ function needsAttention(transcript: string, list: readonly Unmatched[], found: R
     const norm = normalizeForMatch(u.text);
     const part = hasWord(norm, PART_WORDS);
     const topic = has(norm, TOPIC);
-    const verb = hasWord(without(norm, NO_PROBLEM), REPAIR_WORDS) !== null;
+    const verb = hasWord(without(norm, sp.noProblem), REPAIR_WORDS) !== null;
     if (!part && !verb && !topic) continue;
     const prev = kept[kept.length - 1];
     const adjacent = prev !== undefined && !found.some((f) => f.start > prev.end && f.start < u.start);
@@ -288,4 +335,16 @@ function needsAttention(transcript: string, list: readonly Unmatched[], found: R
     kept.push({ start: u.start, end: u.end, part, verb, topic });
   }
   return kept.map((k, index) => ({ index, text: transcript.slice(k.start, k.end), start: k.start, end: k.end }));
+}
+
+/** DEC-386: the urgency ideas a mechanic's own words carry, clause by clause, with the extractor's rules (a negated
+ * clause carries none). Used by the meaning gate for a Hindi-speaking mechanic, so the gate and the findings agree. */
+export function spokenIdeas(text: string, sp: SpeechLists): Set<'now' | 'later'> {
+  const out = new Set<'now' | 'later'>();
+  for (const c of clauses(text, sp.joiners)) {
+    const { urgency } = urgencyOf(c.norm, sp);
+    if (urgency === 'urgent') out.add('now');
+    if (urgency === 'can_wait') out.add('later');
+  }
+  return out;
 }

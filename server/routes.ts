@@ -15,7 +15,7 @@ import { labelIn, teluguReviewState } from '../src/render/telugu.ts';
 import { buildExport, buildReceipt, ReceiptError } from '../src/render/receipt.ts';
 import { formatDetail, parseDetail, translationMessage } from '../src/render/translation-status.ts';
 import { spokenUrgency } from '../src/understand/commands.ts';
-import { extractFindings } from '../src/understand/findings.ts';
+import { extractFindingsIn, MECHANIC_LANGUAGES, type MechLang } from '../src/understand/mechanic-language.ts';
 import { isRecordedKind } from '../src/understand/answer-meaning.ts';
 import { parseCustomerIntent } from '../src/understand/intent.ts';
 import { sourceDivergence } from '../src/understand/translation-risk.ts';
@@ -110,14 +110,14 @@ function body<T extends z.ZodRawShape>(req: Request, res: Response, shape: T, { 
  * from the parallel transcribe-mode transcript, matched by rate-card key, but only if the mechanic did not edit the
  * transcript (otherwise his corrections would be lost); otherwise his corrected codemix phrase.
  */
-function reasonSource(state: CaseState, card: RateCard, item: { key: string; source_phrase: string | null; turn_id?: string | undefined }): { text: string; note: string | null } {
+function reasonSource(state: CaseState, card: RateCard, item: { key: string; source_phrase: string | null; turn_id?: string | undefined }, mech: MechLang = 'ta'): { text: string; note: string | null } {
   const own = { text: item.source_phrase ?? '', note: null };
   const turn = item.turn_id ? state.turns[item.turn_id] : undefined;
   // B4 fix 2: a typed turn (or any turn without a transcribe result) translates his corrected text directly.
   if (turn && !turn.translation_source_text) return { ...own, note: turn.input === 'typed' ? 'typed turn: corrected text' : 'no transcribe text: corrected text' };
   if (!turn?.translation_source_text) return own;
   if (turn.original_transcript !== turn.corrected_transcript) return { ...own, note: 'codemix used: transcript was corrected' };
-  const alt = extractFindings(turn.translation_source_text, card).findings.find((f) => f.key === item.key);
+  const alt = extractFindingsIn(turn.translation_source_text, card, mech).findings.find((f) => f.key === item.key);
   if (!alt) return { ...own, note: 'codemix used: item not found in transcribe-mode text' };
   // Finale Phase 2 (A3a, DEC-172): the hidden transcribe-mode phrase is used only while it agrees with the phrase Selvam
   // reviewed (word count and numbers); otherwise his reviewed words are what gets translated.
@@ -236,13 +236,15 @@ export function apiRoutes(s: Services): Router {
    */
   const commandUrgency = async (res: Response, caseId: string, vc: { id: string; entry: CommandEntry }, urgency: 'urgent' | 'can_wait'): Promise<{ urgency_source_phrase: string; urgency_turn_id: string } | false> => {
     const spoken = spokenUrgency(vc.entry.transcript);
+    const mech = s.mechLangOf(caseId);
     if (!spoken || spoken.urgency !== urgency) {
-      fail(res, 409, 'VOICE_URGENCY_NOT_SAID', 'Say the urgency in the same command (for example "அவசரம்" or "அப்புறம்"), or tap it.');
+      fail(res, 409, 'VOICE_URGENCY_NOT_SAID', mech === 'hi' ? 'Say the urgency in the same command (for example "तुरंत" or "बाद में"), or tap it.' : 'Say the urgency in the same command (for example "அவசரம்" or "அப்புறம்"), or tap it.');
       return false;
     }
     const turnId = `vc-${vc.id}`;
     if (!s.store.get(caseId)!.state.turns[turnId]) {
-      const r = await s.exec(caseId, { command_id: `vc-turn-${vc.id}`, case_id: caseId, type: 'record_turn', actor: 'mechanic', source: 'stt', turn_id: turnId, original_transcript: vc.entry.transcript, corrected_transcript: vc.entry.transcript, provider: 'stt' });
+      // DEC-386: the command turn carries the case's mechanic language (Tamil: no field, the same command as before).
+      const r = await s.exec(caseId, { command_id: `vc-turn-${vc.id}`, case_id: caseId, type: 'record_turn', actor: 'mechanic', source: 'stt', turn_id: turnId, ...(mech === 'hi' ? { language: mech } : {}), original_transcript: vc.entry.transcript, corrected_transcript: vc.entry.transcript, provider: 'stt' });
       if (!r.ok) {
         failExec(res, r);
         return false;
@@ -456,7 +458,8 @@ export function apiRoutes(s: Services): Router {
     if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.customerViewFor(id) });
     const lang = (state.customer_language === 'ta' ? 'hi' : state.customer_language) as Lang2;
     const draft = b.draft_id ? s.speechFor(id).draft(id, b.draft_id) : undefined;
-    const tr = await s.speechFor(id).translate(id, b.text, lang, 'ta');
+    const mech = s.mechLangOf(id);
+    const tr = await s.speechFor(id).translate(id, b.text, lang, mech);
     const provenance = [...(draft?.provenance.filter((p) => p.stage === 'stt') ?? []), ...(tr.provenance ? [tr.provenance] : [])];
     if (tr.providerFault) await s.exec(id, { command_id: `fault-${newId()}`, type: 'provider_fault', actor: 'system', source: 'system', provider: 'translate', stage: 'question_translate', status: null, message: tr.detail ?? 'failed' });
     await runC(res, {
@@ -469,7 +472,7 @@ export function apiRoutes(s: Services): Router {
       text: b.text,
       ...(draft ? { original_transcript: draft.transcript } : {}),
       translated_text: tr.text,
-      target_language: 'ta',
+      target_language: mech,
       translation_status: tr.status,
       ...(provenance.length > 0 ? { provenance } : {}),
     });
@@ -562,10 +565,19 @@ export function apiRoutes(s: Services): Router {
   g.post('/cases', async (req, res) => {
     // Lane T (DEC-367): 'te' is accepted only when the review gate offers Telugu (otherwise rejected as before).
     const te = teluguOffer(s.config, teluguReviewState().complete) !== 'off';
-    const b = body(req, res, { vehicle_label: z.string().trim().min(1).max(80), customer_language: te ? z.enum(['hi', 'en', 'te']) : z.enum(['hi', 'en']), customer_name: z.string().trim().min(1).max(60).optional(), customer_name_ta: z.string().trim().min(1).max(60).optional(), ...domainField });
+    const b = body(req, res, { vehicle_label: z.string().trim().min(1).max(80), customer_language: te ? z.enum(['hi', 'en', 'te']) : z.enum(['hi', 'en']), customer_name: z.string().trim().min(1).max(60).optional(), customer_name_ta: z.string().trim().min(1).max(60).optional(), mechanic_language: z.enum(MECHANIC_LANGUAGES).optional(), ...domainField });
     if (!b) return;
     // DEC-231: the server picks the ID prefix from the domain; the domain is fixed for the case's life.
-    const caseId = caseIdFor(b.command_id, 'domain' in b && b.domain === 'ro' ? 'ro' : 'garage');
+    const domain = 'domain' in b && b.domain === 'ro' ? 'ro' : 'garage';
+    const caseId = caseIdFor(b.command_id, domain);
+    // DEC-386: the mechanic's language is chosen here, once, and stored outside the engine. Hindi is garage only and
+    // never with a Hindi customer (the pair would need no translation and is not a tested path).
+    const mech: MechLang = b.mechanic_language ?? 'ta';
+    if (mech === 'hi' && domain !== 'garage') return fail(res, 400, 'MECHANIC_LANGUAGE_UNAVAILABLE', 'A Hindi-speaking mechanic is available for the two-wheeler garage only.');
+    if (mech === 'hi' && s.isSampleCase(caseId)) return fail(res, 400, 'MECHANIC_LANGUAGE_UNAVAILABLE', 'The Guided demo replays a Tamil-speaking mechanic; a Hindi-speaking mechanic needs Live mode.');
+    if (mech === 'hi' && b.customer_language === 'hi') return fail(res, 400, 'SAME_LANGUAGE', 'The mechanic and the customer both speak Hindi. Choose English or Telugu for the customer.');
+    const fresh = !s.store.get(caseId);
+    if (fresh && mech === 'hi') await s.mechanicLanguage.set(caseId, mech);
     const result = await s.exec(caseId, {
       command_id: b.command_id,
       type: 'open_case',
@@ -577,7 +589,10 @@ export function apiRoutes(s: Services): Router {
       ...(b.customer_name ? { customer_name: b.customer_name } : {}),
       ...(b.customer_name_ta ? { customer_name_ta: b.customer_name_ta } : {}),
     });
-    if (!result.ok) return failExec(res, result);
+    if (!result.ok) {
+      if (fresh && !s.store.get(caseId)) await s.mechanicLanguage.remove(caseId);
+      return failExec(res, result);
+    }
     res.status(result.duplicate ? 200 : 201).json({ ok: true, duplicate: result.duplicate, case_id: caseId, view: s.mechanicViewFor(caseId) });
   });
 
@@ -666,15 +681,16 @@ export function apiRoutes(s: Services): Router {
     const state = s.store.get(id)!.state;
     if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
     // DEC-58: nothing is sent while a finding is still pending or needs attention (never dropped silently).
-    const unresolved = findingsFor(state, s.cardFor(id), s.store.get(id)!.lines).filter((f) => f.status === 'pending');
+    const mech = s.mechLangOf(id);
+    const unresolved = findingsFor(state, s.cardFor(id), s.store.get(id)!.lines, mech).filter((f) => f.status === 'pending');
     if (unresolved.length > 0) return fail(res, 409, 'NEEDS_ATTENTION', `${unresolved.length} finding(s) still need a decision: accept, map or dismiss each one before sending.`);
     const ids = b.item_ids ?? state.item_order.filter((x) => state.items[x]?.state === 'PROPOSED');
     // Translate each item's reason (Selvam's own words) before the items become visible (DEC-56).
     const lang = state.customer_language;
     const toTranslate = ids.map((x) => state.items[x]).filter((i): i is NonNullable<typeof i> => !!i && i.state === 'PROPOSED' && !!i.source_phrase && state.reasons[i.item_id]?.status !== 'ok');
     const outcomes = await mapLimit(toTranslate, REASON_CONCURRENCY, async (item) => {
-      const src = reasonSource(state, s.cardFor(id), item);
-      return { item, src, tr: await s.speechFor(id).translate(id, src.text, 'ta', lang === 'ta' ? 'ta' : lang) };
+      const src = reasonSource(state, s.cardFor(id), item, mech);
+      return { item, src, tr: await s.speechFor(id).translate(id, src.text, mech, lang === 'ta' ? 'ta' : lang) };
     });
     let n = 0;
     for (const { item, src, tr } of outcomes) {
@@ -703,7 +719,7 @@ export function apiRoutes(s: Services): Router {
     if (checks.length > 0) {
       // Phase 4 D6: every reason, in parallel (the provider concurrency), each shown as soon as its check lands
       void mapLimit(checks, REASON_CONCURRENCY, async (o) => {
-        await s.speechFor(id).checkReason(id, o.item.item_id, o.tr.sent_text, o.tr.text!, lang === 'ta' ? 'ta' : lang, false, o.item.source_phrase);
+        await s.speechFor(id).checkReason(id, o.item.item_id, o.tr.sent_text, o.tr.text!, lang === 'ta' ? 'ta' : lang, false, o.item.source_phrase, mech);
         s.hub.publish(id);
       }).catch(() => {});
     }
@@ -731,8 +747,9 @@ export function apiRoutes(s: Services): Router {
     const item = reasonItem(req, res, id);
     if (!item) return;
     const lang = state.customer_language;
-    const src = reasonSource(state, s.cardFor(id), item);
-    const p = await s.speechFor(id).previewReason(id, item, src.text, lang === 'ta' ? 'ta' : lang, item.source_phrase);
+    const mech = s.mechLangOf(id);
+    const src = reasonSource(state, s.cardFor(id), item, mech);
+    const p = await s.speechFor(id).previewReason(id, item, src.text, lang === 'ta' ? 'ta' : lang, item.source_phrase, mech);
     if (p.outcome.status !== 'ok' || !p.outcome.text) {
       if (p.outcome.category === 'needs_key') return fail(res, 409, 'NEEDS_KEY', translationMessage('needs_key'));
       return res.status(p.outcome.category === 'guard_number' ? 422 : 503).json({ code: 'TRANSLATION_FAILED', message: translationMessage(p.outcome.category, parseDetail(p.outcome.status, p.outcome.detail).info), category: p.outcome.category, http_status: p.outcome.http_status });
@@ -785,7 +802,7 @@ export function apiRoutes(s: Services): Router {
     const r = state.reasons[item.item_id];
     if (!r || r.status !== 'ok' || !r.translated_text) return fail(res, 409, 'NOT_TRANSLATED', 'This reason has no translation to check yet. Tap Translate again.');
     const lang = state.customer_language;
-    const c = await s.speechFor(id).checkReason(id, item.item_id, r.source_text, r.translated_text, lang === 'ta' ? 'ta' : lang, true);
+    const c = await s.speechFor(id).checkReason(id, item.item_id, r.source_text, r.translated_text, lang === 'ta' ? 'ta' : lang, true, null, s.mechLangOf(id));
     res.json({ ok: true, check: c, view: s.mechanicViewFor(id) });
   });
 
@@ -820,6 +837,8 @@ export function apiRoutes(s: Services): Router {
     const id = withCase(req, res);
     if (!id) return;
     if (!s.config.liveClip || s.config.mode !== 'live' || s.isSampleCase(id)) return fail(res, 404, 'NOT_ENABLED', 'The recorded clip is not enabled on this server');
+    // DEC-386: the committed clip is Tamil; a Hindi-speaking mechanic's case does not offer it.
+    if (s.mechLangOf(id) !== 'ta') return fail(res, 409, 'CLIP_LANGUAGE', 'The recorded clip is in Tamil; this case\'s mechanic speaks Hindi.');
     const b = body(req, res, {});
     if (!b) return;
     const clip = liveClipAudio(s.config.samplesDir, s.speech.config.max_upload_bytes);
@@ -864,7 +883,7 @@ export function apiRoutes(s: Services): Router {
     const h = audioHeaders(req, res);
     if (!h) return;
     const audio = Buffer.isBuffer(req.body) ? new Uint8Array(req.body) : new Uint8Array();
-    const out = await s.speechFor(id).transcribe(id, h.commandId, 'mechanic', 'ta', audio, h.mime, h.durationMs);
+    const out = await s.speechFor(id).transcribe(id, h.commandId, 'mechanic', s.mechLangOf(id), audio, h.mime, h.durationMs);
     if (!out.ok) {
       if (out.providerFault) await s.exec(id, { command_id: `fault-${newId()}`, type: 'provider_fault', actor: 'system', source: 'system', provider: 'stt', stage: 'mechanic_stt', status: out.status, message: out.code });
       return fail(res, out.status, out.code, out.message, { category: out.category });
@@ -881,6 +900,7 @@ export function apiRoutes(s: Services): Router {
     if (b.source && !b.draft_id) return fail(res, 400, 'VOICE_NEEDS_DRAFT', 'A spoken "use this" needs a speech draft');
     if (voiceCommand(req, res, b, 'mechanic', id) === false) return;
     const draft = b.draft_id ? s.speechFor(id).draft(id, b.draft_id) : undefined;
+    const mech = s.mechLangOf(id);
     await run(res, id, {
       command_id: b.command_id,
       case_id: id,
@@ -888,6 +908,8 @@ export function apiRoutes(s: Services): Router {
       actor: 'mechanic',
       source: draft ? 'stt' : 'typed',
       turn_id: `t${createHash('sha256').update(b.command_id).digest('hex').slice(0, 12)}`,
+      // DEC-386: the case's language, from the server's store (never from the request); Tamil adds no field.
+      ...(mech === 'hi' ? { language: mech } : {}),
       corrected_transcript: b.text,
       ...(draft ? { original_transcript: draft.transcript, stt: draft.stt } : {}),
       ...(draft?.translation_source_text ? { translation_source_text: draft.translation_source_text } : {}),
@@ -895,7 +917,7 @@ export function apiRoutes(s: Services): Router {
     });
   });
 
-  const findingOf = (state: CaseState, findingId: string, caseId?: string) => findingsFor(state, s.cardFor(caseId ?? state.case_id ?? ''), caseId ? (s.store.get(caseId)?.lines ?? []) : []).find((f) => f.finding_id === findingId);
+  const findingOf = (state: CaseState, findingId: string, caseId?: string) => findingsFor(state, s.cardFor(caseId ?? state.case_id ?? ''), caseId ? (s.store.get(caseId)?.lines ?? []) : [], s.mechLangOf(caseId ?? state.case_id ?? '')).find((f) => f.finding_id === findingId);
 
   g.post('/cases/:id/findings/accept', async (req, res) => {
     const id = withCase(req, res);
@@ -989,7 +1011,7 @@ export function apiRoutes(s: Services): Router {
     const state = s.store.get(id)!.state;
     if (!state.evidence.qa.some((q) => q.kind === 'question' && q.event_id === b.question_id)) return fail(res, 404, 'NOT_FOUND', 'No such question');
     const lang = state.customer_language;
-    const p = await s.speechFor(id).previewAnswer(id, b.text, lang === 'ta' ? 'ta' : lang);
+    const p = await s.speechFor(id).previewAnswer(id, b.text, lang === 'ta' ? 'ta' : lang, s.mechLangOf(id));
     if (!p.ok) {
       if (p.outcome.category === 'needs_key') return res.status(409).json({ code: 'NEEDS_KEY', message: translationMessage('needs_key'), category: 'needs_key', http_status: null });
       const d = parseDetail(p.outcome.status, p.outcome.detail);
@@ -1023,7 +1045,7 @@ export function apiRoutes(s: Services): Router {
       type: 'send_answer',
       actor: 'mechanic',
       source: draft ? 'stt' : 'typed',
-      language: 'ta',
+      language: s.mechLangOf(id),
       corrected_text: b.text,
       translated_text: pv.preview.translated,
       target_language: lang,

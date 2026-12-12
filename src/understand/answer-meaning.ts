@@ -5,9 +5,10 @@
 import type { RateCard } from '../engine/rate-card.ts';
 import { normalizeForMatch } from '../engine/phrase.ts';
 import { packOf } from './domain-pack.ts';
-import { keysIn, mechanicAliases } from './findings.ts';
+import { keysIn, mechanicAliases, spokenIdeas } from './findings.ts';
 import type { CrossCheckNotice } from './cross-check.ts';
-import { checkAddedContent, sourceDivergence, SOURCE_MISMATCH, translationRisks, type RiskKind, type RiskNotice } from './translation-risk.ts';
+import { checkAddedContent, checkSensitive, sourceDivergence, SOURCE_MISMATCH, translationRisks, type RiskKind, type RiskNotice } from './translation-risk.ts';
+import { HINDI_SPEECH } from './mechanic-language.ts';
 
 export type CheckNotice = RiskNotice | CrossCheckNotice;
 
@@ -263,4 +264,55 @@ export function checkTranslationTe(input: { source: string; telugu: string; back
   for (const k of backKeys) if (!srcKeys.has(k)) issues.push({ kind: 'item_renamed', detail: `Read back into Tamil, the Telugu mentions ${enName(card, k)}, which you did not say.` });
   for (const r of checkAddedContent(source, telugu, back)) issues.push({ kind: r.kind, detail: r.where === 'back' ? r.detail : 'The Telugu is much longer than what you said.' });
   return { ok: issues.length === 0, issues };
+}
+
+// ---------------- DEC-386: the meaning gate for a Hindi-speaking mechanic ----------------
+// The source is the mechanic's Hindi. Its urgency ideas come from the findings extractor's Hindi lists (spokenIdeas, the
+// same words that set a finding's urgency); its item names from the card's Hindi and Latin names. Those Hindi lists are
+// DRAFTS (DEC-386, not native-reviewed); the output-side patterns are the existing ones (English NOW/LATER/ALREADY; the
+// Hindi output patterns of the Tamil->Hindi gate, here applied to a Hindi read-back).
+//  - English customer: the English output is screened against the Hindi source; a Hindi read-back (en -> hi), when
+//    there is one, adds the read-back screens.
+//  - Telugu customer: no Telugu word lists exist, so the Telugu is judged ONLY through its Hindi read-back
+//    (Sarvam-Translate te -> hi). Without a read-back nothing can be judged: FAIL CLOSED (read_back_missing), the
+//    check is "not checked", never passed.
+//  - Any other target: not checked (fail closed).
+const DEVANAGARI_IN = /\p{Script=Devanagari}/u;
+export function checkTranslationFromHindi(input: { source: string; out: string; back: string | null; target: string; card: RateCard; reviewed?: string | null }): TranslationCheck {
+  const { source, out, back, target, card } = input;
+  const issues: MeaningIssue[] = [];
+  const notCheckable = (detail: string): TranslationCheck => ({ ok: false, issues: [...issues, { kind: 'read_back_missing', detail }] });
+  const div = input.reviewed ? sourceDivergence(input.reviewed, source) : null;
+  if (div) issues.push({ kind: 'source_mismatch', detail: `${SOURCE_MISMATCH} (${div})` });
+  if (target !== 'en' && target !== 'te') return notCheckable('This translation cannot be checked for a Hindi-speaking mechanic, so its meaning was not checked.');
+  const name = target === 'te' ? 'Telugu' : 'English';
+  if (target === 'te' && (DEVANAGARI_IN.test(out) || ![...out].some((ch) => TELUGU_LETTER.test(ch)))) issues.push({ kind: 'script_leak', detail: 'The Telugu is not in Telugu script (or contains Hindi letters).' });
+  if (target === 'te' && back === null) return notCheckable('The Hindi read-back of the Telugu is unavailable, so the meaning was not checked.');
+  const ideas = spokenIdeas(source, HINDI_SPEECH);
+  const sourceAlready = INVERSION_HI_GATE.test(source);
+  const srcKeys = new Set(keysIn(normalizeForMatch(source), mechanicAliases(card, 'hi')));
+  if (target === 'en') {
+    const inv = ALREADY_EN.exec(out);
+    if (inv && !sourceAlready) issues.push({ kind: 'inversion', detail: `The English says "${inv[0]}" ("already" or "done"), which you did not say.` });
+    if (ideas.has('now') && !NOW_EN.test(out)) issues.push({ kind: 'urgency_lost', detail: 'You said it is needed now; the English does not say "now" or "urgent".' });
+    if (ideas.has('later') && !LATER_EN.test(out)) issues.push({ kind: 'later_lost', detail: 'You said something can wait; the English does not say "later".' });
+    const outKeys = new Set(keysIn(normalizeForMatch(out), hindiAliases(card)));
+    for (const k of srcKeys) if (!outKeys.has(k)) issues.push({ kind: 'item_lost', detail: `${enName(card, k)} is missing from the English.` });
+    for (const k of outKeys) if (!srcKeys.has(k)) issues.push({ kind: 'item_renamed', detail: `The English mentions ${enName(card, k)}, which you did not say.` });
+  }
+  if (back !== null) {
+    const backIdeas = hindiUrgency(back);
+    if (INVERSION_HI_GATE.test(back) && !sourceAlready) issues.push({ kind: 'back_inversion', detail: 'Read back into Hindi, it says "already".' });
+    if (ideas.has('now') && !backIdeas.has('now')) issues.push({ kind: 'back_urgency_lost', detail: 'Read back into Hindi, the "now" is gone.' });
+    if (target === 'te') {
+      if (ideas.has('later') && !backIdeas.has('later')) issues.push({ kind: 'later_lost', detail: 'You said something can wait; read back into Hindi, the "later" is gone.' });
+      const backKeys = new Set(keysIn(normalizeForMatch(back), hindiAliases(card)));
+      for (const k of srcKeys) if (!backKeys.has(k)) issues.push({ kind: 'item_lost', detail: `${enName(card, k)} is missing from the Telugu (read back into Hindi).` });
+      for (const k of backKeys) if (!srcKeys.has(k)) issues.push({ kind: 'item_renamed', detail: `Read back into Hindi, the Telugu mentions ${enName(card, k)}, which you did not say.` });
+    }
+  }
+  const sens = checkSensitive(source, out, back, packOf(card).risk);
+  for (const r of sens.issues) if (!issues.some((i) => i.kind === r.kind)) issues.push({ kind: r.kind, detail: r.detail });
+  for (const r of checkAddedContent(source, out, back)) issues.push({ kind: r.kind, detail: r.where === 'back' ? 'Read back into Hindi, it is much longer than what you said.' : `The ${name} is much longer than what you said.` });
+  return { ok: issues.length === 0, issues, ...(sens.notices.length > 0 ? { notices: sens.notices } : {}) };
 }

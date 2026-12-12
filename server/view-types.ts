@@ -140,6 +140,8 @@ export interface CustomerView {
   readonly revision: number;
   readonly vehicle_label: string | null;
   readonly language: CustomerLanguage;
+  /** DEC-386: present ('hi') only when the case's mechanic speaks Hindi; absent = Tamil. */
+  readonly mechanic_language?: 'hi';
   readonly budget_paise: number | null;
   readonly budget: Twin | null;
   readonly items: readonly CustomerItemView[];
@@ -261,6 +263,8 @@ export interface MechanicView {
   readonly case_id: string;
   readonly vehicle_label: string | null;
   readonly customer_language: CustomerLanguage;
+  /** DEC-386: present ('hi') only when the case's mechanic speaks Hindi; absent = Tamil. */
+  readonly mechanic_language?: 'hi';
   readonly customer_name: string;
   /** B8: the customer's name in Tamil script for Selvam's Tamil lines, when the case has one. */
   readonly customer_name_ta: string | null;

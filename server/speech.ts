@@ -11,7 +11,8 @@ import { ProviderError } from '../src/speech/http.ts';
 import { speechFailureOf, type SpeechFailure } from '../src/speech/stt-errors.ts';
 import { STT_OPERATION_DEADLINE_MS, type SttProvider } from '../src/speech/stt.ts';
 import type { LangCode, TranslateProvider } from '../src/speech/translate.ts';
-import { checkTranslation, checkTranslationTe, type TranslationCheck } from '../src/understand/answer-meaning.ts';
+import { checkTranslation, checkTranslationFromHindi, checkTranslationTe, type TranslationCheck } from '../src/understand/answer-meaning.ts';
+import { mechanicKeyterms, profileOf, type MechLang } from '../src/understand/mechanic-language.ts';
 import { TELUGU_MODE, TELUGU_MODEL, type TeluguTranslator } from '../src/speech/translate-telugu.ts';
 import { compareAnchors, crossCheckNotice, type CrossCheckNotice } from '../src/understand/cross-check.ts';
 import { CROSS_CHECK_TIMEOUT_MS, SECOND_MAX_CHARS, type SecondTranslator } from '../src/speech/translate-second.ts';
@@ -188,8 +189,10 @@ export class SpeechService {
   }
 
   /** Rate-card speech hints within the provider limit of 50 x 64 chars: round-robin over items, native script first (DEC-178). */
-  keyterms(role: 'mechanic' | 'customer', caseId?: string): string[] {
-    return keytermsFor(caseId === undefined ? this.card : this.cardOf(caseId), role);
+  keyterms(role: 'mechanic' | 'customer', caseId?: string, mech: MechLang = 'ta'): string[] {
+    const card = caseId === undefined ? this.card : this.cardOf(caseId);
+    // DEC-386: a Hindi-speaking mechanic's calls get the Hindi forms; a Tamil mechanic's exactly the DEC-178 list.
+    return role === 'mechanic' && mech === 'hi' ? mechanicKeyterms(card, 'hi') : keytermsFor(card, role);
   }
 
   private cardOf(caseId: string): RateCard {
@@ -197,8 +200,10 @@ export class SpeechService {
   }
 
   /** The meaning gate for a target language: Telugu is screened through its Tamil read-back (DEC-362). */
-  private check(caseId: string, target: Lang2, input: { source: string; out: string; back: string | null; reviewed: string | null }): TranslationCheck {
+  private check(caseId: string, target: Lang2, input: { source: string; out: string; back: string | null; reviewed: string | null }, mech: MechLang = 'ta'): TranslationCheck {
     const card = this.cardOf(caseId);
+    // DEC-386: a Hindi-speaking mechanic's words are judged by the Hindi-source gate (fails closed where it cannot judge).
+    if (mech === 'hi') return checkTranslationFromHindi({ source: input.source, out: input.out, back: input.back, target, card, reviewed: input.reviewed });
     if (target === 'te') return checkTranslationTe({ source: input.source, telugu: input.out, back: input.back, card, reviewed: input.reviewed });
     return checkTranslation({ source: input.source, hindi: input.out, back: input.back, card, reviewed: input.reviewed });
   }
@@ -255,14 +260,14 @@ export class SpeechService {
    * meaning gate. Stored by a hash of the exact Tamil text; Send must present the same text within 5 minutes and then
    * delivers exactly this Hindi (no second translation reaches the customer).
    */
-  async previewAnswer(caseId: string, text: string, target: Lang2): Promise<{ ok: true; preview: AnswerPreview } | { ok: false; outcome: TranslationOutcome }> {
+  async previewAnswer(caseId: string, text: string, target: Lang2, mech: MechLang = 'ta'): Promise<{ ok: true; preview: AnswerPreview } | { ok: false; outcome: TranslationOutcome }> {
     // The optional second translation starts with the main one (same Tamil) and runs alongside the back-translation.
-    const second = this.secondTranslation(caseId, text, target);
-    const fwd = await this.translate(caseId, text, 'ta', target);
+    const second = this.secondTranslation(caseId, text, target, mech);
+    const fwd = await this.translate(caseId, text, mech, target);
     if (fwd.status !== 'ok' || !fwd.text) return { ok: false, outcome: fwd };
-    const [back, cross] = await Promise.all([target === 'ta' ? { status: 'ok' as const, text: fwd.text } : this.translate(caseId, fwd.text, target, 'ta'), this.crossCheck(caseId, fwd.text, second)]);
+    const [back, cross] = await Promise.all([target === mech ? { status: 'ok' as const, text: fwd.text } : this.translate(caseId, fwd.text, target, mech), this.crossCheck(caseId, fwd.text, second)]);
     const backText = back.status === 'ok' ? back.text : null;
-    const check = withCross(this.check(caseId, target, { source: fwd.sent_text, out: fwd.text, back: backText, reviewed: text }), cross);
+    const check = withCross(this.check(caseId, target, { source: fwd.sent_text, out: fwd.text, back: backText, reviewed: text }, mech), cross);
     const preview: AnswerPreview = { id: newPreviewId(), case_id: caseId, text_hash: textHash(caseId, text), target, translated: fwd.text, back: backText, check, provenance: fwd.provenance, at: this.now() };
     this.previews.set(preview.id, preview);
     if (this.previews.size > 500) this.previews.delete(this.previews.keys().next().value!);
@@ -279,17 +284,17 @@ export class SpeechService {
   }
 
   /** B4 fix 5: a new translation of an item's reason, shown to Selvam (Hindi + Tamil check) before it replaces anything. */
-  async previewReason(caseId: string, item: { item_id: string; version: number }, sourceText: string, target: Lang2, reviewed: string | null = null): Promise<ReasonPreview> {
-    const second = this.secondTranslation(caseId, sourceText, target);
-    const outcome = await this.translate(caseId, sourceText, 'ta', target);
+  async previewReason(caseId: string, item: { item_id: string; version: number }, sourceText: string, target: Lang2, reviewed: string | null = null, mech: MechLang = 'ta'): Promise<ReasonPreview> {
+    const second = this.secondTranslation(caseId, sourceText, target, mech);
+    const outcome = await this.translate(caseId, sourceText, mech, target);
     let back: string | null = null;
     let cross: CrossCheckNotice | null = null;
     if (outcome.status === 'ok' && outcome.text) {
-      const [b, c] = await Promise.all([target !== 'ta' ? this.translate(caseId, outcome.text, target, 'ta') : null, this.crossCheck(caseId, outcome.text, second)]);
+      const [b, c] = await Promise.all([target !== mech ? this.translate(caseId, outcome.text, target, mech) : null, this.crossCheck(caseId, outcome.text, second)]);
       back = b && b.status === 'ok' ? b.text : null;
       cross = c;
     }
-    const check = outcome.status === 'ok' && outcome.text ? withCross(this.check(caseId, target, { source: outcome.sent_text, out: outcome.text, back, reviewed }), cross) : { ok: true, issues: [] };
+    const check = outcome.status === 'ok' && outcome.text ? withCross(this.check(caseId, target, { source: outcome.sent_text, out: outcome.text, back, reviewed }, mech), cross) : { ok: true, issues: [] };
     const p: ReasonPreview = { id: newPreviewId(), case_id: caseId, item_id: item.item_id, item_version: item.version, source_text: sourceText, outcome, back, check, at: this.now() };
     this.reasonPreviews.set(p.id, p);
     if (this.reasonPreviews.size > 500) this.reasonPreviews.delete(this.reasonPreviews.keys().next().value!);
@@ -316,7 +321,7 @@ export class SpeechService {
    * B5: back-translate a reason the customer sees and run the meaning gate. Never blocks sending. Automatic for every
    * reason up to REASON_CHECK_MAX_CHARS (Phase 4 D6); a longer one is checked only when Selvam taps Retry (force).
    */
-  async checkReason(caseId: string, itemId: string, source: string, hindi: string, lang: Lang2, force = false, reviewed: string | null = null): Promise<ReasonCheck> {
+  async checkReason(caseId: string, itemId: string, source: string, hindi: string, lang: Lang2, force = false, reviewed: string | null = null, mech: MechLang = 'ta'): Promise<ReasonCheck> {
     const key = this.reasonKey(caseId, itemId, hindi);
     const cached = this.reasonChecks.get(key);
     if (cached && cached.status === 'ok') return cached;
@@ -326,8 +331,8 @@ export class SpeechService {
       this.reasonChecks.set(key, r);
       return r;
     }
-    const [b, cross] = await Promise.all([this.translate(caseId, hindi, lang, 'ta'), this.crossCheck(caseId, hindi, this.secondTranslation(caseId, source, lang))]);
-    const r: ReasonCheck = b.status === 'ok' && b.text ? { status: 'ok', back: b.text, check: withCross(this.check(caseId, lang, { source, out: hindi, back: b.text, reviewed }), cross) } : { status: 'failed', message: translationMessage(b.category) };
+    const [b, cross] = await Promise.all([this.translate(caseId, hindi, lang, mech), this.crossCheck(caseId, hindi, this.secondTranslation(caseId, source, lang, mech))]);
+    const r: ReasonCheck = b.status === 'ok' && b.text ? { status: 'ok', back: b.text, check: withCross(this.check(caseId, lang, { source, out: hindi, back: b.text, reviewed }, mech), cross) } : { status: 'failed', message: translationMessage(b.category) };
     this.reasonChecks.set(key, r);
     if (this.reasonChecks.size > 2000) this.reasonChecks.delete(this.reasonChecks.keys().next().value!);
     return r;
@@ -339,8 +344,9 @@ export class SpeechService {
    * providers. Fails open: a timeout (2.5 s), an error, the rate limit or the spend cap all give null (no notice).
    * Through the spend guard like every paid call. Never throws.
    */
-  private async secondTranslation(caseId: string, tamil: string, target: Lang2): Promise<string | null> {
-    if (!this.second || this.recorded || target !== 'hi') return null;
+  private async secondTranslation(caseId: string, tamil: string, target: Lang2, mech: MechLang = 'ta'): Promise<string | null> {
+    // DEC-386: Tamil -> Hindi only (a Hindi-speaking mechanic's case never has a Hindi customer).
+    if (!this.second || this.recorded || target !== 'hi' || mech !== 'ta') return null;
     const sent = stripVocative(tamil).trim() || tamil.trim();
     if (!sent || sent.length > SECOND_MAX_CHARS) return null;
     if (!this.limiter.hit(caseId)) return null;
@@ -426,9 +432,13 @@ export class SpeechService {
     const teCustomer = role === 'customer' && lang === 'te';
     if (teCustomer && !this.teluguSpeech()) return this.fail(503, 'NO_VOICE', 'Telugu speech is not available on this server. Please type instead.', false, 'key_not_set');
     const cfg = role === 'mechanic' ? this.config.mechanic_stt : this.config.customer_stt;
+    // DEC-386: for the mechanic, `lang` is the case's mechanic language. Tamil: exactly the configured calls. Hindi: the
+    // same models, modes and keyterm switches with language_code hi-IN and the Hindi speech hints.
+    const mech: MechLang = role === 'mechanic' && lang === 'hi' ? 'hi' : 'ta';
+    const profile = profileOf(mech);
     // A Telugu customer: the same Saaras model and mode, language_code te-IN (no auto-detect) and no keyterms (the
     // customer keyterms are Hindi forms, DEC-178). Every other call is unchanged.
-    const languageCode = teCustomer ? CODE.te : cfg.language_code === 'auto' ? null : role === 'mechanic' ? cfg.language_code : CODE[lang];
+    const languageCode = teCustomer ? CODE.te : cfg.language_code === 'auto' ? null : role === 'mechanic' ? (mech === 'hi' ? profile.sttCode : cfg.language_code) : CODE[lang];
     // A voice-command clip (commandOnly) is never translated, so it skips the parallel transcribe-mode call: ONE call.
     const parallel = role === 'mechanic' && this.config.translation_source === 'transcribe' && !input.commandOnly;
     const calls = parallel ? 2 : 1;
@@ -443,9 +453,9 @@ export class SpeechService {
       reservations.push(r);
     }
     const t0 = this.now();
-    const opts = { model: cfg.model, mode: cfg.mode, language_code: languageCode, ...(cfg.keyterms && !teCustomer ? { keyterms: this.keyterms(role, caseId) } : {}) } as const;
+    const opts = { model: cfg.model, mode: cfg.mode, language_code: languageCode, ...(cfg.keyterms && !teCustomer ? { keyterms: this.keyterms(role, caseId, mech) } : {}) } as const;
     const t = this.config.translation_stt;
-    const altOpts = { model: t.model, mode: t.mode, language_code: t.language_code === 'auto' ? null : t.language_code, ...(t.keyterms ? { keyterms: this.keyterms('mechanic', caseId) } : {}) } as const;
+    const altOpts = { model: t.model, mode: t.mode, language_code: t.language_code === 'auto' ? null : mech === 'hi' ? profile.sttCode : t.language_code, ...(t.keyterms ? { keyterms: this.keyterms('mechanic', caseId, mech) } : {}) } as const;
     const stt = this.stt;
     // Phase 1.1: the one or two sibling calls share one operation state. The first terminal failure (or the operation
     // deadline) ends the operation: the sibling makes no further attempt and its in-flight request is aborted locally;
@@ -464,9 +474,9 @@ export class SpeechService {
       const transcript = main.transcript.trim();
       if (!transcript) return this.fail(422, 'NOTHING_HEARD', 'I could not hear anything. Please try again.');
       const detected = main.language_code;
-      const allowedCodes = role === 'mechanic' ? ['ta-IN', 'en-IN'] : [CODE[lang], 'en-IN'];
-      if ((detected && !allowedCodes.includes(detected)) || scriptMismatch(transcript, role === 'mechanic' ? SCRIPTS.ta : SCRIPTS[lang])) {
-        return this.fail(422, 'UNSUPPORTED_LANGUAGE', role === 'mechanic' ? 'I could not understand this language. Please speak Tamil.' : teCustomer ? 'I could not understand this language. Please speak Telugu.' : 'I could not understand this language. Please speak Hindi.');
+      const allowedCodes = role === 'mechanic' ? profile.allowedCodes : [CODE[lang], 'en-IN'];
+      if ((detected && !allowedCodes.includes(detected)) || scriptMismatch(transcript, role === 'mechanic' ? profile.scripts : SCRIPTS[lang])) {
+        return this.fail(422, 'UNSUPPORTED_LANGUAGE', role === 'mechanic' ? profile.wrongLanguage : teCustomer ? 'I could not understand this language. Please speak Telugu.' : 'I could not understand this language. Please speak Hindi.');
       }
       // Finale Phase 1 (fix 7): a live transcription of the maintainer's committed clip says so (voice + step id).
       const live = (stage: Provenance['stage'], model: string, mode: string | null): Provenance => ({ ...liveProvenance(stage, model, mode), ...(input.recordedClip ? { voice: 'maintainer' as const, step_id: `recorded-clip:${input.recordedClip}` } : {}) });
