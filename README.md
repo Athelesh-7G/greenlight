@@ -32,56 +32,21 @@ When the mechanic and the rider do not share a language, a repair is agreed thro
 
 Selvam, a Tamil-speaking mechanic, and Deepak, a Hindi-speaking rider, on one real case. All people, cases and prices in the repository are synthetic.
 
-<table>
-<tr>
-<td width="50%" valign="top">
-
 **1. The mechanic explains.** Selvam speaks Tamil or Tanglish, checks his transcript, decides each finding, and sends the repairs with his own reasons. Prices come from the rate card.
 
-<img src="docs/screens/readme/workspace.png" alt="Selvam's garage workspace in Tamil with English: repair items with his reasons, the machine translation Deepak sees and its Tamil read-back; Deepak's phone on the right">
-
-</td>
-<td width="50%" valign="top">
+<p align="center"><img src="docs/screens/readme/workspace.png" alt="Selvam's garage workspace in Tamil with English: repair items with his reasons, the machine translation Deepak sees and its Tamil read-back; Deepak's phone on the right" width="900"></p>
 
 **2. The customer understands and asks.** Deepak reads and hears each reason in Hindi (with English), and asks a question by voice. It reaches Selvam in Tamil.
 
-<p align="center"><img src="docs/screens/readme/phone.png" alt="Deepak's phone in Hindi with English: the brake pad set at ₹450, marked urgent by the mechanic, from the rate card, with Selvam's reason machine-translated" width="300"></p>
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
-**3. The mechanic replies, and Greenlight checks the meaning.** Selvam answers in Tamil. The translation is read back into Tamil and screened before it can go; here it caught "already" where Selvam said "now". Selvam translates again, rewords, or sends anyway, and the override is recorded.
-
-<img src="docs/screens/readme/meaning-check.png" alt="The meaning check flags a recorded translation that says 'already' instead of 'now'; Send stays disabled until Selvam translates again or explicitly overrides">
-
-</td>
-<td width="50%" valign="top">
+**3. The mechanic replies, and Greenlight checks the meaning.** Selvam answers in Tamil. The translation is read back into Tamil and screened before it can go; in the demo it catches "already" where Selvam said "now". Selvam translates again, rewords, or sends anyway, and the override is recorded.
 
 **4. The customer chooses and confirms.** Deepak picks work within his budget and approves the exact items and total with his own tap. The guided demo's coach can point at the button but can never press it.
 
-<img src="docs/screens/readme/confirm.png" alt="Deepak's phone shows the green Confirm ₹570 button; the coach says only Deepak's own tap confirms">
+<p align="center"><img src="docs/screens/readme/confirm.png" alt="Deepak's phone shows the green Confirm ₹570 button; the coach says only Deepak's own tap confirms" width="900"></p>
 
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
+**5. Sealed and verified.** The confirmation becomes a Decision Receipt with a fingerprint, recomputed from the hash-chained ledger. `/verify` re-checks the whole chain in the browser; change one price in a copy and it turns INVALID.
 
-**Sealed.** The confirmation becomes a Decision Receipt with a fingerprint, recomputed from the hash-chained ledger.
-
-<img src="docs/screens/readme/receipt.png" alt="The Decision Receipt on Deepak's phone in Hindi with English: Record sealed, approved by the customer's own confirm tap, fingerprint and a link to /verify">
-
-</td>
-<td width="50%" valign="top">
-
-**Verified.** `/verify` re-checks the whole chain in the browser. Change one price in a copy and it turns INVALID.
-
-<img src="docs/screens/readme/verify.png" alt="/verify inside the demo: VALID, all 15 entries linked and unchanged, with a tampering demo button">
-
-</td>
-</tr>
-</table>
+<p align="center"><img src="docs/screens/readme/verify.png" alt="/verify inside the demo: VALID, all 15 entries linked and unchanged, with a tampering demo button" width="900"></p>
 
 If a price changes after the approval, that approval no longer counts and the customer confirms the new version with a new tap (scene S1 shows it end to end).
 
@@ -91,7 +56,7 @@ If a price changes after the approval, that approval no longer counts and the cu
 - **A changed price voids the approval.** Any change to an item's price, quantity, key or reason voids its approval and marks pending selections out of date (GL-3, GL-4). The receipt shows the earlier confirmation and the change.
 - **Money never comes from AI.** Prices are integer paise from the rate card or an explicit mechanic override; amounts reach the customer only through templates and number-to-words, never through translation (GL-6, GL-9).
 - **The record is verifiable by anyone.** The ledger is append-only and SHA-256 hash-chained. `/verify` recomputes it in the browser and sends nothing anywhere; a changed, moved, added or removed entry fails. After the tap the phone shows an 8-hex confirmation code for comparing by eye and a QR carrying the full 64-hex hash. Optional Ed25519-signed heads (`GL_SIGNING_KEY_FILE`) prove which server produced a head.
-- **Voice-first, tap-only approval.** Both sides speak; every transcript is shown to its speaker before use; every answer goes through a meaning check before it is sent. With `GL_VOICE=1` the mechanic can run the workspace hands-free with spoken commands in Tamil, Hindi or English, while sending, approving and pricing stay tap-only by policy in the server.
+- **Voice-first, tap-only approval.** Both sides speak; every transcript is shown to its speaker before use; every answer goes through a meaning check before it is sent. With `GL_VOICE=1` the mechanic can run the workspace hands-free with spoken commands in Tamil, Hindi or English, and the customer can listen, move around and choose by voice in Hindi or English; sending, approving and pricing stay tap-only by policy in the server.
 
 The published workflows we found describe mechanic-side voice and written or tap-based customer approval; we did not find a two-sided spoken-language exchange described.
 
@@ -113,8 +78,6 @@ The published workflows we found describe mechanic-side voice and written or tap
 | Tamil or Tanglish (default) | Hindi, with English | The tested pair: recorded Sarvam evaluations, the Guided demo and one full Live run |
 | Tamil | English, or Telugu (`GL_TELUGU`) | Telugu item names and fixed wording come from tables reviewed by a native Telugu speaker; a review gate in code keeps Telugu off unless every entry is reviewed (DEC-367) |
 | **Hindi** (chosen per case, Live mode, garage) | English or Telugu | New: Hindi speech, findings, voice commands and meaning check (DEC-386); the workspace offers हिंदी + English, हिंदी or English (DEC-387) |
-
-<p align="center"><img src="docs/screens/readme/hindi-mechanic.png" alt="A Hindi-speaking mechanic's case: the workspace in हिंदी + English, the Hindi transcript, a finding to decide, Hindi rate-card names and the customer name दीपक" width="900"></p>
 
 Tamil strings are reviewed by a native Tamil speaker (the maintainer), Hindi and Telugu strings by native speakers ([TAMIL-REVIEW](docs/TAMIL-REVIEW.md), [HINDI-REVIEW](docs/HINDI-REVIEW.md), `docs/reviews/`). Next: more Indian languages, one at a time, each reviewed by native speakers.
 
@@ -154,18 +117,17 @@ flowchart LR
 
 Greenlight was engineered by voice. The maintainer directed the whole build by dictating with Wispr Flow: the product decisions, the specification and its invariants, each build instruction, the reviews of what came back, and the fixes. Spoken intent became precise instructions for an AI coding agent; the project's tests and audits decided whether each step was done; and the next correction was dictated again. The product's own principle shaped the build: rules decide, AI proposes, a person confirms.
 
-| **54,999** | **159** | **10,164** | **103** |
-|:---:|:---:|:---:|:---:|
-| words dictated | words per minute (shown as top 0.1%) | fixes made by Flow (7,709 words corrected, 2,455 dictionary fixes) | AI prompts, 94% of desktop usage |
+**54,999 words dictated, and counting.**
+
+| **159** | **10,164** | **103** |
+|:---:|:---:|:---:|
+| words per minute (shown as top 0.1%) | fixes made by Flow (7,709 words corrected, 2,455 dictionary fixes) | AI prompts, 94% of desktop usage |
 
 Flow's voice profile for the maintainer: **"Implementation Navigator"**. These are account-wide desktop totals from the maintainer's Wispr Flow Insights page, captured 12 Dec 2026.
 
-<table>
-<tr>
-<td width="50%"><img src="docs/screens/wispr-flow-insights.png" alt="Wispr Flow Insights, Your usage: 159 words per minute (top 0.1%), 10,164 fixes made by Flow, 54,999 total words dictated, 103 AI prompts at 94% of desktop usage"></td>
-<td width="50%"><img src="docs/screens/wispr-flow-voice-profile.png" alt="Wispr Flow Insights, Your voice: the voice profile Implementation Navigator"></td>
-</tr>
-</table>
+<p align="center"><img src="docs/screens/wispr-flow-insights.png" alt="Wispr Flow Insights, Your usage: 159 words per minute (top 0.1%), 10,164 fixes made by Flow, 54,999 total words dictated, 103 AI prompts at 94% of desktop usage" width="900"></p>
+
+<p align="center"><img src="docs/screens/wispr-flow-voice-profile.png" alt="Wispr Flow Insights, Your voice: the voice profile Implementation Navigator" width="900"></p>
 
 Wispr Flow is how Greenlight was built; the product's own speech runs on Sarvam. More in [docs/BUILT-WITH-VOICE.md](docs/BUILT-WITH-VOICE.md).
 
@@ -231,7 +193,7 @@ All optional; the defaults run the keyless Guided demo. [.env.example](.env.exam
 
 ## Tests
 
-- **1,284 unit and property tests in 118 files** (`npm run check`, with typecheck and a secret scan), including every consent invariant GL-1..GL-18 under random event sequences.
+- **1,342 unit and property tests in 120 files** (`npm run check`, with typecheck and a secret scan), including every consent invariant GL-1..GL-18 under random event sequences.
 - **Browser walkthroughs with real clicks** through all six Guided demo scenes, S1-S4, the meaning check and the RO scene R1 (`npm run sample:check`: 69 checks), with axe accessibility audits and zero outbound requests.
 - **A fresh clone of the pushed commit** is built and run with no `.env` before every release (`scripts/fresh-clone-check.sh`, `scripts/keyless-check.sh`).
 - **One real-Sarvam Live run** of the full spoken loop passed 35/35 ([docs/LIVE-EVIDENCE.md](docs/LIVE-EVIDENCE.md)).
