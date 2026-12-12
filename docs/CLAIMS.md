@@ -2,7 +2,7 @@
 
 Every public statement Greenlight makes (home page, README, guided demo, receipt, /verify, /diag), mapped to the test, script, file or primary source that supports it. A statement with no evidence is not made: see "What Greenlight does not claim" at the end.
 
-Re-check commands are in the README (Tests and verification). "Tests" means `npm run check` (1,229 unit and property tests in 113 files on branch finale-tier3, 11 Dec 2026; the same count as README).
+Re-check commands are in the README (Tests and verification). "Tests" means `npm run check` (1,278 unit and property tests in 117 files on branch hindi-mechanic, 12 Dec 2026; the same count as README).
 
 ## Product behaviour
 
@@ -32,7 +32,7 @@ Re-check commands are in the README (Tests and verification). "Tests" means `npm
 | After a price change the phone moves to the re-confirm screen by itself; the old tap never approves the new price | `scripts/b10-audit.ts` (two-pane and single-pane); GL-3/GL-4 tests unchanged |
 | The printed receipt is black on white in every display choice | `scripts/b9-print.ts`, `results/b9-print.json`, `docs/screens/b9-print-*.png` |
 | Two domains on one engine: the two-wheeler garage and RO / water-purifier service (README, home, Guided demo scene R1; new Live RO cases need `GL_DOMAIN_RO=1`) | DEC-201, DEC-230, DEC-375; `server/domain.test.ts`, `server/sample-ro.test.ts`, `src/understand/alias-collision.test.ts`; R1 end to end in `scripts/sample-check.ts` (checks 44-67) |
-| The engine is frozen except two additive changes: the voice-provenance sources (DEC-300/301) and the 'te' customer locale (DEC-202, DEC-360); the golden ledger heads are unchanged | `src/engine/replay-golden.test.ts` (receipt-seed head `bdde429c…`, golden flow head `7a0acf92…`); `git diff tier3-reviewed -- src/engine` empty |
+| The engine is frozen except three additive changes: the voice-provenance sources (DEC-300/301), the 'te' customer locale (DEC-202, DEC-360) and record_turn's optional mechanic language 'ta' or 'hi', default 'ta' (DEC-386); the golden ledger heads are unchanged | `src/engine/replay-golden.test.ts` (receipt-seed head `bdde429c…`, golden flow head `7a0acf92…`); `src/engine/mechanic-language.test.ts`; `git diff stage-final-2 -- src/engine` touches only `commands.ts` and `decide.ts` (additive) plus the new test |
 | Voice never sends, approves or sets a price: login, send items, send answer, create/revoke link, delete case and logout (mechanic) and Confirm, Send question and Submit selection (customer) are tap-only; Decline has no route and stays tap-only; a spoken price only fills the field for the mechanic's tap (GL-6 unchanged) | DEC-302, DEC-303 (server answers 400 `VOICE_TAP_ONLY` / `VOICE_QTY_ONLY` with `GL_VOICE=1`); `client/src/lib/voice/registry.test.ts`, `server/voice-commands.test.ts` |
 | Voice writes the ledger only through the real action routes; the command-audio routes return a transcript and a commandId and never write the ledger; no audio is stored | DEC-304, DEC-305; `server/voice-routes.test.ts`, `server/voice-commands.test.ts` |
 | Voice share of the S1 walkthrough: 3 of 9 steps run by voice, 0 voice-prepared, 6 tap-only (voice highlights 4 of them) | `node scripts/voice-share.ts` (counts each S1 walkthrough step by the voice registry entry of its own control; run 11 Dec 2026) |

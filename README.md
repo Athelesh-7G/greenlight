@@ -143,7 +143,7 @@ All optional; the defaults run the keyless Guided demo. [.env.example](.env.exam
 
 ## Proof
 
-- 1,229 unit and property tests (113 files), including every consent invariant (GL-1..GL-18) under random event sequences.
+- 1,278 unit and property tests (117 files), including every consent invariant (GL-1..GL-18) under random event sequences.
 - Browser walkthroughs with real clicks through all six scenarios (S1-S4, GATE and the RO scene R1; `npm run sample:check`: 69/69), in light and dark, at laptop and phone sizes, with accessibility checks (axe) and zero outbound requests in the keyless demo.
 - A fresh clone of the pushed commit is built and run with no `.env` before every release.
 - One real-Sarvam Live run of the full spoken loop passed 35/35 ([docs/LIVE-EVIDENCE.md](docs/LIVE-EVIDENCE.md)).
@@ -157,7 +157,7 @@ The Decision Receipt is recomputed from the ledger and shows a fingerprint; `/ve
 
 | Path | What it holds |
 |---|---|
-| `src/engine` | The consent engine: pure decision rules (frozen except two additive changes: the voice-provenance sources, DEC-300/301, and the 'te' customer locale, DEC-202) |
+| `src/engine` | The consent engine: pure decision rules (frozen except three additive changes: the voice-provenance sources, DEC-300/301, the 'te' customer locale, DEC-202, and record_turn's optional mechanic language 'ta' or 'hi', DEC-386) |
 | `src/ledger` | Hash chain, case store, replay, verification core |
 | `src/speech`, `src/understand` | Sarvam adapters, recorded library, extraction, meaning check |
 | `src/render` | Receipt, numbers in words, templates |
