@@ -2,7 +2,7 @@
 
 Every public statement Greenlight makes (home page, README, guided demo, receipt, /verify, /diag), mapped to the test, script, file or primary source that supports it. A statement with no evidence is not made: see "What Greenlight does not claim" at the end.
 
-Re-check commands are in the README (Tests and verification). "Tests" means `npm run check` (1,278 unit and property tests in 117 files on branch hindi-mechanic, 12 Dec 2026; the same count as README).
+Re-check commands are in the README (Tests and verification). "Tests" means `npm run check` (1,284 unit and property tests in 118 files on branch hindi-mechanic, 12 Dec 2026; the same count as README).
 
 ## Product behaviour
 
@@ -25,13 +25,17 @@ Re-check commands are in the README (Tests and verification). "Tests" means `npm
 | Light theme on first visit; an explicit Dark choice is respected across routes, panes, reload and back/forward | `client/src/lib/theme.test.ts`; `scripts/b9-audit.ts` theme part |
 | Accessibility: axe reports 0 serious or critical issues on every route, both themes | `scripts/b9-audit.ts` (`docs/screens/b9-audit-axe.json`), `scripts/b7-check.ts`, `scripts/b8-check.ts`. axe finds only some issues; no WCAG conformance claim is made |
 | The workspace renders at the density the maintainer chose (0.8) on desktop, with text and targets above stated floors (English >= 12 px, Tamil/Hindi >= 13.5 px, targets >= 36 px garage / >= 40 px phone, rendered) | `client/src/lib/workspace-scale.ts`; `scripts/b10-audit.ts` (scale parity with the previous build at 1838x912, rendered floors) |
+| A Hindi-speaking mechanic's case (Live mode, garage, chosen per case at New case; customer English or Telugu): Hindi speech-to-text, findings, voice commands and the Hindi-source meaning check (README Languages) | DEC-386; `server/hindi-mechanic.test.ts`, `src/understand/hindi-mechanic.test.ts`, `src/engine/mechanic-language.test.ts` (stub providers) |
+| In a Hindi-speaking mechanic's case the workspace offers हिंदी + English, हिंदी or English: Hindi for every workspace string, the rate card's Hindi names, the default customer name in Hindi (दीपक), and no Tamil script anywhere, including errors and the voice panel; Tamil cases render as before (README Languages, picture) | DEC-387; `client/src/garage/hindi-workspace.test.tsx` (real server views on stub providers rendered by the real GarageApp, both Hindi settings, a Tamil case, switching); the Hindi table is typed `Record<GKey, string>`. The Hindi strings await native Hindi review (`docs/HINDI-GARAGE-REVIEW.md`) |
+| Security (README Stack): tokens stored as hashes; customer links exchanged for HttpOnly cookies; a rate-limited garage passcode; a Content Security Policy; keys from the environment only; server-side spend caps | `server/tokens.ts`, `server/sessions.ts`, `server/sessions.test.ts`; `server/security.ts`, `server/security.test.ts`; login limiter in `server/routes.ts`; `server/config.ts`; `server/no-spend.test.ts` and the `GL_SPEND_*` caps |
+| Confirm is appended and `fsync`ed before success is reported; one per-case single-writer queue (README Stack) | `src/ledger/io.ts`, `src/ledger/case-store.ts`; PLAN 9.7 |
 | Both workspaces start in English; Tamil and Hindi are one tap away | `client/src/ui/bilingual.test.tsx`; `scripts/b10-audit.ts` |
 | The theme follows the operating system until a choice is made | `client/src/lib/theme.test.ts`; `scripts/b9-audit.ts` and `scripts/b10-audit.ts` (theme matrix) |
 | The demo's spotlight points at the real next control (including after playing and pausing Selvam's voice note) | `client/src/sample/walkthrough.test.ts`; `scripts/b10-audit.ts` (walk with real clicks) |
 | Every Verify entry point in the demo opens the same Verify module with the case's record | `scripts/b10-audit.ts` (receipt buttons on the phone, the fingerprint link, the Verify tab, a new tab); `/verify` stays unframeable (`server/security.test.ts`) |
 | After a price change the phone moves to the re-confirm screen by itself; the old tap never approves the new price | `scripts/b10-audit.ts` (two-pane and single-pane); GL-3/GL-4 tests unchanged |
 | The printed receipt is black on white in every display choice | `scripts/b9-print.ts`, `results/b9-print.json`, `docs/screens/b9-print-*.png` |
-| Two domains on one engine: the two-wheeler garage and RO / water-purifier service (README, home, Guided demo scene R1; new Live RO cases need `GL_DOMAIN_RO=1`) | DEC-201, DEC-230, DEC-375; `server/domain.test.ts`, `server/sample-ro.test.ts`, `src/understand/alias-collision.test.ts`; R1 end to end in `scripts/sample-check.ts` (checks 44-67) |
+| Two domains on one engine: the two-wheeler garage and RO / water-purifier service (README, home, Guided demo scene R1; new Live RO cases need `GL_DOMAIN_RO=1`) | DEC-201, DEC-230, DEC-375; `server/domain.test.ts`, `server/sample-ro.test.ts`, `src/understand/alias-collision.test.ts`; R1 end to end in `scripts/sample-check.ts` (checks 44-67). Electrician and Plumber appear as "Next" (planned), on the home page (DEC-385) and in README "Where it works" |
 | The engine is frozen except three additive changes: the voice-provenance sources (DEC-300/301), the 'te' customer locale (DEC-202, DEC-360) and record_turn's optional mechanic language 'ta' or 'hi', default 'ta' (DEC-386); the golden ledger heads are unchanged | `src/engine/replay-golden.test.ts` (receipt-seed head `bdde429c…`, golden flow head `7a0acf92…`); `src/engine/mechanic-language.test.ts`; `git diff stage-final-2 -- src/engine` touches only `commands.ts` and `decide.ts` (additive) plus the new test |
 | Voice never sends, approves or sets a price: login, send items, send answer, create/revoke link, delete case and logout (mechanic) and Confirm, Send question and Submit selection (customer) are tap-only; Decline has no route and stays tap-only; a spoken price only fills the field for the mechanic's tap (GL-6 unchanged) | DEC-302, DEC-303 (server answers 400 `VOICE_TAP_ONLY` / `VOICE_QTY_ONLY` with `GL_VOICE=1`); `client/src/lib/voice/registry.test.ts`, `server/voice-commands.test.ts` |
 | Voice writes the ledger only through the real action routes; the command-audio routes return a transcript and a commandId and never write the ledger; no audio is stored | DEC-304, DEC-305; `server/voice-routes.test.ts`, `server/voice-commands.test.ts` |
@@ -60,15 +64,16 @@ Re-check commands are in the README (Tests and verification). "Tests" means `npm
 | **28,24,79,760** two-wheelers registered in India (about 28.25 crore, electric and ICE combined), Vahan data as of 4 Dec 2024 | Lok Sabha Unstarred Question No. 2303, Ministry of Heavy Industries, answered 10 Dec 2024 (annexure: https://sansad.in/getFile/loksabhaquestions/annex/183/AU2303_7aU34D.pdf?source=pqals). Annexure totals: 28,55,015 electric + 27,96,24,745 ICE = 28,24,79,760 (sum re-checked in B9) | "A registration count, not active vehicles, riders, garages or a market size." |
 | **121** languages with 10,000 or more speakers in Census 2011: 22 scheduled and 99 non-scheduled | Census of India 2011, Language, India, States and Union Territories (Table C-16), Paper 1 of 2018, general note ("The total number of languages arrived at is 121"; Part A 22 scheduled, Part B 99 non-scheduled), censusindia.gov.in catalogue 42458 | "A Census classification, not the languages Greenlight supports." |
 
-The headline "The voice-first consent layer for Bharat's service jobs" (home, README) is positioning wording; no figure rests on it. No market size, garage count or user count is claimed.
+The headline "The voice-first consent layer for Bharat's service jobs" (home, README) is positioning wording; no figure rests on it.
 
 ## Language scope (A4)
 
 | Claim | Evidence |
 |---|---|
-| "The tested pair is a Tamil/Tanglish mechanic or technician and a Hindi customer, with English as a companion." (README) | `results/b3-eval.json`, `results/answers-eval.json` (real Sarvam runs), the recorded library, `scripts/browser-check-b3.ts`. Tested by the maintainer. Tamil strings reviewed by a native Tamil speaker (the maintainer); Hindi strings reviewed by a native Hindi speaker; Telugu strings reviewed by a native Telugu speaker. The Hindi review included two corrections, now applied (DEC-373); the RO scene's Hindi customer lines were checked by a native Hindi speaker (DEC-375) |
+| The tested pair is a Tamil/Tanglish mechanic or technician and a Hindi customer, with English as a companion (README Languages: "recorded Sarvam evaluations, the Guided demo and one full Live run") | `results/b3-eval.json`, `results/answers-eval.json` (real Sarvam runs), the recorded library, `scripts/browser-check-b3.ts`. Tested by the maintainer. Tamil strings reviewed by a native Tamil speaker (the maintainer); Hindi strings reviewed by a native Hindi speaker; Telugu strings reviewed by a native Telugu speaker. The Hindi review included two corrections, now applied (DEC-373); the RO scene's Hindi customer lines were checked by a native Hindi speaker (DEC-375) |
 | "Telugu is a third customer language behind GL_TELUGU." | DEC-360, DEC-367, DEC-371, DEC-372; `docs/reviews/telugu-labels-reviewed.csv`, `docs/reviews/telugu-strings-reviewed.csv`; `results/telugu-smoke.json` (n = 3, no quality claim) |
-| "More Indian languages, one at a time, each reviewed by native speakers." (README, marked **Roadmap**) | A design intent only. No other pair is tested |
+| "Hindi" as a mechanic language, chosen per case (README Languages) | DEC-386, DEC-387 (tests above). Its Hindi word lists (`src/understand/mechanic-language.ts`) were reviewed by a native Hindi speaker and the Tamil-side strings of `client/src/garage/hindi-mechanic-strings.ts` by the maintainer (12 Dec 2026); the Hindi workspace strings await native review |
+| "Next: more Indian languages, one at a time, each reviewed by native speakers." (README) | A design intent |
 
 The word "validated" is not used for any language pair.
 
@@ -76,7 +81,8 @@ The word "validated" is not used for any language pair.
 
 | Line | Status |
 |---|---|
-| "Voice-directed development with Wispr Flow." and "Greenlight was engineered by voice: the maintainer directed the build (product decisions, specifications, build instructions, reviews and fixes) by dictating with Wispr Flow, and verified the output with tests and checks." (home footer and `config/branding.ts`, "How the demo works", README, `docs/BUILT-WITH-VOICE.md`) | **The maintainer's own statement about his working process (DEC-157).** The product has no Wispr integration or API call (no Wispr code in the repository). No usage volume, percentage, partnership or endorsement is claimed |
+| "Voice-directed development with Wispr Flow." and "Greenlight was engineered by voice: the maintainer directed the build (product decisions, specifications, build instructions, reviews and fixes) by dictating with Wispr Flow, and verified the output with tests and checks." (home footer and `config/branding.ts`, "How the demo works", README, `docs/BUILT-WITH-VOICE.md`) | **The maintainer's own statement about the maintainer's working process (DEC-157).** The product has no Wispr integration or API call (no Wispr code in the repository) |
+| Wispr Flow figures: 54,999 words dictated; 159 words per minute (shown as top 0.1%); 10,164 fixes made by Flow (7,709 words corrected, 2,455 dictionary fixes); 103 AI prompts, 94% of desktop usage; voice profile "Implementation Navigator" (README, `docs/BUILT-WITH-VOICE.md`) | Read from the maintainer's own Wispr Flow Insights screenshots `docs/screens/wispr-flow-insights.png` and `docs/screens/wispr-flow-voice-profile.png`, captured 12 Dec 2026. Account-wide desktop totals, stated as such next to the figures. No partnership or endorsement |
 | Sarvam AI (Saaras v4, Mayura v1, Bulbul v4 Flash) powers Live speech, translation and voice | Functional credit only: How the demo works > Technical details, provenance info tips, README, NOTICE/ASSETS and /diag. Adapters are in `src/speech`; parameters in `docs/PLATFORM_FACTS.md` |
 
 ## Hypotheses and targets (stated as such, not results)
@@ -88,18 +94,12 @@ The word "validated" is not used for any language pair.
 
 ## Comparisons
 
-The only comparison wording allowed is: "The published workflows we found describe mechanic-side voice and written or tap-based customer approval; we did not find a two-sided spoken-language exchange described." The competitor rows behind it (MechFlow, Grease, GarageGuru) were reported by a reviewer and are not independently verified. The app and README make no competitor claim.
+The only comparison wording allowed is: "The published workflows we found describe mechanic-side voice and written or tap-based customer approval; we did not find a two-sided spoken-language exchange described." The competitor rows behind it (MechFlow, Grease, GarageGuru) were reported by a reviewer and are not independently verified. README uses this sentence once ("Why it is different"); the app makes no competitor claim.
 
-## What Greenlight does not claim
+## Boundaries of the claims
 
-- It is not "the first" anything, and it does not claim no one else does voice for garages.
-- It does not prevent overcharging, catch dishonest mechanics, or judge whether a repair is needed or safe. There is no AI diagnosis.
-- The receipt is not legally binding, not a bill, not an invoice, not a contract and not proof of payment.
-- The meaning check does not catch every translation error, and no accuracy figure is claimed for any model.
-- Tamil strings reviewed by a native Tamil speaker (the maintainer); Hindi strings reviewed by a native Hindi speaker; Telugu strings reviewed by a native Telugu speaker. No accent support is claimed, and no claim is made about how the Telugu voice output sounds.
-- The cross-check is never called independent: both translators come from the same vendor.
-- A signed head is not proof of time: `signed_at` is the signing server's own clock.
-- No market size, garage count, user count, testimonial or adoption figure is claimed.
-- No hosted deployment is claimed.
-- No WCAG conformance is claimed (axe results only).
-- No Wispr product integration is claimed.
+- Not "the first" anything. No AI diagnosis, no judgement of whether a repair is needed or safe, and no claim to prevent overcharging or catch dishonest mechanics.
+- The receipt is a tamper-evident record of what was approved: not legally binding, not a bill, invoice or contract, not proof of payment.
+- No accuracy figure for any model; the meaning check catches the patterns it knows. No accent support, and nothing about how the Telugu voice sounds beyond one listening check.
+- The cross-check is a second pass from the same vendor, never called independent. A signed head proves origin; its `signed_at` is the signing server's own clock.
+- No market size, user count, testimonial or adoption figure; no hosted deployment; no WCAG conformance (axe results only); no Wispr product integration.

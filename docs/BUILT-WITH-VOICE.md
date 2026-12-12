@@ -4,13 +4,15 @@ Voice-directed development with Wispr Flow.
 
 Greenlight was engineered by voice. The maintainer directed the whole build by dictating with Wispr Flow: the product decisions, the specification and its invariants, each build instruction, the reviews of what came back, and the fixes. An AI coding agent carried out the instructions, and every result was checked by the project's tests and audits before it counted.
 
-<p align="center"><img src="screens/wispr-flow-insights.png" alt="Wispr Flow Insights page showing 17,202 words dictated, 153 words per minute and 2,585 fixes made by Flow" width="720"></p>
+| **54,999** | **159** | **10,164** | **103** |
+|:---:|:---:|:---:|:---:|
+| words dictated | words per minute (shown as top 0.1%) | fixes made by Flow (7,709 words corrected, 2,455 dictionary fixes) | AI prompts, 94% of desktop usage |
 
-<em>My own Wispr Flow Insights page, captured 30 Nov 2026. It shows all of my Flow dictation on desktop (17,202 words in total), not only the prompts for this repository.</em>
+Flow's voice profile for the maintainer: **"Implementation Navigator"**. These are account-wide desktop totals from the maintainer's Wispr Flow Insights page, captured 12 Dec 2026.
 
-<p align="center"><img src="screens/wispr-flow-voice-profile.png" alt="Wispr Flow Insights page, Your voice tab: the voice profile Flow generated from the author's dictation" width="720"></p>
+<p align="center"><img src="screens/wispr-flow-insights.png" alt="Wispr Flow Insights, Your usage: 159 words per minute (top 0.1%), 10,164 fixes made by Flow, 54,999 total words dictated, 103 AI prompts at 94% of desktop usage" width="720"></p>
 
-<em>The same Insights page, "Your voice" tab, captured 30 Nov 2026: the voice profile Flow generated from my dictation.</em>
+<p align="center"><img src="screens/wispr-flow-voice-profile.png" alt="Wispr Flow Insights, Your voice: the voice profile Implementation Navigator" width="720"></p>
 
 ## The loop
 
@@ -21,6 +23,6 @@ Greenlight was engineered by voice. The maintainer directed the whole build by d
 
 The product's own rule shaped the build too: rules decide, AI proposes, a person confirms.
 
-## What this is, and what it is not
+## Where Wispr Flow fits
 
-This describes the maintainer's own working process (see `docs/CLAIMS.md`). The Greenlight product has no Wispr integration and calls no Wispr API, and no partnership or endorsement is implied. Greenlight's own voice features (Tamil and Hindi speech) use Sarvam's APIs in Live mode.
+Wispr Flow is the maintainer's development tool: it is how the build was directed (see `docs/CLAIMS.md`). The Greenlight product's own voice features (Tamil, Hindi and Telugu speech) run on Sarvam's APIs in Live mode, and the product carries no Wispr code or API call; no partnership or endorsement is implied.
