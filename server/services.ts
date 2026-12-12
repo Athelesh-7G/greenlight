@@ -1,5 +1,7 @@
 // Service container: one CaseStore (single writer per case), sessions, tokens, spend guard, audio and SSE hub.
 // Every state change goes through exec() -> CaseStore.execute(); a successful append is then published.
+import { MechanicLanguageStore } from './mechanic-language.ts';
+import type { MechLang } from '../src/understand/mechanic-language.ts';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -82,6 +84,10 @@ export interface Services {
   readonly signer: HeadSigner;
   /** DEC-304: transcripts of voice command clips, by commandId (in memory, 5 min, 200 entries). */
   readonly commands: CommandRegistry;
+  /** DEC-386: each case's mechanic language, stored outside the engine (DATA_DIR/mechanic-language.json). */
+  readonly mechanicLanguage: MechanicLanguageStore;
+  /** DEC-386: the mechanic language of a case: the stored choice; Tamil for sample cases and cases without one. */
+  mechLangOf(caseId: string): MechLang;
   exec(caseId: string, command: Command): Promise<ExecuteResult>;
   customerViewFor(caseId: string): CustomerView | null;
   mechanicViewFor(caseId: string): MechanicView | null;
@@ -115,6 +121,7 @@ export async function createServices(config: Config, overrides: ServiceOverrides
   for (const r of reports) if (r.integrity === 'BROKEN') log(`case ${r.case_id} is read-only: ${r.reason ?? 'failed verification'}`);
   const sessions = await SessionStore.open(path.join(dataDir, 'sessions.json'), now, { passcode: config.garagePasscode, log });
   const tokens = await TokenStore.open(path.join(dataDir, 'tokens.json'), now);
+  const mechanicLanguage = await MechanicLanguageStore.open(path.join(dataDir, 'mechanic-language.json'));
   const spend = new SpendGuard({ file: path.join(dataDir, 'usage.jsonl'), now, dailyCapPaise: config.spendCapDailyPaise, totalCapPaise: config.spendCapTotalPaise });
   await spend.load();
   // B6: live providers exist only in live mode with a key; sample mode never builds a Sarvam client (no network).
@@ -152,6 +159,7 @@ export async function createServices(config: Config, overrides: ServiceOverrides
   const audioFor = (caseId: string) => (isSampleCase(caseId) && sampleAudio ? sampleAudio : audio);
   const hub = new SseHub();
   const gloss = config.glossEnabled ? new GlossService({ speechFor, publish: (id) => hub.publish(id), cardFor }) : null;
+  const mechLangOf = (caseId: string): MechLang => (isSampleCase(caseId) ? 'ta' : mechanicLanguage.get(caseId));
   const glossViewFor = (caseId: string) => (text: string | null | undefined, source: 'ta' | 'hi'): GlossView | null => {
     const e = gloss?.peek(caseId, text, source);
     return e ? { status: e.status, text: e.text, provenance: e.provenance ? provenanceView(e.provenance) : null, message: e.message, hash: e.hash, check_ok: e.check_ok } : null;
@@ -185,6 +193,8 @@ export async function createServices(config: Config, overrides: ServiceOverrides
     gloss,
     deletedCommands: new Map(),
     signer,
+    mechanicLanguage,
+    mechLangOf,
 
     async exec(caseId, command) {
       const r = await store.execute(caseId, command);
@@ -202,7 +212,7 @@ export async function createServices(config: Config, overrides: ServiceOverrides
       if (!v || v.state.case_id === null) return null;
       const a = audioFor(caseId);
       // DEC-236: an RO case's customer view says so (domain: 'ro'), for the customer strings; garage views are unchanged.
-      const cv = customerView(v.state, { rateCard: cardFor(caseId), speech: a.status(v.state.customer_language), integrity: v.integrity, lines: v.lines, glossFor: glossViewFor(caseId), sample: isSampleCase(caseId), scenarioId: scenarioIdOf(caseId), hasAudio: (text) => a.has(v.state.customer_language, text) });
+      const cv = customerView(v.state, { rateCard: cardFor(caseId), speech: a.status(v.state.customer_language), integrity: v.integrity, lines: v.lines, glossFor: glossViewFor(caseId), sample: isSampleCase(caseId), scenarioId: scenarioIdOf(caseId), hasAudio: (text) => a.has(v.state.customer_language, text), mechLang: mechLangOf(caseId) });
       return domainOfCase(caseId) === 'ro' ? Object.assign(cv, { domain: 'ro' as const }) : cv;
     },
 
@@ -225,6 +235,7 @@ export async function createServices(config: Config, overrides: ServiceOverrides
         gloss: library && isSampleCase(caseId) ? (text, source) => glossFor(library, speechConfig, text, source) : undefined,
         retentionDays: config.retentionDays,
         linkTtlHours: config.linkTtlHours,
+        mechLang: mechLangOf(caseId),
       });
     },
 
@@ -232,6 +243,7 @@ export async function createServices(config: Config, overrides: ServiceOverrides
       const existed = await store.remove(caseId);
       await signer.remove(caseId);
       await tokens.removeCase(caseId);
+      await mechanicLanguage.remove(caseId);
       await sessions.revokeWhere((s) => s.case_id === caseId);
       audio.dropCase(caseId);
       speech.dropCase(caseId);

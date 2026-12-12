@@ -14,6 +14,7 @@ import type { Guards } from './guards.ts';
 import { RateLimiter } from './security.ts';
 import type { Services } from './services.ts';
 import type { Lang2 } from './speech.ts';
+import { mechanicItemNames } from '../src/understand/mechanic-language.ts';
 
 const CommandIdField = z.string().regex(/^[A-Za-z0-9_:-]{1,128}$/);
 /** A command clip is short: the client auto-stops it; anything longer is not a command. */
@@ -44,7 +45,8 @@ export function lexiconFor(s: Services, caseId: string, role: 'mechanic' | 'cust
     label_en: i.labels.en,
     label_ta: i.labels.ta,
     label_hi: i.labels.hi,
-    names: role === 'mechanic' ? [...i.aliases, i.labels.en, i.labels.ta] : [...(i.aliases_hi ?? []), i.labels.hi, i.labels.en],
+    // DEC-386: a Hindi-speaking mechanic's case names items by their Hindi and Latin names.
+    names: role === 'mechanic' ? mechanicItemNames(i, s.mechLangOf(caseId)) : [...(i.aliases_hi ?? []), i.labels.hi, i.labels.en],
   }));
 }
 
@@ -107,7 +109,7 @@ export function registerVoiceRoutes(router: Router, s: Services, guards: Guards)
 
   router.post('/cases/:id/command-audio', requireGarage, raw, async (req, res) => {
     const id = withCase(req, res);
-    if (id) await transcribe(req, res, id, 'mechanic', 'ta');
+    if (id) await transcribe(req, res, id, 'mechanic', s.mechLangOf(id));
   });
 
   router.post('/me/command-audio', requireCustomer, raw, async (req, res) => {

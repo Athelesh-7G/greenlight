@@ -68,9 +68,10 @@ export const useDisplay = () => useContext(Ctx);
 export const useShowEn = () => useContext(Ctx).pref !== 'native';
 
 /** Wraps a screen: data-display drives the CSS (English-only hides the native-script half of bilingual elements). */
-export function DisplayProvider({ side, pref, children, customerNative = 'hi' }: { side: Side; pref: DisplayPref; children: ReactNode; customerNative?: 'hi' | 'te' }) {
+/** DEC-387: `mechanicNative` is 'hi' in a Hindi-speaking mechanic's case (the workspace reads Hindi); default Tamil. */
+export function DisplayProvider({ side, pref, children, customerNative = 'hi', mechanicNative = 'ta' }: { side: Side; pref: DisplayPref; children: ReactNode; customerNative?: 'hi' | 'te'; mechanicNative?: 'ta' | 'hi' }) {
   return (
-    <Ctx.Provider value={{ side, pref, native: side === 'customer' ? customerNative : 'ta' }}>
+    <Ctx.Provider value={{ side, pref, native: side === 'customer' ? customerNative : mechanicNative }}>
       <div className="bi-root" data-display={pref} data-side={side}>
         {children}
       </div>
@@ -78,9 +79,10 @@ export function DisplayProvider({ side, pref, children, customerNative = 'hi' }:
   );
 }
 
-export function DisplayToggle({ side, pref, onChange, customerNative = 'hi' }: { side: Side; pref: DisplayPref; onChange: (p: DisplayPref) => void; customerNative?: 'hi' | 'te' }) {
+export function DisplayToggle({ side, pref, onChange, customerNative = 'hi', mechanicNative = 'ta' }: { side: Side; pref: DisplayPref; onChange: (p: DisplayPref) => void; customerNative?: 'hi' | 'te'; mechanicNative?: 'ta' | 'hi' }) {
   // Lane T: a Telugu case mirrors the Hindi toggle (తెలుగు + English, తెలుగు, English).
-  const native = side === 'customer' ? (customerNative === 'te' ? { label: 'తెలుగు', lang: 'te' } : { label: 'हिंदी', lang: 'hi' }) : { label: 'தமிழ்', lang: 'ta' };
+  // DEC-387: a Hindi-speaking mechanic's case reads हिंदी + English, हिंदी, English (same stored preference).
+  const native = side === 'customer' ? (customerNative === 'te' ? { label: 'తెలుగు', lang: 'te' } : { label: 'हिंदी', lang: 'hi' }) : mechanicNative === 'hi' ? { label: 'हिंदी', lang: 'hi' } : { label: 'தமிழ்', lang: 'ta' };
   const [hint, setHint] = useState(() => (typeof window === 'undefined' ? false : hintWanted(side)));
   const change = (p: DisplayPref) => {
     setHint(false);
@@ -99,7 +101,7 @@ export function DisplayToggle({ side, pref, onChange, customerNative = 'hi' }: {
       <DisplaySegments side={side} native={native} pref={pref} onChange={change} />
       {hint && (
         <span className="display-hint" role="note" data-display-hint="yes">
-          <span lang="en">Tamil and Hindi originals are one tap away</span>
+          <span lang="en">{side === 'mechanic' && mechanicNative === 'hi' ? 'Hindi originals are one tap away' : 'Tamil and Hindi originals are one tap away'}</span>
           <button type="button" className="display-hint-close" onClick={dismiss} aria-label="Dismiss the hint">
             <Icon name="x" size={14} />
           </button>
@@ -117,9 +119,10 @@ function DisplaySegments({ side, native, pref, onChange }: { side: Side; native:
       value={pref}
       onChange={onChange}
       options={[
-        { value: 'both', label: <span><span lang={native.lang}>{native.label}</span> + <span className="seg-long">English</span><span className="seg-short" aria-hidden="true">EN</span></span> },
-        { value: 'native', label: native.label, lang: native.lang },
-        { value: 'en', label: <span><span className="seg-long">English</span><span className="seg-short" aria-hidden="true">EN</span></span>, lang: 'en' },
+        // DEC-390: the customer's choices carry data-action so a voice command can press them (navigation only).
+        { value: 'both', label: <span><span lang={native.lang}>{native.label}</span> + <span className="seg-long">English</span><span className="seg-short" aria-hidden="true">EN</span></span>, ...(side === 'customer' ? { action: 'display-both' } : {}) },
+        { value: 'native', label: native.label, lang: native.lang, ...(side === 'customer' ? { action: 'display-native' } : {}) },
+        { value: 'en', label: <span><span className="seg-long">English</span><span className="seg-short" aria-hidden="true">EN</span></span>, lang: 'en', ...(side === 'customer' ? { action: 'display-en' } : {}) },
       ]}
     />
   );

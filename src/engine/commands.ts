@@ -160,6 +160,8 @@ const RecordTurn = z.strictObject({
   actor: z.literal('mechanic'),
   source: z.enum(['stt', 'typed']),
   turn_id: z.string().regex(/^[A-Za-z0-9_.:-]{1,128}$/),
+  /** DEC-386 (additive): the mechanic's language for this turn; absent = 'ta' (every turn recorded before). */
+  language: z.enum(['ta', 'hi']).optional(),
   original_transcript: Text.optional(),
   corrected_transcript: NonBlank,
   stt: SttMeta.optional(),

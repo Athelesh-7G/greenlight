@@ -140,6 +140,8 @@ export interface CustomerView {
   readonly revision: number;
   readonly vehicle_label: string | null;
   readonly language: CustomerLanguage;
+  /** DEC-386: present ('hi') only when the case's mechanic speaks Hindi; absent = Tamil. */
+  readonly mechanic_language?: 'hi';
   readonly budget_paise: number | null;
   readonly budget: Twin | null;
   readonly items: readonly CustomerItemView[];
@@ -169,6 +171,8 @@ export interface MechanicItemView {
   readonly key: string;
   readonly label_en: string;
   readonly label_ta: string;
+  /** DEC-387: the rate card's Hindi label, only in a Hindi-speaking mechanic's case. */
+  readonly label_hi?: string;
   readonly label_customer: string;
   readonly qty: number;
   readonly unit_price_paise: number;
@@ -211,6 +215,8 @@ export interface FindingView {
   readonly key: string | null;
   readonly label_en: string | null;
   readonly label_ta: string | null;
+  /** DEC-387: the rate card's Hindi label (match findings), only in a Hindi-speaking mechanic's case. */
+  readonly label_hi?: string | null;
   readonly text: string;
   readonly start: number;
   readonly end: number;
@@ -261,9 +267,13 @@ export interface MechanicView {
   readonly case_id: string;
   readonly vehicle_label: string | null;
   readonly customer_language: CustomerLanguage;
+  /** DEC-386: present ('hi') only when the case's mechanic speaks Hindi; absent = Tamil. */
+  readonly mechanic_language?: 'hi';
   readonly customer_name: string;
   /** B8: the customer's name in Tamil script for Selvam's Tamil lines, when the case has one. */
   readonly customer_name_ta: string | null;
+  /** DEC-387: the customer's name for the Hindi lines of a Hindi-speaking mechanic's case (only then). */
+  readonly customer_name_hi?: string;
   /** B8: cases older than this are deleted automatically (GL_RETENTION_DAYS); null when unknown. */
   readonly retention_days: number | null;
   /** B8: customer link lifetime (GL_LINK_TTL_HOURS); null when unknown. */
@@ -283,7 +293,8 @@ export interface MechanicView {
   readonly feed: readonly FeedEntry[];
   readonly link: { readonly status: 'none' | 'active' | 'revoked'; readonly at: string | null };
   readonly customer_sees: Twin;
-  readonly confirmed: { readonly total_paise: number; readonly en: string; readonly ta: string; readonly customer: string } | null;
+  /** DEC-387: `hi` (the Hindi line) only in a Hindi-speaking mechanic's case. */
+  readonly confirmed: { readonly total_paise: number; readonly en: string; readonly ta: string; readonly hi?: string; readonly customer: string } | null;
   /** B4: a receipt exists (at least one confirmation, ledger intact). */
   readonly has_receipt: boolean;
   readonly speech: SpeechStatus;
@@ -304,6 +315,9 @@ export interface RateCardEntry {
   readonly key: string;
   readonly label_en: string;
   readonly label_ta: string;
+  /** DEC-387: with ?case_id= of a Hindi-speaking mechanic's case only: the Hindi label and Hindi aliases. */
+  readonly label_hi?: string;
+  readonly aliases_hi?: readonly string[];
   readonly unit_price_paise: number;
   readonly price_display: string;
   readonly aliases: readonly string[];

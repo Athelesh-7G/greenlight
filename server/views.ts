@@ -16,7 +16,7 @@ import { formatRupees } from '../src/render/numbers.ts';
 import { scenarioIdOf } from './sample.ts';
 import { budgetSet, confirmedByCustomer, confirmedNotice, FIXED_TEMPLATES, fixedTemplate, fixedTemplatesFor, itemLine, readback } from '../src/render/templates.ts';
 import { labelIn, teluguReviewState } from '../src/render/telugu.ts';
-import { extractFindings } from '../src/understand/findings.ts';
+import { extractFindingsIn, isMechLang, type MechLang } from '../src/understand/mechanic-language.ts';
 import type { Provenance } from '../src/engine/provenance.ts';
 import { provenanceView } from '../src/render/provenance-label.ts';
 import { itemSpeech, readbackSpeech } from './spoken.ts';
@@ -134,6 +134,8 @@ export interface ViewContext {
   readonly hasAudio?: (text: string) => boolean;
   /** B7: the English gloss of a Tamil or Hindi text (cache read; a miss is fetched in the background). */
   readonly glossFor?: ((text: string | null | undefined, source: 'ta' | 'hi') => GlossView | null) | undefined;
+  /** DEC-386: the case's mechanic language (absent = Tamil). */
+  readonly mechLang?: MechLang;
 }
 
 /** Questions (from QUESTION_ASKED) with the answers that reference them (ANSWER_SENT.question_id). */
@@ -153,6 +155,7 @@ export const caseRef = (caseId: string): string => createHash('sha256').update(`
 
 export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
   const lang = state.customer_language;
+  const mech: MechLang = ctx.mechLang ?? 'ta';
   const card = ctx.rateCard;
   const latest = latestSelection(state);
   const visible = items(state).filter((i) => i.state !== 'PROPOSED' && i.state !== 'REMOVED');
@@ -181,7 +184,7 @@ export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
       selectable: i.state === 'SENT' || i.state === 'REAUTH_REQUIRED',
       previous_price_paise: prev !== null && prev !== total ? prev : null,
       previous_price_display: prev !== null && prev !== total ? formatRupees(prev) : null,
-      reason: reasonOk && reason.translated_text ? { text: reason.translated_text, chip: twinFixed('reason_chip', lang, state.case_id ?? ''), provenance: translationProv(prov.reason.get(i.item_id)), gloss: gl(prov.reasonSent.get(i.item_id), 'ta') } : null,
+      reason: reasonOk && reason.translated_text ? { text: reason.translated_text, chip: twinFixed('reason_chip', lang, state.case_id ?? ''), provenance: translationProv(prov.reason.get(i.item_id)), gloss: gl(prov.reasonSent.get(i.item_id), mech) } : null,
       reason_pending: !reasonOk && !!i.source_phrase,
       line_en: itemLine('en', i, card).display,
       has_audio: can(itemSpeech(state, i, card)),
@@ -211,7 +214,7 @@ export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
     at: q.at,
     text: q.text,
     status: answers.length > 0 ? 'answered' : 'waiting',
-    answers: answers.map((a) => ({ answer_id: a.event_id, at: a.at, text: a.translated_text ?? '', label: twinFixed('answer_label', lang, state.case_id ?? ''), has_audio: !!a.translated_text && can(a.translated_text), provenance: translationProv(prov.qa.get(a.event_id)), gloss: gl(a.text, 'ta') })),
+    answers: answers.map((a) => ({ answer_id: a.event_id, at: a.at, text: a.translated_text ?? '', label: twinFixed('answer_label', lang, state.case_id ?? ''), has_audio: !!a.translated_text && can(a.translated_text), provenance: translationProv(prov.qa.get(a.event_id)), gloss: gl(a.text, mech) })),
     provenance: sttProv(prov.qa.get(q.event_id)),
     // DEC-365: a Telugu question has no English gloss (the gloss service reads Tamil or Hindi only).
     gloss: lang === 'te' ? null : gl(q.text, 'hi'),
@@ -225,6 +228,7 @@ export function customerView(state: CaseState, ctx: ViewContext): CustomerView {
     revision: state.event_count,
     vehicle_label: state.vehicle_label,
     language: lang,
+    ...(mech === 'hi' ? { mechanic_language: mech } : {}),
     budget_paise: state.budget_paise,
     budget: state.budget_paise === null ? null : { text: budgetSet(lang, state.budget_paise).display, en: budgetSet('en', state.budget_paise).display },
     items: itemViews,
@@ -262,6 +266,9 @@ function labelOf(state: CaseState, card: RateCard, itemId: string): string {
 }
 
 const customerName = (state: CaseState) => state.customer_name ?? 'Customer';
+/** DEC-387: the customer's name for Hindi lines: the default names in Devanagari, any other name as typed. */
+const HINDI_DEFAULT_NAMES: Readonly<Record<string, string>> = { Deepak: 'दीपक', Customer: 'ग्राहक' };
+export const customerNameHi = (name: string): string => HINDI_DEFAULT_NAMES[name] ?? name;
 
 function chipsFor(e: EngineEvent): string[] {
   switch (e.type) {
@@ -372,29 +379,33 @@ function customerSees(state: CaseState, card: RateCard, integrity: 'OK' | 'BROKE
 export const isCommandTurn = (turnId: string): boolean => turnId.startsWith('vc-');
 
 /** Findings from every mechanic turn (recomputed from the corrected transcript; deterministic). */
-export function findingsFor(state: CaseState, card: RateCard, lines: readonly LedgerLine[] = []): FindingView[] {
+export function findingsFor(state: CaseState, card: RateCard, lines: readonly LedgerLine[] = [], mech: MechLang = 'ta'): FindingView[] {
   // B8: a finding stays accepted once an item was proposed from it. An edited item's new version does not carry
   // finding_id (the engine's edit fold keeps the item, not the link), so the ledger's ITEM_PROPOSED entries are the
   // record of which findings were accepted; without them an edited item's finding showed as pending again.
   const accepted = new Set(items(state).map((i) => i.finding_id).filter((x): x is string => typeof x === 'string'));
+  // DEC-386: a turn is read in the language its MECHANIC_TURN recorded (the ledger is the truth); without the ledger
+  // lines, in the case's mechanic language.
+  const turnLang = new Map<string, MechLang>();
   for (const l of lines) {
-    const e = l.event as { type?: string; payload?: { item?: { finding_id?: unknown } } };
+    const e = l.event as { type?: string; payload?: { item?: { finding_id?: unknown }; turn_id?: unknown; language?: unknown } };
     if (e.type === 'ITEM_PROPOSED' && typeof e.payload?.item?.finding_id === 'string') accepted.add(e.payload.item.finding_id);
+    if (e.type === 'MECHANIC_TURN' && typeof e.payload?.turn_id === 'string' && isMechLang(e.payload.language)) turnLang.set(e.payload.turn_id, e.payload.language);
   }
   const out: FindingView[] = [];
   for (const turnId of state.turn_order) {
     // DEC-300: a spoken command recorded as its own turn (urgency evidence) is not dictation: it yields no findings.
     if (isCommandTurn(turnId)) continue;
     const turn = state.turns[turnId]!;
-    const ex = extractFindings(turn.corrected_transcript, card);
+    const ex = extractFindingsIn(turn.corrected_transcript, card, turnLang.get(turnId) ?? mech);
     const status = (id: string): FindingView['status'] => (accepted.has(id) ? 'accepted' : state.dismissed_findings[id] ? 'dismissed' : 'pending');
     for (const f of ex.findings) {
       const id = `${turnId}:f${f.index}`;
-      out.push({ finding_id: id, turn_id: turnId, kind: 'match', key: f.key, label_en: labelFor(card, f.key, 'en'), label_ta: labelFor(card, f.key, 'ta'), text: f.source_phrase, start: f.start, end: f.end, urgency: f.urgency, urgency_phrase: f.urgency_phrase, status: status(id) });
+      out.push({ finding_id: id, turn_id: turnId, kind: 'match', key: f.key, label_en: labelFor(card, f.key, 'en'), label_ta: labelFor(card, f.key, 'ta'), ...(mech === 'hi' ? { label_hi: labelFor(card, f.key, 'hi') } : {}), text: f.source_phrase, start: f.start, end: f.end, urgency: f.urgency, urgency_phrase: f.urgency_phrase, status: status(id) });
     }
     for (const u of ex.unmatched) {
       const id = `${turnId}:u${u.index}`;
-      out.push({ finding_id: id, turn_id: turnId, kind: 'unmatched', key: null, label_en: null, label_ta: null, text: u.text, start: u.start, end: u.end, urgency: 'unspecified', urgency_phrase: null, status: status(id) });
+      out.push({ finding_id: id, turn_id: turnId, kind: 'unmatched', key: null, label_en: null, label_ta: null, ...(mech === 'hi' ? { label_hi: null } : {}), text: u.text, start: u.start, end: u.end, urgency: 'unspecified', urgency_phrase: null, status: status(id) });
     }
   }
   return out;
@@ -413,10 +424,10 @@ export interface MechanicContext extends ViewContext {
   readonly linkTtlHours?: number;
 }
 
-function reasonCheckView(c: ReasonCheck | null | undefined): ReasonCheckView | null {
+function reasonCheckView(c: ReasonCheck | null | undefined, nameEn: 'Tamil' | 'Hindi' = 'Tamil'): ReasonCheckView | null {
   if (!c) return null;
   if (c.status === 'ok') return { status: 'ok', back: c.back, ok: c.check.ok, issues: c.check.issues.map((i) => ({ kind: i.kind, detail: i.detail })), ...(c.check.notices ? { notices: c.check.notices.map((n) => ({ kind: n.kind, detail: n.detail })) } : {}) };
-  if (c.status === 'skipped_cost') return { status: 'skipped_cost', back: null, ok: null, issues: [], message: 'Tamil check unavailable.' };
+  if (c.status === 'skipped_cost') return { status: 'skipped_cost', back: null, ok: null, issues: [], message: `${nameEn} check unavailable.` };
   return { status: 'failed', back: null, ok: null, issues: [], message: c.message };
 }
 
@@ -426,7 +437,8 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
   const latest = latestSelection(state);
   const reauth = items(state).some((i) => i.state === 'REAUTH_REQUIRED');
   const sum = summaryView(state, card);
-  const findings = findingsFor(state, card, ctx.lines);
+  const mech: MechLang = ctx.mechLang ?? 'ta';
+  const findings = findingsFor(state, card, ctx.lines, mech);
   const prov = provenanceIndex(ctx.lines);
   const gloss = (text: string | null | undefined, source: 'ta' | 'hi') => (text && ctx.gloss ? ctx.gloss(text, source) : null);
   const gv = (text: string | null | undefined, source: 'ta' | 'hi') => (ctx.glossFor ? ctx.glossFor(text, source) : null);
@@ -442,10 +454,11 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
     original_language: q.language,
     translated: q.translated_text,
     translation_status: q.translation_status,
-    answers: answers.map((a) => ({ answer_id: a.event_id, at: a.at, text: a.text, translated: a.translated_text ?? '', provenance: translationProv(prov.qa.get(a.event_id)), gloss_en: gloss(a.text, 'ta'), gloss: gv(a.text, 'ta') })),
+    answers: answers.map((a) => ({ answer_id: a.event_id, at: a.at, text: a.text, translated: a.translated_text ?? '', provenance: translationProv(prov.qa.get(a.event_id)), gloss_en: gloss(a.text, mech), gloss: gv(a.text, mech) })),
     provenance: (prov.qa.get(q.event_id) ?? []).map(provenanceView),
-    gloss_en: gloss(q.text, 'hi'),
-    gloss: gv(q.text, 'hi'),
+    // DEC-386: in a Hindi-speaking mechanic's case the customer writes English or Telugu: no Hindi-source gloss.
+    gloss_en: mech === 'hi' ? null : gloss(q.text, 'hi'),
+    gloss: mech === 'hi' ? null : gv(q.text, 'hi'),
   }));
   const name = customerName(state);
   const nameTa = state.customer_name_ta ?? name;
@@ -455,8 +468,10 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
     case_id: ctx.caseId,
     vehicle_label: state.vehicle_label,
     customer_language: lang,
+    ...(mech === 'hi' ? { mechanic_language: mech } : {}),
     customer_name: name,
     customer_name_ta: state.customer_name_ta ?? null,
+    ...(mech === 'hi' ? { customer_name_hi: customerNameHi(name) } : {}),
     retention_days: ctx.retentionDays ?? null,
     link_ttl_hours: ctx.linkTtlHours ?? null,
     opened_at: state.opened_at,
@@ -479,6 +494,7 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
           key: i.key,
           label_en: labelFor(card, i.key, 'en'),
           label_ta: labelFor(card, i.key, 'ta'),
+          ...(mech === 'hi' ? { label_hi: labelFor(card, i.key, 'hi') } : {}),
           label_customer: labelIn(card, i.key, lang),
           qty: i.qty,
           unit_price_paise: i.unit_price_paise,
@@ -503,10 +519,10 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
               category: parsed?.category ?? null,
               http_status: parsed?.http ?? null,
               message: parsed && r && r.status !== 'ok' ? translationMessage(parsed.category, parsed.info) : null,
-              check: r?.status === 'ok' && r.translated_text ? reasonCheckView(ctx.reasonCheck?.(i.item_id, r.translated_text)) : null,
+              check: r?.status === 'ok' && r.translated_text ? reasonCheckView(ctx.reasonCheck?.(i.item_id, r.translated_text), mech === 'hi' ? 'Hindi' : 'Tamil') : null,
               provenance: r?.status === 'ok' ? translationProv(prov.reason.get(i.item_id)) : null,
-              gloss_en: gloss(prov.reasonSent.get(i.item_id), 'ta'),
-              gloss: gv(prov.reasonSent.get(i.item_id), 'ta'),
+              gloss_en: gloss(prov.reasonSent.get(i.item_id), mech),
+              gloss: gv(prov.reasonSent.get(i.item_id), mech),
             };
           })(),
         };
@@ -520,7 +536,7 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
     has_receipt: hasConfirmation(state) && ctx.integrity === 'OK',
     confirmed:
       latest?.status === 'CONFIRMED' && !reauth && sum.total_paise > 0
-        ? { total_paise: sum.total_paise, en: confirmedByCustomer('en', name, sum.total_paise), ta: confirmedByCustomer('ta', nameTa, sum.total_paise), customer: confirmedNotice(lang, sum.total_paise).display }
+        ? { total_paise: sum.total_paise, en: confirmedByCustomer('en', name, sum.total_paise), ta: confirmedByCustomer('ta', nameTa, sum.total_paise), ...(mech === 'hi' ? { hi: confirmedByCustomer('hi', customerNameHi(name), sum.total_paise) } : {}), customer: confirmedNotice(lang, sum.total_paise).display }
         : null,
     speech: ctx.speech,
     mode: ctx.sample ? 'sample' : 'live',

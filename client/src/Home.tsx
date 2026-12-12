@@ -7,6 +7,7 @@ import { FOOTER_CREDIT, HOSTED_DEMO_LABEL, HOSTED_DEMO_TITLE, HOSTED_DEMO_URL, h
 import { Icon, type IconName } from './ui/Icon.tsx';
 import { AppBar } from './ui/components.tsx';
 import { HeroDemo } from './ui/HeroDemo.tsx';
+import { scheduleVadPreload } from './lib/voice/vad-preload.ts';
 import { Mark } from './ui/Wordmark.tsx';
 
 export const HEADLINE = "The voice-first consent layer for Bharat's service jobs.";
@@ -35,18 +36,21 @@ export function entryCards(live: LiveState): EntryCard[] | null {
 /** The repository README, copied into the client build (client/vite.config.ts), so it works offline and keyless. */
 const README_URL = '/README.md';
 
-const PublicConfig = z.object({ liveAvailable: z.boolean(), mode: z.enum(['live', 'sample']).optional(), sampleEnabled: z.boolean().optional(), liveDemoUrl: z.string().nullable().optional(), domainRo: z.literal(true).optional() });
+const PublicConfig = z.object({ liveAvailable: z.boolean(), mode: z.enum(['live', 'sample']).optional(), sampleEnabled: z.boolean().optional(), liveDemoUrl: z.string().nullable().optional(), domainRo: z.literal(true).optional(), voice: z.literal(true).optional() });
 export type LiveState = { kind: 'checking' } | { kind: 'known'; liveAvailable: boolean; mode: 'live' | 'sample'; sampleEnabled: boolean; liveDemoUrl: string | null; domainRo?: boolean } | { kind: 'unreachable' };
 
 function useLiveState(initialLive: boolean | null): LiveState {
   const [state, setState] = useState<LiveState>(initialLive === null ? { kind: 'checking' } : { kind: 'known', liveAvailable: initialLive, mode: initialLive ? 'live' : 'sample', sampleEnabled: !initialLive, liveDemoUrl: null });
   useEffect(() => {
     let cancelled = false;
+    let cancelPreload = () => undefined as void;
     fetch('/api/config', { cache: 'no-store' })
       .then(async (res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const parsed = PublicConfig.parse(await res.json());
         const url = parsed.liveDemoUrl && /^https:\/\//.test(parsed.liveDemoUrl) ? parsed.liveDemoUrl : null;
+        // DEC-389: with voice commands on, a desktop homepage warms the voice detector's files for the garage.
+        if (!cancelled && parsed.voice) cancelPreload = scheduleVadPreload('home');
         if (!cancelled) setState({ kind: 'known', liveAvailable: parsed.liveAvailable, mode: parsed.mode ?? (parsed.liveAvailable ? 'live' : 'sample'), sampleEnabled: parsed.sampleEnabled ?? !parsed.liveAvailable, liveDemoUrl: url, ...(parsed.domainRo ? { domainRo: true } : {}) });
       })
       .catch(() => {
@@ -54,6 +58,7 @@ function useLiveState(initialLive: boolean | null): LiveState {
       });
     return () => {
       cancelled = true;
+      cancelPreload();
     };
   }, []);
   return state;

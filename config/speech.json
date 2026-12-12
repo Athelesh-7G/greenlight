@@ -3,6 +3,7 @@
   "mechanic_stt": { "model": "saaras:v4", "mode": "codemix", "language_code": "ta-IN", "keyterms": false },
   "translation_stt": { "model": "saaras:v4", "mode": "transcribe", "language_code": "ta-IN", "keyterms": true },
   "customer_stt": { "model": "saaras:v4", "mode": "transcribe", "language_code": "auto", "keyterms": true },
+  "customer_command_stt": { "model": "saaras:v4", "mode": "codemix", "language_code": "customer", "keyterms": false },
   "translate": { "model": "mayura:v1", "mode": "code-mixed", "speaker_gender": "Male" },
   "translation_source": "transcribe",
   "max_record_ms": 25000,

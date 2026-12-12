@@ -38,6 +38,11 @@ function T({ k, inline = false, vars, className }: { k: StringKey; inline?: bool
   return <Tx p={vars ? fill(p, vars) : p} inline={inline} {...(className ? { className } : {})} />;
 }
 import { fill, Tx, useTxs } from '../ui/tx.tsx';
+/** DEC-386: direction lines of a Hindi-speaking mechanic's case for an English customer (English only). */
+const HI_MECH_DIR = {
+  asked: { en: 'You asked in English → Selvam reads it in Hindi' },
+  answered: { en: 'Selvam answered in Hindi → you read it in English' },
+} as const;
 
 type Step = 'items' | 'budget' | 'choose' | 'review' | 'done' | 'receipt';
 
@@ -510,9 +515,17 @@ function Questions({ view, locale }: { view: CustomerView; locale: UiLocale }) {
       <ul className="plain-list">
         {view.questions.map((q) => (
           <li key={q.question_id} className="qa">
-            <p className="hint dir-line" data-dir="out">
-              <Icon name="arrow-right" size={14} /> <T k="dirAsked" inline />
-            </p>
+            {/* DEC-386: a Hindi-speaking mechanic's case: English line for an English customer; the Telugu table's
+                lines say Tamil, so a Telugu customer gets none (config/telugu is not changed here). */}
+            {view.mechanic_language !== 'hi' ? (
+              <p className="hint dir-line" data-dir="out">
+                <Icon name="arrow-right" size={14} /> <T k="dirAsked" inline />
+              </p>
+            ) : view.language === 'en' ? (
+              <p className="hint dir-line" data-dir="out">
+                <Icon name="arrow-right" size={14} /> <Tx p={HI_MECH_DIR.asked} inline />
+              </p>
+            ) : null}
             <GlossBlock text={q.text} lang={customerNative()} gloss={q.gloss} retryUrl="/api/me/gloss/retry" className="q-text" />
             {q.provenance.length > 0 && (
               <span className="chips">
@@ -528,9 +541,15 @@ function Questions({ view, locale }: { view: CustomerView; locale: UiLocale }) {
             )}
             {q.answers.map((a) => (
               <div key={a.answer_id} className="answer">
-                <p className="hint dir-line" data-dir="in">
-                  <Icon name="arrow-left" size={14} /> <T k="dirAnswered" inline />
-                </p>
+                {view.mechanic_language !== 'hi' ? (
+                  <p className="hint dir-line" data-dir="in">
+                    <Icon name="arrow-left" size={14} /> <T k="dirAnswered" inline />
+                  </p>
+                ) : view.language === 'en' ? (
+                  <p className="hint dir-line" data-dir="in">
+                    <Icon name="arrow-left" size={14} /> <Tx p={HI_MECH_DIR.answered} inline />
+                  </p>
+                ) : null}
                 <span className="chips">
                   <Chip kind="machine">
                     <Bi hi={a.label.text} en={a.label.en} inline />

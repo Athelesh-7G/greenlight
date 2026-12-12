@@ -40,7 +40,7 @@ const S = {
   declined: { hi: 'नहीं', en: 'Declined' },
   reconnecting: { hi: 'दोबारा जुड़ रहे हैं…', en: 'Reconnecting…' },
   invalidLink: { hi: 'यह लिंक अब मान्य नहीं है। कृपया गैराज से नया लिंक माँगिए।', en: 'This link is no longer valid. Please ask the garage for a new link.' },
-  waiting: { hi: 'सेल्वम अभी काम भेज रहे हैं।', en: 'Selvam has not sent any work yet.' },
+  waiting: { hi: 'सेल्वम ने अभी तक कोई काम नहीं भेजा है।', en: 'Selvam has not sent any work yet.' },
   // Phase 2 (B5): the link can now come before the items; one line so the waiting screen is not a dead end.
   waitingNote: { hi: 'काम भेजते ही यहाँ अपने आप दिखेगा। यह पेज खुला रखिए।', en: 'The work appears here by itself as soon as he sends it. Keep this page open.' },
   back: { hi: 'पीछे', en: 'Back' },

@@ -51,9 +51,9 @@ export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
 // ---------------- Urgency and item state ----------------
 export type Urgency = 'urgent' | 'can_wait' | 'optional';
 const URGENCY: Record<Urgency, { icon: IconName; en: string; hi: string; ta: string }> = {
-  urgent: { icon: 'flag', en: 'Urgent', hi: 'ज़रूरी', ta: 'அவசரம்' },
+  urgent: { icon: 'flag', en: 'Urgent', hi: 'अर्जेंट', ta: 'அவசரம்' },
   can_wait: { icon: 'clock', en: 'Can wait', hi: 'रुक सकता है', ta: 'காத்திருக்கலாம்' },
-  optional: { icon: 'minus', en: 'Optional', hi: 'वैकल्पिक', ta: 'விருப்பம்' },
+  optional: { icon: 'minus', en: 'Optional', hi: 'ज़रूरी नहीं', ta: 'விருப்பம்' },
 };
 export function UrgencyBadge({ urgency, lang = 'en' }: { urgency: Urgency; lang?: 'en' | 'hi' | 'ta' }) {
   const u = URGENCY[urgency];
@@ -88,11 +88,11 @@ export function StateIndicator({ state, label }: { state: ItemStateKey; label?: 
 }
 
 // ---------------- Segmented control (tabs) ----------------
-export function Segmented<T extends string>({ label, value, options, onChange, size = 'md' }: { label: string; value: T; options: readonly { value: T; label: ReactNode; lang?: string }[]; onChange: (v: T) => void; size?: 'sm' | 'md' }) {
+export function Segmented<T extends string>({ label, value, options, onChange, size = 'md' }: { label: string; value: T; options: readonly { value: T; label: ReactNode; lang?: string; action?: string }[]; onChange: (v: T) => void; size?: 'sm' | 'md' }) {
   return (
     <div className={`ds-segmented ds-segmented-${size}`} role="radiogroup" aria-label={label}>
       {options.map((o) => (
-        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} {...(o.lang ? { lang: o.lang } : {})}>
+        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} {...(o.lang ? { lang: o.lang } : {})} {...(o.action ? { 'data-action': o.action } : {})}>
           {o.label}
         </button>
       ))}

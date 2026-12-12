@@ -101,7 +101,7 @@ export interface Receipt {
   readonly confirmations: readonly ConfirmationRecord[];
   readonly verification: Verification;
   readonly disclaimer: Names;
-  readonly draft_languages: readonly ['hi', 'ta'];
+  readonly draft_languages: readonly CustomerLang[];
 }
 
 export interface ReceiptExport {
@@ -123,7 +123,7 @@ export class ReceiptError extends Error {
 
 export const DISCLAIMER: Names = {
   en: 'This is a tamper-evident record of what the customer authorised by tapping Confirm. If an entry were changed after the fact, verification fails. Removing the most recent entries cannot be detected without an external reference. It is not a bill, an invoice, a contract or proof of payment.',
-  hi: 'यह एक छेड़छाड़-सूचक रिकॉर्ड है कि ग्राहक ने "पक्का करें" दबाकर क्या मंज़ूर किया। अगर बाद में किसी प्रविष्टि को बदला जाए, तो जाँच विफल हो जाती है। सबसे नई प्रविष्टियाँ हटाने का पता किसी बाहरी संदर्भ के बिना नहीं चल सकता। यह बिल, इनवॉइस, अनुबंध या भुगतान का प्रमाण नहीं है।',
+  hi: 'यह एक ऐसा रिकॉर्ड है जिसमें बदलाव होने पर पता चल जाता है। इसमें दर्ज है कि ग्राहक ने "पक्का करें" दबाकर क्या मंज़ूर किया। अगर बाद में किसी प्रविष्टि को बदला जाए, तो जाँच विफल हो जाती है। सबसे नई प्रविष्टियाँ हटाने का पता किसी बाहरी संदर्भ के बिना नहीं चल सकता। यह बिल, इनवॉइस, अनुबंध या भुगतान का प्रमाण नहीं है।',
   ta: 'இது வாடிக்கையாளர் "உறுதி செய்" அழுத்தி எதை அங்கீகரித்தார் என்பதற்கான, மாற்றம் கண்டறியக்கூடிய பதிவு. ஒரு பதிவு பின்னர் மாற்றப்பட்டால், சரிபார்ப்பு தோல்வியடையும். மிகச் சமீபத்திய பதிவுகள் நீக்கப்பட்டால், வெளிப்புறக் குறிப்பு இல்லாமல் அதைக் கண்டறிய முடியாது. இது பில், இன்வாய்ஸ், ஒப்பந்தம் அல்லது பணம் செலுத்தியதற்கான சான்று அல்ல.',
 };
 
@@ -311,14 +311,14 @@ const RECEIPT_BASE: Readonly<Record<Lang, Wording>> = {
     a_error: 'कुछ गड़बड़ हुई। फिर से कोशिश करें।',
     a_loading: 'रसीद खुल रही है…',
     none_yet: 'अभी कुछ पक्का नहीं हुआ है। ग्राहक के "पक्का करें" दबाने के बाद रसीद दिखेगी।',
-    draft_note: 'हिंदी पाठ ड्राफ़्ट है; मूल वक्ता से जाँच बाकी है।',
+    draft_note: '',
     sealed: 'रिकॉर्ड सील हुआ',
     approved_by: 'ग्राहक के अपने "पक्का करें" टैप से मंज़ूर',
     fingerprint: 'फ़िंगरप्रिंट',
     copy_fp: 'फ़िंगरप्रिंट कॉपी करें',
     fp_copied: 'फ़िंगरप्रिंट कॉपी हो गया',
     check_fp: '/verify पर जाँचें',
-    short_note: 'मंज़ूर किए गए काम का छेड़छाड़-सूचक रिकॉर्ड। यह बिल या अनुबंध नहीं है।',
+    short_note: 'मंज़ूर किए गए काम का रिकॉर्ड, जिसमें कोई भी बदलाव होने पर पता चल जाता है। यह बिल या अनुबंध नहीं है।',
   },
   ta: {
     title: 'Greenlight பதிவு',
@@ -372,7 +372,7 @@ const RECEIPT_BASE: Readonly<Record<Lang, Wording>> = {
     a_error: 'ஏதோ தவறு நடந்தது. மீண்டும் முயலுங்கள்.',
     a_loading: 'ரசீது திறக்கிறது…',
     none_yet: 'இன்னும் எதுவும் உறுதி செய்யப்படவில்லை. வாடிக்கையாளர் "உறுதி செய்" அழுத்திய பிறகு ரசீது வரும்.',
-    draft_note: 'தமிழ் உரை வரைவு; தாய்மொழியாளர் சரிபார்ப்பு நிலுவையில் உள்ளது.',
+    draft_note: '',
     sealed: 'பதிவு முத்திரையிடப்பட்டது',
     approved_by: 'வாடிக்கையாளரின் சொந்த "உறுதி செய்" தட்டலால் அங்கீகரிக்கப்பட்டது',
     fingerprint: 'கைரேகைக் குறியீடு',
@@ -562,7 +562,7 @@ export function buildReceipt(lines: readonly ChainLine[], card: RateCard | null,
     confirmations: folded.confirmations,
     verification: { ledger_length: lines.length, head_hash: head, record_code: head.slice(0, 8), genesis_hash: GENESIS_HASH, algorithm: CHAIN_ALGORITHM },
     disclaimer: DISCLAIMER,
-    draft_languages: ['hi', 'ta'],
+    draft_languages: [],
   };
 }
 

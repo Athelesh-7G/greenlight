@@ -10,6 +10,7 @@ import { VoiceController } from './controller.ts';
 import { Listener, NOTICE, type ListenPhase, type ListenState, type SpeechSource } from './listener.ts';
 import { VoiceFeed } from './VoiceFeed.tsx';
 import { NarrowVoice, useNarrow } from './MobileVoice.tsx';
+import { awaitVadPreload, scheduleVadPreload } from './vad-preload.ts';
 import '../../design/voice.css';
 
 export { caseIdFromPath, DEDUP_MS } from './controller.ts';
@@ -34,7 +35,8 @@ export function appAudioBusy(doc: Document = document): string | null {
   return null;
 }
 
-export function VoiceLayer({ side, source }: { side: Side; source?: () => Promise<SpeechSource> }) {
+/** DEC-387: `heardLang` is the language of the mechanic's own words ('hi' in a Hindi-speaking mechanic's case). */
+export function VoiceLayer({ side, source, heardLang = 'ta' }: { side: Side; source?: () => Promise<SpeechSource>; heardLang?: 'ta' | 'hi' }) {
   const [flags, setFlags] = useState<{ voice: boolean; debug: boolean }>({ voice: false, debug: false });
   useEffect(() => {
     let live = true;
@@ -46,7 +48,7 @@ export function VoiceLayer({ side, source }: { side: Side; source?: () => Promis
       live = false;
     };
   }, []);
-  return flags.voice ? <ContinuousVoice side={side} debug={flags.debug} {...(source ? { source } : {})} /> : null;
+  return flags.voice ? <ContinuousVoice side={side} heardLang={heardLang} debug={flags.debug} {...(source ? { source } : {})} /> : null;
 }
 
 /** DEC-307 (GL_VOICE_DEBUG=1 only): typed text registered like a transcript; no speech-to-text, no spend. */
@@ -97,9 +99,20 @@ export async function uploadCommand(base: string, wav: Blob, ms: number): Promis
   return { transcript: body.transcript, commandId: body.commandId };
 }
 
-const loadVad = async (): Promise<SpeechSource> => (await import('./vad-source.ts')).createVadSource();
+// DEC-389: a background preload still running is awaited first (capped), so the tap never downloads the files twice.
+const loadVad = async (): Promise<SpeechSource> => {
+  await awaitVadPreload();
+  return (await import('./vad-source.ts')).createVadSource();
+};
+// DEC-390: the customer's detector ends a command after a shorter silence; the garage keeps the library default.
+const loadVadFor = async (side: Side): Promise<SpeechSource> => {
+  if (side !== 'customer') return loadVad();
+  await awaitVadPreload();
+  const m = await import('./vad-source.ts');
+  return m.createVadSource({ redemptionMs: m.CUSTOMER_REDEMPTION_MS });
+};
 
-export function ContinuousVoice({ side, source = loadVad, debug = false }: { side: Side; source?: () => Promise<SpeechSource>; debug?: boolean }) {
+export function ContinuousVoice({ side, source = loadVad, debug = false, heardLang = 'ta' }: { side: Side; source?: () => Promise<SpeechSource>; debug?: boolean; heardLang?: 'ta' | 'hi' }) {
   const listenerRef = useRef<Listener | null>(null);
   const ctl = useMemo(
     () =>
@@ -113,7 +126,8 @@ export function ContinuousVoice({ side, source = loadVad, debug = false }: { sid
   const [state, setState] = useState<ListenState>({ phase: 'off', clips: 0 });
   const listener = useMemo(() => {
     const l = new Listener({
-      source,
+      source: source === loadVad ? () => loadVadFor(side) : source,
+      onClip: () => ctl.prefetchLexicon(),
       upload: async (wav, ms) => {
         const b = ctl.base();
         return b ? uploadCommand(b, wav, ms) : { error: 'Open a case first.' };
@@ -125,8 +139,10 @@ export function ContinuousVoice({ side, source = loadVad, debug = false }: { sid
     });
     listenerRef.current = l;
     return l;
-  }, [ctl, source]);
+  }, [ctl, source, side]);
   useEffect(() => () => void listener.stop(), [listener]);
+  // DEC-389: only where the real detector would load (an injected source, as in tests, never preloads).
+  useEffect(() => (source === loadVad ? scheduleVadPreload(side === 'mechanic' ? 'garage' : 'customer') : undefined), [source, side]);
 
   const on = state.phase !== 'off' && state.phase !== 'error';
   const resumable = state.phase === 'paused' && state.notice === NOTICE.hidden;
@@ -136,10 +152,12 @@ export function ContinuousVoice({ side, source = loadVad, debug = false }: { sid
     return (
       <NarrowVoice
         side={side}
+        heardLang={heardLang}
         feed={ctl.feed}
         on={on}
         resumable={resumable}
         notice={state.notice}
+        startingText={state.phase === 'starting' ? PHASE_TEXT.starting : undefined}
         onToggle={() => void (resumable ? listener.resume() : on ? listener.stop() : listener.start())}
         onUndo={() => void ctl.undoByTap()}
         debugBox={debug ? <DebugText ctl={ctl} /> : null}
@@ -148,7 +166,7 @@ export function ContinuousVoice({ side, source = loadVad, debug = false }: { sid
   return (
     <div className={`voice-layer voice-layer-${side}`} data-voice-layer={side}>
       <div className="voice-panel">
-        <VoiceFeed store={ctl.feed} lang={side === 'mechanic' ? 'ta' : 'hi'} onUndo={() => void ctl.undoByTap()}>
+        <VoiceFeed store={ctl.feed} lang={side === 'mechanic' ? heardLang : 'hi'} onUndo={() => void ctl.undoByTap()}>
           {debug ? <DebugText ctl={ctl} /> : null}
         </VoiceFeed>
       </div>

@@ -38,7 +38,7 @@ async function printChecks(p: Page): Promise<Record<string, boolean>> {
       receipt_present: !!rec,
       no_visible_buttons: ![...document.querySelectorAll('button')].some(vis),
       no_visible_actions: ![...document.querySelectorAll('.no-print')].some(vis),
-      disclaimer: /tamper-evident|छेड़छाड़-सूचक/.test(t),
+      disclaimer: /tamper-evident|बदलाव होने पर पता चल जाता है/.test(t),
       fingerprint: !!document.querySelector('[data-fingerprint]') && vis(document.querySelector('[data-fingerprint]')),
       technical_printed: !!document.querySelector('.print-only') && vis(document.querySelector('.print-only')),
       white_background: bg === 'rgb(255, 255, 255)',
