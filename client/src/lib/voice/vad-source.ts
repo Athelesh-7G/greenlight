@@ -9,8 +9,12 @@ export const VAD_BASE = '/vad/';
 
 const micStream = () => navigator.mediaDevices.getUserMedia({ audio: { ...AUDIO.constraints } });
 
+/** The detector library's chunk (code only: importing it opens no microphone and no AudioContext). DEC-389 preloads
+ *  it through this same import, so the tap reuses the loaded module. */
+export const loadVadLibrary = () => import('@ricky0123/vad-web');
+
 export async function createVadSource(): Promise<SpeechSource> {
-  const { MicVAD } = await import('@ricky0123/vad-web');
+  const { MicVAD } = await loadVadLibrary();
   let cb: SpeechCallbacks | null = null;
   const vad = await MicVAD.new({
     model: 'v5',

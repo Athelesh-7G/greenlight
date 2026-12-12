@@ -137,11 +137,13 @@ export function NarrowVoice(props: {
   on: boolean;
   resumable: boolean;
   notice: string | undefined;
+  /** DEC-389: while the detector is getting ready after the tap, the existing "Starting…" line shows as the toast. */
+  startingText?: string | undefined;
   onToggle: () => void;
   onUndo: () => void;
   debugBox: ReactNode;
 }) {
-  const { side, feed, on, resumable, notice, onToggle, onUndo, debugBox } = props;
+  const { side, feed, on, resumable, notice, startingText, onToggle, onUndo, debugBox } = props;
   const entries = useSyncExternalStore(feed.subscribe, feed.snapshot, feed.snapshot);
   const [sheet, setSheet] = useState(false);
   const [toast, setToast] = useState<FeedEntry | null>(null);
@@ -176,10 +178,14 @@ export function NarrowVoice(props: {
   const label = resumable ? 'Resume listening' : on ? 'Stop listening' : 'Start listening';
   return (
     <div className={`voice-narrow voice-narrow-${side}`} data-voice-layer={side} data-voice-narrow>
-      {(notice || (toast && !sheet)) && (
+      {(notice || (startingText && !sheet) || (toast && !sheet)) && (
         <div className="voice-toast" data-voice="toast" role="status" aria-live="polite">
           {notice ? (
             <p className="voice-toast-result">{notice}</p>
+          ) : startingText ? (
+            <p className="voice-toast-result" data-voice-starting>
+              {startingText}
+            </p>
           ) : toast ? (
             <>
               {toast.heard && (

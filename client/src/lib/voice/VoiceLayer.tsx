@@ -10,6 +10,7 @@ import { VoiceController } from './controller.ts';
 import { Listener, NOTICE, type ListenPhase, type ListenState, type SpeechSource } from './listener.ts';
 import { VoiceFeed } from './VoiceFeed.tsx';
 import { NarrowVoice, useNarrow } from './MobileVoice.tsx';
+import { awaitVadPreload, scheduleVadPreload } from './vad-preload.ts';
 import '../../design/voice.css';
 
 export { caseIdFromPath, DEDUP_MS } from './controller.ts';
@@ -98,7 +99,11 @@ export async function uploadCommand(base: string, wav: Blob, ms: number): Promis
   return { transcript: body.transcript, commandId: body.commandId };
 }
 
-const loadVad = async (): Promise<SpeechSource> => (await import('./vad-source.ts')).createVadSource();
+// DEC-389: a background preload still running is awaited first (capped), so the tap never downloads the files twice.
+const loadVad = async (): Promise<SpeechSource> => {
+  await awaitVadPreload();
+  return (await import('./vad-source.ts')).createVadSource();
+};
 
 export function ContinuousVoice({ side, source = loadVad, debug = false, heardLang = 'ta' }: { side: Side; source?: () => Promise<SpeechSource>; debug?: boolean; heardLang?: 'ta' | 'hi' }) {
   const listenerRef = useRef<Listener | null>(null);
@@ -128,6 +133,8 @@ export function ContinuousVoice({ side, source = loadVad, debug = false, heardLa
     return l;
   }, [ctl, source]);
   useEffect(() => () => void listener.stop(), [listener]);
+  // DEC-389: only where the real detector would load (an injected source, as in tests, never preloads).
+  useEffect(() => (source === loadVad ? scheduleVadPreload(side === 'mechanic' ? 'garage' : 'customer') : undefined), [source, side]);
 
   const on = state.phase !== 'off' && state.phase !== 'error';
   const resumable = state.phase === 'paused' && state.notice === NOTICE.hidden;
@@ -142,6 +149,7 @@ export function ContinuousVoice({ side, source = loadVad, debug = false, heardLa
         on={on}
         resumable={resumable}
         notice={state.notice}
+        startingText={state.phase === 'starting' ? PHASE_TEXT.starting : undefined}
         onToggle={() => void (resumable ? listener.resume() : on ? listener.stop() : listener.start())}
         onUndo={() => void ctl.undoByTap()}
         debugBox={debug ? <DebugText ctl={ctl} /> : null}
