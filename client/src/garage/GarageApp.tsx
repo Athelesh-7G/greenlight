@@ -28,6 +28,7 @@ import { ComputedChip, ProvChip, SampleBanner, WhatsReal } from '../ui/Provenanc
 import { DisplayProvider, DisplayToggle, GlossBlock, useDisplay, useDisplayPref } from '../ui/bilingual.tsx';
 import { fill, Tx, txs, type Pair } from '../ui/tx.tsx';
 import { DOMAIN_FORM, DOMAIN_LABEL, feedChip, forDomain, forTelugu, G, type GarageDomain, type GKey } from './strings.ts';
+import { forHindiMechanic, type HiCustomer } from './hindi-mechanic-strings.ts';
 import { domainOfCase } from '../../../src/understand/domain-pack.ts';
 import { InfoTip } from '../ui/InfoTip.tsx';
 import { priceSanity } from './price-sanity.ts';
@@ -84,16 +85,21 @@ function useCmd(override?: (v: MechanicView) => void) {
 }
 
 // ---------------- B8: bilingual strings with the customer's name filled in ----------------
-const NamesCtx = createContext<{ name: string; nameTa: string; domain?: GarageDomain; te?: boolean }>({ name: 'Deepak', nameTa: 'தீபக்' });
+// DEC-386: `mech` is present ('hi') only in a Hindi-speaking mechanic's case, with its customer language `cust`.
+const NamesCtx = createContext<{ name: string; nameTa: string; domain?: GarageDomain; te?: boolean; mech?: 'hi'; cust?: HiCustomer }>({ name: 'Deepak', nameTa: 'தீபக்' });
+/** DEC-386: the case's mechanic language, for the `lang` of his own words and the language-specific controls. */
+function useMechLang(): 'ta' | 'hi' {
+  return useContext(NamesCtx).mech ?? 'ta';
+}
 /** DEC-236: the RO service is offered only with GL_DOMAIN_RO=1 (/api/config shows domainRo: true only then). */
 const roOffered = (config: unknown): boolean => (config as { domainRo?: unknown } | null)?.domainRo === true;
 /** Lane T (DEC-367): Telugu is a choice only when /api/config says telugu: true (the server's review gate). */
 const teluguOffered = (config: unknown): boolean => (config as { telugu?: unknown } | null)?.telugu === true;
 const teluguDraft = (config: unknown): boolean => (config as { teluguDraft?: unknown } | null)?.teluguDraft === true;
 function useG() {
-  const { domain = 'garage', te = false, ...names } = useContext(NamesCtx);
+  const { domain = 'garage', te = false, mech, cust = 'en', ...names } = useContext(NamesCtx);
   const d = useDisplay();
-  const p = (k: GKey, vars: Readonly<Record<string, string | number>> = {}): Pair => fill(forTelugu(k, forDomain(G[k], domain), te), { ...names, ...vars });
+  const p = (k: GKey, vars: Readonly<Record<string, string | number>> = {}): Pair => fill(mech === 'hi' ? forHindiMechanic(k, forDomain(G[k], domain), cust) : forTelugu(k, forDomain(G[k], domain), te), { ...names, ...vars });
   return { p, s: (k: GKey, vars?: Readonly<Record<string, string | number>>) => txs(p(k, vars), d.pref, 'ta') };
 }
 function GT({ k, vars, inline = false, className }: { k: GKey; vars?: Readonly<Record<string, string | number>>; inline?: boolean; className?: string }) {
@@ -102,7 +108,9 @@ function GT({ k, vars, inline = false, className }: { k: GKey; vars?: Readonly<R
 }
 /** An item name: Tamil from the rate card with the English name beneath (per the display choice). */
 function ItemName({ ta, en }: { ta: string | null; en: string | null }) {
-  return <Tx p={{ en: en ?? ta ?? '', ...(ta ? { ta } : {}) }} className="item-name" />;
+  // DEC-386: a Hindi-speaking mechanic is not shown Tamil item names: the English name only.
+  const hi = useMechLang() === 'hi';
+  return <Tx p={{ en: en ?? ta ?? '', ...(ta && !hi ? { ta } : {}) }} className="item-name" />;
 }
 
 type Urgency = 'urgent' | 'can_wait' | 'unspecified';
@@ -257,10 +265,18 @@ function CaseList() {
     if (config && !ro && domain === 'ro') setDomain('garage');
   }, [config, ro]);
   const [lang, setLang] = useState<'hi' | 'en' | 'te'>('hi');
+  // DEC-386: the mechanic's language, per case: Tamil (default) or Hindi; garage only, Live mode only (the Guided demo
+  // replays a Tamil mechanic). A Hindi mechanic's customer is English or Telugu, never Hindi.
+  const [mechState, setMech] = useState<'ta' | 'hi'>('ta');
+  const hindiOffered = (config as { mode?: unknown } | null)?.mode === 'live' && formDomain === 'garage';
+  const mech: 'ta' | 'hi' = hindiOffered ? mechState : 'ta';
   // Default stays Hindi; if Telugu stops being offered, a Telugu choice falls back to Hindi.
   useEffect(() => {
-    if (config && !teluguOffered(config) && lang === 'te') setLang('hi');
-  }, [config, lang]);
+    if (config && !teluguOffered(config) && lang === 'te') setLang(mech === 'hi' ? 'en' : 'hi');
+  }, [config, lang, mech]);
+  useEffect(() => {
+    if (mech === 'hi' && lang === 'hi') setLang('en');
+  }, [mech, lang]);
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -291,6 +307,7 @@ function CaseList() {
             const r = await cmd<{ case_id: string }>('POST', '/api/cases', {
               vehicle_label: vehicle.trim(),
               customer_language: lang,
+              ...(mech === 'hi' ? { mechanic_language: mech } : {}),
               ...(ro ? { domain: formDomain } : {}),
               ...(name.trim() ? { customer_name: name.trim() } : {}),
               ...(nameTa.trim() ? { customer_name_ta: nameTa.trim() } : {}),
@@ -325,12 +342,27 @@ function CaseList() {
             <span>Customer name in Tamil script (for your Tamil lines)</span>
             <input lang="ta" value={nameTa} onChange={(e) => setNameTa(e.target.value)} maxLength={60} />
           </label>
+          {hindiOffered && (
+            <div className="field">
+              <span>Mechanic speaks</span>
+              <div className="segmented" role="group" aria-label="Mechanic speaks" data-mechanic-language-field="yes">
+                <button type="button" aria-pressed={mech === 'ta'} onClick={() => setMech('ta')} data-mechanic-language="ta">
+                  <span lang="ta">தமிழ்</span> · Tamil
+                </button>
+                <button type="button" aria-pressed={mech === 'hi'} onClick={() => setMech('hi')} data-mechanic-language="hi">
+                  <span lang="hi">हिन्दी</span> · Hindi
+                </button>
+              </div>
+            </div>
+          )}
           <div className="field">
             <span>Customer language</span>
             <div className="segmented" role="group" aria-label="Customer language">
-              <button type="button" aria-pressed={lang === 'hi'} onClick={() => setLang('hi')} lang="hi">
-                हिन्दी
-              </button>
+              {mech !== 'hi' && (
+                <button type="button" aria-pressed={lang === 'hi'} onClick={() => setLang('hi')} lang="hi">
+                  हिन्दी
+                </button>
+              )}
               <button type="button" aria-pressed={lang === 'en'} onClick={() => setLang('en')}>
                 English
               </button>
@@ -445,6 +477,7 @@ export function TamilComposer({
   hint?: GKey | null;
   sample?: SampleSource | null;
 }) {
+  const mechLang = useMechLang();
   const { s } = useG();
   // Finale Phase 1 (fix 6): an unsent transcript restored after a refresh (never when the parent passes text to edit).
   const restored = useMemo(() => (persist && initialText === null ? loadDraft('garage', caseId, persist) : null), [persist, caseId, initialText]);
@@ -656,7 +689,7 @@ export function TamilComposer({
               <Icon name="history" size={16} /> <GT k="draftRestored" inline />
             </p>
           )}
-          <TranscriptBox label={<GT k={draft.original === null ? 'typeLabel' : 'checkLabel'} />} lang="ta" value={draft.text} onChange={(text) => setDraft({ ...draft, text })} heard={draft.original} autoFocus={initialText !== null} />
+          <TranscriptBox label={<GT k={draft.original === null ? 'typeLabel' : 'checkLabel'} />} lang={mechLang} value={draft.text} onChange={(text) => setDraft({ ...draft, text })} heard={draft.original} autoFocus={initialText !== null} />
           {gloss && display.pref !== 'native' && <TranscriptGloss text={gloss} />}
           <div className="actions">
             <Button
@@ -716,6 +749,7 @@ function ownWords(text: string, start: number, end: number): { before: string; h
 }
 
 function FindingCard({ caseId, f, transcript, card, onError }: { caseId: string; f: FindingView; transcript: string; card: RateCard; onError: (s: string | null) => void }) {
+  const mechLang = useMechLang();
   const cmd = useCmd();
   const { s } = useG();
   const [qty, setQty] = useState(1);
@@ -765,7 +799,7 @@ function FindingCard({ caseId, f, transcript, card, onError }: { caseId: string;
         <span className="ws-own-label">
           <GT k="youSaid" inline />
         </span>
-        <p lang="ta" className="transcript">
+        <p lang={mechLang} className="transcript">
           {words.before}
           <mark>{words.hit}</mark>
           {words.after}
@@ -778,7 +812,7 @@ function FindingCard({ caseId, f, transcript, card, onError }: { caseId: string;
               <div className="field">
                 <span>
                   <GT k="urgency" inline />
-                  {f.urgency !== 'unspecified' && f.urgency_phrase ? <span lang="ta"> ({f.urgency_phrase})</span> : null}
+                  {f.urgency !== 'unspecified' && f.urgency_phrase ? <span lang={mechLang}> ({f.urgency_phrase})</span> : null}
                 </span>
                 <UrgencyPicker value={urgency} onChange={setUrgency} />
               </div>
@@ -1059,7 +1093,9 @@ interface CheckView {
   notices?: readonly { kind: string; detail: string }[] | undefined;
 }
 /** Finale Phase 2 (A3): the deterministic screens get a bilingual line; the older meaning checks name what changed in English. */
-function riskKey(i: { kind: string; detail: string }): GKey | null {
+function riskKey(i: { kind: string; detail: string }, mech: 'ta' | 'hi' = 'ta'): GKey | null {
+  // DEC-386: a Hindi case's script screen names its own problem in the detail (Telugu with Hindi letters).
+  if (mech === 'hi' && i.kind === 'script_leak') return null;
   if (i.kind === 'sensitive_added') return 'riskSensitiveAdded';
   if (i.kind === 'source_mismatch') return 'riskSource';
   if (i.kind === 'added_content') return i.detail.startsWith('Read back') ? 'riskAddedBack' : 'riskAddedHindi';
@@ -1067,11 +1103,12 @@ function riskKey(i: { kind: string; detail: string }): GKey | null {
   return null;
 }
 function Issues({ issues }: { issues: CheckView['issues'] }) {
+  const mech = useMechLang();
   // The check's details are English (they name what changed); the heading above them is bilingual.
   return (
     <ul lang="en">
       {issues.map((i) => {
-        const k = riskKey(i);
+        const k = riskKey(i, mech);
         return (
           <li key={i.kind + i.detail} data-issue={i.kind}>
             {k ? <GT k={k} /> : i.detail}
@@ -1115,6 +1152,7 @@ function Notices({ check }: { check: CheckView | null | undefined }) {
 /** Batch E (E3, DEC-190): `foldCheck` (Live cases) puts a passing Tamil check inside the (i) of "Machine-translated ·
  * Deepak sees"; it stays inline when a detector warns, when the check did not run or failed, or when there is no (i). */
 export function ReasonBlock({ caseId, item, foldCheck = false }: { caseId: string; item: MechanicItemView; customer?: string; foldCheck?: boolean }) {
+  const mechLang = useMechLang();
   const cmd = useCmd();
   const r = item.reason;
   const [phase, setPhase] = useState<{ kind: 'idle' } | { kind: 'busy'; what: 'preview' | 'apply' | 'check' } | { kind: 'preview'; preview_id: string; translated: string; back: string | null; check: CheckView } | { kind: 'error'; message: string; retry: () => void }>({ kind: 'idle' });
@@ -1150,7 +1188,7 @@ export function ReasonBlock({ caseId, item, foldCheck = false }: { caseId: strin
         <Chip kind="said">
           <GT k="selvamSaid" inline />
         </Chip>
-        <GlossBlock text={r.source} lang="ta" gloss={r.gloss} retryUrl={`/api/cases/${caseId}/gloss/retry`} />
+        <GlossBlock text={r.source} lang={mechLang} gloss={r.gloss} retryUrl={`/api/cases/${caseId}/gloss/retry`} />
       </div>
       {r.status === 'ok' && (
         <div className={`seen${warn ? ' warn' : ''}`}>
@@ -1166,7 +1204,7 @@ export function ReasonBlock({ caseId, item, foldCheck = false }: { caseId: strin
                     <dt>
                       <GT k="tamilCheck" inline />
                     </dt>
-                    <dd lang="ta" data-reason-check="in-info">
+                    <dd lang={mechLang} data-reason-check="in-info">
                       {r.check.back}
                     </dd>
                   </>
@@ -1181,7 +1219,7 @@ export function ReasonBlock({ caseId, item, foldCheck = false }: { caseId: strin
               <strong>
                 <GT k="tamilCheck" inline />:
               </strong>{' '}
-              <span lang="ta">{r.check.back}</span>
+              <span lang={mechLang}>{r.check.back}</span>
             </span>
           )}
           {r.check?.status === 'ok' && <Notices check={{ ok: r.check.ok ?? true, issues: r.check.issues, ...(r.check.notices ? { notices: r.check.notices } : {}) }} />}
@@ -1240,7 +1278,7 @@ export function ReasonBlock({ caseId, item, foldCheck = false }: { caseId: strin
             <span className="label">
               <GT k="tamilCheck" inline />
             </span>
-            {phase.back ? <span lang="ta">{phase.back}</span> : <GT k="noTamilCheck" />}
+            {phase.back ? <span lang={mechLang}>{phase.back}</span> : <GT k="noTamilCheck" />}
           </div>
           <Notices check={phase.check} />
           {!phase.check.ok && (
@@ -1439,6 +1477,7 @@ interface AnswerPreview {
 }
 
 export function QuestionCard({ caseId, q, onError, sample = null, primary = false, persist = false }: { caseId: string; q: MechanicQuestionView; customer?: string; onError: (s: string | null) => void; sample?: SampleSource | null; primary?: boolean; persist?: boolean }) {
+  const mechLang = useMechLang();
   const display = useDisplay();
   const cmd = useCmd();
   // Finale Phase 1 (fix 6): the unsent answer preview survives a refresh (text, ids and the check; the server keeps the
@@ -1489,7 +1528,7 @@ export function QuestionCard({ caseId, q, onError, sample = null, primary = fals
         ))}
       </span>
       {q.translated ? (
-        <GlossBlock text={q.translated} lang="ta" gloss={q.gloss} retryUrl={`/api/cases/${caseId}/gloss/retry`} className="q-text" />
+        <GlossBlock text={q.translated} lang={mechLang} gloss={q.gloss} retryUrl={`/api/cases/${caseId}/gloss/retry`} className="q-text" />
       ) : (
         <p className="q-text">
           <GT k="qNotTranslated" />
@@ -1509,7 +1548,7 @@ export function QuestionCard({ caseId, q, onError, sample = null, primary = fals
           <Chip kind="said">
             <GT k="youAnswered" inline />
           </Chip>
-          <GlossBlock text={a.text} lang="ta" gloss={a.gloss} retryUrl={`/api/cases/${caseId}/gloss/retry`} />
+          <GlossBlock text={a.text} lang={mechLang} gloss={a.gloss} retryUrl={`/api/cases/${caseId}/gloss/retry`} />
           <span className="chips">
             <Chip kind="machine">
               <GT k="customerHears" inline />
@@ -1527,7 +1566,7 @@ export function QuestionCard({ caseId, q, onError, sample = null, primary = fals
               <GT k="yourAnswer" inline />
             </span>
             {/* B9: Selvam's own words under review (like the transcript field); the English gloss comes with the sent answer. */}
-            <p lang="ta" data-bilingual-exempt="own-words">
+            <p lang={mechLang} data-bilingual-exempt="own-words">
               {preview.text}
             </p>
             {previewGloss && display.pref !== 'native' && <TranscriptGloss text={previewGloss} />}
@@ -1541,7 +1580,7 @@ export function QuestionCard({ caseId, q, onError, sample = null, primary = fals
             <span className="label">
               <Icon name="swap" size={16} /> <GT k="tamilCheckBack" inline />
             </span>
-            {preview.back ? <p lang="ta">{preview.back}</p> : <GT k="noTamilCheck" />}
+            {preview.back ? <p lang={mechLang}>{preview.back}</p> : <GT k="noTamilCheck" />}
           </div>
           <div>
             <span className="label">
@@ -1992,7 +2031,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
   if (!view) return shell(<Skeleton lines={5} label={G.loadingCase.en} />);
 
   const caseDomain = domainOfCase(view.case_id);
-  const names = { name: view.customer_name, nameTa: view.customer_name_ta ?? view.customer_name, ...(caseDomain === 'ro' ? { domain: caseDomain } : {}), ...(view.customer_language === 'te' ? { te: true } : {}) };
+  const names = { name: view.customer_name, nameTa: view.customer_name_ta ?? view.customer_name, ...(caseDomain === 'ro' ? { domain: caseDomain } : {}), ...(view.customer_language === 'te' ? { te: true } : {}), ...(view.mechanic_language === 'hi' ? { mech: 'hi' as const, cust: (view.customer_language === 'te' ? 'te' : 'en') as HiCustomer } : {}) };
   const drafts = view.items.filter((i) => i.state === 'PROPOSED');
   const activeSel = view.selection?.status === 'ACTIVE' ? view.selection : null;
   const inSel = (id: string) => !!activeSel && (activeSel.items.some((i) => i.item_id === id) || activeSel.deferred.some((d) => d.item_id === id));
@@ -2022,7 +2061,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
           sample={scenario ? { clip: scenario.findings, texts: [] } : null}
           listen
           persist={view.mode === 'sample' ? null : 'findings'}
-          liveClip={view.mode !== 'sample' && flags.live_clip}
+          liveClip={view.mode !== 'sample' && flags.live_clip && view.mechanic_language !== 'hi'}
           useLabel="useTranscript"
           onUse={async (text, draftId, commandId) => {
             const run = getVoiceRun();
@@ -2054,7 +2093,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
                     <ProvChip key={i} p={pv} />
                   ))}
               </span>
-              <p lang="ta" className="transcript-saved">
+              <p lang={view.mechanic_language ?? 'ta'} className="transcript-saved">
                 {t.corrected_transcript}
               </p>
             </li>
