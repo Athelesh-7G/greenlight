@@ -8,31 +8,40 @@ import type { Command } from '../src/engine/commands.ts';
 import type { Provenance } from '../src/engine/provenance.ts';
 import type { ExecuteResult } from '../src/ledger/case-store.ts';
 import type { RateCard } from '../src/engine/rate-card.ts';
+import { DOMAINS, type Domain } from '../src/understand/domain-pack.ts';
 import type { CaseState } from '../src/engine/state.ts';
 import { formatRupees } from '../src/render/numbers.ts';
+import { labelIn, teluguReviewState } from '../src/render/telugu.ts';
 import { buildExport, buildReceipt, ReceiptError } from '../src/render/receipt.ts';
 import { formatDetail, parseDetail, translationMessage } from '../src/render/translation-status.ts';
+import { spokenUrgency } from '../src/understand/commands.ts';
 import { extractFindings } from '../src/understand/findings.ts';
+import { isRecordedKind } from '../src/understand/answer-meaning.ts';
 import { parseCustomerIntent } from '../src/understand/intent.ts';
-import { garageAccess } from './config.ts';
+import { sourceDivergence } from '../src/understand/translation-risk.ts';
+import { garageAccess, teluguOffer } from './config.ts';
 import { clearSessionCookie, parseCookies, RateLimiter, safeEqual, setSessionCookie } from './security.ts';
 import { hashSecret } from './sessions.ts';
 import { newId, type Services } from './services.ts';
 import { PREVIEW_TTL_MS, type Lang2 } from './speech.ts';
+import { guidedDemoUrl, linkBaseFor } from './link-base.ts';
+import { LIVE_CLIP, liveClipAudio } from './live-clip.ts';
 import type { CaseListEntry, RateCardEntry } from './view-types.ts';
 import { findingsFor } from './views.ts';
 import { itemSpeech, readbackSpeech } from './spoken.ts';
 import { sampleRoutes, scenarioIdOf } from './sample.ts';
+import { type CommandEntry, VOICE_COMMAND_UNKNOWN, VOICE_COMMAND_UNKNOWN_MESSAGE, type VoiceRole } from './command-registry.ts';
+import { registerVoiceRoutes, voiceSessionKey } from './voice-routes.ts';
+import { CUSTOMER_COOKIE, GARAGE_COOKIE, makeGuards } from './guards.ts';
 
-export const GARAGE_COOKIE = 'gl_garage';
-export const CUSTOMER_COOKIE = 'gl_customer';
+export { CUSTOMER_COOKIE, GARAGE_COOKIE } from './guards.ts';
 const GARAGE_TTL_MS = 12 * 3_600_000;
 
 const CommandIdField = z.string().regex(/^[A-Za-z0-9_:-]{1,128}$/);
 const Paise = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 
-function fail(res: Response, status: number, code: string, message: string): void {
-  res.status(status).json({ code, message });
+function fail(res: Response, status: number, code: string, message: string, extra: Record<string, string> = {}): void {
+  res.status(status).json({ code, message, ...extra });
 }
 
 const STATUS: Record<string, number> = {
@@ -46,6 +55,7 @@ const STATUS: Record<string, number> = {
   DUPLICATE_ITEM: 400,
   UNKNOWN_ITEM: 404,
   CASE_NOT_FOUND: 404,
+  RATE_CARD_UNAVAILABLE: 503,
   CASE_NOT_OPEN: 404,
   WRONG_CASE: 404,
   INVALID_CASE_ID: 404,
@@ -65,6 +75,21 @@ function failExec(res: Response, r: Extract<ExecuteResult, { ok: false }>): void
 }
 
 /** Validates a body: command_id first (MISSING_COMMAND_ID), then the strict shape (INVALID_REQUEST). */
+/** DEC-303: tap-only routes (method, path below /api). Customer Decline has no route yet (D4); it stays tap-only. */
+const TAP_ONLY_ROUTES: ReadonlyArray<readonly [string, RegExp]> = [
+  ['POST', /^\/garage\/login$/],
+  ['POST', /^\/garage\/logout$/],
+  ['POST', /^\/cases\/[^/]+\/send$/],
+  ['POST', /^\/cases\/[^/]+\/answers$/],
+  ['POST', /^\/cases\/[^/]+\/link$/],
+  ['DELETE', /^\/cases\/[^/]+\/link$/],
+  ['DELETE', /^\/cases\/[^/]+$/],
+  ['POST', /^\/me\/logout$/],
+  ['POST', /^\/me\/confirm$/],
+  ['POST', /^\/me\/selection$/],
+  ['POST', /^\/me\/questions$/],
+];
+
 function body<T extends z.ZodRawShape>(req: Request, res: Response, shape: T, { needsCommand = true } = {}): (z.infer<z.ZodObject<T>> & { command_id: string }) | null {
   const raw: unknown = req.body ?? {};
   if (needsCommand && (typeof raw !== 'object' || raw === null || !('command_id' in raw))) {
@@ -93,7 +118,11 @@ function reasonSource(state: CaseState, card: RateCard, item: { key: string; sou
   if (!turn?.translation_source_text) return own;
   if (turn.original_transcript !== turn.corrected_transcript) return { ...own, note: 'codemix used: transcript was corrected' };
   const alt = extractFindings(turn.translation_source_text, card).findings.find((f) => f.key === item.key);
-  return alt ? { text: alt.source_phrase, note: 'from transcribe-mode transcript' } : { ...own, note: 'codemix used: item not found in transcribe-mode text' };
+  if (!alt) return { ...own, note: 'codemix used: item not found in transcribe-mode text' };
+  // Finale Phase 2 (A3a, DEC-172): the hidden transcribe-mode phrase is used only while it agrees with the phrase Selvam
+  // reviewed (word count and numbers); otherwise his reviewed words are what gets translated.
+  const div = sourceDivergence(own.text, alt.source_phrase);
+  return div ? { ...own, note: `codemix used: transcribe-mode text diverged (${div})` } : { text: alt.source_phrase, note: 'from transcribe-mode transcript' };
 }
 /** Runs fn over items with at most `limit` in flight, keeping the order of results (B4 fix 4). */
 export async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
@@ -111,13 +140,46 @@ export async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (it
 
 const REASON_CONCURRENCY = 3;
 
-function caseIdFor(commandId: string): string {
-  return `c${createHash('sha256').update(`case:${commandId}`).digest('hex').slice(0, 15)}`;
+function caseIdFor(commandId: string, domain: Domain = 'garage'): string {
+  const hex = createHash('sha256').update(`case:${commandId}`).digest('hex').slice(0, 15);
+  return domain === 'ro' ? `ro-${hex}` : `c${hex}`;
 }
 
 export function apiRoutes(s: Services): Router {
   const r = Router();
+  // DEC-203 (D4): the optional `source` a voice-run request may carry. Only 'stt', only on the seven routes that use
+  // it, and only with GL_VOICE=1; with the flag off any `source` is rejected (byte-identical to before).
+  const voiceSource = s.config.voice ? z.literal('stt').optional() : z.undefined().optional();
+  // DEC-304: a voice-sourced action cites the commandId its command clip was registered under (flag off: refused).
+  const voiceCommandId = s.config.voice ? z.string().min(1).max(64).optional() : z.undefined().optional();
+  const guards = makeGuards(s);
+  if (s.config.voice) {
+    // DEC-303 (tap-only policy v2): these never act by voice. Any `source` on them is refused up front with one clear
+    // code; the routes still work for taps. Flag off: the strict bodies reject it exactly as before.
+    r.use((req, res, next) => {
+      const b: unknown = req.body;
+      const hasSource = typeof b === 'object' && b !== null && Object.hasOwn(b, 'source');
+      if (hasSource && TAP_ONLY_ROUTES.some(([m, re]) => m === req.method && re.test(req.path))) {
+        return fail(res, 400, 'VOICE_TAP_ONLY', 'This is a tap, not a voice action. Voice can point at it; your tap does it.');
+      }
+      next();
+    });
+    registerVoiceRoutes(r, s, guards);
+  }
   const nowMs = () => s.now().getTime();
+  // DEC-231: POST /api/cases takes `domain` only with GL_DOMAIN_RO=1 (strict body: without the flag it is rejected,
+  // so the route is unchanged); 'garage' is the default.
+  const domainField = s.config.domainRo ? { domain: z.enum(DOMAINS).optional() } : {};
+  /** DEC-230: a case whose domain card cannot be loaded fails visibly (503), never with another domain's card. */
+  const cardReady = (res: Response, caseId: string): boolean => {
+    try {
+      s.cardFor(caseId);
+      return true;
+    } catch (e) {
+      fail(res, 503, 'RATE_CARD_UNAVAILABLE', e instanceof Error ? e.message : 'This case\'s rate card could not be loaded');
+      return false;
+    }
+  };
   const loginLimiter = new RateLimiter(5, 60_000, nowMs);
   const customerWrites = new RateLimiter(30, 60_000, nowMs);
   const receiptReads = new RateLimiter(30, 60_000, nowMs);
@@ -131,10 +193,12 @@ export function apiRoutes(s: Services): Router {
     try {
       const now = s.now().toISOString();
       if (!download) {
-        res.json({ receipt: buildReceipt(v.lines, s.rateCard, now) });
+        const receipt = buildReceipt(v.lines, s.cardFor(caseId), now);
+        // DEC-321: additive; the signed-head status of this case (origin only), never the key itself.
+        void s.signer.status(caseId, v.lines).then((signature) => res.json({ receipt, signature }), () => res.json({ receipt }));
         return;
       }
-      const file = buildExport(v.lines, s.rateCard, now);
+      const file = buildExport(v.lines, s.cardFor(caseId), now);
       res.setHeader('Content-Disposition', `attachment; filename="greenlight-record-${file.receipt.case_short_id.replace(/[^A-Za-z0-9_-]/g, '')}.json"`);
       res.type('application/json').send(`${JSON.stringify(file, null, 2)}\n`);
     } catch (err) {
@@ -144,49 +208,55 @@ export function apiRoutes(s: Services): Router {
   };
 
   const cookies = (req: Request) => parseCookies(req.headers.cookie);
-  const customerSession = (req: Request) => {
-    const raw = cookies(req)[CUSTOMER_COOKIE];
-    const sess = s.sessions.lookup(raw, 'customer');
-    if (!sess || !sess.case_id || !s.tokens.isActive(sess.link_id) || !s.store.get(sess.case_id)) return null;
-    return { ...sess, case_id: sess.case_id, raw: raw! };
+  // Shared with voice-routes.ts (server/guards.ts): one definition of each guard.
+  const { customerSession, requireGarage } = guards;
+
+  /**
+   * DEC-304: a voice-sourced request (source 'stt') must cite a commandId that the command-audio route registered for
+   * this session and role. Returns null when the request is not voice-sourced, false when it was refused (response sent).
+   */
+  const voiceCommand = (req: Request, res: Response, b: { source?: 'stt' | undefined; commandId?: string | undefined }, role: VoiceRole, caseId: string): { id: string; entry: CommandEntry } | null | false => {
+    if (!b.source) {
+      if (b.commandId === undefined) return null;
+      fail(res, 400, 'VOICE_SOURCE_REQUIRED', 'A commandId comes only with a voice action (source stt).');
+      return false;
+    }
+    const entry = s.commands.lookup(b.commandId, voiceSessionKey(req, role, caseId, guards), role);
+    if (!entry) {
+      fail(res, 409, VOICE_COMMAND_UNKNOWN, VOICE_COMMAND_UNKNOWN_MESSAGE);
+      return false;
+    }
+    return { id: b.commandId!, entry };
   };
 
-  // ---------------- garage auth ----------------
-  function requireGarage(req: Request, res: Response, next: NextFunction): void {
-    // B6: a garage session bound to one case comes only from POST /api/sample/start. It opens that sample case and
-    // nothing else (no other case, no new case), with or without a passcode, so live-mode auth is unchanged.
-    const garageSess = s.sessions.lookup(cookies(req)[GARAGE_COOKIE], 'garage');
-    const scoped = garageSess?.case_id && s.isSampleCase(garageSess.case_id) ? garageSess.case_id : null;
-    const cust = customerSession(req);
-    if (cust && !(scoped && cust.case_id === scoped)) {
-      fail(res, 403, 'CUSTOMER_SESSION', 'This browser is signed in as a customer. Use another browser profile for the garage.');
-      return;
+  /**
+   * DEC-300: urgency by voice. The urgency word is taken from the REGISTERED transcript (never from the request body),
+   * must match the urgency asked for, and the transcript is recorded first as an ordinary mechanic turn (MECHANIC_TURN,
+   * source stt, turn_id vc-<commandId>; once per command). The engine then checks the word against that turn (GL-10).
+   */
+  const commandUrgency = async (res: Response, caseId: string, vc: { id: string; entry: CommandEntry }, urgency: 'urgent' | 'can_wait'): Promise<{ urgency_source_phrase: string; urgency_turn_id: string } | false> => {
+    const spoken = spokenUrgency(vc.entry.transcript);
+    if (!spoken || spoken.urgency !== urgency) {
+      fail(res, 409, 'VOICE_URGENCY_NOT_SAID', 'Say the urgency in the same command (for example "அவசரம்" or "அப்புறம்"), or tap it.');
+      return false;
     }
-    if (scoped) {
-      const m = /^\/cases\/([^/]+)/.exec(req.path);
-      const allowed = (req.method === 'GET' && (req.path === '/rate-card' || req.path === '/cases')) || (m !== null && decodeURIComponent(m[1]!) === scoped);
-      if (!allowed) {
-        fail(res, 403, 'SAMPLE_SESSION', 'This browser is in a sample. Leave the sample to open the garage.');
-        return;
+    const turnId = `vc-${vc.id}`;
+    if (!s.store.get(caseId)!.state.turns[turnId]) {
+      const r = await s.exec(caseId, { command_id: `vc-turn-${vc.id}`, case_id: caseId, type: 'record_turn', actor: 'mechanic', source: 'stt', turn_id: turnId, original_transcript: vc.entry.transcript, corrected_transcript: vc.entry.transcript, provider: 'stt' });
+      if (!r.ok) {
+        failExec(res, r);
+        return false;
       }
-      res.locals['scopedCase'] = scoped;
-      return next();
     }
-    const access = garageAccess(s.config);
-    if (access === 'open') return next();
-    if (access === 'misconfigured') {
-      fail(res, 503, 'PASSCODE_NOT_CONFIGURED', 'Set GARAGE_PASSCODE: a speech key is configured, so the garage needs a passcode.');
-      return;
-    }
-    if (s.sessions.lookup(cookies(req)[GARAGE_COOKIE], 'garage')) return next();
-    fail(res, 401, 'LOGIN_REQUIRED', 'Enter the garage passcode.');
-  }
+    return { urgency_source_phrase: spoken.phrase, urgency_turn_id: turnId };
+  };
 
   r.get('/garage/status', (req, res) => {
     const access = garageAccess(s.config);
     const sess = s.sessions.lookup(cookies(req)[GARAGE_COOKIE], 'garage');
     const sample = sess?.case_id && s.isSampleCase(sess.case_id) ? sess.case_id : null;
-    res.json({ login_required: access !== 'open' && !sample, logged_in: access === 'open' || sess !== null, configured: access !== 'misconfigured', sample_case: sample });
+    // Finale Phase 1: the Live garage screen's options (fix 7 recorded clip, fix 10 Guided shortcut); flags only.
+    res.json({ login_required: access !== 'open' && !sample, logged_in: access === 'open' || sess !== null, configured: access !== 'misconfigured', sample_case: sample, live_clip: s.config.liveClip && s.config.mode === 'live', sample_enabled: s.config.sampleEnabled, guided_url: s.config.mode === 'live' && s.config.sampleEnabled ? guidedDemoUrl(req.protocol, req.get('host'), s.config.port) : null });
   });
 
   r.use('/sample', sampleRoutes(s, { garage: GARAGE_COOKIE, customer: CUSTOMER_COOKIE }));
@@ -216,6 +286,7 @@ export function apiRoutes(s: Services): Router {
     const sess = customerSession(req);
     if (!sess) return fail(res, 401, 'NO_SESSION', 'This link is no longer valid. Please ask the garage for a new link.');
     res.locals['caseId'] = sess.case_id;
+    if (!cardReady(res, sess.case_id)) return;
     res.locals['sessionHash'] = hashSecret(sess.raw);
     next();
   });
@@ -238,13 +309,14 @@ export function apiRoutes(s: Services): Router {
 
   c.post('/budget', async (req, res) => {
     if (!writeLimit(res)) return;
-    const b = body(req, res, { amount_paise: z.number() });
+    const b = body(req, res, { amount_paise: z.number(), source: voiceSource, commandId: voiceCommandId });
     if (!b) return;
+    if (voiceCommand(req, res, b, 'customer', caseOf(res)) === false) return;
     // B3 fix 2: the same amount again (for example a repeated tap) is a no-op: current view, no ledger line.
     const st = s.store.get(caseOf(res))?.state;
     if (st?.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.customerViewFor(caseOf(res)) });
     if (st?.budget_paise === b.amount_paise) return res.json({ ok: true, duplicate: false, unchanged: true, view: s.customerViewFor(caseOf(res)) });
-    await runC(res, { command_id: b.command_id, case_id: caseOf(res), type: 'set_budget', actor: 'customer', source: 'tap', budget_paise: b.amount_paise });
+    await runC(res, { command_id: b.command_id, case_id: caseOf(res), type: 'set_budget', actor: 'customer', source: b.source ?? 'tap', budget_paise: b.amount_paise });
   });
 
   c.post('/selection', async (req, res) => {
@@ -286,7 +358,7 @@ export function apiRoutes(s: Services): Router {
     if (!sel) return fail(res, 404, 'NOT_FOUND', 'No such selection');
     if (sel.status !== 'ACTIVE') return fail(res, 409, 'SELECTION_NOT_ACTIVE', 'This selection is no longer current');
     const lang = v.state.customer_language;
-    const text = readbackSpeech(v.state, sel, s.rateCard);
+    const text = readbackSpeech(v.state, sel, s.cardFor(id));
     const out = await s.audioFor(id).get(id, lang, text);
     if (!out.ok) {
       if (out.providerFault) {
@@ -303,24 +375,25 @@ export function apiRoutes(s: Services): Router {
   const audioHeaders = (req: Request, res: Response): { commandId: string; durationMs: number; mime: string } | null => {
     const commandId = String(req.get('x-command-id') ?? '');
     if (!commandId) {
-      fail(res, 400, 'MISSING_COMMAND_ID', 'Every upload needs an X-Command-Id header');
+      fail(res, 400, 'MISSING_COMMAND_ID', 'Every upload needs an X-Command-Id header', { category: 'invalid_upload' });
       return null;
     }
     if (!CommandIdField.safeParse(commandId).success) {
-      fail(res, 400, 'INVALID_REQUEST', 'Bad X-Command-Id');
+      fail(res, 400, 'INVALID_REQUEST', 'Bad X-Command-Id', { category: 'invalid_upload' });
       return null;
     }
     const durationMs = Number(req.get('x-duration-ms') ?? '0');
     const mime = String(req.get('content-type') ?? 'application/octet-stream');
     if (!/^audio\//.test(mime)) {
-      fail(res, 415, 'UNSUPPORTED_MEDIA', 'Send audio (audio/mp4, audio/webm, audio/ogg, audio/wav)');
+      fail(res, 415, 'UNSUPPORTED_MEDIA', 'This recording format is not supported. Use a current browser, or type instead.', { category: 'unsupported_format' });
       return null;
     }
     return { commandId, durationMs, mime };
   };
 
   const describeIntent = (state: CaseState, text: string) => {
-    const intent = parseCustomerIntent(text, s.rateCard);
+    const card = s.cardFor(state.case_id ?? '');
+    const intent = parseCustomerIntent(text, card);
     if (intent.kind === 'budget') return { kind: 'budget' as const, amount_paise: intent.amount_paise, amount_display: formatRupees(intent.amount_paise) };
     if (intent.kind === 'selection') {
       const byKey = (k: string) => state.item_order.map((id) => state.items[id]!).find((i) => i.key === k && (i.state === 'SENT' || i.state === 'REAUTH_REQUIRED'));
@@ -333,15 +406,15 @@ export function apiRoutes(s: Services): Router {
         kind: 'selection' as const,
         item_ids: chosen.map((i) => i.item_id),
         deferred_item_ids: later.map((i) => i.item_id),
-        labels: chosen.map((i) => labelOf(i.key, lang)),
-        labels_en: chosen.map((i) => labelOf(i.key, 'en')),
-        deferred_labels: later.map((i) => labelOf(i.key, lang)),
-        deferred_labels_en: later.map((i) => labelOf(i.key, 'en')),
+        labels: chosen.map((i) => labelOf(card, i.key, lang)),
+        labels_en: chosen.map((i) => labelOf(card, i.key, 'en')),
+        deferred_labels: later.map((i) => labelOf(card, i.key, lang)),
+        deferred_labels_en: later.map((i) => labelOf(card, i.key, 'en')),
       };
     }
     return intent;
   };
-  const labelOf = (key: string, lang: 'hi' | 'en' | 'ta') => s.rateCard.items.find((i) => i.key === key)!.labels[lang].replace(/\s*\(.*\)$/, '');
+  const labelOf = (card: RateCard, key: string, lang: CaseState['customer_language']) => labelIn(card, key, lang).replace(/\s*\(.*\)$/, '');
 
   c.post('/turns/audio', raw, async (req, res) => {
     if (!writeLimit(res)) return;
@@ -354,7 +427,7 @@ export function apiRoutes(s: Services): Router {
     const out = await s.speechFor(id).transcribe(id, h.commandId, 'customer', lang, audio, h.mime, h.durationMs);
     if (!out.ok) {
       if (out.providerFault) await s.exec(id, { command_id: `fault-${newId()}`, type: 'provider_fault', actor: 'system', source: 'system', provider: 'stt', stage: 'customer_stt', status: out.status, message: out.code });
-      return fail(res, out.status, out.code, out.message);
+      return fail(res, out.status, out.code, out.message, { category: out.category });
     }
     const intent = describeIntent(state, out.transcript);
     if (intent.kind === 'confirm_like') {
@@ -374,8 +447,10 @@ export function apiRoutes(s: Services): Router {
 
   c.post('/questions', async (req, res) => {
     if (!writeLimit(res)) return;
-    const b = body(req, res, { text: z.string().trim().min(1).max(2000), draft_id: CommandIdField.optional() });
+    const b = body(req, res, { text: z.string().trim().min(1).max(2000), draft_id: CommandIdField.optional(), source: voiceSource });
     if (!b) return;
+    // DEC-303: sending a question is a tap (the ASK_QUESTION source still says whether its text was a speech draft).
+    if (b.source) return fail(res, 400, 'VOICE_TAP_ONLY', 'This is a tap, not a voice action. Voice can point at it; your tap does it.');
     const id = caseOf(res);
     const state = s.store.get(id)!.state;
     if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.customerViewFor(id) });
@@ -415,7 +490,7 @@ export function apiRoutes(s: Services): Router {
     const state = s.store.get(id)!.state;
     const item = state.items[String(req.params['item_id'])];
     if (!item || item.state === 'PROPOSED' || item.state === 'REMOVED') return fail(res, 404, 'NOT_FOUND', 'No such item');
-    await sendSpeech(req, res, id, itemSpeech(state, item, s.rateCard));
+    await sendSpeech(req, res, id, itemSpeech(state, item, s.cardFor(id)));
   });
 
   c.get('/audio/answer/:answer_id', async (req, res) => {
@@ -462,9 +537,13 @@ export function apiRoutes(s: Services): Router {
   const g = Router();
   g.use(requireGarage);
 
-  g.get('/rate-card', (_req, res) => {
-    const entries: RateCardEntry[] = s.rateCard.items.map((i) => ({ key: i.key, label_en: i.labels.en, label_ta: i.labels.ta, unit_price_paise: i.unit_price_paise, price_display: formatRupees(i.unit_price_paise), aliases: i.aliases }));
-    res.json({ label: s.rateCard.label, items: entries });
+  g.get('/rate-card', (req, res) => {
+    // DEC-230: ?case_id= gives that case's domain card ("ro-" = RO); without it, the garage card (as before).
+    const caseId = typeof req.query['case_id'] === 'string' ? req.query['case_id'] : '';
+    if (caseId && !cardReady(res, caseId)) return;
+    const card = caseId ? s.cardFor(caseId) : s.rateCard;
+    const entries: RateCardEntry[] = card.items.map((i) => ({ key: i.key, label_en: i.labels.en, label_ta: i.labels.ta, unit_price_paise: i.unit_price_paise, price_display: formatRupees(i.unit_price_paise), aliases: i.aliases }));
+    res.json({ label: card.label, items: entries });
   });
 
   g.get('/cases', (_req, res) => {
@@ -481,9 +560,12 @@ export function apiRoutes(s: Services): Router {
   });
 
   g.post('/cases', async (req, res) => {
-    const b = body(req, res, { vehicle_label: z.string().trim().min(1).max(80), customer_language: z.enum(['hi', 'en']), customer_name: z.string().trim().min(1).max(60).optional(), customer_name_ta: z.string().trim().min(1).max(60).optional() });
+    // Lane T (DEC-367): 'te' is accepted only when the review gate offers Telugu (otherwise rejected as before).
+    const te = teluguOffer(s.config, teluguReviewState().complete) !== 'off';
+    const b = body(req, res, { vehicle_label: z.string().trim().min(1).max(80), customer_language: te ? z.enum(['hi', 'en', 'te']) : z.enum(['hi', 'en']), customer_name: z.string().trim().min(1).max(60).optional(), customer_name_ta: z.string().trim().min(1).max(60).optional(), ...domainField });
     if (!b) return;
-    const caseId = caseIdFor(b.command_id);
+    // DEC-231: the server picks the ID prefix from the domain; the domain is fixed for the case's life.
+    const caseId = caseIdFor(b.command_id, 'domain' in b && b.domain === 'ro' ? 'ro' : 'garage');
     const result = await s.exec(caseId, {
       command_id: b.command_id,
       type: 'open_case',
@@ -505,6 +587,7 @@ export function apiRoutes(s: Services): Router {
       fail(res, 404, 'CASE_NOT_FOUND', 'No such case');
       return null;
     }
+    if (!cardReady(res, id)) return null;
     return id;
   };
 
@@ -531,23 +614,34 @@ export function apiRoutes(s: Services): Router {
   g.post('/cases/:id/items', async (req, res) => {
     const id = withCase(req, res);
     if (!id) return;
-    const b = body(req, res, { key: z.string().min(1).max(64), qty: z.number(), urgency: z.enum(['urgent', 'can_wait', 'unspecified']) });
+    const b = body(req, res, { key: z.string().min(1).max(64), qty: z.number(), urgency: z.enum(['urgent', 'can_wait', 'unspecified']), source: voiceSource, commandId: voiceCommandId });
     if (!b) return;
-    await run(res, id, { command_id: b.command_id, case_id: id, type: 'propose_item', actor: 'mechanic', source: 'tap', key: b.key, qty: b.qty, item_origin: 'mechanic_manual', urgency: b.urgency });
+    const vc = voiceCommand(req, res, b, 'mechanic', id);
+    if (vc === false) return;
+    const urg = vc && b.urgency !== 'unspecified' ? await commandUrgency(res, id, vc, b.urgency) : null;
+    if (urg === false) return;
+    await run(res, id, { command_id: b.command_id, case_id: id, type: 'propose_item', actor: 'mechanic', source: b.source ?? 'tap', key: b.key, qty: b.qty, item_origin: 'mechanic_manual', urgency: b.urgency, ...(urg ?? {}) });
   });
 
   g.patch('/cases/:id/items/:item_id', async (req, res) => {
     const id = withCase(req, res);
     if (!id) return;
-    const b = body(req, res, { qty: z.number().optional(), unit_price_paise: z.number().optional(), urgency: z.enum(['urgent', 'can_wait', 'unspecified']).optional(), expected_version: z.number().int().optional() });
+    const b = body(req, res, { qty: z.number().optional(), unit_price_paise: z.number().optional(), urgency: z.enum(['urgent', 'can_wait', 'unspecified']).optional(), expected_version: z.number().int().optional(), source: voiceSource, commandId: voiceCommandId });
     if (!b) return;
-    const changes = { ...(b.qty === undefined ? {} : { qty: b.qty }), ...(b.unit_price_paise === undefined ? {} : { unit_price_paise: b.unit_price_paise }), ...(b.urgency === undefined ? {} : { urgency: b.urgency }) };
+    // GL-6 (unchanged, DEC-302): a price is never spoken. Voice may change the quantity and, from the command's own
+    // words, the urgency (DEC-300).
+    if (b.source && (b.unit_price_paise !== undefined || (b.qty === undefined && b.urgency === undefined))) return fail(res, 400, 'VOICE_QTY_ONLY', 'Voice can change the quantity or the urgency; a price is typed.');
+    const vc = voiceCommand(req, res, b, 'mechanic', id);
+    if (vc === false) return;
+    const urg = vc && b.urgency !== undefined && b.urgency !== 'unspecified' ? await commandUrgency(res, id, vc, b.urgency) : null;
+    if (urg === false) return;
+    const changes = { ...(b.qty === undefined ? {} : { qty: b.qty }), ...(b.unit_price_paise === undefined ? {} : { unit_price_paise: b.unit_price_paise }), ...(b.urgency === undefined ? {} : { urgency: b.urgency }), ...(urg ?? {}) };
     await run(res, id, {
       command_id: b.command_id,
       case_id: id,
       type: 'edit_item',
       actor: 'mechanic',
-      source: 'typed',
+      source: b.source ?? 'typed',
       item_id: String(req.params['item_id']),
       changes,
       ...(b.expected_version === undefined ? {} : { expected_version: b.expected_version }),
@@ -557,9 +651,11 @@ export function apiRoutes(s: Services): Router {
   g.delete('/cases/:id/items/:item_id', async (req, res) => {
     const id = withCase(req, res);
     if (!id) return;
-    const b = body(req, res, {});
+    const b = body(req, res, { source: voiceSource, commandId: voiceCommandId });
     if (!b) return;
-    await run(res, id, { command_id: b.command_id, case_id: id, type: 'remove_item', actor: 'mechanic', source: 'tap', item_id: String(req.params['item_id']) });
+    // DEC-301: removal may be spoken (source stt, with its commandId).
+    if (voiceCommand(req, res, b, 'mechanic', id) === false) return;
+    await run(res, id, { command_id: b.command_id, case_id: id, type: 'remove_item', actor: 'mechanic', source: b.source ?? 'tap', item_id: String(req.params['item_id']) });
   });
 
   g.post('/cases/:id/send', async (req, res) => {
@@ -570,14 +666,14 @@ export function apiRoutes(s: Services): Router {
     const state = s.store.get(id)!.state;
     if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
     // DEC-58: nothing is sent while a finding is still pending or needs attention (never dropped silently).
-    const unresolved = findingsFor(state, s.rateCard, s.store.get(id)!.lines).filter((f) => f.status === 'pending');
+    const unresolved = findingsFor(state, s.cardFor(id), s.store.get(id)!.lines).filter((f) => f.status === 'pending');
     if (unresolved.length > 0) return fail(res, 409, 'NEEDS_ATTENTION', `${unresolved.length} finding(s) still need a decision: accept, map or dismiss each one before sending.`);
     const ids = b.item_ids ?? state.item_order.filter((x) => state.items[x]?.state === 'PROPOSED');
     // Translate each item's reason (Selvam's own words) before the items become visible (DEC-56).
     const lang = state.customer_language;
     const toTranslate = ids.map((x) => state.items[x]).filter((i): i is NonNullable<typeof i> => !!i && i.state === 'PROPOSED' && !!i.source_phrase && state.reasons[i.item_id]?.status !== 'ok');
     const outcomes = await mapLimit(toTranslate, REASON_CONCURRENCY, async (item) => {
-      const src = reasonSource(state, s.rateCard, item);
+      const src = reasonSource(state, s.cardFor(id), item);
       return { item, src, tr: await s.speechFor(id).translate(id, src.text, 'ta', lang === 'ta' ? 'ta' : lang) };
     });
     let n = 0;
@@ -605,9 +701,11 @@ export function apiRoutes(s: Services): Router {
     // B5: the Tamil check of each translated reason, after the response (never blocks sending).
     const checks = outcomes.filter((o) => o.tr.status === 'ok' && o.tr.text);
     if (checks.length > 0) {
-      void mapLimit(checks, REASON_CONCURRENCY, (o) => s.speechFor(id).checkReason(id, o.item.item_id, o.tr.sent_text, o.tr.text!, lang === 'ta' ? 'ta' : lang))
-        .then(() => s.hub.publish(id))
-        .catch(() => {});
+      // Phase 4 D6: every reason, in parallel (the provider concurrency), each shown as soon as its check lands
+      void mapLimit(checks, REASON_CONCURRENCY, async (o) => {
+        await s.speechFor(id).checkReason(id, o.item.item_id, o.tr.sent_text, o.tr.text!, lang === 'ta' ? 'ta' : lang, false, o.item.source_phrase);
+        s.hub.publish(id);
+      }).catch(() => {});
     }
   });
 
@@ -633,8 +731,8 @@ export function apiRoutes(s: Services): Router {
     const item = reasonItem(req, res, id);
     if (!item) return;
     const lang = state.customer_language;
-    const src = reasonSource(state, s.rateCard, item);
-    const p = await s.speechFor(id).previewReason(id, item, src.text, lang === 'ta' ? 'ta' : lang);
+    const src = reasonSource(state, s.cardFor(id), item);
+    const p = await s.speechFor(id).previewReason(id, item, src.text, lang === 'ta' ? 'ta' : lang, item.source_phrase);
     if (p.outcome.status !== 'ok' || !p.outcome.text) {
       if (p.outcome.category === 'needs_key') return fail(res, 409, 'NEEDS_KEY', translationMessage('needs_key'));
       return res.status(p.outcome.category === 'guard_number' ? 422 : 503).json({ code: 'TRANSLATION_FAILED', message: translationMessage(p.outcome.category, parseDetail(p.outcome.status, p.outcome.detail).info), category: p.outcome.category, http_status: p.outcome.http_status });
@@ -645,8 +743,11 @@ export function apiRoutes(s: Services): Router {
   g.post('/cases/:id/items/:item_id/reason/apply', async (req, res) => {
     const id = withCase(req, res);
     if (!id) return;
-    const b = body(req, res, { preview_id: z.string().min(1).max(64) });
+    const b = body(req, res, { preview_id: z.string().min(1).max(64), source: voiceSource, commandId: voiceCommandId });
     if (!b) return;
+    // DEC-303: applying a previewed translation may be spoken. REASON_TRANSLATED is a system event (source 'translation')
+    // for a tap and for voice alike, so the ledger line is the same; the commandId check proves the request was spoken.
+    if (voiceCommand(req, res, b, 'mechanic', id) === false) return;
     const state = s.store.get(id)!.state;
     if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
     const item = reasonItem(req, res, id);
@@ -701,7 +802,34 @@ export function apiRoutes(s: Services): Router {
     const token = await s.tokens.issue(id, linkId, s.config.linkTtlHours * 3_600_000);
     await s.sessions.revokeWhere((x) => x.case_id === id && x.kind === 'customer' && x.link_id !== linkId);
     s.hub.endWhere((x) => x.caseId === id && x.role === 'customer', 'revoked');
-    res.json({ ok: true, duplicate: false, link_url: `${req.protocol}://${req.get('host')}/c/${token}`, view: s.mechanicViewFor(id) });
+    // Finale Phase 1 (fix 8): GL_PUBLIC_URL when set and valid (a Host header never overrides it), else this address.
+    const lb = linkBaseFor(s.config.publicUrl, req.protocol, req.get('host'));
+    res.json({ ok: true, duplicate: false, link_url: `${lb.base}/c/${token}`, link_base: lb, view: s.mechanicViewFor(id) });
+  });
+
+  // Finale Phase 1 (fix 8): where a new link would point, so the garage screen can warn before it is created.
+  g.get('/garage/link-base', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ ...linkBaseFor(s.config.publicUrl, req.protocol, req.get('host')), public_url_ignored: s.config.publicUrlError });
+  });
+
+  // Finale Phase 1 (fix 7): GL_LIVE_CLIP=1: the maintainer's committed A1 recording through the REAL speech-to-text
+  // path of a Live case. The result is a draft like any recording (reviewed, never auto-submitted), labelled as a
+  // recorded clip in the response and in its provenance (voice "maintainer", step "recorded-clip:a1").
+  g.post('/cases/:id/live-clip', async (req, res) => {
+    const id = withCase(req, res);
+    if (!id) return;
+    if (!s.config.liveClip || s.config.mode !== 'live' || s.isSampleCase(id)) return fail(res, 404, 'NOT_ENABLED', 'The recorded clip is not enabled on this server');
+    const b = body(req, res, {});
+    if (!b) return;
+    const clip = liveClipAudio(s.config.samplesDir, s.speech.config.max_upload_bytes);
+    if (!clip) return fail(res, 404, 'CLIP_MISSING', 'The recorded clip is not in this copy of Greenlight');
+    const out = await s.speechFor(id).transcribe(id, b.command_id, 'mechanic', 'ta', clip, LIVE_CLIP.mime, LIVE_CLIP.duration_ms, { recordedClip: LIVE_CLIP.id });
+    if (!out.ok) {
+      if (out.providerFault) await s.exec(id, { command_id: `fault-${newId()}`, type: 'provider_fault', actor: 'system', source: 'system', provider: 'stt', stage: 'mechanic_stt', status: out.status, message: out.code });
+      return fail(res, out.status, out.code, out.message, { category: out.category });
+    }
+    res.json({ ok: true, draft_id: b.command_id, transcript: out.transcript, stt: out.stt, provenance: out.provenance, input: 'recorded_clip' });
   });
 
   g.delete('/cases/:id/link', async (req, res) => {
@@ -739,7 +867,7 @@ export function apiRoutes(s: Services): Router {
     const out = await s.speechFor(id).transcribe(id, h.commandId, 'mechanic', 'ta', audio, h.mime, h.durationMs);
     if (!out.ok) {
       if (out.providerFault) await s.exec(id, { command_id: `fault-${newId()}`, type: 'provider_fault', actor: 'system', source: 'system', provider: 'stt', stage: 'mechanic_stt', status: out.status, message: out.code });
-      return fail(res, out.status, out.code, out.message);
+      return fail(res, out.status, out.code, out.message, { category: out.category });
     }
     res.json({ ok: true, draft_id: h.commandId, transcript: out.transcript, stt: out.stt, provenance: out.provenance });
   });
@@ -747,8 +875,11 @@ export function apiRoutes(s: Services): Router {
   g.post('/cases/:id/turns', async (req, res) => {
     const id = withCase(req, res);
     if (!id) return;
-    const b = body(req, res, { text: z.string().trim().min(1).max(4000), draft_id: CommandIdField.optional() });
+    const b = body(req, res, { text: z.string().trim().min(1).max(4000), draft_id: CommandIdField.optional(), source: voiceSource, commandId: voiceCommandId });
     if (!b) return;
+    // D4: record_turn's source names where the transcript came from; a spoken "use this" on typed text is ambiguous: rejected.
+    if (b.source && !b.draft_id) return fail(res, 400, 'VOICE_NEEDS_DRAFT', 'A spoken "use this" needs a speech draft');
+    if (voiceCommand(req, res, b, 'mechanic', id) === false) return;
     const draft = b.draft_id ? s.speechFor(id).draft(id, b.draft_id) : undefined;
     await run(res, id, {
       command_id: b.command_id,
@@ -764,13 +895,15 @@ export function apiRoutes(s: Services): Router {
     });
   });
 
-  const findingOf = (state: CaseState, findingId: string, caseId?: string) => findingsFor(state, s.rateCard, caseId ? (s.store.get(caseId)?.lines ?? []) : []).find((f) => f.finding_id === findingId);
+  const findingOf = (state: CaseState, findingId: string, caseId?: string) => findingsFor(state, s.cardFor(caseId ?? state.case_id ?? ''), caseId ? (s.store.get(caseId)?.lines ?? []) : []).find((f) => f.finding_id === findingId);
 
   g.post('/cases/:id/findings/accept', async (req, res) => {
     const id = withCase(req, res);
     if (!id) return;
-    const b = body(req, res, { finding_id: z.string().max(160), qty: z.number().optional(), urgency: z.enum(['urgent', 'can_wait', 'unspecified']).optional() });
+    const b = body(req, res, { finding_id: z.string().max(160), qty: z.number().optional(), urgency: z.enum(['urgent', 'can_wait', 'unspecified']).optional(), source: voiceSource, commandId: voiceCommandId });
     if (!b) return;
+    const vc = voiceCommand(req, res, b, 'mechanic', id);
+    if (vc === false) return;
     const state = s.store.get(id)!.state;
     if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
     const f = findingOf(state, b.finding_id, id);
@@ -778,13 +911,16 @@ export function apiRoutes(s: Services): Router {
     const turn = state.turns[f.turn_id]!;
     const urgency = b.urgency ?? f.urgency;
     const fromSpeech = urgency === f.urgency;
+    // DEC-300: a spoken urgency that the dictated words do not carry comes from the command's own words.
+    const urg = vc && !fromSpeech && urgency !== 'unspecified' ? await commandUrgency(res, id, vc, urgency) : null;
+    if (urg === false) return;
     await run(res, id, {
       command_id: b.command_id,
       case_id: id,
       type: 'propose_item',
       actor: 'mechanic',
       // Proposed by rules from his words; if he changes the urgency by tap, it is recorded as his tap (GL-10).
-      source: fromSpeech ? 'rules' : 'tap',
+      source: b.source ?? (fromSpeech ? 'rules' : 'tap'),
       key: f.key!,
       qty: b.qty ?? 1,
       item_origin: 'transcript',
@@ -793,6 +929,7 @@ export function apiRoutes(s: Services): Router {
       ...(turn.original_transcript ? { original_transcript: turn.original_transcript } : {}),
       urgency,
       ...(fromSpeech && f.urgency_phrase ? { urgency_source_phrase: f.urgency_phrase } : {}),
+      ...(urg ?? {}),
       turn_id: f.turn_id,
       finding_id: f.finding_id,
     });
@@ -801,25 +938,30 @@ export function apiRoutes(s: Services): Router {
   g.post('/cases/:id/findings/map', async (req, res) => {
     const id = withCase(req, res);
     if (!id) return;
-    const b = body(req, res, { finding_id: z.string().max(160), key: z.string().min(1).max(64), qty: z.number().optional(), urgency: z.enum(['urgent', 'can_wait', 'unspecified']).optional() });
+    const b = body(req, res, { finding_id: z.string().max(160), key: z.string().min(1).max(64), qty: z.number().optional(), urgency: z.enum(['urgent', 'can_wait', 'unspecified']).optional(), source: voiceSource, commandId: voiceCommandId });
     if (!b) return;
+    const vc = voiceCommand(req, res, b, 'mechanic', id);
+    if (vc === false) return;
     const state = s.store.get(id)!.state;
     if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
     const f = findingOf(state, b.finding_id, id);
     if (!f || f.status !== 'pending') return fail(res, 409, 'FINDING_NOT_PENDING', 'This finding is not waiting for a decision');
     const turn = state.turns[f.turn_id]!;
+    const urg = vc && b.urgency !== undefined && b.urgency !== 'unspecified' ? await commandUrgency(res, id, vc, b.urgency) : null;
+    if (urg === false) return;
     await run(res, id, {
       command_id: b.command_id,
       case_id: id,
       type: 'propose_item',
       actor: 'mechanic',
-      source: 'tap',
+      source: b.source ?? 'tap',
       key: b.key,
       qty: b.qty ?? 1,
       item_origin: 'transcript',
       source_phrase: f.text,
       corrected_transcript: turn.corrected_transcript,
       urgency: b.urgency ?? 'unspecified',
+      ...(urg ?? {}),
       turn_id: f.turn_id,
       finding_id: f.finding_id,
     });
@@ -828,13 +970,15 @@ export function apiRoutes(s: Services): Router {
   g.post('/cases/:id/findings/dismiss', async (req, res) => {
     const id = withCase(req, res);
     if (!id) return;
-    const b = body(req, res, { finding_id: z.string().max(160) });
+    const b = body(req, res, { finding_id: z.string().max(160), source: voiceSource, commandId: voiceCommandId });
     if (!b) return;
+    // DEC-301: a dismissal may be spoken (source stt, with its commandId).
+    if (voiceCommand(req, res, b, 'mechanic', id) === false) return;
     const state = s.store.get(id)!.state;
     if (state.commands[b.command_id]) return res.json({ ok: true, duplicate: true, view: s.mechanicViewFor(id) });
     const f = findingOf(state, b.finding_id, id);
     if (!f || f.status !== 'pending') return fail(res, 409, 'FINDING_NOT_PENDING', 'This finding is not waiting for a decision');
-    await run(res, id, { command_id: b.command_id, case_id: id, type: 'dismiss_finding', actor: 'mechanic', source: 'tap', turn_id: f.turn_id, finding_id: f.finding_id, text: f.text });
+    await run(res, id, { command_id: b.command_id, case_id: id, type: 'dismiss_finding', actor: 'mechanic', source: b.source ?? 'tap', turn_id: f.turn_id, finding_id: f.finding_id, text: f.text });
   });
 
   g.post('/cases/:id/answers/preview', async (req, res) => {
@@ -886,7 +1030,9 @@ export function apiRoutes(s: Services): Router {
       translation_label: 'machine_translated',
       question_id: b.question_id,
       ...(draft ? { original_transcript: draft.transcript } : {}),
-      meaning_check: { status: check.ok ? 'passed' : 'override', issues: check.issues.map((i) => i.kind) },
+      // The record's schema (engine, frozen) names only the original seven kinds; an override caused by a Phase 2 screen
+      // is still recorded as an override (DEC-172). The screen itself is named in the preview Selvam acknowledged.
+      meaning_check: { status: check.ok ? 'passed' : 'override', issues: [...new Set(check.issues.map((i) => i.kind).filter(isRecordedKind))] },
       ...((): { provenance?: Provenance[] } => {
         const list = [...(draft?.provenance.filter((p) => p.stage === 'stt') ?? []), ...(pv.preview.provenance ? [pv.preview.provenance] : [])];
         return list.length > 0 ? { provenance: list } : {};

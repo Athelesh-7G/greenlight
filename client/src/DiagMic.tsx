@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppBar } from './ui/components.tsx';
+import { AUDIO } from './lib/recorder.ts';
+
+/** A4: the capture settings the device actually applied (deviceId and groupId left out: they identify the device). */
+const SETTING_KEYS = ['echoCancellation', 'noiseSuppression', 'autoGainControl', 'channelCount', 'sampleRate', 'sampleSize', 'latency'] as const;
 
 // FR-S5: device audio support and HTTPS check. The MIME type is probed at runtime, never hardcoded.
 export const PROBE_TYPES = [
@@ -59,6 +63,7 @@ function Row({ label, value }: { label: string; value: boolean | null | string }
 export function DiagMic() {
   const [probes] = useState<Probe[]>(probe);
   const [rec, setRec] = useState<RecState>({ kind: 'idle' });
+  const [applied, setApplied] = useState<Record<string, unknown> | null>(null);
   const urlRef = useRef<string | null>(null);
 
   const secure = window.isSecureContext;
@@ -93,11 +98,13 @@ export function DiagMic() {
     setRec({ kind: 'requesting' });
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { ...AUDIO.constraints } });
     } catch (err) {
       setRec({ kind: 'error', message: explain(err) });
       return;
     }
+    const track = stream.getAudioTracks?.()[0];
+    setApplied(track && typeof track.getSettings === 'function' ? { ...track.getSettings() } : null);
     try {
       const recorder = new MediaRecorder(stream, { mimeType: firstSupported });
       const chunks: Blob[] = [];
@@ -200,6 +207,24 @@ export function DiagMic() {
             </span>
             <span>{rec.message}</span>
           </p>
+        )}
+      </section>
+
+      <section className="card">
+        <h2>Audio settings</h2>
+        <p className="hint">
+          Requested: <code>{JSON.stringify(AUDIO.constraints)}</code>
+        </p>
+        {applied ? (
+          <table className="diag" data-diag="track-settings">
+            <tbody>
+              {SETTING_KEYS.filter((k) => k in applied).map((k) => (
+                <Row key={k} label={k} value={typeof applied[k] === 'boolean' ? (applied[k] as boolean) : String(applied[k])} />
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="hint">Record once to see what this device applied (track.getSettings()).</p>
         )}
       </section>
 

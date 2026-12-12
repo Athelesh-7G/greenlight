@@ -2,7 +2,8 @@
 // events inside the panes for the judge's own decisions; "Do this step for me" only where the coach offers it.
 import { sleep, type Page } from './cdp.ts';
 
-export const FRAME: Record<string, string> = { garage: 'iframe[title^="Selvam"]', customer: 'iframe[title^="Deepak"]', verify: 'iframe[title^="Verify"]' };
+// DEC-378: the RO scene's panes are Murugan's workspace and Priya's phone (one scene runs at a time).
+export const FRAME: Record<string, string> = { garage: 'iframe[title^="Selvam"], iframe[title^="Murugan"]', customer: 'iframe[title^="Deepak"], iframe[title^="Priya"]', verify: 'iframe[title^="Verify"]' };
 export type Pane = 'garage' | 'customer' | 'verify';
 export const inPane = (pane: Pane, body: string) => `(() => { const f = document.querySelector(${JSON.stringify(FRAME[pane])}); const d = f && f.contentDocument; if (!d || !d.body) return null; /* B10: a pane's CSS px -> the page's visual px (CSS zoom on the demo page) */ const z = (fr) => fr.contentWindow.devicePixelRatio / window.devicePixelRatio; return (${body}); })()`;
 export const paneHas = (p: Page, pane: Pane, sel: string) => p.eval<boolean>(inPane(pane, `!![...d.querySelectorAll(${JSON.stringify(sel)})].find((e) => e.getClientRects().length && !e.disabled)`)).then((x) => !!x);
@@ -66,6 +67,8 @@ export interface WalkPolicy {
   /** Item rows to tick on the choose screen (1-based). */
   readonly pick: readonly number[];
   readonly priceEdit?: { readonly key: string; readonly rupees: number } | null;
+  /** DEC-378: choose with the scene's recorded selection line (R1: membrane + visit, filter later) instead of `pick`. */
+  readonly selectionLine?: boolean;
 }
 
 /** Performs the judge's next action for the coach's current step. Returns the step it acted on, or null if done/paused. */
@@ -120,6 +123,11 @@ export async function act(p: Page, policy: WalkPolicy): Promise<string | null> {
         else await tap(p, 'customer', '[data-sample-line="budget"]');
       } else if (screen === 'choose') {
         const checked = await p.eval<number>(inPane('customer', `d.querySelectorAll('[data-guide-target="choose-items"] input:checked').length`));
+        if (checked === 0 && policy.selectionLine && (await paneHas(p, 'customer', '[data-sample-line="selection"]'))) {
+          await tap(p, 'customer', '[data-sample-line="selection"]');
+          await sleep(600);
+          return c.step;
+        }
         if (checked === 0) for (const n of policy.pick) if (await paneHas(p, 'customer', `[data-guide-target="choose-items"] li:nth-child(${n}) input[type=checkbox]`)) await tap(p, 'customer', `[data-guide-target="choose-items"] li:nth-child(${n}) input[type=checkbox]`);
         await tap(p, 'customer', '[data-action="review"]');
       }

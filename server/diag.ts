@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { isLiveAvailable } from './config.ts';
 import type { NetGuard } from './net-guard.ts';
+import { scenarioOffered } from './sample.ts';
 import type { Services } from './services.ts';
 
 export interface DiagReport {
@@ -80,7 +81,7 @@ export async function diagReport(s: Services, guard: NetGuard | null, startedAt:
           speech_audio_present: library.manifest.tts.filter((e) => library.ttsAudio(e) !== null).length,
           clips: library.manifest.clips.length,
           clips_audio_present: library.manifest.clips.filter((c) => library.clipPath(c) !== null).length,
-          scenarios: s.scenarios.length,
+          scenarios: s.scenarios.filter((sc) => scenarioOffered(sc, library)).length,
         }
       : null,
     storage: { writable, cases: ids.length, cases_ok: ok, cases_read_only: ro },

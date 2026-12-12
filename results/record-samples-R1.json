@@ -1,0 +1,70 @@
+{
+  "script": "scripts/record-samples.ts",
+  "at": "2026-12-11T03:21:37.766Z",
+  "scenario": "R1",
+  "calls": {
+    "stt": 0,
+    "translate": 7,
+    "tts": 6
+  },
+  "est_paise_formula": 270,
+  "cap_paise": 350,
+  "seed_manifest": "r1-record-2026-12-11-failed/manifest.json",
+  "seed_hits": {
+    "stt": 7,
+    "translate": 8,
+    "tts": 6,
+    "clips": 3
+  },
+  "est_paise_app": 619,
+  "reports": [
+    {
+      "scenario": "R1",
+      "findings_transcript": "அக்கா RO membrane ரொம்ப அடைச்சிருக்கு, தண்ணி ரொம்ப மெதுவாக வருது, இதை உடனே மாற்றணும், sponge filter அழுக்காக இருக்கு, அதை அப்புறம் மாற்றிக்கலாம், இன்னைக்கு service visit charge மட்டும் இருக்கு.",
+      "extraction": {
+        "findings": [
+          {
+            "key": "ro_membrane",
+            "urgency": "urgent",
+            "phrase": "அக்கா RO membrane ரொம்ப அடைச்சிருக்கு, தண்ணி ரொம்ப மெதுவாக வருது, இதை உடனே மாற்றணும்",
+            "urgency_phrase": "இதை உடனே மாற்றணும்"
+          },
+          {
+            "key": "ro_sediment_filter",
+            "urgency": "can_wait",
+            "phrase": "sponge filter அழுக்காக இருக்கு, அதை அப்புறம் மாற்றிக்கலாம்",
+            "urgency_phrase": "அதை அப்புறம் மாற்றிக்கலாம்"
+          },
+          {
+            "key": "ro_visit",
+            "urgency": "unspecified",
+            "phrase": "இன்னைக்கு service visit charge மட்டும் இருக்கு",
+            "urgency_phrase": null
+          }
+        ],
+        "unmatched": []
+      },
+      "question_transcript": "मेम्ब्रेन अभी बदलना ज़रूरी है क्या और फ़िल्टर बाद में बदल सकते हैं?",
+      "answer_transcript": "membrane-ஐ உடனே மாற்றணும். spun filter அப்புறம் பார்க்கலாம்.",
+      "answer_check": {
+        "ok": false,
+        "issues": [
+          {
+            "kind": "later_lost",
+            "detail": "You said something can wait; the Hindi does not say \"later\"."
+          }
+        ]
+      },
+      "budget_transcript": "मेरे पास 2200 रुपये हैं।",
+      "budget_intent": {
+        "kind": "budget",
+        "amount_paise": 220000,
+        "amount_display": "₹2,200"
+      },
+      "selection_transcript": "मेम्ब्रेन और सर्विस विज़िट कर दो, स्पन फिल्टर बाद में।",
+      "selection_intent": "selection",
+      "confirmed_total_paise": 209900,
+      "final_total_paise": 219900
+    }
+  ]
+}

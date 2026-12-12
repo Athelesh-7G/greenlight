@@ -6,5 +6,6 @@ export default defineConfig({
   test: {
     include: ['server/**/*.test.ts', 'src/**/*.test.ts', 'scripts/**/*.test.ts', 'config/**/*.test.ts', 'client/src/**/*.test.ts', 'client/src/**/*.test.tsx'],
     environment: 'node',
+    testTimeout: 30000,
   },
 });

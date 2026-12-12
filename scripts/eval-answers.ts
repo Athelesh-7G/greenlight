@@ -69,7 +69,7 @@ const budget = prior ? Math.max(0, CAP_PAISE - prior.spend.estimated_total_paise
 const spend = new SpendGuard({ file: path.join(mkdtempSync(path.join(os.tmpdir(), 'gl-eval-answers-')), 'usage.jsonl'), now: () => new Date(), dailyCapPaise: budget, totalCapPaise: budget });
 const speech = new SpeechService({ stt: null, translate: sarvamTranslate(key), spend, config, rateCard: card, now: () => Date.now() });
 
-/** Tamil phrasings (authored; a native speaker has not yet reviewed them). */
+/** Tamil phrasings (authored). */
 const PHRASINGS: { id: string; style: string; ta: string }[] = [
   { id: 'a3', style: 'A3 demo phrasing, colloquial', ta: 'பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பார்த்துக்கலாம்.' },
   { id: 'a3_vocative', style: 'A3 with vocative அண்ணா (stripped before translation)', ta: 'அண்ணா, பிரேக்கை இப்பவே மாத்திடுங்க. ஹாரனை அப்புறம் பார்த்துக்கலாம்.' },
@@ -112,7 +112,7 @@ function write(): void {
     runs_per_phrasing: 1,
     config: { translate: config.translate, guards: 'DEC-56: strip leading vocative; normalise item names; number guard' },
     spend: { estimated_total_paise: spent(), cap_paise: CAP_PAISE, method: 'Mayura 2 paise per 10 characters of input (estimate, DEC-67)' },
-    meaning_check: 'code only (src/understand/answer-meaning.ts): now/immediately idea, no already/earlier inversion, brake and horn names, later idea; penalties for "can" softening and for the back-translation. Patterns are drafts; a native speaker must still read every output.',
+    meaning_check: 'code only (src/understand/answer-meaning.ts): now/immediately idea, no already/earlier inversion, brake and horn names, later idea; penalties for "can" softening and for the back-translation. Patterns were reviewed by native speakers; a screening result, not a translation-quality claim.',
     rows,
     repeats: [],
     ranking: finalRanking(rows, []),

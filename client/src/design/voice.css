@@ -1,0 +1,484 @@
+/* Lane A (DEC-203): the voice-command layer. Present only with GL_VOICE=1 (the layer renders nothing otherwise).
+   The floating Command mic sits above the sticky action bar, so it never covers the green Confirm button. */
+
+.voice-layer {
+  position: fixed;
+  right: max(var(--s4), env(safe-area-inset-right));
+  bottom: calc(112px + env(safe-area-inset-bottom));
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--s2);
+  pointer-events: none;
+}
+.voice-layer > * {
+  pointer-events: auto;
+}
+
+.voice-mic {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: var(--s2) var(--s3);
+  border: 2px solid var(--mod-violet);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--mod-violet-ink);
+  box-shadow: var(--shadow-2);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.voice-mic:hover {
+  background: var(--mod-violet-tint);
+}
+.voice-mic:focus-visible {
+  outline: none;
+  box-shadow: var(--focus), var(--shadow-2);
+}
+.voice-mic.on {
+  background: var(--mod-violet);
+  color: #ffffff;
+}
+
+.voice-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  width: min(360px, calc(100vw - 2 * var(--s4)));
+}
+
+/* DEC-305: the listening state chip (text and a shape, never colour alone) */
+.voice-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--s2);
+}
+.voice-chip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+  max-width: min(360px, calc(100vw - 2 * var(--s4)));
+  min-height: 44px;
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-1);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-align: left;
+}
+.voice-chip[aria-disabled='true'] {
+  cursor: default;
+}
+.voice-chip-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.voice-chip-listening .voice-chip-dot,
+.voice-chip-hearing .voice-chip-dot {
+  background: var(--mod-violet);
+}
+.voice-chip-hearing .voice-chip-dot {
+  animation: voice-hear 900ms ease-in-out infinite;
+}
+.voice-chip-paused .voice-chip-dot {
+  border-radius: 2px;
+  background: var(--pending);
+}
+.voice-chip-error .voice-chip-dot {
+  border-radius: 0;
+  background: var(--stale);
+}
+.voice-chip-notice {
+  flex-basis: 100%;
+  font-weight: 400;
+  color: var(--muted);
+}
+@keyframes voice-hear {
+  50% {
+    transform: scale(1.5);
+  }
+}
+
+/* DEC-307: GL_VOICE_DEBUG typed-command box */
+.voice-debug {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s2);
+  margin-bottom: var(--s2);
+}
+.voice-debug label {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+.voice-debug input {
+  min-height: 44px;
+  padding: 0 var(--s2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm, 8px);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+.voice-debug button {
+  min-height: 44px;
+}
+
+/* DEC-306: the persistent voice feed */
+.voice-feed {
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-2);
+  font-size: var(--fs-sm);
+  max-height: min(60vh, 520px);
+  display: flex;
+  flex-direction: column;
+}
+.voice-feed-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 44px;
+  padding: var(--s2) var(--s3);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+.voice-feed-count {
+  margin-left: auto;
+  min-width: 24px;
+  padding: 0 var(--s1);
+  border-radius: 12px;
+  background: var(--mod-violet-tint);
+  color: var(--mod-violet-ink);
+  text-align: center;
+}
+.voice-feed-body {
+  overflow-y: auto;
+  padding: 0 var(--s3) var(--s3);
+}
+.voice-feed-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.voice-entry {
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+}
+.voice-entry p {
+  margin: 0;
+}
+.voice-entry-top {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+}
+.voice-entry-heard {
+  flex: 1;
+}
+.voice-entry q {
+  quotes: '“' '”';
+  line-height: var(--lh-indic);
+}
+.voice-entry-key {
+  font-weight: 700;
+}
+.voice-entry-close {
+  min-width: 44px;
+  min-height: 44px;
+  margin: calc(-1 * var(--s2)) calc(-1 * var(--s2)) 0 auto;
+}
+.voice-entry-note {
+  color: var(--muted);
+}
+.voice-entry-actions {
+  list-style: none;
+  margin: var(--s1) 0 0;
+  padding: 0;
+}
+.voice-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s2);
+  padding: 2px 0;
+}
+.voice-action-icon {
+  width: 1.2em;
+  text-align: center;
+}
+.voice-action-status {
+  margin-left: auto;
+  font-weight: 600;
+}
+.voice-action-msg {
+  flex-basis: 100%;
+  padding-left: calc(1.2em + var(--s2));
+  color: var(--muted);
+}
+.voice-action-done .voice-action-status {
+  color: var(--confirm-ink, var(--ink));
+}
+.voice-action-failed .voice-action-status {
+  color: var(--stale);
+}
+.voice-action-needs-tap .voice-action-status {
+  color: var(--pending-ink);
+}
+.voice-undo {
+  margin-top: var(--s2);
+  min-height: 44px;
+}
+
+/* A control voice points at but must not press: stays until tapped, the screen changes, or 60 s */
+.voice-highlight {
+  outline: 3px solid var(--mod-violet) !important;
+  outline-offset: 3px;
+  animation: voice-pulse 800ms ease-in-out 3;
+}
+@keyframes voice-pulse {
+  50% {
+    outline-offset: 7px;
+  }
+}
+/* A place voice navigated to: a soft outline for 1.2 s */
+.voice-nav {
+  outline: 2px solid var(--mod-violet-tint, var(--mod-violet));
+  outline-offset: 2px;
+  transition: outline-color 300ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-chip-dot,
+  .voice-highlight,
+  .voice-nav {
+    animation: none;
+    transition: none;
+  }
+}
+@media print {
+  .voice-layer {
+    display: none;
+  }
+}
+
+/* ---------- DEC-309: narrow layout (below the 1100 px workspace breakpoint; rendered only there) ----------
+   One round mic at the right edge, above the page's bottom action bar (--gl-bottom-bar-h, published by
+   MobileVoice.tsx); a transient toast to its left; a 36 px history button above it; a bottom sheet that stops at the
+   top of the action bar. Nothing here covers the bar. Every selector is a narrow-only class. */
+.voice-narrow {
+  --voice-base: calc(var(--gl-bottom-bar-h, 0px) + 12px + env(safe-area-inset-bottom));
+}
+.voice-fab {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: var(--voice-base);
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 2px solid var(--mod-violet);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--mod-violet-ink);
+  box-shadow: var(--shadow-2);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.voice-fab:focus-visible {
+  outline: none;
+  box-shadow: var(--focus), var(--shadow-2);
+}
+.voice-fab.on {
+  background: var(--mod-violet);
+  color: #ffffff;
+}
+.voice-fab.on::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid var(--mod-violet);
+  animation: voice-ring 1600ms ease-out infinite;
+  pointer-events: none;
+}
+@keyframes voice-ring {
+  from {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+.voice-history {
+  position: fixed;
+  right: calc(max(12px, env(safe-area-inset-right)) + 8px);
+  bottom: calc(var(--voice-base) + 52px + 8px);
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--border-strong, var(--border));
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-1);
+  cursor: pointer;
+}
+/* 44 px touch target around the 36 px button */
+.voice-history::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+.voice-history-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--mod-violet);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.voice-toast {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: var(--voice-base);
+  z-index: 39;
+  width: calc(100vw - 88px);
+  max-height: 52px;
+  overflow: hidden;
+  padding: 4px var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-2);
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+  pointer-events: none;
+}
+.voice-toast p {
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.voice-toast-result {
+  font-weight: 700;
+}
+.voice-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--gl-bottom-bar-h, 0px);
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  max-height: min(45vh, calc(100vh - var(--gl-bottom-bar-h, 0px) - 8px));
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: var(--r-card) var(--r-card) 0 0;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-2);
+}
+.voice-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  padding: var(--s1) var(--s3);
+  border-bottom: 1px solid var(--border);
+}
+.voice-sheet-close {
+  min-height: 44px;
+}
+.voice-sheet-body {
+  overflow-y: auto;
+  padding: var(--s2) var(--s3) var(--s3);
+}
+.voice-sheet-body .voice-feed {
+  border: 0;
+  box-shadow: none;
+  max-height: none;
+}
+.voice-sheet-body .voice-feed-body {
+  padding: 0;
+}
+/* Room for the mic: the last content scrolls clear of it (pages without a bar get bottom padding; on pages with a
+   sticky bar the space goes above the bar, so the bar itself still reaches the bottom edge). */
+html.gl-voice-narrow .page,
+html.gl-voice-narrow .shell {
+  padding-bottom: 76px;
+}
+html.gl-voice-narrow .page:has([data-gl-bottom-bar]),
+html.gl-voice-narrow .shell:has([data-gl-bottom-bar]) {
+  padding-bottom: 0;
+}
+html.gl-voice-narrow [data-gl-bottom-bar] {
+  margin-top: 76px;
+}
+html.gl-voice-narrow .voice-highlight {
+  scroll-margin-bottom: calc(var(--gl-bottom-bar-h, 0px) + 76px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-fab.on::after {
+    animation: none;
+    transform: scale(1.2);
+    opacity: 0.6;
+  }
+}
+@media print {
+  .voice-narrow {
+    display: none;
+  }
+}

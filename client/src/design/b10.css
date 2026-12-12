@@ -244,7 +244,7 @@ html[data-ws-scaled] .gd > .appbar .appbar-inner {
   top: -14px;
   left: 10px;
   transform: translateY(-100%);
-  padding: 3px 10px;
+  padding: 2px 7px;
   border-radius: 999px;
   background: var(--coach);
   color: var(--coach-ink);
@@ -340,5 +340,303 @@ button.confirm.guide-spot.guide-arrow::after {
   }
   to {
     transform: translate(-50%, calc(-100% - 8px));
+  }
+}
+
+/* ---------------- Finale Phase 2 (batch B): visual and navigation only ---------------- */
+/* B2: what Selvam said is a card in the findings module's colour family, quieter than the module itself
+   (a 3 px edge instead of 4 px, a half-strength tint instead of the header's full tint). */
+.ws-mod .said-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--acc);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--acc-tint) 55%, var(--surface));
+}
+.ws-mod .said-card > li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+/* B3: the repair items are their own module card. */
+.ws-items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+/* B4: the provenance info button is the icon alone (the icon is already a circle): no second ring, no fill. The tap
+   target is at least 44 px (48 px on the customer's phone); the keyboard focus ring is the global :focus-visible. */
+.infotip > summary.prov-i {
+  border: 0;
+  background: transparent;
+  min-width: 44px;
+  min-height: 44px;
+}
+[data-side='customer'] .infotip > summary.prov-i {
+  min-width: 48px;
+  min-height: 48px;
+}
+.infotip > summary.prov-i:hover {
+  background: var(--surface-2);
+}
+.infotip > summary.prov-i.chip-prov-match,
+.infotip > summary.prov-i.chip-prov-voice {
+  color: var(--pending-ink);
+}
+/* Under the workspace zoom (0.8, DEC-154) 55 CSS px render as 44 px; the negative block margin keeps the chip row's
+   height close to before while the target itself is 44 px rendered. */
+/* [class][class]: the B10 scaled floor rule's :is(...) takes the specificity of input:not()x3 (0,4,2); this must win. */
+html[data-ws-scaled] .infotip > summary.prov-i[class][class] {
+  min-width: 55px;
+  min-height: 55px;
+  margin-block: -6px;
+}
+html[data-ws-scaled] [data-side='customer'] .infotip > summary.prov-i[class][class] {
+  min-width: 60px;
+  min-height: 60px;
+}
+
+/* Batch E (E4, DEC-191): a Live (i) popover, portalled to <body> by client/src/ui/popover.tsx and placed inside the
+   viewport (left/top/width set there). Only Live pages create .infotip-pop; the Guided demo keeps the rules above. */
+.infotip-pop {
+  z-index: 1000;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.infotip-pop > .infotip-body {
+  position: static;
+  display: block;
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.infotip-pop[data-infotip-pop='prov'] > dl.infotip-body {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px var(--s3);
+  font-size: var(--fs-sm);
+}
+.infotip-pop[data-infotip-pop='prov'] > dl.infotip-body dt {
+  font-weight: 650;
+  font-size: 14px;
+  color: var(--muted);
+}
+.infotip-pop[data-infotip-pop='prov'] > dl.infotip-body dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.infotip-pop[data-infotip-pop='prov'] > dl.infotip-body .prov-note {
+  grid-column: 1 / -1;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+/* Batch E (E6, DEC-193): the Live case header is two lines when wide: (1) crumb, name, chips, status; (2) the Guided
+   shortcut and, right-aligned, the decision summary. It wraps naturally when narrow. The Guided demo has no header. */
+.ws-head-row2 {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s3);
+  min-width: 0;
+}
+.ws-head-row2 > .guided-shortcut {
+  margin: 0;
+}
+.ws-head-row2 > .ws-summary {
+  margin-left: auto;
+  flex-wrap: wrap;
+  gap: 2px var(--s3);
+}
+.ws-full[data-wide='yes'] > .ws-head-live {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}
+
+/* Batch E (E7, DEC-194): the Live garage workspace (header and both columns, and its app bar to match) uses the
+   available width: 24 px each side, up to 1800 px (CSS pixels of the page, which is drawn at 0.8 when wide). Phones are unchanged; the Guided demo
+   pane and sample cases never get .ws-live. */
+@media (min-width: 1024px) {
+  main.page.wide.ws-live,
+  .appbar-wide .appbar-inner {
+    max-width: 1800px;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+
+/* ---------- home (DEC-385): same width as the sections below; the first screen holds the copy and the animation,
+   and the left column's last button ends on the same line as the step chips ---------- */
+.home {
+  padding-top: var(--s2);
+}
+.home .hero9 {
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+}
+.hero9 .hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--s3);
+  max-width: none;
+}
+@media (min-width: 1100px) {
+  .home .hero9 {
+    grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+    align-items: stretch;
+    gap: var(--s5);
+  }
+  .hero9 .hero-actions {
+    margin-top: auto;
+  }
+}
+.home .hero9 h1 {
+  font-size: clamp(1.875rem, 1rem + 1.9vw, 2.625rem);
+}
+.hero9 .hero-lede {
+  max-width: none;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+.wedges {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wedge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 650;
+}
+.wedge-live {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.wedge-live span {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.wedge .roadmap-tag {
+  margin: 0 -3px 0 0;
+  padding: 0 5px;
+  font-size: 10px;
+}
+.hero9 .hero-benefits {
+  max-width: none;
+  font-size: 15px;
+  line-height: 1.33;
+}
+.hero-benefits li > span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+.hero-benefits li > span:last-child span {
+  color: var(--ink-2);
+}
+.hero-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.hero9 .hero-ctas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr));
+  gap: var(--s2);
+  margin: 0;
+}
+.hero-row-start {
+  grid-column-start: 1;
+}
+.hero9 .hero-actions .button {
+  min-height: 46px;
+  padding: 0 10px;
+  font-size: 15.5px;
+  justify-content: center;
+}
+.hero9 .hero-links {
+  gap: var(--s2);
+}
+.hero9 .hero-links a.button {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  text-decoration: none;
+}
+.proof-strip {
+  list-style: none;
+  margin: 0;
+  padding: var(--s3) 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+  border-block: 1px solid var(--divider);
+  font-weight: 650;
+  font-size: 16px;
+}
+.proof-strip li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.home > .proof-strip {
+  margin-top: calc(-1 * var(--s3));
+}
+.voice-cards {
+  display: grid;
+  gap: var(--s4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.voice-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+  padding: var(--s4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+}
+.voice-card h3 {
+  margin: 0;
+  font-size: var(--fs-md);
+}
+.voice-card p {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+/* ---------- phones (DEC-385): the app bar's theme menu takes the "Updated … ago" slot, and type is ~6% smaller.
+   The guided demo's framed panes keep their size. ---------- */
+@media (max-width: 520px) {
+  html:not([data-embedded]) {
+    font-size: 93.75%;
+  }
+  .appbar .updated {
+    display: none;
+  }
+  .appbar-actions:has(.updated) > .theme-menu {
+    order: -1;
   }
 }

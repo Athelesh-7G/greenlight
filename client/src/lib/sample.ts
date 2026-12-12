@@ -19,6 +19,8 @@ export interface ClipStatus {
 }
 export interface ScenarioSummary {
   readonly id: string;
+  /** DEC-375: 'ro' for the water-purifier scene (R1); older servers omit it (garage). */
+  readonly domain?: 'garage' | 'ro';
   readonly title: string;
   readonly summary: string;
   readonly oneline: string;

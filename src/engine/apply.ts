@@ -89,6 +89,8 @@ function voided(item: ApprovedItem, eventId: string, reason: VoidedApproval['rea
   };
 }
 
+const turnIdField = (id: string | undefined): { urgency_turn_id?: string } => (id === undefined ? {} : { urgency_turn_id: id });
+
 function editedItem(item: Item, changes: ItemChanges, toVersion: number): UnapprovedItem {
   const fields = {
     item_id: item.item_id,
@@ -101,6 +103,8 @@ function editedItem(item: Item, changes: ItemChanges, toVersion: number): Unappr
     urgency: changes.urgency ?? item.urgency,
     urgency_source: changes.urgency_source === undefined ? item.urgency_source : changes.urgency_source,
     urgency_source_phrase: changes.urgency_source_phrase === undefined ? item.urgency_source_phrase : changes.urgency_source_phrase,
+    // DEC-300: the key exists only while the urgency comes from a spoken command (older states never carry it).
+    ...turnIdField(changes.urgency_turn_id === undefined ? item.urgency_turn_id : (changes.urgency_turn_id ?? undefined)),
     item_origin: item.item_origin,
     source_phrase: changes.source_phrase ?? item.source_phrase,
     corrected_transcript: changes.corrected_transcript ?? item.corrected_transcript,
@@ -111,7 +115,7 @@ function editedItem(item: Item, changes: ItemChanges, toVersion: number): Unappr
   return { ...fields, state: nextState, approval: null };
 }
 
-function checkItemSources(event: EngineEvent, item: Omit<Item, 'state' | 'approval' | 'version'>): void {
+function checkItemSources(event: EngineEvent, item: Omit<Item, 'state' | 'approval' | 'version'>, state: CaseState): void {
   if (item.item_origin === 'transcript') {
     if (!item.source_phrase || !item.corrected_transcript || !phraseInTranscript(item.source_phrase, item.corrected_transcript)) {
       fail(event, 'GL-17: source_phrase is not in the corrected transcript');
@@ -123,9 +127,16 @@ function checkItemSources(event: EngineEvent, item: Omit<Item, 'state' | 'approv
     if (!item.urgency_source_phrase || !item.corrected_transcript || !phraseInTranscript(item.urgency_source_phrase, item.corrected_transcript)) {
       fail(event, 'GL-10: urgency phrase is not in the corrected transcript');
     }
+  } else if (item.urgency_source === 'mechanic_command') {
+    // DEC-300: the phrase must be in the mechanic's own words of the referenced MECHANIC_TURN of this case.
+    const turn = item.urgency_turn_id === undefined ? undefined : state.turns[item.urgency_turn_id];
+    if (!turn || !item.urgency_source_phrase || !phraseInTranscript(item.urgency_source_phrase, turn.corrected_transcript)) {
+      fail(event, 'GL-10: urgency phrase is not in the spoken command');
+    }
   } else if (item.urgency_source !== 'mechanic_tap') {
     fail(event, 'GL-10: urgency without a source');
   }
+  if (item.urgency_source !== 'mechanic_command' && item.urgency_turn_id !== undefined) fail(event, 'GL-10: a command turn without a command urgency');
 }
 
 function confirm(state: CaseState, event: CustomerConfirmEvent): CaseState {
@@ -176,7 +187,7 @@ function applyParsed(state: CaseState, event: EngineEvent): CaseState {
     case 'ITEM_PROPOSED': {
       const p = event.payload.item;
       if (state.items[p.item_id]) fail(event, 'item id already exists');
-      checkItemSources(event, p);
+      checkItemSources(event, p, state);
       const item: UnapprovedItem = { ...p, version: 1, state: 'PROPOSED', approval: null };
       return { ...state, items: { ...state.items, [p.item_id]: item }, item_order: [...state.item_order, p.item_id] };
     }
@@ -186,7 +197,7 @@ function applyParsed(state: CaseState, event: EngineEvent): CaseState {
       if (!item || item.state === 'REMOVED') fail(event, 'edit of an unknown or removed item');
       if (item.version !== from_version || to_version !== from_version + 1) fail(event, 'edit version mismatch');
       const next = editedItem(item, changes, to_version);
-      checkItemSources(event, next);
+      checkItemSources(event, next, state);
       let s: CaseState = { ...state, items: { ...state.items, [item_id]: next } };
       if (item.state === 'APPROVED') s = { ...s, voided_approvals: [...s.voided_approvals, voided(item, event.event_id, 'edited')] };
       return staleIfMember(s, [item_id], `item ${item_id} edited`);

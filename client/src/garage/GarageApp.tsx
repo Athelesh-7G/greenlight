@@ -15,6 +15,9 @@ import { AudioButton } from '../lib/AudioButton.tsx';
 import { DebugOverlay, readEnabled, startTiming } from '../lib/debug.tsx';
 import { useLiveView } from '../lib/live.ts';
 import { fmtSeconds, MAX_RECORD_MS, useRecorder, type Recording, type RecorderError } from '../lib/recorder.ts';
+import { startSpeechJson, startUpload, type UploadHandle } from '../lib/upload.ts';
+import { clearDraft, clearDrafts, loadDraft, saveDraft } from '../lib/drafts.ts';
+import type { SpeechFailure } from '../../../src/speech/stt-errors.ts';
 import { ReceiptLoader } from '../receipt/ReceiptLoader.tsx';
 import { Icon, type IconName } from '../ui/Icon.tsx';
 import { AppBar, Banner, Button, Chip, EmptyState, ErrorLine, MicButton, Skeleton, StatusPill, Toast, TranscriptBox, UpdatedAgo, useToast, type Tone } from '../ui/components.tsx';
@@ -24,8 +27,13 @@ import { clipRecording, leaveSample, useConfig, useScenario, type ClipStatus, ty
 import { ComputedChip, ProvChip, SampleBanner, WhatsReal } from '../ui/Provenance.tsx';
 import { DisplayProvider, DisplayToggle, GlossBlock, useDisplay, useDisplayPref } from '../ui/bilingual.tsx';
 import { fill, Tx, txs, type Pair } from '../ui/tx.tsx';
-import { G, type GKey } from './strings.ts';
+import { DOMAIN_FORM, DOMAIN_LABEL, feedChip, forDomain, forTelugu, G, type GarageDomain, type GKey } from './strings.ts';
+import { domainOfCase } from '../../../src/understand/domain-pack.ts';
 import { InfoTip } from '../ui/InfoTip.tsx';
+import { priceSanity } from './price-sanity.ts';
+import { formatRupees } from '../../../src/render/numbers.ts';
+import { getVoiceRun, reportVoiceResult, voiceBody } from '../lib/voice/source.ts';
+import { VoiceLayer } from '../lib/voice/VoiceLayer.tsx';
 
 /** B6: what a sample scenario offers to a composer: a recorded clip and/or scenario texts (for example GATE's answer). */
 /** B11 1.4: an English gloss for the mechanic's own Tamil, for understanding only (never sent, never in the record). */
@@ -45,26 +53,47 @@ interface SampleSource {
 const provViews = (list: readonly Provenance[] | undefined): ProvenanceView[] => (list ?? []).map(provenanceView);
 const EMBEDDED = typeof window !== 'undefined' && window.location.pathname.startsWith('/sample/');
 
-type Status = { login_required: boolean; logged_in: boolean; configured: boolean; sample_case?: string | null };
+type Status = { login_required: boolean; logged_in: boolean; configured: boolean; sample_case?: string | null; live_clip?: boolean; sample_enabled?: boolean; guided_url?: string | null };
+
+/** Finale Phase 1 (fixes 7, 10): the Live garage screen's options from /api/garage/status (flags only, fetched once). */
+type GarageFlags = { live_clip: boolean; guided_url: string | null };
+let flagsP: Promise<GarageFlags> | null = null;
+function useGarageFlags(): GarageFlags {
+  const [f, setF] = useState<GarageFlags>({ live_clip: false, guided_url: null });
+  useEffect(() => {
+    flagsP ??= api<Status>('GET', '/api/garage/status').then((r) => (r.ok ? { live_clip: r.data.live_clip === true, guided_url: r.data.sample_enabled === true && typeof r.data.guided_url === 'string' ? r.data.guided_url : null } : { live_clip: false, guided_url: null }));
+    let on = true;
+    void flagsP.then((x) => on && setF(x));
+    return () => {
+      on = false;
+    };
+  }, []);
+  return f;
+}
 
 /** Writes return the new view; apply it at once instead of waiting for SSE or refetching (B3 fix 7). */
 const AcceptCtx = createContext<(v: MechanicView) => void>(() => undefined);
 function useCmd(override?: (v: MechanicView) => void) {
   const ctx = useContext(AcceptCtx);
   const accept = override ?? ctx;
-  return async <T,>(method: 'POST' | 'PATCH' | 'DELETE', url: string, body: Record<string, unknown> = {}): Promise<ApiResult<T>> => {
-    const r = await command<T & { view?: MechanicView }>(method, url, body);
+  return async <T,>(method: 'POST' | 'PATCH' | 'DELETE', url: string, body: Record<string, unknown> = {}, commandId?: string): Promise<ApiResult<T>> => {
+    const r = await command<T & { view?: MechanicView }>(method, url, body, commandId);
     if (r.ok && r.data.view) accept(r.data.view);
     return r;
   };
 }
 
 // ---------------- B8: bilingual strings with the customer's name filled in ----------------
-const NamesCtx = createContext<{ name: string; nameTa: string }>({ name: 'Deepak', nameTa: 'தீபக்' });
+const NamesCtx = createContext<{ name: string; nameTa: string; domain?: GarageDomain; te?: boolean }>({ name: 'Deepak', nameTa: 'தீபக்' });
+/** DEC-236: the RO service is offered only with GL_DOMAIN_RO=1 (/api/config shows domainRo: true only then). */
+const roOffered = (config: unknown): boolean => (config as { domainRo?: unknown } | null)?.domainRo === true;
+/** Lane T (DEC-367): Telugu is a choice only when /api/config says telugu: true (the server's review gate). */
+const teluguOffered = (config: unknown): boolean => (config as { telugu?: unknown } | null)?.telugu === true;
+const teluguDraft = (config: unknown): boolean => (config as { teluguDraft?: unknown } | null)?.teluguDraft === true;
 function useG() {
-  const names = useContext(NamesCtx);
+  const { domain = 'garage', te = false, ...names } = useContext(NamesCtx);
   const d = useDisplay();
-  const p = (k: GKey, vars: Readonly<Record<string, string | number>> = {}): Pair => fill(G[k], { ...names, ...vars });
+  const p = (k: GKey, vars: Readonly<Record<string, string | number>> = {}): Pair => fill(forTelugu(k, forDomain(G[k], domain), te), { ...names, ...vars });
   return { p, s: (k: GKey, vars?: Readonly<Record<string, string | number>>) => txs(p(k, vars), d.pref, 'ta') };
 }
 function GT({ k, vars, inline = false, className }: { k: GKey; vars?: Readonly<Record<string, string | number>>; inline?: boolean; className?: string }) {
@@ -84,7 +113,27 @@ const URGENCY: ReadonlyArray<{ v: Urgency; k: GKey; icon: IconName }> = [
 ];
 const STATE_TONE: Record<MechanicItemView['state'], Tone> = { PROPOSED: 'muted', SENT: 'pending', APPROVED: 'confirmed', DEFERRED: 'muted', DECLINED: 'muted', REAUTH_REQUIRED: 'stale', REMOVED: 'muted' };
 const MIC_ERRORS: Record<RecorderError, GKey> = { insecure: 'micInsecure', unsupported: 'micUnsupported', permission: 'micPermission', no_mic: 'micNone', busy: 'micBusy', too_large: 'micTooLarge', failed: 'micFailed' };
-const SERVER_ERRORS: Record<string, GKey> = { UNSUPPORTED_LANGUAGE: 'errLanguage', NOTHING_HEARD: 'errNothing', PROVIDER_CAP: 'errPaused', KEY_NOT_SET: 'errKeyNotSet', NEEDS_KEY: 'errNeedsKey', RATE_LIMITED: 'errRate' };
+/** Finale Phase 1 (bugs 1, 2, 4): one plain line per speech failure category (never the server's or provider's text). */
+export const SPEECH_FAILURE_KEYS: Record<SpeechFailure, GKey> = {
+  key_rejected: 'errKeyRejected',
+  no_credits: 'errNoCredits',
+  too_long: 'errTooLong',
+  too_large: 'errTooLarge',
+  empty_audio: 'errEmpty',
+  unsupported_format: 'errFormat',
+  audio_rejected: 'errAudioRejected',
+  invalid_upload: 'errInvalidUpload',
+  rate_limited: 'errRate',
+  unavailable: 'errUnavailable',
+  timeout: 'errTimeout',
+  offline: 'errOffline',
+  cancelled: 'errCancelled',
+  nothing_heard: 'errNothing',
+  wrong_language: 'errLanguage',
+  paused: 'errPaused',
+  key_not_set: 'errKeyNotSet',
+  needs_key: 'errNeedsKey',
+};
 const DEBUG = typeof window !== 'undefined' && readEnabled();
 
 /** A message shown to Selvam: either a bilingual pair from the table or a server message (English). */
@@ -108,11 +157,11 @@ function QtyStepper({ value, onChange }: { value: number; onChange: (n: number) 
   const { s } = useG();
   return (
     <div className="qty-stepper" role="group" aria-label={s('quantity')}>
-      <button type="button" aria-label={s('less')} onClick={() => onChange(Math.max(1, value - 1))}>
+      <button type="button" aria-label={s('less')} onClick={() => onChange(Math.max(1, value - 1))} data-action="qty-less">
         <Icon name="minus" />
       </button>
       <output aria-live="polite">{value}</output>
-      <button type="button" aria-label={s('more')} onClick={() => onChange(Math.min(99, value + 1))}>
+      <button type="button" aria-label={s('more')} onClick={() => onChange(Math.min(99, value + 1))} data-action="qty-more">
         <Icon name="plus" />
       </button>
     </div>
@@ -124,7 +173,7 @@ function UrgencyPicker({ value, onChange }: { value: Urgency; onChange: (u: Urge
   return (
     <div className="segmented" role="group" aria-label={s('urgency')}>
       {URGENCY.map((u) => (
-        <button key={u.v} type="button" aria-pressed={value === u.v} onClick={() => onChange(u.v)}>
+        <button key={u.v} type="button" aria-pressed={value === u.v} onClick={() => onChange(u.v)} data-action={`urgency-${u.v}`}>
           <Icon name={u.icon} size={16} />
           <GT k={u.k} inline />
         </button>
@@ -146,6 +195,8 @@ function UrgencyLabel({ u }: { u: Urgency }) {
 
 // ---------------- login and case list ----------------
 function Login({ onDone }: { onDone: () => void }) {
+  // Finale Phase 1 (fix 6): the login screen means the session ended (logout or expiry): drop every unsent draft.
+  useEffect(() => clearDrafts('garage'), []);
   const [passcode, setPasscode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -171,7 +222,7 @@ function Login({ onDone }: { onDone: () => void }) {
             <span>Garage passcode</span>
             <input type="password" autoComplete="current-password" value={passcode} onChange={(e) => setPasscode(e.target.value)} />
           </label>
-          <Button variant="primary" type="submit" icon="lock" loading={busy} loadingText="Checking…" disabled={passcode.length === 0}>
+          <Button variant="primary" type="submit" icon="lock" loading={busy} loadingText="Checking…" disabled={passcode.length === 0} data-action="login">
             Open the garage
           </Button>
           <ErrorLine text={error} />
@@ -185,10 +236,31 @@ function CaseList() {
   const cmd = useCmd();
   const config = useConfig();
   const [cases, setCases] = useState<CaseListEntry[] | null>(null);
-  const [vehicle, setVehicle] = useState('Demo bike');
-  const [name, setName] = useState('Deepak');
-  const [nameTa, setNameTa] = useState('தீபக்');
-  const [lang, setLang] = useState<'hi' | 'en'>('hi');
+  // DEC-236: "/garage?domain=ro" (the home's RO entry) preselects the RO service; it is sent only when offered.
+  const [domain, setDomainState] = useState<GarageDomain>(() => (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('domain') === 'ro' ? 'ro' : 'garage'));
+  const ro = roOffered(config);
+  const formDomain: GarageDomain = ro ? domain : 'garage';
+  const [vehicle, setVehicle] = useState(DOMAIN_FORM[domain].subjectDefault);
+  const [name, setName] = useState(DOMAIN_FORM[domain].customer);
+  const [nameTa, setNameTa] = useState(DOMAIN_FORM[domain].customerTa);
+  const setDomain = (d: GarageDomain) => {
+    // Untouched defaults follow the domain; anything typed stays.
+    const was = DOMAIN_FORM[formDomain];
+    const to = DOMAIN_FORM[d];
+    if (vehicle === was.subjectDefault) setVehicle(to.subjectDefault);
+    if (name === was.customer) setName(to.customer);
+    if (nameTa === was.customerTa) setNameTa(to.customerTa);
+    setDomainState(d);
+  };
+  useEffect(() => {
+    // The flag is known only after /api/config: without it, an RO preselection falls back to the garage defaults.
+    if (config && !ro && domain === 'ro') setDomain('garage');
+  }, [config, ro]);
+  const [lang, setLang] = useState<'hi' | 'en' | 'te'>('hi');
+  // Default stays Hindi; if Telugu stops being offered, a Telugu choice falls back to Hindi.
+  useEffect(() => {
+    if (config && !teluguOffered(config) && lang === 'te') setLang('hi');
+  }, [config, lang]);
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -219,6 +291,7 @@ function CaseList() {
             const r = await cmd<{ case_id: string }>('POST', '/api/cases', {
               vehicle_label: vehicle.trim(),
               customer_language: lang,
+              ...(ro ? { domain: formDomain } : {}),
               ...(name.trim() ? { customer_name: name.trim() } : {}),
               ...(nameTa.trim() ? { customer_name_ta: nameTa.trim() } : {}),
             });
@@ -228,8 +301,20 @@ function CaseList() {
           }}
         >
           <h2>New case</h2>
+          {ro && (
+            <div className="field">
+              <span>Service</span>
+              <div className="segmented" role="group" aria-label="Service" data-domain-field="yes">
+                {(['garage', 'ro'] as const).map((d) => (
+                  <button key={d} type="button" aria-pressed={formDomain === d} onClick={() => setDomain(d)} data-domain={d}>
+                    {DOMAIN_LABEL[d].en}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <label className="field">
-            <span>Vehicle</span>
+            <span>{DOMAIN_FORM[formDomain].subject.en}</span>
             <input value={vehicle} onChange={(e) => setVehicle(e.target.value)} maxLength={80} />
           </label>
           <label className="field">
@@ -249,6 +334,13 @@ function CaseList() {
               <button type="button" aria-pressed={lang === 'en'} onClick={() => setLang('en')}>
                 English
               </button>
+              {teluguOffered(config) && (
+                // Lane T: Tamil option label "தெலுங்கு" is a DRAFT (needs native Tamil review, lane notes).
+                <button type="button" aria-pressed={lang === 'te'} onClick={() => setLang('te')} data-lang-option="te">
+                  <span lang="te">తెలుగు</span> · <span lang="ta">தெலுங்கு</span>
+                  {teluguDraft(config) && <span lang="en"> (draft)</span>}
+                </button>
+              )}
             </div>
           </div>
           <Button variant="primary" type="submit" icon="plus" loading={busy} loadingText="Creating…" disabled={vehicle.trim() === ''}>
@@ -270,10 +362,11 @@ function CaseList() {
             <ul className="plain-list">
               {cases.map((c) => (
                 <li key={c.case_id}>
-                  <button type="button" className="row-button" onClick={() => navigate(`/garage/case/${c.case_id}`)}>
+                  <button type="button" className="row-button" onClick={() => navigate(`/garage/case/${c.case_id}`)} data-action="open-case">
                     <span>
                       {c.vehicle_label ?? c.case_id}
                       <span className="twin">
+                        {ro ? `${DOMAIN_LABEL[domainOfCase(c.case_id)].en} · ` : ''}
                         {c.items} item{c.items === 1 ? '' : 's'} · {c.opened_at ? new Date(c.opened_at).toLocaleString() : ''}
                       </span>
                     </span>
@@ -326,7 +419,7 @@ function ClipPlayback({ clip, compact = false }: { clip: ClipStatus; compact?: b
   );
 }
 
-function TamilComposer({
+export function TamilComposer({
   caseId,
   purpose,
   onUse,
@@ -335,39 +428,93 @@ function TamilComposer({
   hint = null,
   sample = null,
   listen = false,
+  persist = null,
+  liveClip = false,
 }: {
+  /** Finale Phase 1 (fix 7): offer "Send the recorded clip" (GL_LIVE_CLIP=1, Live findings only). */
+  liveClip?: boolean;
   listen?: boolean;
+  /** Finale Phase 1 (fix 6): keep the unsent transcript in sessionStorage under this slot (text only). */
+  persist?: string | null;
   caseId: string;
   purpose: 'findings' | 'answer';
-  onUse: (text: string, draftId: string | null) => Promise<boolean>;
+  /** commandId: the id to send with (kept across a refresh until the send succeeds, so a repeat is a duplicate). */
+  onUse: (text: string, draftId: string | null, commandId: string) => Promise<boolean>;
   useLabel: GKey;
   initialText?: string | null;
   hint?: GKey | null;
   sample?: SampleSource | null;
 }) {
   const { s } = useG();
-  const [draft, setDraft] = useState<{ text: string; original: string | null; id: string | null; prov?: ProvenanceView[]; label?: string } | null>(initialText !== null ? { text: initialText, original: null, id: null } : null);
+  // Finale Phase 1 (fix 6): an unsent transcript restored after a refresh (never when the parent passes text to edit).
+  const restored = useMemo(() => (persist && initialText === null ? loadDraft('garage', caseId, persist) : null), [persist, caseId, initialText]);
+  const [draft, setDraft] = useState<{ text: string; original: string | null; id: string | null; prov?: ProvenanceView[]; label?: string; restored?: boolean; clip?: boolean } | null>(
+    initialText !== null ? { text: initialText, original: null, id: null } : restored ? { text: restored.text, original: restored.original ?? null, id: restored.draft_id ?? null, restored: true, ...(restored.clip ? { clip: true } : {}) } : null,
+  );
+  const sendCmd = useRef<string | null>(restored?.send_cmd ?? null);
+  useEffect(() => {
+    if (!persist) return;
+    if (draft) saveDraft('garage', caseId, persist, { text: draft.text, original: draft.original, draft_id: draft.id, send_cmd: sendCmd.current, ...(draft.clip ? { clip: true } : {}) });
+    else clearDraft('garage', caseId, persist);
+  }, [persist, caseId, draft]);
   // B11 1.4: the English gloss of a recorded voice note or scenario text (scenario data, maintainer-reviewable; never a
   // provider call); shown under the transcript in the English and Tamil + English displays, never part of the record
   const [gloss, setGloss] = useState<string | null>(null);
   const display = useDisplay();
   const [busy, setBusy] = useState<GKey | null>(null);
   const [error, setError] = useState<Msg | null>(null);
-  const [last, setLast] = useState<Recording | null>(null);
-  const upload = async (r: Recording) => {
-    setLast(r);
+  // Finale Phase 1 (bug 2): the last recording and its command id (a Retry reuses the id, so a server result that
+  // arrived after a timeout or Cancel is returned again at no cost), whether Retry is offered, and the upload in flight.
+  const [last, setLast] = useState<{ rec: Recording; id: string } | null>(null);
+  const [canRetry, setCanRetry] = useState(false);
+  const inflight = useRef<UploadHandle<{ transcript?: string; provenance?: Provenance[] }> | null>(null);
+  useEffect(() => () => inflight.current?.cancel(), []);
+  const upload = async (r: Recording, reuseId?: string) => {
+    inflight.current?.cancel();
+    const id = reuseId ?? newCommandId();
+    setLast({ rec: r, id });
+    setCanRetry(false);
     setBusy('listening');
     setError(r.capped ? { k: 'capped' } : null);
-    const id = newCommandId();
-    try {
-      const res = await fetch(`/api/cases/${caseId}/turns/audio?purpose=${purpose}`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': r.mime, 'X-Command-Id': id, 'X-Duration-Ms': String(r.durationMs) }, body: r.blob });
-      const json = (await res.json().catch(() => ({}))) as { transcript?: string; code?: string; message?: string; provenance?: Provenance[] };
-      if (!res.ok) setError({ k: SERVER_ERRORS[json.code ?? ''] ?? 'errSpeech' });
-      else setDraft({ text: json.transcript ?? '', original: json.transcript ?? '', id, prov: provViews(json.provenance) });
-    } catch {
-      setError({ k: 'errOffline' });
-    }
+    const h = startUpload<{ transcript?: string; provenance?: Provenance[] }>(`/api/cases/${caseId}/turns/audio?purpose=${purpose}`, r, id);
+    inflight.current = h;
+    const out = await h.done;
+    if (inflight.current !== h) return; // cancelled or replaced: a late answer is never used
+    inflight.current = null;
     setBusy(null);
+    if (out.ok) setDraft({ text: out.data.transcript ?? '', original: out.data.transcript ?? '', id, prov: provViews(out.data.provenance) });
+    else {
+      setError({ k: SPEECH_FAILURE_KEYS[out.failure] });
+      setCanRetry(out.retry);
+    }
+  };
+  // Finale Phase 1 (fix 7): the server sends ITS copy of the maintainer's A1 recording through real Saaras; the result
+  // is a draft to review like any recording (nothing is submitted until "Use"), visibly labelled "Recorded clip".
+  const sendLiveClip = async () => {
+    inflight.current?.cancel();
+    const id = newCommandId();
+    setLast(null);
+    setCanRetry(false);
+    setGloss(null);
+    setBusy('listening');
+    setError(null);
+    const h = startSpeechJson<{ transcript?: string; provenance?: Provenance[] }>(`/api/cases/${caseId}/live-clip`, { command_id: id });
+    inflight.current = h;
+    const out = await h.done;
+    if (inflight.current !== h) return;
+    inflight.current = null;
+    setBusy(null);
+    if (out.ok) setDraft({ text: out.data.transcript ?? '', original: out.data.transcript ?? '', id, prov: provViews(out.data.provenance), clip: true });
+    else setError({ k: SPEECH_FAILURE_KEYS[out.failure] });
+  };
+  const cancelUpload = () => {
+    const h = inflight.current;
+    if (!h) return;
+    inflight.current = null;
+    h.cancel();
+    setBusy(null);
+    setError({ k: 'errCancelled' });
+    setCanRetry(false);
   };
   // B6 Sample mode: the recorded clip goes through the same upload path when its file is here; otherwise the same
   // transcription path looks its recorded transcript up by the clip's audio hash.
@@ -427,6 +574,8 @@ function TamilComposer({
               onClick={() => (recording ? rec.stop() : void rec.start())}
               onCancel={recording ? () => rec.cancel() : undefined}
               cancelLabel={<GT k="cancel" inline />}
+              onCancelBusy={busy === 'listening' ? cancelUpload : undefined}
+              cancelBusyLabel={<GT k="cancelListening" inline />}
               guide={`record-${purpose}`}
             />
             <button type="button" className="secondary small type-instead" onClick={() => {
@@ -437,6 +586,21 @@ function TamilComposer({
               <GT k="typeInstead" inline />
             </button>
           </div>
+          {liveClip && (
+            <div className="sample-sources live-clip" data-live-clip="available">
+              <div className="sample-clip">
+                <span className="sample-clip-title">
+                  <Icon name="history" size={16} /> <GT k="liveClipTitle" inline />
+                  <InfoTip label={s('provInfo')}>
+                    <GT k="liveClipNote" />
+                  </InfoTip>
+                </span>
+                <Button variant="secondary" icon="history" disabled={busy !== null} onClick={() => void sendLiveClip()} data-action="send-live-clip">
+                  <GT k="liveClipSend" />
+                </Button>
+              </div>
+            </div>
+          )}
           {hasSample && (
             <div className="sample-sources" data-sample-sources={purpose}>
               {sample!.clip?.recorded && (
@@ -461,7 +625,7 @@ function TamilComposer({
         </div>
       )}
       {rec.state.kind === 'error' && <MsgLine msg={{ k: MIC_ERRORS[rec.state.error] }} />}
-      <MsgLine msg={error} {...(error && last && !draft ? { onRetry: () => void upload(last) } : {})} />
+      <MsgLine msg={error} {...(error && last && canRetry && !draft ? { onRetry: () => void upload(last.rec, last.id) } : {})} />
       {draft && (
         <div className="review-transcript" data-guide-target={`transcript-${purpose}`}>
           {hint && (
@@ -478,6 +642,20 @@ function TamilComposer({
             </div>
           )}
           {draft.label && <p className="hint">{draft.label}</p>}
+          {draft.clip && (
+            <p className="status status-pending" data-input="recorded-clip">
+              <Icon name="history" size={18} className="status-icon" />
+              <GT k="liveClipTitle" inline />
+              <InfoTip label={s('provInfo')}>
+                <GT k="liveClipDraft" />
+              </InfoTip>
+            </p>
+          )}
+          {draft.restored && (
+            <p className="hint" data-draft-restored={purpose}>
+              <Icon name="history" size={16} /> <GT k="draftRestored" inline />
+            </p>
+          )}
           <TranscriptBox label={<GT k={draft.original === null ? 'typeLabel' : 'checkLabel'} />} lang="ta" value={draft.text} onChange={(text) => setDraft({ ...draft, text })} heard={draft.original} autoFocus={initialText !== null} />
           {gloss && display.pref !== 'native' && <TranscriptGloss text={gloss} />}
           <div className="actions">
@@ -491,14 +669,32 @@ function TamilComposer({
               disabled={!draft.text.trim()}
               onClick={async () => {
                 setBusy(purpose === 'answer' ? 'translatingChecking' : 'saving');
-                const ok = await onUse(draft.text.trim(), draft.id);
+                // The id is stored with the draft BEFORE the request, so a refresh mid-send repeats the same command.
+                const c = sendCmd.current ?? newCommandId();
+                sendCmd.current = c;
+                if (persist) saveDraft('garage', caseId, persist, { text: draft.text, original: draft.original, draft_id: draft.id, send_cmd: c, ...(draft.clip ? { clip: true } : {}) });
+                const ok = await onUse(draft.text.trim(), draft.id, c);
                 setBusy(null);
-                if (ok) setDraft(null);
+                if (ok) {
+                  sendCmd.current = null;
+                  // Phase 4 D1: clear the stored draft HERE, not only through the effect: the parent may already have
+                  // unmounted this composer (the answer preview replaces it), and an unmounted setDraft never runs.
+                  if (persist) clearDraft('garage', caseId, persist);
+                  setDraft(null);
+                }
               }}
             >
               <GT k={useLabel} />
             </Button>
-            <Button variant="secondary" onClick={() => setDraft(null)} disabled={busy !== null} data-action="discard">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                sendCmd.current = null;
+                setDraft(null);
+              }}
+              disabled={busy !== null}
+              data-action="discard"
+            >
               <GT k="discard" inline />
             </Button>
           </div>
@@ -528,8 +724,10 @@ function FindingCard({ caseId, f, transcript, card, onError }: { caseId: string;
   const [mapKey, setMapKey] = useState('');
   const [busy, setBusy] = useState(false);
   const act = async (path: string, body: Record<string, unknown>) => {
+    // DEC-203 (D4), DEC-301/305: read synchronously at call time; accept, map and dismiss may be voice-run.
+    const voice = voiceBody(getVoiceRun());
     setBusy(true);
-    const r = await cmd('POST', `/api/cases/${caseId}/findings/${path}`, { finding_id: f.finding_id, ...body });
+    const r = await cmd('POST', `/api/cases/${caseId}/findings/${path}`, { finding_id: f.finding_id, ...body, ...voice });
     setBusy(false);
     onError(r.ok ? null : r.message);
   };
@@ -690,10 +888,16 @@ function AddFinding({ caseId, card, onError }: { caseId: string; card: RateCard;
         loading={busy}
         loadingText={<GT k="adding" inline />}
         disabled={!chosen}
+        data-action="add-item"
         onClick={async () => {
-          if (!chosen) return;
+          const run = getVoiceRun();
+          const voice = voiceBody(run);
+          if (!chosen) {
+            if (run) reportVoiceResult(run.commandId, { ok: false, code: 'NO_ITEM', message: 'Pick an item first' });
+            return;
+          }
           setBusy(true);
-          const r = await cmd('POST', `/api/cases/${caseId}/items`, { key: chosen.key, qty, urgency });
+          const r = await cmd('POST', `/api/cases/${caseId}/items`, { key: chosen.key, qty, urgency, ...voice });
           setBusy(false);
           onError(r.ok ? null : r.message);
           if (r.ok) {
@@ -742,17 +946,32 @@ function Module({ id, accent, icon, title, caption, children, guide, anchor }: {
           <Icon name={icon} size={18} />
         </span>
         <h2 id={hid}>{title}</h2>
-        <button type="button" className="ghost small ws-mod-toggle" aria-expanded={open} aria-controls={`${hid}-body`} onClick={toggle} aria-label={s(open ? 'collapse' : 'expand')}>
+        {/* Phase 4 D7: the section caption is a helpful instruction, so it lives in the (i), not in the flow */}
+        {caption && (
+          <InfoTip label={s('aboutThis')}>
+            <span className="ws-caption">{caption}</span>
+          </InfoTip>
+        )}
+        <button type="button" className="ghost small ws-mod-toggle" data-action="module-toggle" aria-expanded={open} aria-controls={`${hid}-body`} onClick={toggle} aria-label={s(open ? 'collapse' : 'expand')}>
           <span className={`ws-chev${open ? ' open' : ''}`} aria-hidden="true" />
         </button>
       </header>
       {open && (
         <div className="ws-mod-body" id={`${hid}-body`}>
-          {caption && <p className="ws-caption">{caption}</p>}
           {children}
         </div>
       )}
     </section>
+  );
+}
+
+/** Phase 4 D7: a reviewed sentence moved out of the flow into an (i). */
+function NoteTip({ k }: { k: GKey }) {
+  const { s } = useG();
+  return (
+    <InfoTip label={s('aboutThis')}>
+      <GT k={k} />
+    </InfoTip>
   );
 }
 
@@ -837,19 +1056,65 @@ function VoiceNotes({ scenario, canReply }: { scenario: ScenarioSummary; canRepl
 interface CheckView {
   ok: boolean;
   issues: readonly { kind: string; detail: string }[];
+  notices?: readonly { kind: string; detail: string }[] | undefined;
+}
+/** Finale Phase 2 (A3): the deterministic screens get a bilingual line; the older meaning checks name what changed in English. */
+function riskKey(i: { kind: string; detail: string }): GKey | null {
+  if (i.kind === 'sensitive_added') return 'riskSensitiveAdded';
+  if (i.kind === 'source_mismatch') return 'riskSource';
+  if (i.kind === 'added_content') return i.detail.startsWith('Read back') ? 'riskAddedBack' : 'riskAddedHindi';
+  if (i.kind === 'script_leak') return i.detail.includes('Tamil letters') ? 'riskLeakTamil' : 'riskLeakTanglish';
+  return null;
 }
 function Issues({ issues }: { issues: CheckView['issues'] }) {
   // The check's details are English (they name what changed); the heading above them is bilingual.
   return (
     <ul lang="en">
-      {issues.map((i) => (
-        <li key={i.kind + i.detail}>{i.detail}</li>
-      ))}
+      {issues.map((i) => {
+        const k = riskKey(i);
+        return (
+          <li key={i.kind + i.detail} data-issue={i.kind}>
+            {k ? <GT k={k} /> : i.detail}
+          </li>
+        );
+      })}
     </ul>
   );
 }
+/** Never blocking: sensitive wording that Selvam said himself will be shown to the customer as said; and, with
+ * GL_SECOND_TRANSLATOR=1, the "Cross-check" warning that a second translation differs on an anchor (shown only, not
+ * recorded; the Hindi the customer gets is unchanged). */
+function Notices({ check }: { check: CheckView | null | undefined }) {
+  if (!check?.notices?.length) return null;
+  const said = check.notices.some((n) => n.kind === 'sensitive_as_said');
+  const cross = check.notices.filter((n) => n.kind === 'anchor_cross_check');
+  return (
+    <>
+      {said && (
+        <p className="status status-neutral" data-gate-notice="sensitive_as_said">
+          <Icon name="info" size={18} className="status-icon" />
+          <GT k="riskSensitiveSaid" />
+        </p>
+      )}
+      {cross.map((n) => (
+        <div key={n.detail} className="status status-neutral" data-gate-notice="anchor_cross_check" role="note">
+          <Icon name="alert" size={18} className="status-icon" />
+          <div>
+            <strong>
+              <GT k="crossCheck" inline />
+            </strong>
+            <GT k="crossCheckHint" />
+            <p lang="en">{n.detail}</p>
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
 
-export function ReasonBlock({ caseId, item }: { caseId: string; item: MechanicItemView; customer?: string }) {
+/** Batch E (E3, DEC-190): `foldCheck` (Live cases) puts a passing Tamil check inside the (i) of "Machine-translated ·
+ * Deepak sees"; it stays inline when a detector warns, when the check did not run or failed, or when there is no (i). */
+export function ReasonBlock({ caseId, item, foldCheck = false }: { caseId: string; item: MechanicItemView; customer?: string; foldCheck?: boolean }) {
   const cmd = useCmd();
   const r = item.reason;
   const [phase, setPhase] = useState<{ kind: 'idle' } | { kind: 'busy'; what: 'preview' | 'apply' | 'check' } | { kind: 'preview'; preview_id: string; translated: string; back: string | null; check: CheckView } | { kind: 'error'; message: string; retry: () => void }>({ kind: 'idle' });
@@ -860,8 +1125,10 @@ export function ReasonBlock({ caseId, item }: { caseId: string; item: MechanicIt
     else setPhase({ kind: 'error', message: res.message, retry: () => void again() });
   };
   const apply = async (previewId: string) => {
+    // DEC-303: applying a previewed reason translation may be voice-run (read synchronously, before the first await).
+    const voice = voiceBody(getVoiceRun());
     setPhase({ kind: 'busy', what: 'apply' });
-    const res = await cmd('POST', `/api/cases/${caseId}/items/${item.item_id}/reason/apply`, { preview_id: previewId });
+    const res = await cmd('POST', `/api/cases/${caseId}/items/${item.item_id}/reason/apply`, { preview_id: previewId, ...voice });
     if (res.ok) setPhase({ kind: 'idle' });
     else setPhase({ kind: 'error', message: res.message, retry: () => void again() });
   };
@@ -874,6 +1141,9 @@ export function ReasonBlock({ caseId, item }: { caseId: string; item: MechanicIt
   const warn = r.check?.status === 'ok' && r.check.ok === false;
   const showAgain = r.status === 'failed' || r.status === 'rejected' || warn;
   const busy = phase.kind === 'busy';
+  // A cross-check notice asks him to read the Tamil read-back, so it keeps the read-back inline (not folded).
+  const crossNote = r.check?.status === 'ok' && !!r.check.notices?.some((n) => n.kind === 'anchor_cross_check');
+  const folded = foldCheck && r.check?.status === 'ok' && !warn && !crossNote && !!r.provenance;
   return (
     <div className="reason-pair">
       <div className="said">
@@ -888,11 +1158,25 @@ export function ReasonBlock({ caseId, item }: { caseId: string; item: MechanicIt
             <Chip kind="machine">
               <GT k="machineSees" inline />
             </Chip>
-            <ProvChip p={r.provenance} />
+            <ProvChip
+              p={r.provenance}
+              details={
+                folded && r.check?.status === 'ok' ? (
+                  <>
+                    <dt>
+                      <GT k="tamilCheck" inline />
+                    </dt>
+                    <dd lang="ta" data-reason-check="in-info">
+                      {r.check.back}
+                    </dd>
+                  </>
+                ) : undefined
+              }
+            />
           </span>
           <span lang="hi">{r.translated}</span>
           {r.provenance?.match_label && <span className="hint">{EXACT_MATCH_NOTE}</span>}
-          {r.check?.status === 'ok' && (
+          {r.check?.status === 'ok' && !folded && (
             <span className="hint">
               <strong>
                 <GT k="tamilCheck" inline />:
@@ -900,6 +1184,7 @@ export function ReasonBlock({ caseId, item }: { caseId: string; item: MechanicIt
               <span lang="ta">{r.check.back}</span>
             </span>
           )}
+          {r.check?.status === 'ok' && <Notices check={{ ok: r.check.ok ?? true, issues: r.check.issues, ...(r.check.notices ? { notices: r.check.notices } : {}) }} />}
           {warn && (
             <span className="status status-stale">
               <Icon name="alert" size={18} className="status-icon" />
@@ -910,13 +1195,12 @@ export function ReasonBlock({ caseId, item }: { caseId: string; item: MechanicIt
             </span>
           )}
           {r.check && r.check.status !== 'ok' && (
-            <span className="hint">
-              {r.check.message}{' '}
-              {r.check.status === 'skipped_cost' && (
-                <button type="button" className="link-inline" disabled={busy} onClick={() => void checkTamil()}>
-                  <GT k={phase.kind === 'busy' && phase.what === 'check' ? 'checking' : 'checkInTamil'} inline />
-                </button>
-              )}
+            // Phase 4 D6: one calm line for a check that did not run or failed; Retry runs it now (never blocks Send)
+            <span className="hint" data-reason-check="unavailable">
+              <GT k="tamilCheckUnavailable" inline /> ·{' '}
+              <button type="button" className="link-inline" disabled={busy} data-action="reason-check-retry" onClick={() => void checkTamil()}>
+                <GT k={phase.kind === 'busy' && phase.what === 'check' ? 'checking' : 'retry'} inline />
+              </button>
             </span>
           )}
         </div>
@@ -958,6 +1242,7 @@ export function ReasonBlock({ caseId, item }: { caseId: string; item: MechanicIt
             </span>
             {phase.back ? <span lang="ta">{phase.back}</span> : <GT k="noTamilCheck" />}
           </div>
+          <Notices check={phase.check} />
           {!phase.check.ok && (
             <div className="gate">
               <strong>
@@ -967,10 +1252,10 @@ export function ReasonBlock({ caseId, item }: { caseId: string; item: MechanicIt
             </div>
           )}
           <div className="actions">
-            <Button variant="primary" icon="check" onClick={() => void apply(phase.preview_id)}>
+            <Button variant="primary" icon="check" onClick={() => void apply(phase.preview_id)} data-action="apply-reason">
               <GT k="useThisTranslation" inline />
             </Button>
-            <Button variant="secondary" onClick={() => setPhase({ kind: 'idle' })}>
+            <Button variant="secondary" onClick={() => setPhase({ kind: 'idle' })} data-action="keep-reason">
               <GT k="keepCurrent" inline />
             </Button>
           </div>
@@ -986,7 +1271,21 @@ export function ReasonBlock({ caseId, item }: { caseId: string; item: MechanicIt
   );
 }
 
-function ItemCard({ caseId, item, inSelection, onError }: { caseId: string; item: MechanicItemView; inSelection: boolean; customer?: string; onError: (s: string | null) => void }) {
+/** DEC-350: the price-sanity note (mechanic only, computed at render time, never stored, never blocks). */
+export function PriceSanityNote({ item }: { item: Pick<MechanicItemView, 'unit_price_paise' | 'card_unit_price_paise'> }) {
+  const n = priceSanity(item.unit_price_paise, item.card_unit_price_paise);
+  if (!n) return null;
+  return (
+    <p className="status status-pending price-sanity" data-price-sanity="">
+      <Icon name="alert" size={18} className="status-icon" />
+      <span>
+        <GT k="priceSanity" vars={{ card: formatRupees(n.card_paise), set: formatRupees(n.set_paise) }} />
+      </span>
+    </p>
+  );
+}
+
+export function ItemCard({ caseId, item, inSelection, onError, foldCheck = false }: { caseId: string; item: MechanicItemView; inSelection: boolean; customer?: string; onError: (s: string | null) => void; foldCheck?: boolean }) {
   const cmd = useCmd();
   const { s } = useG();
   const [editing, setEditing] = useState(false);
@@ -996,13 +1295,27 @@ function ItemCard({ caseId, item, inSelection, onError }: { caseId: string; item
   const [confirmRemove, setConfirmRemove] = useState(false);
   const sensitive = item.state === 'APPROVED' || inSelection;
   const save = async () => {
+    const voice = getVoiceRun();
     const rupees = Number(price);
-    if (!Number.isFinite(rupees) || rupees < 0) return onError(s('enterPrice'));
+    if (!Number.isFinite(rupees) || rupees < 0) {
+      if (voice) reportVoiceResult(voice.commandId, { ok: false, code: 'INVALID_MONEY', message: s('enterPrice') });
+      return onError(s('enterPrice'));
+    }
     const paise = Math.round(rupees * 100);
     const body: Record<string, unknown> = { expected_version: item.version };
     if (paise !== item.unit_price_paise) body['unit_price_paise'] = paise;
     if (qty !== item.qty) body['qty'] = qty;
-    if (Object.keys(body).length === 1) return setEditing(false);
+    if (Object.keys(body).length === 1) {
+      if (voice) reportVoiceResult(voice.commandId, { ok: false, code: 'NO_CHANGE', message: 'Nothing changed' });
+      return setEditing(false);
+    }
+    // GL-6, DEC-302: a voice-run save may change the quantity only. A changed price is committed by a tap (or Enter),
+    // never by voice: the voice save is refused here and nothing is sent.
+    if (voice && body['unit_price_paise'] !== undefined) {
+      reportVoiceResult(voice.commandId, { ok: false, code: 'VOICE_QTY_ONLY', message: 'A price is typed.' });
+      return;
+    }
+    if (voice) Object.assign(body, voiceBody(voice));
     setBusy(true);
     const r = await cmd('PATCH', `/api/cases/${caseId}/items/${item.item_id}`, body);
     setBusy(false);
@@ -1010,7 +1323,7 @@ function ItemCard({ caseId, item, inSelection, onError }: { caseId: string; item
     if (r.ok) setEditing(false);
   };
   return (
-    <li className="item-card" data-item-state={item.state}>
+    <li className="item-card" data-item-state={item.state} data-item-id={item.item_id}>
       <div className="item-head">
         <div className="item-main">
           <strong>
@@ -1033,7 +1346,8 @@ function ItemCard({ caseId, item, inSelection, onError }: { caseId: string; item
           {item.qty > 1 && <span className="muted">×{item.qty}</span>}
         </div>
       </div>
-      <ReasonBlock caseId={caseId} item={item} />
+      <PriceSanityNote item={item} />
+      <ReasonBlock caseId={caseId} item={item} foldCheck={foldCheck} />
       {editing ? (
         <div className="edit">
           {sensitive && (
@@ -1049,7 +1363,17 @@ function ItemCard({ caseId, item, inSelection, onError }: { caseId: string; item
             <span>
               <GT k="unitPrice" inline />
             </span>
-            <input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9.]/g, ''))} data-field="price" data-initial={String(item.unit_price_paise / 100)} />
+            <input
+              inputMode="decimal"
+              value={price}
+              onChange={(e) => setPrice(e.target.value.replace(/[^0-9.]/g, ''))}
+              onKeyDown={(e) => {
+                // DEC-302: Enter commits like the Set tap (a voice-filled price is committed only by the person).
+                if (e.key === 'Enter' && !busy) void save();
+              }}
+              data-field="price"
+              data-initial={String(item.unit_price_paise / 100)}
+            />
           </label>
           <div className="field">
             <span>
@@ -1078,9 +1402,12 @@ function ItemCard({ caseId, item, inSelection, onError }: { caseId: string; item
               type="button"
               className="danger small"
               disabled={busy}
+              data-action="confirm-remove-item"
               onClick={async () => {
+                // DEC-301: removal may be spoken (read synchronously, before the first await).
+                const voice = voiceBody(getVoiceRun());
                 setBusy(true);
-                const r = await cmd('DELETE', `/api/cases/${caseId}/items/${item.item_id}`);
+                const r = await cmd('DELETE', `/api/cases/${caseId}/items/${item.item_id}`, voice);
                 setBusy(false);
                 onError(r.ok ? null : r.message);
               }}
@@ -1088,7 +1415,7 @@ function ItemCard({ caseId, item, inSelection, onError }: { caseId: string; item
               <GT k={sensitive ? 'removeVoids' : 'yesRemove'} inline />
             </button>
           ) : (
-            <button type="button" className="secondary small" onClick={() => setConfirmRemove(true)}>
+            <button type="button" className="secondary small" onClick={() => setConfirmRemove(true)} data-action="remove-item">
               <GT k="remove" inline />
             </button>
           )}
@@ -1107,12 +1434,28 @@ interface AnswerPreview {
   back: string | null;
   check: CheckView;
   provenance: ProvenanceView | null;
+  /** Finale Phase 1: restored from this tab's storage after a refresh. */
+  restored?: boolean;
 }
 
-export function QuestionCard({ caseId, q, onError, sample = null, primary = false }: { caseId: string; q: MechanicQuestionView; customer?: string; onError: (s: string | null) => void; sample?: SampleSource | null; primary?: boolean }) {
+export function QuestionCard({ caseId, q, onError, sample = null, primary = false, persist = false }: { caseId: string; q: MechanicQuestionView; customer?: string; onError: (s: string | null) => void; sample?: SampleSource | null; primary?: boolean; persist?: boolean }) {
   const display = useDisplay();
   const cmd = useCmd();
-  const [preview, setPreview] = useState<AnswerPreview | null>(null);
+  // Finale Phase 1 (fix 6): the unsent answer preview survives a refresh (text, ids and the check; the server keeps the
+  // preview itself for 5 minutes, and Send says so if it has expired). sendCmd is stored before Send goes out.
+  const slot = `preview:${q.question_id}`;
+  const [preview, setPreviewState] = useState<AnswerPreview | null>(() => {
+    const r = persist ? loadDraft('garage', caseId, slot) : null;
+    return r?.preview ? { text: r.text, draftId: r.draft_id ?? null, preview_id: r.preview.preview_id, translated: r.preview.translated, back: r.preview.back, check: r.preview.check, provenance: null, restored: true } : null;
+  });
+  const sendCmd = useRef<string | null>(persist ? (loadDraft('garage', caseId, slot)?.send_cmd ?? null) : null);
+  const setPreview = (p: AnswerPreview | null) => {
+    setPreviewState(p);
+    if (!p) sendCmd.current = null; // a new answer always gets a new command id
+    if (!persist) return;
+    if (!p) clearDraft('garage', caseId, slot);
+    else saveDraft('garage', caseId, slot, { text: p.text, draft_id: p.draftId, send_cmd: sendCmd.current, preview: { preview_id: p.preview_id, translated: p.translated, back: p.back, check: { ok: p.check.ok, issues: p.check.issues.map((i) => ({ kind: i.kind, detail: i.detail })), ...(p.check.notices?.length ? { notices: p.check.notices.map((n) => ({ kind: n.kind, detail: n.detail })) } : {}) } } });
+  };
   // B11 1.4: the scenario's English gloss of the reply (the recorded voice reply, or the typed scenario text)
   const previewGloss = preview ? ((sample?.clip as (ClipStatus & { text_en?: string | null }) | null)?.text_en ?? sample?.texts.find((t) => t.text_ta.trim() === preview.text.trim())?.text_en ?? null) : null;
   const [override, setOverride] = useState(false);
@@ -1125,6 +1468,8 @@ export function QuestionCard({ caseId, q, onError, sample = null, primary = fals
     const r = await api<{ preview_id: string; translated: string; back_translation: string | null; check: CheckView; provenance?: Provenance | null }>('POST', `/api/cases/${caseId}/answers/preview`, { text, question_id: q.question_id });
     onError(r.ok ? null : r.message);
     if (r.ok) {
+      // Phase 4 D1: the words now live in the preview slot only; the composer's slot must not bring them back later
+      if (persist) clearDraft('garage', caseId, `answer:${q.question_id}`);
       setPreview({ text, draftId, preview_id: r.data.preview_id, translated: r.data.translated, back: r.data.back_translation, check: r.data.check, provenance: r.data.provenance ? provenanceView(r.data.provenance) : null });
       setOverride(false);
       setEdit(null);
@@ -1174,7 +1519,7 @@ export function QuestionCard({ caseId, q, onError, sample = null, primary = fals
           <span lang="hi">{a.translated}</span>
         </div>
       ))}
-      {!preview && <TamilComposer key={composerKey} caseId={caseId} purpose="answer" useLabel="checkTranslation" initialText={edit?.text ?? null} hint={edit?.hint ?? null} onUse={runPreview} sample={sample} listen={primary} />}
+      {!preview && <TamilComposer key={composerKey} caseId={caseId} purpose="answer" persist={persist ? `answer:${q.question_id}` : null} useLabel="checkTranslation" initialText={edit?.text ?? null} hint={edit?.hint ?? null} onUse={runPreview} sample={sample} listen={primary} />}
       {preview && (
         <div className={`preview${preview.check.ok ? '' : ' warn'}`} data-guide-target="answer-preview">
           <div>
@@ -1186,6 +1531,11 @@ export function QuestionCard({ caseId, q, onError, sample = null, primary = fals
               {preview.text}
             </p>
             {previewGloss && display.pref !== 'native' && <TranscriptGloss text={previewGloss} />}
+            {preview.restored && (
+              <p className="hint" data-draft-restored="preview">
+                <Icon name="history" size={16} /> <GT k="draftRestored" inline />
+              </p>
+            )}
           </div>
           <div className="tamil-check">
             <span className="label">
@@ -1200,6 +1550,7 @@ export function QuestionCard({ caseId, q, onError, sample = null, primary = fals
             <p lang="hi">{preview.translated}</p>
             {preview.provenance?.match_label && <p className="hint">{EXACT_MATCH_NOTE}</p>}
           </div>
+          <Notices check={preview.check} />
           {preview.check.ok ? (
             <p className="status status-neutral" data-gate="pass">
               <Icon name="check" size={18} className="status-icon" />
@@ -1231,6 +1582,7 @@ export function QuestionCard({ caseId, q, onError, sample = null, primary = fals
                   variant="secondary"
                   small
                   icon="edit"
+                  data-action="simpler-words"
                   onClick={() => {
                     setEdit({ text: preview.text, hint: 'simplerHint' });
                     setComposerKey((k) => k + 1);
@@ -1257,12 +1609,20 @@ export function QuestionCard({ caseId, q, onError, sample = null, primary = fals
               onClick={async () => {
                 setSending(true);
                 const done = startTiming('answer');
-                const r = await cmd('POST', `/api/cases/${caseId}/answers`, { text: preview.text, question_id: q.question_id, preview_id: preview.preview_id, ...(preview.draftId ? { draft_id: preview.draftId } : {}), ...(override ? { override: true } : {}) });
+                const c = sendCmd.current ?? newCommandId();
+                sendCmd.current = c;
+                setPreview(preview);
+                const r = await cmd('POST', `/api/cases/${caseId}/answers`, { text: preview.text, question_id: q.question_id, preview_id: preview.preview_id, ...(preview.draftId ? { draft_id: preview.draftId } : {}), ...(override ? { override: true } : {}) }, c);
                 done();
                 setSending(false);
                 onError(r.ok ? null : r.message);
                 if (r.ok) setPreview(null);
-                else if (r.code === 'PREVIEW_EXPIRED' || r.code === 'PREVIEW_REQUIRED') setPreview(null);
+                else if (r.code === 'PREVIEW_EXPIRED' || r.code === 'PREVIEW_REQUIRED') {
+                  // keep his words: back in the composer to check again (finale Phase 1)
+                  setEdit({ text: preview.text, hint: null });
+                  setComposerKey((k) => k + 1);
+                  setPreview(null);
+                }
               }}
             >
               {sending ? <span className="spinner" aria-hidden="true" /> : <Icon name="arrow-right" />}
@@ -1289,6 +1649,27 @@ export function QuestionCard({ caseId, q, onError, sample = null, primary = fals
 }
 
 // ---------------- Customer & session ----------------
+/** Finale Phase 1 (fix 8): where Deepak's link points (server/link-base.ts). */
+export type LinkBaseView = { base: string; source: 'GL_PUBLIC_URL' | 'request'; kind: 'loopback' | 'private_lan' | 'https' | 'public_http'; secure: boolean; host: string; public_url_ignored?: string | null };
+/** Batch E (E1, DEC-188): a line only when the link would NOT open on Deepak's phone (a localhost address, or plain http
+ * on a public address); an https or private-network address shows nothing (the tunnel host changes every restart). */
+export function LinkBaseStatus({ lb }: { lb: LinkBaseView }) {
+  if (lb.kind !== 'loopback' && lb.kind !== 'public_http') return null;
+  return (
+    <div className="link-base" data-link-base={lb.kind}>
+      <p className="status status-stale" role="alert">
+        <Icon name="alert" size={18} className="status-icon" />
+        <span>{lb.kind === 'loopback' ? <GT k="linkBaseLoopback" /> : <GT k="linkBasePublicHttp" vars={{ host: lb.host }} />}</span>
+      </p>
+      {lb.public_url_ignored && (
+        <p className="hint">
+          <GT k="linkBaseIgnored" vars={{ reason: lb.public_url_ignored }} />
+        </p>
+      )}
+    </div>
+  );
+}
+
 function LinkModule({ view, onError, toast }: { view: MechanicView; onError: (s: string | null) => void; toast: (s: string) => void }) {
   // One primary action per screen: the link becomes the primary action only once something has been sent.
   const ready = view.items.some((i) => i.state !== 'PROPOSED' && i.state !== 'REMOVED');
@@ -1298,16 +1679,27 @@ function LinkModule({ view, onError, toast }: { view: MechanicView; onError: (s:
   const [qr, setQr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const active = view.link.status === 'active';
+  // Finale Phase 1 (fix 8): before a link is made, say whether a phone can open it (Live cases only).
+  const [lb, setLb] = useState<LinkBaseView | null>(null);
+  useEffect(() => {
+    if (view.mode === 'sample') return;
+    let on = true;
+    void api<LinkBaseView>('GET', '/api/garage/link-base').then((r) => on && r.ok && setLb(r.data));
+    return () => {
+      on = false;
+    };
+  }, [view.mode]);
   useEffect(() => {
     if (!url) return setQr(null);
     void QRCode.toDataURL(url, { margin: 1, width: 240 }).then(setQr);
   }, [url]);
   const create = async () => {
     setBusy(true);
-    const r = await cmd<{ link_url: string | null }>('POST', `/api/cases/${view.case_id}/link`);
+    const r = await cmd<{ link_url: string | null; link_base?: LinkBaseView }>('POST', `/api/cases/${view.case_id}/link`);
     setBusy(false);
     onError(r.ok ? null : r.message);
     if (r.ok) setUrl(r.data.link_url);
+    if (r.ok && r.data.link_base && view.mode !== 'sample') setLb((old) => ({ ...r.data.link_base!, public_url_ignored: old?.public_url_ignored ?? null }));
   };
   const revoke = async () => {
     setBusy(true);
@@ -1361,6 +1753,7 @@ function LinkModule({ view, onError, toast }: { view: MechanicView; onError: (s:
           <GT k="linkShownBefore" />
         </p>
       )}
+      {lb && view.mode !== 'sample' && <LinkBaseStatus lb={lb} />}
       <div className="actions">
         <Button variant={active || !ready ? 'secondary' : 'primary'} icon="link" loading={busy} loadingText={<GT k="working" inline />} onClick={() => void create()} data-action="create-link">
           <GT k={active ? 'newLink' : 'createLink'} inline />
@@ -1547,6 +1940,10 @@ function DecisionSummary({ view, caseId }: { view: MechanicView; caseId: string 
 
 function CaseScreen({ caseId }: { caseId: string }) {
   const { view, connection, accept, transport, updatedAt, refetch } = useLiveView<MechanicView>(`/api/cases/${caseId}`, `/api/cases/${caseId}/stream`);
+  // Finale Phase 1 (fix 6): opening a case clears unsent drafts of any other case in this tab.
+  useEffect(() => clearDrafts('garage', caseId), [caseId]);
+  const flags = useGarageFlags();
+  const config = useConfig();
   const scenario = useScenario(view?.scenario_id ?? null);
   const [whatsReal, setWhatsReal] = useState(false);
   // B7: தமிழ் + English (default) | தமிழ் | English. Display only: nothing reaches the server.
@@ -1562,8 +1959,9 @@ function CaseScreen({ caseId }: { caseId: string }) {
   const [toastMsg, toast] = useToast();
   const errRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    void api<{ items: RateCardEntry[] }>('GET', '/api/rate-card').then((r) => r.ok && setCard(r.data.items));
-  }, []);
+    // DEC-230: an RO case asks for its own card; a garage case makes the same request as before.
+    void api<{ items: RateCardEntry[] }>('GET', domainOfCase(caseId) === 'ro' ? `/api/rate-card?case_id=${encodeURIComponent(caseId)}` : '/api/rate-card').then((r) => r.ok && setCard(r.data.items));
+  }, [caseId]);
   useEffect(() => {
     if (error) errRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [error]);
@@ -1593,7 +1991,8 @@ function CaseScreen({ caseId }: { caseId: string }) {
   }
   if (!view) return shell(<Skeleton lines={5} label={G.loadingCase.en} />);
 
-  const names = { name: view.customer_name, nameTa: view.customer_name_ta ?? view.customer_name };
+  const caseDomain = domainOfCase(view.case_id);
+  const names = { name: view.customer_name, nameTa: view.customer_name_ta ?? view.customer_name, ...(caseDomain === 'ro' ? { domain: caseDomain } : {}), ...(view.customer_language === 'te' ? { te: true } : {}) };
   const drafts = view.items.filter((i) => i.state === 'PROPOSED');
   const activeSel = view.selection?.status === 'ACTIVE' ? view.selection : null;
   const inSel = (id: string) => !!activeSel && (activeSel.items.some((i) => i.item_id === id) || activeSel.deferred.some((d) => d.item_id === id));
@@ -1622,22 +2021,33 @@ function CaseScreen({ caseId }: { caseId: string }) {
           purpose="findings"
           sample={scenario ? { clip: scenario.findings, texts: [] } : null}
           listen
+          persist={view.mode === 'sample' ? null : 'findings'}
+          liveClip={view.mode !== 'sample' && flags.live_clip}
           useLabel="useTranscript"
-          onUse={async (text, draftId) => {
-            const r = await cmd('POST', `/api/cases/${caseId}/turns`, { text, ...(draftId ? { draft_id: draftId } : {}) });
+          onUse={async (text, draftId, commandId) => {
+            const run = getVoiceRun();
+            const voice = draftId ? voiceBody(run) : {};
+            const r = await cmd('POST', `/api/cases/${caseId}/turns`, { text, ...(draftId ? { draft_id: draftId } : {}), ...voice }, commandId);
+            // DEC-305: without a draft the turn is sent as a tap would be; the voice queue still learns the outcome.
+            if (run && !draftId) reportVoiceResult(run.commandId, r.ok ? { ok: true } : { ok: false, code: r.code, message: r.message });
             setError(r.ok ? null : r.message);
             return r.ok;
           }}
         />
       )}
       {view.turns.length > 0 && (
-        <ul className="plain-list turns ws-sub" aria-label={txs(G.savedTranscripts, pref, 'ta')}>
+        <ul className="plain-list turns said-card" aria-label={txs(G.savedTranscripts, pref, 'ta')} data-card="said">
           {view.turns.map((t) => (
             <li key={t.turn_id} data-guide-target="saved-transcript">
               <span className="chips">
                 <Chip kind="said">
                   <Tx p={t.input === 'stt' ? G.saidTranscript : G.typedChip} inline />
                 </Chip>
+                {t.provenance.some((pv) => pv.stage === 'stt' && pv.source === 'live' && pv.voice === 'maintainer') && (
+                  <Chip kind="machine" data-input="recorded-clip">
+                    <Tx p={G.liveClipChip} inline />
+                  </Chip>
+                )}
                 {t.provenance
                   .filter((pv) => pv.stage === 'stt')
                   .map((pv, i) => (
@@ -1666,10 +2076,17 @@ function CaseScreen({ caseId }: { caseId: string }) {
           </ul>
         </div>
       )}
-      <div className="ws-sub" data-guide-target="items">
-        <h3 className="ws-sub-title" id="ws-items-title">
-          <GT k="itemsFor" /> <ComputedChip />
-        </h3>
+    </Module>
+  );
+
+  // Phase 2 (B3): the repair items are their own card, like the other sections.
+  const itemsModule = (
+    <Module id="items" accent="neutral" icon="wrench" title={<GT k="itemsFor" />} guide="items-module">
+      {/* provenance (class A), so it stays in the flow, not in an (i) (Phase 4 D7) */}
+      <p className="ws-caption">
+        <ComputedChip />
+      </p>
+      <div className="ws-items" data-guide-target="items">
         {view.items.length === 0 ? (
           <p className="hint">
             <GT k="noItemsHint" />
@@ -1677,7 +2094,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
         ) : (
           <ul className="plain-list">
             {view.items.map((i) => (
-              <ItemCard key={`${i.item_id}-${i.version}`} caseId={caseId} item={i} inSelection={inSel(i.item_id)} onError={setError} />
+              <ItemCard key={`${i.item_id}-${i.version}`} caseId={caseId} item={i} inSelection={inSel(i.item_id)} onError={setError} foldCheck={view.mode !== 'sample'} />
             ))}
           </ul>
         )}
@@ -1688,7 +2105,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
           </p>
         )}
         {drafts.length > 0 && (
-          <div className="sticky-bar">
+          <div className="sticky-bar" data-gl-bottom-bar>
             <button type="button" className="primary" disabled={sending || readOnly || view.unresolved > 0} onClick={() => void send()} data-action="send" data-guide-target="send">
               {sending ? <span className="spinner" aria-hidden="true" /> : <Icon name="arrow-right" />}
               <GT k={sending ? 'sendingAll' : 'sendN'} vars={{ n: drafts.length }} />
@@ -1720,7 +2137,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
       ) : (
         <ul className="plain-list">
           {view.questions.map((q) => (
-            <QuestionCard key={q.question_id} caseId={caseId} q={q} onError={setError} primary={q.question_id === view.questions.find((x) => x.answers.length === 0)?.question_id} sample={scenario ? { clip: scenario.answer?.kind === 'clip' ? scenario.answer : null, texts: scenario.texts } : null} />
+            <QuestionCard key={q.question_id} caseId={caseId} q={q} onError={setError} persist={view.mode !== 'sample'} primary={q.question_id === view.questions.find((x) => x.answers.length === 0)?.question_id} sample={scenario ? { clip: scenario.answer?.kind === 'clip' ? scenario.answer : null, texts: scenario.texts } : null} />
           ))}
         </ul>
       )}
@@ -1747,6 +2164,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
   );
 
   const sessionModule = (
+    // Batch E (E2, DEC-189): the customer link is back in this card for Live cases too (its place before Phase 2).
     <Module id="session" accent="teal" icon="link" title={<GT k="customerLink" />} caption={<GT k="sessionCaption" />} guide="link-module">
       {!readOnly && <LinkModule view={view} onError={setError} toast={toast} />}
       {view.speech === 'paused' && (
@@ -1762,6 +2180,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
         <button
           type="button"
           className="danger small"
+          data-action="delete-case"
           onClick={async () => {
             if (!deleting) return setDeleting(true);
             const r = await cmd('DELETE', `/api/cases/${caseId}`);
@@ -1783,7 +2202,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
             <span className="chips">
               {f.chips.map((c) => (
                 <Chip key={c} kind={c.startsWith('Machine') ? 'machine' : 'neutral'}>
-                  {c}
+                  {feedChip(c, domainOfCase(caseId))}
                 </Chip>
               ))}
             </span>{' '}
@@ -1802,6 +2221,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
     <>
       <div className="ws-col ws-col-left" data-panel="findings" {...(wide ? {} : { role: 'tabpanel', id: 'ws-panel-findings', 'aria-labelledby': 'ws-tab-findings' })} hidden={!wide && tab !== 'findings'}>
         {findingsModule}
+        {itemsModule}
         {!wide && addModule}
       </div>
       <div className="ws-col ws-col-right" data-panel="context" hidden={!wide && tab === 'findings'}>
@@ -1827,7 +2247,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
   const tabBar = (
     <div className="ws-tabs" role="tablist" aria-label={txs(G.workspaceTabs, pref, 'ta')}>
       {tabs.map((t) => (
-        <button key={t.id} type="button" role="tab" id={`ws-tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`ws-panel-${t.id}`} onClick={() => setTab(t.id)} data-guide-target={`tab-${t.id}`} data-tab={t.id}>
+        <button key={t.id} type="button" role="tab" id={`ws-tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`ws-panel-${t.id}`} onClick={() => setTab(t.id)} data-guide-target={`tab-${t.id}`} data-tab={t.id} data-action={`tab-${t.id}`}>
           <Icon name={t.icon} size={16} />
           <GT k={t.k} inline />
           {(t.badge ?? 0) > 0 && (
@@ -1840,21 +2260,23 @@ function CaseScreen({ caseId }: { caseId: string }) {
     </div>
   );
 
+  const liveHead = view.mode !== 'sample' && !EMBEDDED;
   return (
     <NamesCtx.Provider value={names}>
       <AcceptCtx.Provider value={accept}>
         <DisplayProvider side="mechanic" pref={pref}>
           {/* In the guided demo the pane is the workspace itself: no second app bar; the display toggle sits in the pinned bar. */}
           {!EMBEDDED && (
-            <AppBar role={<Tx p={G.garage} inline />}>
+            <AppBar role={<Tx p={forDomain(G.garage, caseDomain)} inline />} wide={liveHead}>
               <UpdatedAgo transport={transport} updatedAt={updatedAt} />
               <DisplayToggle side="mechanic" pref={pref} onChange={setPref} />
             </AppBar>
           )}
-          <main className="page wide ws ws-full" data-wide={wide ? 'yes' : 'no'} ref={wsRef}>
+          {/* Batch E (E7, DEC-194): a Live case uses the available width (ws-live); the Guided demo pane is unchanged. */}
+          <main className={`page wide ws ws-full${liveHead ? ' ws-live' : ''}`} data-wide={wide ? 'yes' : 'no'} ref={wsRef}>
             {EMBEDDED && <h1 className="sr-only">{view.vehicle_label ?? G.caseWord.en}: Selvam's garage workspace</h1>}
             {!EMBEDDED && (
-              <header className="ws-head" data-guide-target="case-header">
+              <header className={`ws-head${liveHead ? ' ws-head-live' : ''}`} data-guide-target="case-header">
                 <div className="ws-head-main">
                   <p className="crumb">
                     <a
@@ -1875,8 +2297,15 @@ function CaseScreen({ caseId }: { caseId: string }) {
                       {names.nameTa !== names.name && <span lang="en"> · {names.name}</span>}
                     </Chip>
                     <Chip>
-                      <Icon name="chat" size={16} /> {view.customer_language === 'hi' ? <span lang="hi">हिन्दी</span> : 'English'}
+                      <Icon name="chat" size={16} /> {view.customer_language === 'hi' ? <span lang="hi">हिन्दी</span> : view.customer_language === 'te' ? <span lang="te">తెలుగు</span> : 'English'}
                     </Chip>
+                    {(caseDomain === 'ro' || roOffered(config)) && (
+                      <Chip>
+                        <Icon name="wrench" size={16} /> <span data-case-domain={caseDomain}>
+                          <Tx p={DOMAIN_LABEL[caseDomain]} inline />
+                        </span>
+                      </Chip>
+                    )}
                     {!readOnly && (
                       <StatusPill tone={stage === 'stageConfirmed' ? 'confirmed' : stage === 'stageReauth' ? 'stale' : 'pending'} icon={stage === 'stageConfirmed' ? 'check' : stage === 'stageReauth' ? 'alert' : 'clock'}>
                         <span data-stage={stage}>
@@ -1891,18 +2320,36 @@ function CaseScreen({ caseId }: { caseId: string }) {
                     )}
                   </div>
                 </div>
+                {/* Batch E (E6, DEC-193): Live cases: line 2 is the Guided-demo shortcut and, right-aligned, the decision
+                    summary (Sent / Selection / Authorised / Receipt), so the header is two lines when wide. */}
+                {liveHead && (
+                  <div className="ws-head-row2">
+                    {flags.guided_url && (
+                      <p className="hint guided-shortcut" data-guided-shortcut>
+                        <a className="button secondary small" href={flags.guided_url} target="_blank" rel="noopener noreferrer" data-action="open-guided">
+                          <Icon name="play" size={16} /> <GT k="guidedShortcut" inline />
+                        </a>{' '}
+                        <GT k="guidedShortcutNote" inline />
+                        <NoteTip k="guidedShortcutNoteFull" />
+                      </p>
+                    )}
+                    <DecisionSummary view={view} caseId={caseId} />
+                  </div>
+                )}
               </header>
             )}
             {/* Persistent context: the decision summary (and the tabs when narrow) stay pinned while the work scrolls. */}
-            <div className="ws-bar">
-              <DecisionSummary view={view} caseId={caseId} />
-              {EMBEDDED && (
-                <div className="ws-head-display">
-                  <DisplayToggle side="mechanic" pref={pref} onChange={setPref} />
-                </div>
-              )}
-              {!wide && tabBar}
-            </div>
+            {(!liveHead || !wide) && (
+              <div className="ws-bar">
+                {!liveHead && <DecisionSummary view={view} caseId={caseId} />}
+                {EMBEDDED && (
+                  <div className="ws-head-display">
+                    <DisplayToggle side="mechanic" pref={pref} onChange={setPref} />
+                  </div>
+                )}
+                {!wide && tabBar}
+              </div>
+            )}
 
             {view.mode === 'sample' && !EMBEDDED && <SampleBanner onWhatsReal={() => setWhatsReal((x) => !x)} />}
             {whatsReal && <WhatsReal onClose={() => setWhatsReal(false)} />}
@@ -2083,5 +2530,10 @@ export function GarageApp({ path }: { path: string }) {
       </>
     );
   }
-  return m ? <CaseScreen caseId={m[1]!} /> : <CaseList />;
+  return (
+    <>
+      {m ? <CaseScreen caseId={m[1]!} /> : <CaseList />}
+      <VoiceLayer side="mechanic" />
+    </>
+  );
 }

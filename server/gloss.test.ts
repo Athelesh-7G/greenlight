@@ -22,12 +22,13 @@ async function sentCase(kit: Kit) {
   return { id, m, customer };
 }
 
-function slowEnglish(table: Record<string, string>, opts: { delayMs?: number; failEnglish?: () => boolean } = {}) {
+function slowEnglish(table: Record<string, string>, opts: { delayMs?: number; failEnglish?: () => boolean; gate?: Promise<void> } = {}) {
   const base = stubTranslate(table);
   return Object.assign(base, {
     async translate(text: string, source: string, target: string) {
       base.calls.push({ text, source, target });
       if (target === 'en-IN') {
+        if (opts.gate) await opts.gate;
         await wait(opts.delayMs ?? 0);
         if (opts.failEnglish?.()) throw new ProviderError('network', '/translate network error: ENOTFOUND', null, null, 2);
         return `EN: ${text.slice(0, 20)}`;
@@ -42,13 +43,17 @@ describe('B7 English glosses (non-blocking display aid)', () => {
   afterEach(async () => kit?.close());
 
   it('content first, gloss later: the reason shows at once with a pending gloss, then "Live · Mayura v1"', async () => {
-    const tr = slowEnglish({ [TA]: 'हॉर्न काम नहीं कर रहा, बाद में देख लेंगे।' }, { delayMs: 150 });
+    // The English call is held until the test releases it (deterministic: no race with the setup time under load).
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const tr = slowEnglish({ [TA]: 'हॉर्न काम नहीं कर रहा, बाद में देख लेंगे।' }, { gate });
     kit = await makeKit({ GL_GLOSS: 'on' }, { translate: tr });
     const { customer } = await sentCase(kit);
     let c = cv((await customer.get('/api/me')).body);
     expect(c.items[0]!.reason!.text).toBe('हॉर्न काम नहीं कर रहा, बाद में देख लेंगे।');
     expect(c.items[0]!.reason!.gloss).toMatchObject({ status: 'pending', text: null });
-    await wait(400);
+    release();
+    await wait(100);
     c = cv((await customer.get('/api/me')).body);
     expect(c.items[0]!.reason!.gloss).toMatchObject({ status: 'ok', text: expect.stringContaining('EN:'), provenance: { label: 'Live · Mayura v1' } });
   });

@@ -4,6 +4,7 @@ import { formatRupees } from '../../../src/render/numbers.ts';
 import type { CustomerSelectionView } from '../../../server/view-types.ts';
 import type { Connection } from '../lib/live.ts';
 import { useDisplay } from '../ui/bilingual.tsx';
+import { teString } from '../../../src/render/telugu.ts';
 
 export interface ConfirmButtonProps {
   readonly selection: CustomerSelectionView | null;
@@ -23,7 +24,9 @@ export function ConfirmButton({ selection, connection, busy, pending = false, on
   const amount = selection ? formatRupees(selection.total_paise) : '';
   // B8: the label follows the display preference (Hindi + English, Hindi, or English); the amount is always the
   // selection's own total from the ledger.
-  const pref = useDisplay().pref;
+  const { pref, native } = useDisplay();
+  // Lane T: a Telugu case reads its label from the Telugu strings table (English when not drafted).
+  const te = native === 'te';
   const hi = pref !== 'en';
   const en = pref !== 'native';
   if (pending || !selection) {
@@ -31,8 +34,8 @@ export function ConfirmButton({ selection, connection, busy, pending = false, on
       <button type="button" className="confirm" disabled aria-disabled aria-busy>
         <span className="spinner" aria-hidden="true" />
         {hi && (
-          <span lang="hi" className="confirm-main">
-            तैयार हो रहा है…
+          <span lang={te ? 'te' : 'hi'} className="confirm-main">
+            {te ? teString('c.x_preparing', 'Preparing…') : 'तैयार हो रहा है…'}
           </span>
         )}
         {en && (
@@ -51,6 +54,7 @@ export function ConfirmButton({ selection, connection, busy, pending = false, on
       aria-disabled={!enabled}
       data-selection={selection?.selection_id}
       data-guide-target="confirm"
+      data-action="confirm"
       onClick={() => {
         if (enabled && selection) onConfirm(selection.selection_id, selection.total_paise);
       }}
@@ -59,8 +63,8 @@ export function ConfirmButton({ selection, connection, busy, pending = false, on
         ✓
       </span>
       {hi && (
-        <span lang="hi" className="confirm-main">
-          {busy ? 'पक्का हो रहा है…' : `पक्का करें ${amount}`}
+        <span lang={te ? 'te' : 'hi'} className="confirm-main">
+          {te ? (busy ? teString('c.x_confirming', 'Confirming…') : teString('c.x_confirm_amount', 'Confirm {amount}', { amount })) : busy ? 'पक्का हो रहा है…' : `पक्का करें ${amount}`}
         </span>
       )}
       {en && (

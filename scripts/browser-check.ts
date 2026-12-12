@@ -145,7 +145,7 @@ try {
   await garage.goto(`${BASE}/`);
   await garage.waitText('Greenlight');
   // B8: the home page leads with the positioning; in Live mode its primary action opens the garage workspace.
-  ok((await garage.text()).includes('India runs on two wheels') && (await garage.text()).includes('Open the garage workspace'), 'landing page renders (headline, "Open the garage workspace" in Live mode)');
+  ok((await garage.text()).includes('The voice-first consent layer') && (await garage.text()).includes('Open the live garage'), 'landing page renders (headline, "Open the live garage" in Live mode)');
   await garage.goto(`${BASE}/garage`);
   await garage.waitFor(`document.body.innerText.includes('Garage passcode') || document.body.innerText.includes('New case')`);
   if (await garage.eval<boolean>('document.body.innerText.includes("Garage passcode")')) {
@@ -169,7 +169,12 @@ try {
   await garage.click('button.primary', 'Send 3 to');
   await garage.waitFor(`![...document.querySelectorAll('.pill')].some((b) => b.textContent.includes('Draft'))`);
   // B8: the link is in the workspace's "Customer & session" module.
-  if (await garage.eval<boolean>(`!!document.querySelector('[data-guide-target="tab-session"]')`)) await garage.click('[data-guide-target="tab-session"]');
+  {
+    // Phase 2 (B5, DEC-174): in a Live case the link card sits in the findings panel (narrow) or at the top (wide); open
+    // whichever tab holds the create-link button, if the layout has tabs at all.
+    const linkTab = await garage.eval<string | null>(`document.querySelector('[data-action="create-link"]')?.closest('[data-panel="findings"], [data-panel="session"]')?.getAttribute('data-panel') ?? null`);
+    if (linkTab && (await garage.eval<boolean>(`!!document.querySelector('[data-guide-target="tab-${linkTab}"]')`))) await garage.click(`[data-guide-target="tab-${linkTab}"]`);
+  }
   await garage.click('button.primary', 'Create customer link');
   await garage.waitFor(`document.querySelector('.link-once input')`);
   const link = await garage.eval<string>(`document.querySelector('.link-once input').value`);
@@ -179,7 +184,7 @@ try {
   await phone.goto(link);
   await phone.waitText('ब्रेक पैड सेट');
   ok((await phone.eval<string>('location.pathname')) === '/c', 'customer: token exchanged, address bar shows /c only');
-  ok((await phone.text()).includes('मैकेनिक ने इसे ज़रूरी बताया'), 'customer: Hindi items with the urgent chip on brake only');
+  ok((await phone.text()).includes('मैकेनिक ने इसे अर्जेंट बताया'), 'customer: Hindi items with the urgent chip on brake only');
   await phone.shot('2-customer-items.png');
   await phone.click('button', 'बजट बताइए');
   await phone.click('.chip-button', '₹700');

@@ -1,5 +1,5 @@
 // Deterministic money formatting and number words (PLAN 9.4). Table-driven; no Intl, no locale data.
-// Hindi 1..99 checked against a published list (docs/PLATFORM_FACTS.md); Tamil pending native validation.
+// Hindi 1..99 checked against a published list (docs/PLATFORM_FACTS.md); Tamil reviewed by a native Tamil speaker (the maintainer).
 
 export class NumberWordsError extends Error {
   constructor(message: string) {
@@ -63,7 +63,7 @@ function hiWords(n: number): string {
   return parts.join(' ');
 }
 
-// ---------------- Tamil (pending native validation) ----------------
+// ---------------- Tamil ----------------
 // prettier-ignore
 export const TA_0_19 = [
   'பூஜ்ஜியம்', 'ஒன்று', 'இரண்டு', 'மூன்று', 'நான்கு', 'ஐந்து', 'ஆறு', 'ஏழு', 'எட்டு', 'ஒன்பது',

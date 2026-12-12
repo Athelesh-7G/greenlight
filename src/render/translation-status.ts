@@ -68,7 +68,7 @@ export function translationMessage(category: TranslationCategory, info: string |
     case 'spend_cap':
       return 'Not translated: live speech is paused on this server.';
     case 'service_account':
-      return 'Not translated: the translation service account needs attention (balance or key).';
+      return 'Not translated: the translation service cannot process requests from this account right now.';
     case 'service_refused':
       return 'Not translated: the translation service could not use this text. Try simpler wording.';
     case 'guard_number':

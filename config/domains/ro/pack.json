@@ -1,0 +1,110 @@
+{
+  "id": "ro",
+  "case_prefix": "ro-",
+  "labels": {
+    "en": "RO / water purifier service",
+    "hi": "आरओ / वॉटर प्यूरीफ़ायर सर्विस",
+    "ta": "ஆர்ஓ / வாட்டர் ப்யூரிஃபையர் சர்வீஸ்"
+  },
+  "findings": {
+    "topic_words": [
+      "leak",
+      "leakage",
+      "லீக்",
+      "லீக்கேஜ்",
+      "கசிவு",
+      "கசியுது"
+    ],
+    "suppressed_by_topic": [],
+    "suppressed_in_clause_by": {},
+    "part_words": [
+      "filter",
+      "ஃபில்டர்",
+      "carbon",
+      "கார்பன்",
+      "valve",
+      "வால்வு",
+      "cartridge",
+      "கார்ட்ரிட்ஜ்",
+      "tank",
+      "டேங்க்",
+      "தொட்டி",
+      "tap",
+      "choke",
+      "சோக்",
+      "sensor",
+      "சென்சார்",
+      "display",
+      "டிஸ்ப்ளே",
+      "LED",
+      "light",
+      "லைட்",
+      "wire",
+      "வயர்",
+      "wiring",
+      "வயரிங்"
+    ],
+    "repair_words": [
+      "மாத்த",
+      "மாற்ற",
+      "மாத்து",
+      "மாத்தி",
+      "ரிப்பேர்",
+      "சரி பண்ண",
+      "சரிபண்ண",
+      "ஒட்ட",
+      "சர்வீஸ்",
+      "repair",
+      "change",
+      "replace",
+      "fix",
+      "service",
+      "பிரச்சனை",
+      "பிரச்னை",
+      "problem",
+      "சத்தம்",
+      "noise",
+      "லூஸ்",
+      "loose",
+      "தேஞ்ச",
+      "worn",
+      "உடைஞ்ச",
+      "உடைந்த",
+      "broken",
+      "கிழிஞ்ச",
+      "அடைச்ச",
+      "போச்சு",
+      "போயிடுச்சு",
+      "வேலை செய்யல",
+      "work ஆகல",
+      "damage",
+      "block",
+      "blocked",
+      "அடைப்பு"
+    ]
+  },
+  "risk": {
+    "idiom_parts": [
+      "motor",
+      "மோட்டார்",
+      "मोटर",
+      "pump",
+      "பம்ப்",
+      "पंप",
+      "adaptor",
+      "adapter",
+      "அடாப்டர்",
+      "अडैप्टर",
+      "SMPS"
+    ],
+    "brake_words": []
+  },
+  "meaning": {
+    "gate_aliases": []
+  },
+  "misheard_aliases": [
+    "sponge filter",
+    "ஸ்பாஞ்ச் ஃபில்டர்",
+    "ஸ்பாஞ்ச் பில்டர்"
+  ]
+}

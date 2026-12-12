@@ -10,7 +10,7 @@ const Paise = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 const Qty = z.number().int().min(1).max(999);
 const Text = z.string().max(4000);
 const NonBlank = z.string().trim().min(1).max(4000);
-const Lang = z.enum(['hi', 'ta', 'en']);
+const Lang = z.enum(['hi', 'ta', 'en', 'te']);
 const Urgency = z.enum(['urgent', 'can_wait', 'unspecified']);
 const Key = z.string().regex(/^[a-z][a-z0-9_]{1,40}$/);
 
@@ -34,8 +34,10 @@ const ItemPayload = z.strictObject({
   unit_price_paise: Paise,
   price_source: z.enum(['rate_card', 'mechanic_override']),
   urgency: Urgency,
-  urgency_source: z.enum(['transcript', 'mechanic_tap']).nullable(),
+  urgency_source: z.enum(['transcript', 'mechanic_tap', 'mechanic_command']).nullable(),
   urgency_source_phrase: NonBlank.nullable(),
+  /** DEC-300 (additive): the MECHANIC_TURN holding the spoken command; present only with urgency_source 'mechanic_command'. */
+  urgency_turn_id: Id.optional(),
   item_origin: z.enum(['transcript', 'mechanic_manual']),
   source_phrase: NonBlank.nullable(),
   corrected_transcript: Text.nullable(),
@@ -52,8 +54,10 @@ const ItemChanges = z.strictObject({
   key: Key.optional(),
   label: NonBlank.optional(),
   urgency: Urgency.optional(),
-  urgency_source: z.enum(['transcript', 'mechanic_tap']).nullable().optional(),
+  urgency_source: z.enum(['transcript', 'mechanic_tap', 'mechanic_command']).nullable().optional(),
   urgency_source_phrase: NonBlank.nullable().optional(),
+  /** DEC-300 (additive): set with urgency_source 'mechanic_command'; null clears it when the urgency source changes away. */
+  urgency_turn_id: Id.nullable().optional(),
   source_phrase: NonBlank.optional(),
   corrected_transcript: Text.optional(),
 });
@@ -66,7 +70,7 @@ const CaseOpened = z.strictObject({
   payload: z.strictObject({
     garage_name: z.string().max(200).nullable(),
     vehicle_label: z.string().max(80).nullable(),
-    customer_language: z.enum(['hi', 'en', 'ta']),
+    customer_language: z.enum(['hi', 'en', 'ta', 'te']),
     customer_name: z.string().max(60).nullable().optional(),
     customer_name_ta: z.string().max(60).nullable().optional(),
   }),
@@ -86,7 +90,8 @@ const ItemRemoved = z.strictObject({
   ...envelope,
   type: z.literal('ITEM_REMOVED'),
   actor: z.literal('mechanic'),
-  source: z.enum(['tap', 'typed']),
+  /** DEC-301 (additive): 'stt' = removed by a spoken command. */
+  source: z.enum(['tap', 'typed', 'stt']),
   payload: z.strictObject({ item_id: Id, from_version: z.number().int().min(1), to_version: z.number().int().min(2) }),
 });
 const ItemsSent = z.strictObject({ ...envelope, type: z.literal('ITEMS_SENT'), actor: z.literal('mechanic'), source: z.literal('tap'), payload: z.strictObject({ item_ids: z.array(Id).min(1) }) });
@@ -186,7 +191,8 @@ const FindingDismissed = z.strictObject({
   ...envelope,
   type: z.literal('FINDING_DISMISSED'),
   actor: z.literal('mechanic'),
-  source: z.literal('tap'),
+  /** DEC-301 (additive): 'stt' = dismissed by a spoken command. */
+  source: z.enum(['tap', 'stt']),
   payload: z.strictObject({ turn_id: Id, finding_id: z.string().max(160), text: Text }),
 });
 // B3: machine translation of an item's reason (evidence and display only; never money, never approval).

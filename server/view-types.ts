@@ -18,7 +18,7 @@ export interface GlossView {
 
 export type ItemStateName = 'PROPOSED' | 'SENT' | 'APPROVED' | 'DECLINED' | 'DEFERRED' | 'REAUTH_REQUIRED' | 'REMOVED';
 export type SelectionStatusName = 'ACTIVE' | 'STALE' | 'CONFIRMED';
-export type CustomerLanguage = 'hi' | 'en' | 'ta';
+export type CustomerLanguage = 'hi' | 'en' | 'ta' | 'te';
 
 /** Text in the customer's language plus its English twin (A1: the UI locale only picks which to show). */
 export interface Twin {
@@ -44,6 +44,9 @@ export interface CustomerItemView {
   readonly previous_price_display: string | null;
   /** Selvam's reason, machine-translated (B3); null when there is none or it was not translated. */
   readonly reason: { readonly text: string; readonly chip: Twin; readonly provenance: ProvenanceView | null; readonly gloss: GlossView | null } | null;
+  /** Finale Phase 1 (bug 3): Selvam gave a reason, but no translated text can be shown yet (failed, rejected or not
+   * run); the phone says so instead of showing nothing. A failed translation is never shown as a reason. */
+  readonly reason_pending: boolean;
   /** Templated English item line (shown under the Hindi when the UI locale is English). */
   readonly line_en: string;
   readonly has_audio: boolean;
@@ -122,6 +125,8 @@ export interface ReasonCheckView {
   readonly back: string | null;
   readonly ok: boolean | null;
   readonly issues: readonly { readonly kind: string; readonly detail: string }[];
+  /** Finale Phase 2: neutral notices (sensitive wording he said himself); never a warning. */
+  readonly notices?: readonly { readonly kind: string; readonly detail: string }[];
   readonly message?: string;
 }
 
@@ -130,6 +135,8 @@ export type SpeechStatus = 'available' | 'key_not_set' | 'paused' | 'no_voice';
 
 export interface CustomerView {
   readonly role: 'customer';
+  /** Finale Phase 1: a short hash of the case id, used only to scope this tab's unsent drafts. */
+  readonly case_ref: string;
   readonly revision: number;
   readonly vehicle_label: string | null;
   readonly language: CustomerLanguage;
@@ -142,8 +149,12 @@ export interface CustomerView {
   readonly banners: readonly Banner[];
   /** B4: at least one confirmation exists, so GET /api/me/receipt answers. */
   readonly has_receipt: boolean;
+  /** DEC-322: SHA-256 ledger hash of the latest CUSTOMER_CONFIRM line (64 hex), or null. */
+  readonly confirm_hash: string | null;
   readonly confirmed_notice: Twin | null;
   readonly questions: readonly CustomerQuestionView[];
+  /** Lane T (DEC-367): a Telugu case whose Telugu labels or strings are not all reviewed by a native speaker. */
+  readonly telugu_draft?: true;
   readonly texts: { readonly review_prompt: Twin; readonly review_selection: Twin; readonly stale: Twin; readonly machine_label: Twin; readonly greeting: Twin; readonly answer_label: Twin; readonly reason_chip: Twin };
   readonly speech: SpeechStatus;
   readonly integrity: 'OK' | 'BROKEN';
@@ -164,8 +175,11 @@ export interface MechanicItemView {
   readonly price_paise: number;
   readonly price_display: string;
   readonly price_source: 'rate_card' | 'mechanic_override';
+  /** DEC-350: the case's rate-card unit price for this key (read from the per-case card at view time, never stored);
+   *  null when the card has no price for the key. Mechanic view only: drives the price-sanity note. */
+  readonly card_unit_price_paise: number | null;
   readonly urgency: 'urgent' | 'can_wait' | 'unspecified';
-  readonly urgency_source: 'transcript' | 'mechanic_tap' | null;
+  readonly urgency_source: 'transcript' | 'mechanic_tap' | 'mechanic_command' | null;
   readonly urgency_phrase: string | null;
   readonly state: ItemStateName;
   readonly source_phrase: string | null;

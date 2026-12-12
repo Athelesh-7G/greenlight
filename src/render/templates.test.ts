@@ -5,6 +5,7 @@ import {
   confirmedByCustomer,
   confirmedNotice,
   FIXED_TEMPLATES,
+  fixedTemplate,
   itemLine,
   machineLabel,
   readback,
@@ -111,7 +112,7 @@ describe('other templates (Appendix B)', () => {
   });
   it('urgent chip and machine label', () => {
     expect(urgentChip('en')).toBe('Mechanic marked this urgent');
-    expect(urgentChip('hi')).toBe('मैकेनिक ने इसे ज़रूरी बताया');
+    expect(urgentChip('hi')).toBe('मैकेनिक ने इसे अर्जेंट बताया');
     expect(machineLabel('hi')).toBe('मशीन अनुवाद');
     expect(machineLabel('ta')).toBe('இயந்திர மொழிபெயர்ப்பு');
   });
@@ -125,5 +126,34 @@ describe('other templates (Appendix B)', () => {
         expect(t[lang].length, `${name}.${lang}`).toBeGreaterThan(0);
       }
     }
+  });
+});
+
+// DEC-381/DEC-382: the urgent chip, as given by native speakers on 11 Dec 2026 (RO all languages; garage Hindi DEC-382).
+describe('DEC-381: urgent chip per domain and language', () => {
+  const GARAGE = {
+    en: 'Mechanic marked this urgent',
+    hi: 'मैकेनिक ने इसे अर्जेंट बताया',
+    ta: 'மெக்கானிக் இதை அவசரம் என்று குறிப்பிட்டார்',
+    te: 'ఇది అర్జెంట్ అని మెకానిక్ చెప్పారు',
+  } as const;
+  const RO = {
+    en: 'Technician marked this urgent',
+    hi: 'टेक्नीशियन ने इसे अर्जेंट बताया',
+    ta: 'டெக்னீஷியன் இதை அவசரம் என்று குறிப்பிட்டார்',
+    te: 'ఇది అర్జెంట్ అని టెక్నీషియన్ చెప్పారు',
+  } as const;
+  it('every language x both domains: RO uses the reviewed RO wording, garage is unchanged', () => {
+    for (const lang of ['en', 'hi', 'ta', 'te'] as const) {
+      expect(fixedTemplate('urgent_chip', lang, 'c0123456789abcde'), `garage ${lang}`).toBe(GARAGE[lang]);
+      expect(fixedTemplate('urgent_chip', lang, 'ro-0123456789abcde'), `ro ${lang}`).toBe(RO[lang]);
+    }
+  });
+  it('DEC-382: the Hindi garage chip says अर्जेंट, not ज़रूरी', () => {
+    expect(fixedTemplate('urgent_chip', 'hi', 'c0123456789abcde')).not.toContain('ज़रूरी');
+    expect(urgentChip('hi')).not.toContain('ज़रूरी');
+  });
+  it('the garage-only helper matches', () => {
+    for (const lang of ['en', 'hi', 'ta'] as const) expect(urgentChip(lang)).toBe(GARAGE[lang]);
   });
 });

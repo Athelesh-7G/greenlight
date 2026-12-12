@@ -3,7 +3,7 @@ import type { Provenance } from '../engine/provenance.ts';
 import { defaultHttpDeps, sarvamRequest, type HttpDeps } from './http.ts';
 import { TranslateResponse } from './sarvam-schemas.ts';
 
-export type LangCode = 'hi-IN' | 'ta-IN' | 'en-IN';
+export type LangCode = 'hi-IN' | 'ta-IN' | 'en-IN' | 'te-IN';
 
 export interface TranslateOptions {
   readonly model: 'mayura:v1';
@@ -19,8 +19,10 @@ export interface TranslateProvider {
 }
 
 export const MAYURA_MAX_CHARS = 1000;
-/** B5: measured Mayura latency is about 1.3-2.2 s (PLATFORM_FACTS 8.4); 8 s per attempt, one retry on timeout/connection error. */
-export const MAYURA_TIMEOUT_MS = 8_000;
+/** Measured Mayura latency is about 0.5-2.2 s per call (PLATFORM_FACTS 8.4; finale Phase 0: 1.3-2.6 s for a whole
+ * step). Finale Phase 1: 4.5 s per attempt (about 2x the slowest measured call), one retry on timeout/connection error,
+ * so a hanging Mayura fails a Send after at most 4.5 + 0.75 (backoff) + 4.5 = about 9.75 s (was 16.8 s measured). */
+export const MAYURA_TIMEOUT_MS = 4_500;
 
 export function sarvamTranslate(apiKey: string, http: HttpDeps = defaultHttpDeps): TranslateProvider {
   return {

@@ -232,7 +232,15 @@ try {
   const reasons = await garage.eval<string>(`[...document.querySelectorAll('.reason-pair')].map((e) => e.innerText.replace(/\\n/g, ' / ')).join('\\n')`);
   ok(!reasons.includes('when you send') && !/provider network/i.test(reasons), `garage: reasons translated for Deepak (or a plain "not shown" message):\n${reasons}`);
   // B8: the link lives in the workspace's "Customer & session" module (a tab on narrow screens or the right column).
-  if (await garage.eval<boolean>(`!!document.querySelector('[data-guide-target="tab-session"]')`)) await garage.click('[data-guide-target="tab-session"]');
+  {
+    // Phase 2 (B5, DEC-174): in a Live case the link card sits in the findings panel (narrow) or at the top (wide); open
+    // whichever tab holds the create-link button, if the layout has tabs at all.
+    const linkTab = await garage.eval<string | null>(`document.querySelector('[data-action="create-link"]')?.closest('[data-panel="findings"], [data-panel="session"]')?.getAttribute('data-panel') ?? null`);
+    if (linkTab && (await garage.eval<boolean>(`!!document.querySelector('[data-guide-target="tab-${linkTab}"]')`))) await garage.click(`[data-guide-target="tab-${linkTab}"]`);
+  }
+  // Finale Phase 1: reasons may already be translated (at accept), so wait for Send itself to finish: the link button
+  // becomes the primary action only once something has been sent.
+  await garage.waitFor(`!!document.querySelector('[data-action="create-link"].primary')`, 30_000);
   await garage.click('button.primary', 'Create customer link');
   await garage.waitFor(`document.querySelector('.link-once input')`);
   const link = await garage.eval<string>(`document.querySelector('.link-once input').value`);

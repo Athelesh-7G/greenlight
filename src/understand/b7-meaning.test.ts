@@ -1,5 +1,5 @@
-// B7 Task 0: "बिना delay", "बिना देरी के", "आज ही" and "சீக்கிரம்" (soon) in the meaning check. Needs native-speaker
-// review (DEC-126). சீக்கிரம் is a SOON signal: it keeps urgency in the comparison, never makes a finding Urgent,
+// B7 Task 0: "बिना delay", "बिना देरी के", "आज ही" and "சீக்கிரம்" (soon) in the meaning check
+// (DEC-126). சீக்கிரம் is a SOON signal: it keeps urgency in the comparison, never makes a finding Urgent,
 // and never counts in a clause that also says "later". Inversion checks are unchanged.
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -10,7 +10,7 @@ import { extractFindings } from './findings.ts';
 const card = loadRateCardFile(path.resolve('config/rate-card.json'));
 const kinds = (source: string, hindi: string, back: string | null = null) => checkTranslation({ source, hindi, back, card }).issues.map((i) => i.kind);
 
-describe('B7 meaning check: without-delay and soon forms (needs native-speaker review)', () => {
+describe('B7 meaning check: without-delay and soon forms (reviewed by native speakers)', () => {
   it('the recorded S1 answer take ("बिना delay", read back as "சீக்கிரம்") no longer raises false warnings', () => {
     expect(kinds('break-ஐ உடனே மாற்றணும். horn பிறகு பார்க்கலாம்.', 'Brake को बिना delay repair करवाना है। हम बाद में horn observe कर सकते हैं।', 'Brake-அ சீக்கிரம் repair பண்ணனும். நம்ம horn-அ அப்பறமா observe பண்ணலாம்.')).toEqual([]);
   });

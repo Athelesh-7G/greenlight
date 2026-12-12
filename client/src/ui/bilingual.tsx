@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useState, type ReactNode } from
 import type { GlossView } from '../../../server/view-types.ts';
 import { api } from '../lib/api.ts';
 import { Icon } from './Icon.tsx';
+import { InfoTip } from './InfoTip.tsx';
 import { ProvChip } from './Provenance.tsx';
 import { Segmented } from './ds.tsx';
 
@@ -59,7 +60,7 @@ export function useDisplayPref(side: Side): [DisplayPref, (p: DisplayPref) => vo
 interface DisplayCtx {
   readonly side: Side;
   readonly pref: DisplayPref;
-  readonly native: 'hi' | 'ta';
+  readonly native: 'hi' | 'ta' | 'te';
 }
 const Ctx = createContext<DisplayCtx>({ side: 'customer', pref: 'both', native: 'hi' });
 export const useDisplay = () => useContext(Ctx);
@@ -67,9 +68,9 @@ export const useDisplay = () => useContext(Ctx);
 export const useShowEn = () => useContext(Ctx).pref !== 'native';
 
 /** Wraps a screen: data-display drives the CSS (English-only hides the native-script half of bilingual elements). */
-export function DisplayProvider({ side, pref, children }: { side: Side; pref: DisplayPref; children: ReactNode }) {
+export function DisplayProvider({ side, pref, children, customerNative = 'hi' }: { side: Side; pref: DisplayPref; children: ReactNode; customerNative?: 'hi' | 'te' }) {
   return (
-    <Ctx.Provider value={{ side, pref, native: side === 'customer' ? 'hi' : 'ta' }}>
+    <Ctx.Provider value={{ side, pref, native: side === 'customer' ? customerNative : 'ta' }}>
       <div className="bi-root" data-display={pref} data-side={side}>
         {children}
       </div>
@@ -77,8 +78,9 @@ export function DisplayProvider({ side, pref, children }: { side: Side; pref: Di
   );
 }
 
-export function DisplayToggle({ side, pref, onChange }: { side: Side; pref: DisplayPref; onChange: (p: DisplayPref) => void }) {
-  const native = side === 'customer' ? { label: 'हिंदी', lang: 'hi' } : { label: 'தமிழ்', lang: 'ta' };
+export function DisplayToggle({ side, pref, onChange, customerNative = 'hi' }: { side: Side; pref: DisplayPref; onChange: (p: DisplayPref) => void; customerNative?: 'hi' | 'te' }) {
+  // Lane T: a Telugu case mirrors the Hindi toggle (తెలుగు + English, తెలుగు, English).
+  const native = side === 'customer' ? (customerNative === 'te' ? { label: 'తెలుగు', lang: 'te' } : { label: 'हिंदी', lang: 'hi' }) : { label: 'தமிழ்', lang: 'ta' };
   const [hint, setHint] = useState(() => (typeof window === 'undefined' ? false : hintWanted(side)));
   const change = (p: DisplayPref) => {
     setHint(false);
@@ -124,7 +126,7 @@ function DisplaySegments({ side, native, pref, onChange }: { side: Side; native:
 }
 
 /** Native text with its English directly beneath (or one of them, per the preference). */
-export function BiText({ native, en, as = 'span', className, lang }: { native: ReactNode; en?: ReactNode | null; as?: 'span' | 'p' | 'div'; className?: string; lang?: 'hi' | 'ta' }) {
+export function BiText({ native, en, as = 'span', className, lang }: { native: ReactNode; en?: ReactNode | null; as?: 'span' | 'p' | 'div'; className?: string; lang?: 'hi' | 'ta' | 'te' }) {
   const d = useDisplay();
   const nl = lang ?? d.native;
   const Tag = as;
@@ -146,7 +148,7 @@ export function BiText({ native, en, as = 'span', className, lang }: { native: R
   );
 }
 
-export function BiHeading({ level = 2, native, en, lang, id }: { level?: 1 | 2 | 3; native: ReactNode; en?: ReactNode | null; lang?: 'hi' | 'ta'; id?: string }) {
+export function BiHeading({ level = 2, native, en, lang, id }: { level?: 1 | 2 | 3; native: ReactNode; en?: ReactNode | null; lang?: 'hi' | 'ta' | 'te'; id?: string }) {
   const H = `h${level}` as 'h1' | 'h2' | 'h3';
   return (
     <H className="bi-heading" {...(id ? { id } : {})}>
@@ -156,7 +158,7 @@ export function BiHeading({ level = 2, native, en, lang, id }: { level?: 1 | 2 |
 }
 
 /** Inline variant for buttons and chips: "हिंदी · English" on one line. */
-export function BiInline({ native, en, lang }: { native: ReactNode; en?: ReactNode | null; lang?: 'hi' | 'ta' }) {
+export function BiInline({ native, en, lang }: { native: ReactNode; en?: ReactNode | null; lang?: 'hi' | 'ta' | 'te' }) {
   const d = useDisplay();
   const nl = lang ?? d.native;
   if (d.pref === 'en' && en != null) return <span lang="en">{en}</span>;
@@ -172,7 +174,7 @@ export function BiInline({ native, en, lang }: { native: ReactNode; en?: ReactNo
   );
 }
 
-export function BiStatus({ tone = 'neutral', icon = 'info', native, en, lang }: { tone?: 'neutral' | 'pending' | 'stale' | 'valid'; icon?: 'info' | 'alert' | 'check' | 'clock'; native: ReactNode; en?: ReactNode | null; lang?: 'hi' | 'ta' }) {
+export function BiStatus({ tone = 'neutral', icon = 'info', native, en, lang }: { tone?: 'neutral' | 'pending' | 'stale' | 'valid'; icon?: 'info' | 'alert' | 'check' | 'clock'; native: ReactNode; en?: ReactNode | null; lang?: 'hi' | 'ta' | 'te' }) {
   return (
     <p className={`status status-${tone} bi-status`} role="status">
       <Icon name={icon} size={18} className="status-icon" />
@@ -182,7 +184,7 @@ export function BiStatus({ tone = 'neutral', icon = 'info', native, en, lang }: 
 }
 
 /** Budget / confirmation summary: native item names with English beneath; amounts from the ledger (never translated). */
-export function BiSummary({ rows, total, lang }: { rows: readonly { key: string; native: string; en: string; amount: string }[]; total?: { native: string; en: string; amount: string }; lang?: 'hi' | 'ta' }) {
+export function BiSummary({ rows, total, lang }: { rows: readonly { key: string; native: string; en: string; amount: string }[]; total?: { native: string; en: string; amount: string }; lang?: 'hi' | 'ta' | 'te' }) {
   return (
     <dl className="bi-summary">
       {rows.map((r) => (
@@ -205,11 +207,13 @@ export function BiSummary({ rows, total, lang }: { rows: readonly { key: string;
   );
 }
 
+export const GLOSS_CAVEAT = 'This English gloss may not match the original. Rely on the original text.';
+
 /**
  * Free text (a reason, a question, an answer) in its own language, with the English gloss beneath. The gloss arrives
  * on its own; pending shows a quiet line, a failure shows "English gloss unavailable — retry". Never blocks anything.
  */
-export function GlossBlock({ text, lang, gloss, retryUrl, className }: { text: string; lang: 'hi' | 'ta'; gloss: GlossView | null; retryUrl: string; className?: string }) {
+export function GlossBlock({ text, lang, gloss, retryUrl, className }: { text: string; lang: 'hi' | 'ta' | 'te'; gloss: GlossView | null; retryUrl: string; className?: string }) {
   const d = useDisplay();
   const [retrying, setRetrying] = useState(false);
   const englishFirst = d.pref === 'en' && gloss?.status === 'ok' && gloss.text;
@@ -225,9 +229,11 @@ export function GlossBlock({ text, lang, gloss, retryUrl, className }: { text: s
         <div className={englishFirst ? 'gloss-en gloss-en-first' : 'gloss-en'}>
           <p lang="en">{gloss.text}</p>
           <span className="gloss-label">
-            English gloss · Machine-translated <ProvChip p={gloss.provenance} />
+            English gloss · Machine-translated{' '}
+            {/* Phase 4 D5: the caveat lives in the (i) popup, not in the flow */}
+            {gloss.provenance ? <ProvChip p={gloss.provenance} note={GLOSS_CAVEAT} /> : <InfoTip label="About this English gloss">{GLOSS_CAVEAT}</InfoTip>}
           </span>
-          {gloss.check_ok === false && <span className="gloss-warn">This English gloss may not match the original. Rely on the original text.</span>}
+          {gloss.check_ok === false && <span className="gloss-warn">May not match</span>}
         </div>
       )}
       {showGloss && gloss.status === 'pending' && (

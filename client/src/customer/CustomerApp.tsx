@@ -1,7 +1,8 @@
 // Deepak's experience (FR-C1..C12). One screen at a time; Hindi-first with an English UI toggle that never changes
 // the case language, the selection or the audio (A1). Nothing here can approve except the Confirm control: speech
 // only fills in what the screen proposes, and every change needs a tap (GL-2, DEC-20).
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import QRCode from 'qrcode';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { formatRupees } from '../../../src/render/numbers.ts';
 import type { CustomerItemView, CustomerView } from '../../../server/view-types.ts';
 import { AudioButton } from '../lib/AudioButton.tsx';
@@ -11,6 +12,9 @@ import { useLiveView, type Connection } from '../lib/live.ts';
 import type { UiLocale } from '../lib/locale.ts';
 import { DisplayProvider, DisplayToggle, GlossBlock, useDisplayPref, useShowEn } from '../ui/bilingual.tsx';
 import { fmtSeconds, MAX_RECORD_MS, useRecorder, type Recording, type RecorderError } from '../lib/recorder.ts';
+import { startUpload, type UploadHandle } from '../lib/upload.ts';
+import { clearDraft, clearDrafts, loadDraft, saveDraft } from '../lib/drafts.ts';
+import type { SpeechFailure } from '../../../src/speech/stt-errors.ts';
 import { ReceiptLoader } from '../receipt/ReceiptLoader.tsx';
 import { RECEIPT_TEXT } from '../../../src/render/receipt.ts';
 import { Icon } from '../ui/Icon.tsx';
@@ -20,17 +24,26 @@ import { provenanceView, type ProvenanceView } from '../../../src/render/provena
 import { clipRecording, useScenario, type ScenarioSummary } from '../lib/sample.ts';
 import { AudioChip, ComputedChip, DeviceVoice, ProvChip, SampleAudioNote, SampleBanner, WhatsReal } from '../ui/Provenance.tsx';
 import { InfoTip } from '../ui/InfoTip.tsx';
-import { Banners } from './Banners.tsx';
+import { Banners, TeluguDraftBanner } from './Banners.tsx';
 import { ConfirmButton } from './ConfirmButton.tsx';
-import { both, pair, t, type StringKey } from './strings.ts';
-import { T } from './T.tsx';
+import { getVoiceRun, voiceBody } from '../lib/voice/source.ts';
+import { VoiceLayer } from '../lib/voice/VoiceLayer.tsx';
+import { both, customerNative, pair, pairFor, setCustomerNative, t, type CustomerDomain, type CustomerNative, type StringKey } from './strings.ts';
+
+/** DEC-236: an RO case's view carries domain: 'ro'; every T below then uses the RO words (Murugan, the purifier). */
+const DomainCtx = createContext<CustomerDomain>('garage');
+const domainOfView = (view: CustomerView | null | undefined): CustomerDomain => ((view as { domain?: unknown } | null | undefined)?.domain === 'ro' ? 'ro' : 'garage');
+function T({ k, inline = false, vars, className }: { k: StringKey; inline?: boolean; vars?: Readonly<Record<string, string | number>>; className?: string }) {
+  const p = pairFor(k, useContext(DomainCtx));
+  return <Tx p={vars ? fill(p, vars) : p} inline={inline} {...(className ? { className } : {})} />;
+}
 import { fill, Tx, useTxs } from '../ui/tx.tsx';
 
 type Step = 'items' | 'budget' | 'choose' | 'review' | 'done' | 'receipt';
 
-function Bi({ hi, en, className, inline = false }: { hi: string; en: string; locale?: UiLocale; className?: string; inline?: boolean }) {
-  // B8: one bilingual helper (Hindi with English beneath, Hindi only, or English only; see ui/tx.tsx).
-  return <Tx p={{ hi, en }} inline={inline} {...(className ? { className } : {})} />;
+function Bi({ hi, te, en, className, inline = false }: { hi?: string; te?: string; en: string; locale?: UiLocale; className?: string; inline?: boolean }) {
+  // B8: one bilingual helper (Hindi with English beneath, Hindi only, or English only; see ui/tx.tsx). Lane T: Telugu.
+  return <Tx p={{ ...(hi !== undefined ? { hi } : {}), ...(te !== undefined ? { te } : {}), en }} inline={inline} {...(className ? { className } : {})} />;
 }
 
 function L({ k }: { k: StringKey; locale?: UiLocale }) {
@@ -83,7 +96,7 @@ function StateBadge({ item }: { item: CustomerItemView; locale?: UiLocale }) {
   );
 }
 
-function ItemRow({ item, locale, children, showReason = false, sample = false }: { item: CustomerItemView; locale: UiLocale; children?: React.ReactNode; showReason?: boolean; sample?: boolean }) {
+export function ItemRow({ item, locale, children, showReason = false, sample = false }: { item: CustomerItemView; locale: UiLocale; children?: React.ReactNode; showReason?: boolean; sample?: boolean }) {
   const showEn = useShowEn();
   return (
     <li className="item-row" data-item={item.item_id}>
@@ -119,8 +132,13 @@ function ItemRow({ item, locale, children, showReason = false, sample = false }:
               </Chip>
               <ProvChip p={item.reason.provenance} />
             </span>
-            <GlossBlock text={item.reason.text} lang="hi" gloss={item.reason.gloss} retryUrl="/api/me/gloss/retry" />
+            <GlossBlock text={item.reason.text} lang={customerNative()} gloss={item.reason.gloss} retryUrl="/api/me/gloss/retry" />
           </div>
+        )}
+        {showReason && !item.reason && item.reason_pending && (
+          <p className="hint reason-pending" data-reason-pending={item.item_id}>
+            <Icon name="clock" size={16} /> <Bi {...both('reasonNotYet')} locale={locale} />
+          </p>
         )}
         {showReason && showEn && (
           <span className="twin" lang="en">
@@ -129,7 +147,7 @@ function ItemRow({ item, locale, children, showReason = false, sample = false }:
         )}
         {showReason && item.has_audio && (
           <span className="audio-with-chip">
-            <AudioButton src={`/api/me/audio/item/${encodeURIComponent(item.item_id)}`} labels={audioLabels(locale, 'listenHindi')} failText={<T k="audioFailed" />} className="secondary small" />
+            <AudioButton src={`/api/me/audio/item/${encodeURIComponent(item.item_id)}`} labels={audioLabels(locale, 'listenHindi')} failText={<T k="audioFailed" />} className="secondary small" action="listen-item" />
             <AudioChip sample={sample} />
           </span>
         )}
@@ -149,6 +167,28 @@ type Intent =
 
 const recorderMessage: Record<RecorderError, StringKey> = { insecure: 'micInsecure', unsupported: 'micUnsupported', permission: 'micPermission', no_mic: 'micUnsupported', busy: 'speechError', too_large: 'tooLarge', failed: 'speechError' };
 const serverMessage = (code: string): StringKey => (code === 'UNSUPPORTED_LANGUAGE' ? 'unsupported' : code === 'NOTHING_HEARD' ? 'nothingHeard' : code === 'PROVIDER_CAP' ? 'speechPaused' : code === 'NEEDS_KEY' ? 'needsKey' : 'speechError');
+/** Finale Phase 1 (bugs 1, 2): Deepak's line per speech failure category. Account problems (key, credits) are the
+ * garage's to fix, so Deepak only hears that speech is unavailable and can type. */
+export const CUSTOMER_SPEECH_KEYS: Record<SpeechFailure, StringKey> = {
+  key_rejected: 'speechUnavailable',
+  no_credits: 'speechUnavailable',
+  key_not_set: 'speechUnavailable',
+  too_long: 'tooLong',
+  too_large: 'tooLarge',
+  empty_audio: 'noSound',
+  unsupported_format: 'formatUnsupported',
+  audio_rejected: 'speechError',
+  invalid_upload: 'speechError',
+  rate_limited: 'speechBusy',
+  unavailable: 'speechBusy',
+  timeout: 'speechTimeout',
+  offline: 'speechOffline',
+  cancelled: 'speechCancelled',
+  nothing_heard: 'nothingHeard',
+  wrong_language: 'unsupported',
+  paused: 'speechPaused',
+  needs_key: 'needsKey',
+};
 const EMBEDDED = typeof window !== 'undefined' && window.location.pathname.startsWith('/sample/');
 
 export type SpeakStage = 'ask' | 'budget' | 'choose';
@@ -159,32 +199,67 @@ const LINE_CTA: Record<'question' | 'budget' | 'selection', StringKey> = { quest
 const LINES_HINT: Record<SpeakStage, StringKey> = { ask: 'sampleLinesAsk', budget: 'sampleLinesBudget', choose: 'sampleLinesChoose' };
 const STAGE_HINT: Record<SpeakStage, StringKey> = { ask: 'askHint', budget: 'budgetSpeakHint', choose: 'chooseSpeakHint' };
 
-export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null, stage = 'ask' }: { locale: UiLocale; onSelection: (ids: string[], deferred: string[]) => void; onBudget: (paise: number) => Promise<void>; sampleLines?: ScenarioSummary['customer_lines'] | null; stage?: SpeakStage }) {
+export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null, stage = 'ask', scope = null }: { locale: UiLocale; onSelection: (ids: string[], deferred: string[]) => void; onBudget: (paise: number) => Promise<void>; sampleLines?: ScenarioSummary['customer_lines'] | null; stage?: SpeakStage; scope?: string | null }) {
   const showLineEn = useShowEn();
-  const [heard, setHeard] = useState<{ text: string; draft: string | null; intent: Intent; prov?: ProvenanceView[] } | null>(null);
+  // Finale Phase 1 (fix 6): Deepak's unsent words (what he typed, or what was heard and reviewed) survive a refresh in
+  // this tab only. Restoring calls no provider: the intent is re-read by rules (/api/me/understand).
+  const slot = `speak:${stage}`;
+  const tslot = `typed:${stage}`;
+  const [restored] = useState(() => (scope ? { heard: loadDraft('customer', scope, slot), typed: loadDraft('customer', scope, tslot) } : null));
+  const [heard, setHeard] = useState<{ text: string; draft: string | null; intent: Intent; prov?: ProvenanceView[]; restored?: boolean } | null>(() =>
+    restored?.heard ? { text: restored.heard.text, draft: restored.heard.draft_id ?? null, intent: { kind: 'unclear', reason: 'empty' }, restored: true } : null,
+  );
   const [busy, setBusy] = useState<StringKey | null>(null);
   const [message, setMessage] = useState<StringKey | null>(null);
-  const [typing, setTyping] = useState(false);
-  const [typed, setTyped] = useState('');
-  const lastUpload = useRef<Recording | null>(null);
+  const [typing, setTyping] = useState(!restored?.heard && !!restored?.typed?.text);
+  const [typed, setTyped] = useState(!restored?.heard ? (restored?.typed?.text ?? '') : '');
+  const sendCmd = useRef<string | null>(restored?.heard?.send_cmd ?? null);
+  useEffect(() => {
+    if (!heard) sendCmd.current = null; // a new question always gets a new command id
+    if (!scope) return;
+    if (heard) saveDraft('customer', scope, slot, { text: heard.text, draft_id: heard.draft, send_cmd: sendCmd.current });
+    else clearDraft('customer', scope, slot);
+  }, [scope, slot, heard]);
+  useEffect(() => {
+    if (!scope) return;
+    if (typing && typed && !heard) saveDraft('customer', scope, tslot, { text: typed });
+    else clearDraft('customer', scope, tslot);
+  }, [scope, tslot, typing, typed, heard]);
+  const lastUpload = useRef<{ rec: Recording; id: string } | null>(null);
+  const [canRetry, setCanRetry] = useState(false);
+  const inflight = useRef<UploadHandle<{ transcript?: string; intent?: Intent; provenance?: Provenance[] }> | null>(null);
+  useEffect(() => () => inflight.current?.cancel(), []);
   const s = useTxs();
   const lines = (sampleLines ?? []).filter((l) => l.line_id === LINE_FOR_STAGE[stage]);
 
-  const upload = useCallback(async (r: Recording) => {
-    lastUpload.current = r;
+  const upload = useCallback(async (r: Recording, reuseId?: string) => {
+    inflight.current?.cancel();
+    const commandId = reuseId ?? newCommandId();
+    lastUpload.current = { rec: r, id: commandId };
+    setCanRetry(false);
     setBusy('understanding');
     setMessage(r.capped ? 'capped' : null);
-    const commandId = newCommandId();
-    try {
-      const res = await fetch('/api/me/turns/audio', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': r.mime, 'X-Command-Id': commandId, 'X-Duration-Ms': String(r.durationMs) }, body: r.blob });
-      const json = (await res.json().catch(() => ({}))) as { transcript?: string; intent?: Intent; code?: string; provenance?: Provenance[] };
-      if (!res.ok) setMessage(serverMessage(json.code ?? ''));
-      else setHeard({ text: json.transcript ?? '', draft: commandId, intent: json.intent ?? { kind: 'unclear', reason: 'empty' }, prov: (json.provenance ?? []).map(provenanceView) });
-    } catch {
-      setMessage('speechError');
-    }
+    const h = startUpload<{ transcript?: string; intent?: Intent; provenance?: Provenance[] }>('/api/me/turns/audio', r, commandId);
+    inflight.current = h;
+    const out = await h.done;
+    if (inflight.current !== h) return; // cancelled or replaced: a late answer is never used
+    inflight.current = null;
     setBusy(null);
+    if (out.ok) setHeard({ text: out.data.transcript ?? '', draft: commandId, intent: out.data.intent ?? { kind: 'unclear', reason: 'empty' }, prov: (out.data.provenance ?? []).map(provenanceView) });
+    else {
+      setMessage(CUSTOMER_SPEECH_KEYS[out.failure]);
+      setCanRetry(out.retry);
+    }
   }, []);
+  const cancelUpload = () => {
+    const h = inflight.current;
+    if (!h) return;
+    inflight.current = null;
+    h.cancel();
+    setBusy(null);
+    setMessage('speechCancelled');
+    setCanRetry(false);
+  };
   // B6 Sample mode: a recorded line goes through the same upload path when its audio is here, otherwise the server
   // looks its recorded transcript up by the clip's audio hash. Either way the customer still reviews it.
   const useLine = async (line: ScenarioSummary['customer_lines'][number]) => {
@@ -203,7 +278,7 @@ export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null, 
   // Re-read the intent when the customer edits the text (no state change, no command).
   const reparse = useCallback(async (text: string, draft: string | null) => {
     const r = await api<{ intent: Intent }>('POST', '/api/me/understand', { text });
-    if (r.ok) setHeard({ text, draft, intent: r.data.intent });
+    if (r.ok) setHeard((h) => ({ text, draft, intent: r.data.intent, ...(h?.restored ? { restored: true } : {}) }));
   }, []);
   useEffect(() => {
     if (!heard) return;
@@ -213,13 +288,22 @@ export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [heard?.text]);
 
+  // Policy v2 (DEC-303): sending a question is a tap. Voice only highlights this button; it never carries a source.
   const send = async () => {
     if (!heard) return;
     setBusy('sending');
-    const r = await command('POST', '/api/me/questions', { text: heard.text, ...(heard.draft ? { draft_id: heard.draft } : {}) });
+    // The id is stored with the draft BEFORE the request, so a refresh mid-send repeats the same command (a duplicate).
+    const c = sendCmd.current ?? newCommandId();
+    sendCmd.current = c;
+    if (scope) saveDraft('customer', scope, slot, { text: heard.text, draft_id: heard.draft, send_cmd: c });
+    const r = await command('POST', '/api/me/questions', { text: heard.text, ...(heard.draft ? { draft_id: heard.draft } : {}) }, c);
     setBusy(null);
-    if (r.ok) setHeard(null);
-    else setMessage('error');
+    if (r.ok) {
+      sendCmd.current = null;
+      setHeard(null);
+      setTyped('');
+      setTyping(false);
+    } else setMessage('error');
   };
 
   const recording = rec.state.kind === 'recording';
@@ -246,6 +330,8 @@ export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null, 
         onClick={() => (recording ? rec.stop() : void rec.start())}
         onCancel={recording ? () => rec.cancel() : undefined}
         cancelLabel={<T k="cancel" inline />}
+        onCancelBusy={busy === 'understanding' && inflight.current ? cancelUpload : undefined}
+        cancelBusyLabel={<T k="cancel" inline />}
         guide={`${stage}-mic`}
       />
       <p className="hint lock-note">
@@ -297,8 +383,8 @@ export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null, 
       {message && (
         <p className={`status ${message === 'capped' ? 'status-pending' : 'status-stale'}`} role="alert">
           <T k={message} />
-          {message !== 'capped' && lastUpload.current && (
-            <button type="button" className="link-inline" onClick={() => lastUpload.current && void upload(lastUpload.current)}>
+          {message !== 'capped' && canRetry && lastUpload.current && (
+            <button type="button" className="link-inline" onClick={() => lastUpload.current && void upload(lastUpload.current.rec, lastUpload.current.id)}>
               <T k="retryAudio" inline />
             </button>
           )}
@@ -313,7 +399,7 @@ export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null, 
         <div className="field">
           <label>
             <span className="sr-only">{s(pair('yourText'))}</span>
-            <textarea lang="hi" value={typed} onChange={(e) => setTyped(e.target.value)} rows={2} placeholder={s(pair('yourText'))} />
+            <textarea lang={customerNative()} value={typed} onChange={(e) => setTyped(e.target.value)} rows={2} placeholder={s(pair('yourText'))} />
           </label>
           <button type="button" className="secondary" disabled={!typed.trim()} onClick={() => void reparse(typed.trim(), null)}>
             <T k="next" inline />
@@ -332,7 +418,12 @@ export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null, 
               ))}
             </span>
           )}
-          <textarea lang="hi" value={heard.text} onChange={(e) => setHeard({ ...heard, text: e.target.value })} rows={2} aria-label={s(pair('whatIHeard'))} />
+          {heard.restored && (
+            <p className="hint" data-draft-restored={stage}>
+              <Icon name="history" size={16} /> <T k="draftRestored" inline />
+            </p>
+          )}
+          <textarea lang={customerNative()} value={heard.text} onChange={(e) => setHeard({ ...heard, text: e.target.value })} rows={2} aria-label={s(pair('whatIHeard'))} />
           {intent?.kind === 'question' && (
             <button type="button" className="primary" disabled={busy !== null || !heard.text.trim()} onClick={() => void send()} data-action="send-question" data-guide-target="send-question">
               <T k={busy === 'sending' ? 'sending' : 'sendQuestion'} />
@@ -385,6 +476,7 @@ export function SpeakPanel({ locale, onSelection, onBudget, sampleLines = null, 
           <button
             type="button"
             className="secondary"
+            data-action="record-again"
             onClick={() => {
               setHeard(null);
               void rec.start();
@@ -421,7 +513,7 @@ function Questions({ view, locale }: { view: CustomerView; locale: UiLocale }) {
             <p className="hint dir-line" data-dir="out">
               <Icon name="arrow-right" size={14} /> <T k="dirAsked" inline />
             </p>
-            <GlossBlock text={q.text} lang="hi" gloss={q.gloss} retryUrl="/api/me/gloss/retry" className="q-text" />
+            <GlossBlock text={q.text} lang={customerNative()} gloss={q.gloss} retryUrl="/api/me/gloss/retry" className="q-text" />
             {q.provenance.length > 0 && (
               <span className="chips">
                 {q.provenance.map((p, i) => (
@@ -445,10 +537,10 @@ function Questions({ view, locale }: { view: CustomerView; locale: UiLocale }) {
                   </Chip>
                   <ProvChip p={a.provenance} />
                 </span>
-                <GlossBlock text={a.text} lang="hi" gloss={a.gloss} retryUrl="/api/me/gloss/retry" />
+                <GlossBlock text={a.text} lang={customerNative()} gloss={a.gloss} retryUrl="/api/me/gloss/retry" />
                 {a.has_audio && (
                   <span className="audio-with-chip">
-                    <AudioButton src={`/api/me/audio/answer/${encodeURIComponent(a.answer_id)}`} labels={audioLabels(locale)} failText={<T k="audioFailed" />} className="secondary small" />
+                    <AudioButton src={`/api/me/audio/answer/${encodeURIComponent(a.answer_id)}`} labels={audioLabels(locale)} failText={<T k="audioFailed" />} className="secondary small" action="listen-answer" />
                     <AudioChip sample={view.mode === 'sample'} />
                   </span>
                 )}
@@ -466,7 +558,11 @@ function ItemsScreen({ view, locale, go, speak }: { view: CustomerView; locale: 
   if (view.items.length === 0)
     return (
       <div data-guide-target="customer-waiting">
-        <EmptyState icon="wrench" title={<T k="waiting" />} />
+        <EmptyState icon="wrench" title={<T k="waiting" />}>
+          <p data-waiting-note>
+            <T k="waitingNote" />
+          </p>
+        </EmptyState>
       </div>
     );
   return (
@@ -481,7 +577,7 @@ function ItemsScreen({ view, locale, go, speak }: { view: CustomerView; locale: 
       </ul>
       {speak}
       <Questions view={view} locale={locale} />
-      <div className="action-bar">
+      <div className="action-bar" data-gl-bottom-bar>
         <button type="button" className="primary" onClick={() => go('choose')} data-action="choose" data-guide-target="choose">
           <L k="chooseWork" locale={locale} />
         </button>
@@ -510,7 +606,7 @@ function BudgetScreen({ view, locale, go, onPreset, setBudget, speak }: { view: 
   const valid = rupees.trim() !== '' && Number.isInteger(parsed) && parsed >= 0 && parsed <= 99999;
   return (
     <section className="screen">
-      <button type="button" className="link-back" onClick={() => go('items')} data-guide-target="back-to-items">
+      <button type="button" className="link-back" onClick={() => go('items')} data-guide-target="back-to-items" data-action="back">
         <Icon name="arrow-left" size={16} /> <T k="back" inline />
       </button>
       <h2>
@@ -530,6 +626,7 @@ function BudgetScreen({ view, locale, go, onPreset, setBudget, speak }: { view: 
             type="button"
             className="chip-button"
             disabled={busy}
+            data-action="budget-preset"
             onClick={() => {
               setRupees(String(v));
               void save(v);
@@ -562,7 +659,7 @@ function BudgetScreen({ view, locale, go, onPreset, setBudget, speak }: { view: 
           <ul className="option-list" data-guide-target="budget-options">
             {view.options.options.map((o) => (
               <li key={o.item_ids.join('+')}>
-                <button type="button" className="option-card" onClick={() => onPreset(o.item_ids)} data-option={o.item_ids.length}>
+                <button type="button" className="option-card" onClick={() => onPreset(o.item_ids)} data-option={o.item_ids.length} data-action="choose-option">
                   <Bi hi={o.labels.join(' + ')} en={o.labels_en.join(' + ')} locale={locale} />
                   <strong>{o.total_display}</strong>
                 </button>
@@ -577,7 +674,7 @@ function BudgetScreen({ view, locale, go, onPreset, setBudget, speak }: { view: 
         </p>
       )}
       {speak}
-      <div className="action-bar">
+      <div className="action-bar" data-gl-bottom-bar>
         <button type="button" className={view.budget_paise === null ? 'primary' : 'secondary'} disabled={!valid || busy} aria-busy={busy} onClick={() => void save(parsed)} data-action="save-budget" data-guide-target="save-budget">
           {busy ? <span className="spinner" aria-hidden="true" /> : null}
           <T k={busy ? 'saving' : 'saveBudget'} />
@@ -590,7 +687,7 @@ function BudgetScreen({ view, locale, go, onPreset, setBudget, speak }: { view: 
   );
 }
 
-function ChooseScreen({ view, locale, preset, go, review }: { view: CustomerView; locale: UiLocale; preset: { ids: readonly string[]; deferred: readonly string[]; from: 'speech' | 'option' } | null; go: (s: Step) => void; review: (ids: string[], deferred: string[], basis: 'taps' | 'speech') => void }) {
+export function ChooseScreen({ view, locale, preset, go, review }: { view: CustomerView; locale: UiLocale; preset: { ids: readonly string[]; deferred: readonly string[]; from: 'speech' | 'option' } | null; go: (s: Step) => void; review: (ids: string[], deferred: string[], basis: 'taps' | 'speech') => void }) {
   const s = useTxs();
   const selectable = view.items.filter((i) => i.selectable);
   const others = view.items.filter((i) => !i.selectable);
@@ -606,7 +703,7 @@ function ChooseScreen({ view, locale, preset, go, review }: { view: CustomerView
   };
   return (
     <section className="screen">
-      <button type="button" className="link-back" onClick={() => go('items')} data-guide-target="back-to-items">
+      <button type="button" className="link-back" onClick={() => go('items')} data-guide-target="back-to-items" data-action="back">
         <Icon name="arrow-left" size={16} /> <T k="back" inline />
       </button>
       <h2>
@@ -616,11 +713,11 @@ function ChooseScreen({ view, locale, preset, go, review }: { view: CustomerView
         {selectable.map((i) => (
           <ItemRow key={i.item_id} item={i} locale={locale}>
             <label className="check">
-              <input type="checkbox" checked={picked.has(i.item_id)} onChange={() => setPicked((p) => toggle(p, i.item_id))} />
+              <input type="checkbox" checked={picked.has(i.item_id)} onChange={() => setPicked((p) => toggle(p, i.item_id))} data-action="tick-item" />
               <span className="sr-only">{s({ hi: i.label, en: i.label_en })}</span>
             </label>
             {!picked.has(i.item_id) && (
-              <button type="button" className={`later-toggle${later.has(i.item_id) ? ' on' : ''}`} aria-pressed={later.has(i.item_id)} onClick={() => setLater((p) => toggle(p, i.item_id))}>
+              <button type="button" className={`later-toggle${later.has(i.item_id) ? ' on' : ''}`} aria-pressed={later.has(i.item_id)} onClick={() => setLater((p) => toggle(p, i.item_id))} data-action="later-toggle">
                 <T k="later" inline />
               </button>
             )}
@@ -635,7 +732,9 @@ function ChooseScreen({ view, locale, preset, go, review }: { view: CustomerView
           <T k="overBudget" />
         </p>
       )}
-      <div className="action-bar">
+      {/* Phase 4 D1: a stale selection or a re-confirmation holds the phone here; an answer must still be seen */}
+      <Questions view={view} locale={locale} />
+      <div className="action-bar" data-gl-bottom-bar>
         <p className="running-total" data-guide-target="running-total">
           <L k="runningTotal" locale={locale} /> <strong>{formatRupees(total)}</strong>
         </p>
@@ -688,7 +787,7 @@ export function ReviewScreen({ view, locale, connection, onConfirm, busy, onChan
           </span>
           {sel.has_audio ? (
             <span className="audio-with-chip">
-              <AudioButton src={`/api/me/selection/${encodeURIComponent(sel.selection_id)}/audio`} prefetch labels={audioLabels(locale)} failText={<T k="audioFailed" />} onPlaying={() => readyTimer.current?.()} />
+              <AudioButton src={`/api/me/selection/${encodeURIComponent(sel.selection_id)}/audio`} prefetch labels={audioLabels(locale)} failText={<T k="audioFailed" />} onPlaying={() => readyTimer.current?.()} action="listen-selection" />
               <AudioChip sample={view.mode === 'sample'} />
             </span>
           ) : view.mode === 'sample' ? (
@@ -718,17 +817,55 @@ export function ReviewScreen({ view, locale, connection, onConfirm, busy, onChan
               <T k="overBudget" />
             </p>
           )}
-          <button type="button" className="secondary" onClick={onChange}>
+          <button type="button" className="secondary" onClick={onChange} data-action="change-selection">
             <L k="change" locale={locale} />
           </button>
         </>
       )}
-      <div className="confirm-bar" data-guide-target="confirm-bar">
+      {/* Phase 4 D1: an ACTIVE selection holds the phone on Review; Selvam's answer arriving now must be shown here */}
+      <Questions view={view} locale={locale} />
+      <div className="confirm-bar" data-guide-target="confirm-bar" data-gl-bottom-bar>
         <p className="neutral-line">
           <Bi hi={sel ? sel.review_line.text : view.texts.review_selection.text} en={sel ? sel.review_line.en : view.texts.review_selection.en} />
         </p>
         <ConfirmButton selection={sel} connection={connection} busy={busy} pending={pending} onConfirm={onConfirm} />
       </div>
+    </section>
+  );
+}
+
+/** DEC-322: "ab12 cd34" from the first 8 hex of the confirm event's hash (a human-comparison convenience only). */
+export const shortFingerprint = (hash: string): string => `${hash.slice(0, 4)} ${hash.slice(4, 8)}`.toLowerCase();
+/** The QR target: this page's own origin (the customer link's base) + /verify with the FULL hash in the fragment. */
+export const fingerprintUrl = (origin: string, hash: string): string => `${origin}/verify#h=${hash.toLowerCase()}`;
+
+function Fingerprint({ hash, locale }: { hash: string; locale: UiLocale }) {
+  const [qr, setQr] = useState<string | null>(null);
+  const url = fingerprintUrl(window.location.origin, hash);
+  useEffect(() => {
+    let on = true;
+    void QRCode.toDataURL(url, { margin: 1, width: 240 })
+      .then((d) => on && setQr(d))
+      .catch(() => undefined);
+    return () => {
+      on = false;
+    };
+  }, [url]);
+  return (
+    <section className="card fingerprint" aria-labelledby="fp-title" data-fingerprint={hash.slice(0, 8)}>
+      <h3 id="fp-title">
+        <T k="fpTitle" />
+      </h3>
+      <p className="fingerprint-code" translate="no">
+        <code>{shortFingerprint(hash)}</code>
+      </p>
+      <p className="hint">
+        <T k="fpCaption" />
+      </p>
+      {qr && <img className="fingerprint-qr" src={qr} alt={t('fpQrAlt', locale)} width={160} height={160} data-qr-url={url} />}
+      <p className="hint">
+        <T k="fpQr" />
+      </p>
     </section>
   );
 }
@@ -779,12 +916,13 @@ function DoneScreen({ view, locale, go }: { view: CustomerView; locale: UiLocale
       {view.has_receipt && (
         <button type="button" className="primary" data-action="open-receipt" data-guide-target="open-receipt" onClick={() => go('receipt')}>
           <Icon name="receipt" />
-          <Bi hi={RECEIPT_TEXT.hi.receipt} en={RECEIPT_TEXT.en.receipt} locale={locale} />
+          <Bi {...{ [customerNative()]: RECEIPT_TEXT[customerNative()].receipt }} en={RECEIPT_TEXT.en.receipt} locale={locale} />
         </button>
       )}
+      {view.confirm_hash && <Fingerprint hash={view.confirm_hash} locale={locale} />}
       <Questions view={view} locale={locale} />
-      <div className="action-bar">
-        <button type="button" className="secondary" onClick={() => go('items')}>
+      <div className="action-bar" data-gl-bottom-bar>
+        <button type="button" className="secondary" onClick={() => go('items')} data-action="see-all-work">
           <L k="seeAllWork" locale={locale} />
         </button>
       </div>
@@ -795,11 +933,11 @@ function DoneScreen({ view, locale, go }: { view: CustomerView; locale: UiLocale
 export function LocaleToggle({ locale, setLocale }: { locale: UiLocale; setLocale: (l: UiLocale) => void }) {
   return (
     <div className="locale-toggle" role="group" aria-label="Screen language">
-      <button type="button" aria-pressed={locale === 'hi'} onClick={() => setLocale('hi')} lang="hi">
+      <button type="button" aria-pressed={locale === 'hi'} onClick={() => setLocale('hi')} lang="hi" data-action="locale-hi">
         हिन्दी
       </button>
       <span aria-hidden="true">|</span>
-      <button type="button" aria-pressed={locale === 'en'} onClick={() => setLocale('en')}>
+      <button type="button" aria-pressed={locale === 'en'} onClick={() => setLocale('en')} data-action="locale-en">
         EN
       </button>
     </div>
@@ -814,6 +952,18 @@ export function CustomerApp() {
   const locale: UiLocale = pref === 'en' ? 'en' : 'hi';
   const showEn = pref !== 'native';
   const { view, connection, refetch, accept, transport, updatedAt } = useLiveView<CustomerView>('/api/me', '/api/me/stream');
+  // Lane T: a Telugu case shows Telugu where Hindi would be (strings, toggle, receipt label); set before rendering.
+  const cn: CustomerNative = view?.language === 'te' ? 'te' : 'hi';
+  setCustomerNative(cn);
+  // Finale Phase 1 (fix 6): drafts of another case are dropped when this case loads; all are dropped when the session
+  // ends (revoked, expired or deleted link).
+  const caseRef = view?.case_ref ?? null;
+  useEffect(() => {
+    if (caseRef) clearDrafts('customer', caseRef);
+  }, [caseRef]);
+  useEffect(() => {
+    if (connection === 'unauthorized' || connection === 'gone') clearDrafts('customer');
+  }, [connection]);
   const [step, setStep] = useState<Step>('items');
   const [preset, setPreset] = useState<{ ids: readonly string[]; deferred: readonly string[]; from: 'speech' | 'option' } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -856,20 +1006,20 @@ export function CustomerApp() {
         {view?.has_receipt && step !== 'receipt' && (
           <button type="button" className="secondary topbar-receipt" data-action="topbar-receipt" data-guide-target="open-receipt" onClick={() => setStep('receipt')}>
             <Icon name="receipt" size={18} />
-            <span lang="hi" className="topbar-receipt-hi">
-              {pref === 'en' ? null : RECEIPT_TEXT.hi.receipt}
+            <span lang={cn} className="topbar-receipt-hi">
+              {pref === 'en' ? null : RECEIPT_TEXT[cn].receipt}
             </span>
             {pref === 'en' ? <span lang="en">{RECEIPT_TEXT.en.receipt}</span> : showEn && <span lang="en" className="topbar-receipt-en"> · {RECEIPT_TEXT.en.receipt}</span>}
           </button>
         )}
-        <DisplayToggle side="customer" pref={pref} onChange={setPref} />
+        <DisplayToggle side="customer" pref={pref} onChange={setPref} customerNative={cn} />
       </div>
     </AppBar>
   );
 
   if (connection === 'unauthorized' || connection === 'gone') {
     return (
-      <DisplayProvider side="customer" pref={pref}>
+      <DisplayProvider side="customer" pref={pref} customerNative={cn}>
         {bar}
         <main className="page customer">
           <h1>
@@ -884,7 +1034,7 @@ export function CustomerApp() {
   }
   if (!view)
     return (
-      <DisplayProvider side="customer" pref={pref}>
+      <DisplayProvider side="customer" pref={pref} customerNative={cn}>
         {bar}
         <main className="page customer" aria-busy="true">
           <Skeleton lines={4} label={t('loading', locale)} />
@@ -894,8 +1044,9 @@ export function CustomerApp() {
 
   // Writes return the new view: apply it directly (no refetch). Errors re-read state (DEC-30).
   const setBudget = async (paise: number): Promise<boolean> => {
+    const voice = voiceBody(getVoiceRun());
     const done = startTiming('budget');
-    const r = await command<{ view: CustomerView }>('POST', '/api/me/budget', { amount_paise: paise });
+    const r = await command<{ view: CustomerView }>('POST', '/api/me/budget', { amount_paise: paise, ...voice });
     if (r.ok) accept(r.data.view);
     else await refetch();
     done();
@@ -945,11 +1096,13 @@ export function CustomerApp() {
         setStep('choose');
       }}
       sampleLines={scenario?.customer_lines ?? null}
+      scope={view?.mode === 'sample' ? null : (view?.case_ref ?? null)}
     />
   );
 
   return (
-    <DisplayProvider side="customer" pref={pref}>
+    <DomainCtx.Provider value={domainOfView(view)}>
+    <DisplayProvider side="customer" pref={pref} customerNative={cn}>
       {bar}
       <main className="page customer" data-customer-step={step}>
         <header className="masthead">
@@ -958,6 +1111,7 @@ export function CustomerApp() {
           </h1>
           {view.vehicle_label && <p className="muted">{view.vehicle_label}</p>}
         </header>
+        <TeluguDraftBanner view={view} />
         {view.mode === 'sample' && !EMBEDDED && <SampleBanner onWhatsReal={() => setWhatsReal((x) => !x)} />}
         {whatsReal && <WhatsReal onClose={() => setWhatsReal(false)} />}
         {step !== 'receipt' && <Stepper label={t('progress', locale)} current={stepIndex(step, view)} steps={STEPS.map((k) => ({ key: k, label: <T k={k} /> }))} />}
@@ -1002,6 +1156,8 @@ export function CustomerApp() {
         )}
         <DebugOverlay />
       </main>
+      <VoiceLayer side="customer" />
     </DisplayProvider>
+    </DomainCtx.Provider>
   );
 }

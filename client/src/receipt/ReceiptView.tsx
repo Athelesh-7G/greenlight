@@ -6,9 +6,9 @@ import { Icon } from '../ui/Icon.tsx';
 import { ComputedChip } from '../ui/Provenance.tsx';
 import { Wordmark } from '../ui/Wordmark.tsx';
 import { requestDemoVerify } from '../lib/demo-bridge.ts';
-import type { Lang } from '../../../src/engine/rate-card.ts';
+import type { CustomerLang as Lang } from '../../../src/render/telugu.ts';
 import { formatRupees } from '../../../src/render/numbers.ts';
-import { DISCLAIMER, historyText, istTime, PRIVACY_NOTICE, RECEIPT_TEXT, shareMessage, whatsappUrl, type Receipt, type ReceiptLine } from '../../../src/render/receipt.ts';
+import { disclaimerIn, historyText, istTime, nameIn, privacyIn, RECEIPT_TEXT, receiptWording, shareMessage, whatsappUrl, type Receipt, type ReceiptLine } from '../../../src/render/receipt.ts';
 
 type Key = { [K in keyof (typeof RECEIPT_TEXT)['en']]: (typeof RECEIPT_TEXT)['en'][K] extends string ? K : never }[keyof (typeof RECEIPT_TEXT)['en']];
 
@@ -29,16 +29,16 @@ function T({ k, primary, twin }: { k: Key; primary: Lang; twin: Lang | null }) {
 function Name({ line, primary, twin, extra }: { line: Pick<ReceiptLine, 'names'>; primary: Lang; twin: Lang | null; extra: Lang | null }) {
   return (
     <span className="item-label">
-      <span lang={primary}>{line.names[primary]}</span>
+      <span lang={primary}>{nameIn(line.names, primary)}</span>
       {extra && extra !== primary && (
         <span lang={extra} className="muted">
           {' '}
-          · {line.names[extra]}
+          · {nameIn(line.names, extra)}
         </span>
       )}
-      {twin && twin !== primary && line.names[twin] !== line.names[primary] && (
+      {twin && twin !== primary && nameIn(line.names, twin) !== nameIn(line.names, primary) && (
         <span className="twin" lang={twin}>
-          {line.names[twin]}
+          {nameIn(line.names, twin)}
         </span>
       )}
     </span>
@@ -56,9 +56,10 @@ function Tw({ twin, primary, text }: { twin: Lang | null; primary: Lang; text: s
   );
 }
 
-function Line({ l, primary, twin, extra }: { l: ReceiptLine; primary: Lang; twin: Lang | null; extra: Lang | null }) {
-  const w = RECEIPT_TEXT[primary];
-  const tw = RECEIPT_TEXT[twin ?? primary];
+function Line({ l, primary, twin, extra, caseId }: { l: ReceiptLine; primary: Lang; twin: Lang | null; extra: Lang | null; caseId: string }) {
+  // DEC-382: per-domain wording (the RO urgency line says "Technician").
+  const w = receiptWording(primary, caseId);
+  const tw = receiptWording(twin ?? primary, caseId);
   return (
     <li className="item-row receipt-line">
       <div>
@@ -99,7 +100,8 @@ export interface ReceiptActions {
 type Busy = 'idle' | 'copying' | 'copied' | 'downloading' | 'download-confirm' | 'error';
 
 export function ReceiptView({ receipt: r, primary, twin = null, extraName = null, actions = null }: { receipt: Receipt; primary: Lang; twin?: Lang | null; extraName?: Lang | null; actions?: ReceiptActions | null }) {
-  const w = RECEIPT_TEXT[primary];
+  // DEC-236: the case's domain decides the subject noun ("ro-" = water purifier).
+  const w = receiptWording(primary, r.case_id);
   const [busy, setBusy] = useState<Busy>('idle');
   const name = r.customer_name ?? w.someone;
   const voided = r.history.filter((h) => h.status === 'voided');
@@ -237,7 +239,7 @@ export function ReceiptView({ receipt: r, primary, twin = null, extraName = null
         </h3>
         <ul className="item-list">
           {r.authorised.map((l) => (
-            <Line key={l.item_id} l={l} primary={primary} twin={twin} extra={extraName} />
+            <Line key={l.item_id} l={l} primary={primary} twin={twin} extra={extraName} caseId={r.case_id} />
           ))}
         </ul>
         <p className="receipt-total">
@@ -265,7 +267,7 @@ export function ReceiptView({ receipt: r, primary, twin = null, extraName = null
           </h3>
           <ul className="item-list">
             {r.pending.map((l) => (
-              <Line key={l.item_id} l={l} primary={primary} twin={twin} extra={extraName} />
+              <Line key={l.item_id} l={l} primary={primary} twin={twin} extra={extraName} caseId={r.case_id} />
             ))}
           </ul>
         </section>
@@ -348,10 +350,10 @@ export function ReceiptView({ receipt: r, primary, twin = null, extraName = null
             <>
               {busy === 'download-confirm' || busy === 'downloading' ? (
                 <div className="notice" role="note">
-                  <p lang={primary}>{PRIVACY_NOTICE[primary]}</p>
+                  <p lang={primary}>{privacyIn(primary)}</p>
                   {twin && twin !== primary && (
                     <p className="twin" lang={twin}>
-                      {PRIVACY_NOTICE[twin]}
+                      {privacyIn(twin)}
                     </p>
                   )}
                   <button type="button" className="secondary" disabled={busy === 'downloading'} data-action="download-now" onClick={() => void download(actions.downloadUrl!)}>
@@ -406,10 +408,10 @@ export function ReceiptView({ receipt: r, primary, twin = null, extraName = null
       </section>
 
       <footer className="receipt-footer">
-        <p lang={primary}>{DISCLAIMER[primary]}</p>
+        <p lang={primary}>{disclaimerIn(primary)}</p>
         {twin && twin !== primary && (
           <p className="twin" lang={twin}>
-            {DISCLAIMER[twin]}
+            {disclaimerIn(twin)}
           </p>
         )}
         {w.draft_note && <p className="hint">{w.draft_note}</p>}

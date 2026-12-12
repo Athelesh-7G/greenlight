@@ -6,7 +6,20 @@
 //   Bulbul audio   -> samples/recorded-audio/          (GITIGNORED; stored exactly as returned; docs/ASSETS.md)
 // A repeated run reuses recorded entries (no new call) unless --fresh; entries no longer used are dropped.
 // Never runs in Docker or tests. The key is read from the environment inside this process and never printed.
-//   node --env-file=.env scripts/record-samples.ts [--stt-only] [--fresh] [--scenario S2] [--takes 6]
+//   node --env-file=.env scripts/record-samples.ts [--stt-only] [--fresh] [--scenario S2] [--takes 6] [--cap-paise N]
+//   node scripts/record-samples.ts --estimate [--scenario R1]   (no key, no network, writes nothing)
+//   ... --seed-manifest <path>   (DEC-378: reuse a saved run's paid outputs for IDENTICAL inputs)
+// DEC-375: RO scenes (samples/scenarios/ro/*.json) are recorded on an RO case ("ro-" ID, the RO card and pack).
+// --estimate runs the same flow with offline stand-in providers (scripted transcripts; stand-in translations sized
+// from the S1 recording; silent WAVs sized like S1's Bulbul clips) and prints this script's own paise formula over
+// the calls a real run would make that are not already recorded. --cap-paise N aborts BEFORE any real call that
+// would take this run's estimate above N (what was captured so far is kept in manifest.json.partial and reused).
+// DEC-378 --seed-manifest <path>: a saved manifest (e.g. a failed run's, kept outside the repo) is a read-only cache.
+// Its entries are looked up by the same content hashes as the library's own (STT: audio SHA-256 + model, mode,
+// language, keyterms on/off; translation: model, mode, languages, text; TTS: model, language, speaker, text), so only
+// calls whose inputs are identical are reused; audio it names (Bulbul output, synthetic clips) is read from the
+// library folder or, failing that, from the seed manifest's own folder, and must match its recorded SHA-256. Seeded
+// entries reach manifest.json only if this run uses them. --estimate counts seeded hits as free, like any hit.
 // B6b --takes N: each S1-S4 Tamil->Hindi reason/answer translation is requested N times; every take is read back
 // into Tamil and screened by the meaning check, all takes are kept in samples/recorded/takes.json, and the kept one
 // is the take with the fewest check issues (and no unsaid number), unless samples/recorded/take-selections.json
@@ -25,7 +38,8 @@ import type { CustomerView, MechanicView } from '../server/view-types.ts';
 import { checkEnglishGloss, checkTranslation } from '../src/understand/answer-meaning.ts';
 import { guardNumbers, normaliseItemNames, stripVocative } from '../src/understand/translation.ts';
 import { extractFindings } from '../src/understand/findings.ts';
-import { loadRateCardFile } from '../src/ledger/rate-card-file.ts';
+import { loadDomainCard, loadRateCardFile } from '../src/ledger/rate-card-file.ts';
+import type { RateCard } from '../src/engine/rate-card.ts';
 import { audioSha, ManifestSchema, emptyManifest, sttKey, translateKey, ttsKey, type ClipEntry, type Manifest } from '../src/speech/recorded.ts';
 import { sarvamStt, type SttProvider } from '../src/speech/stt.ts';
 import { sarvamTranslate, type TranslateProvider } from '../src/speech/translate.ts';
@@ -37,7 +51,12 @@ const STT_ONLY = args.includes('--stt-only');
 const FRESH = args.includes('--fresh');
 const ONLY = args.includes('--scenario') ? args[args.indexOf('--scenario') + 1] : null;
 const TAKES = args.includes('--takes') ? Number(args[args.indexOf('--takes') + 1]) : 1;
-const KEY = (process.env['SARVAM_API_KEY'] ?? '').trim();
+const ESTIMATE = args.includes('--estimate');
+const SEED = args.includes('--seed-manifest') ? path.resolve(args[args.indexOf('--seed-manifest') + 1] ?? '') : null;
+if (SEED !== null && !existsSync(SEED)) throw new Error(`--seed-manifest: no file ${SEED}`);
+const CAP = args.includes('--cap-paise') ? Number(args[args.indexOf('--cap-paise') + 1]) : null;
+if (CAP !== null && !(CAP > 0)) throw new Error('--cap-paise needs a positive number');
+const KEY = ESTIMATE ? 'estimate-offline-no-key' : (process.env['SARVAM_API_KEY'] ?? '').trim();
 if (!KEY) throw new Error('record:samples needs SARVAM_API_KEY (run with node --env-file=.env); it never runs keyless');
 if (existsSync('/.dockerenv')) throw new Error('record:samples does not run inside Docker');
 
@@ -46,7 +65,9 @@ const MANIFEST = path.join(ROOT, 'recorded', 'manifest.json');
 const AUDIO = path.join(ROOT, 'recorded-audio');
 mkdirSync(path.dirname(MANIFEST), { recursive: true });
 mkdirSync(AUDIO, { recursive: true });
-const card = loadRateCardFile(path.resolve('config/rate-card.json'));
+const garageCard = loadRateCardFile(path.resolve('config/rate-card.json'));
+/** The card of the scene being recorded (DEC-375: an RO scene uses the RO card and pack). */
+let card: RateCard = garageCard;
 const voices = parseVoices(JSON.parse(readFileSync('config/voices.json', 'utf8')));
 const prev: Manifest = existsSync(MANIFEST) ? ManifestSchema.parse(JSON.parse(readFileSync(MANIFEST, 'utf8'))) : emptyManifest();
 // Entries captured by a failed run (manifest.json.partial) are real outputs too: reuse them instead of calling again.
@@ -59,6 +80,41 @@ if (existsSync(`${MANIFEST}.partial`)) {
 }
 const m: Manifest = { ...emptyManifest(), checks: [], runs: prev.runs };
 const old = { stt: new Map(prev.stt.map((e) => [e.hash, e])), tr: new Map(prev.translate.map((e) => [e.hash, e])), tts: new Map(prev.tts.map((e) => [e.hash, e])), clips: new Map(prev.clips.map((c) => [c.clip_id, c])) };
+// DEC-378: the seed is consulted only where `old` is (lookups by exact hash); the library's own entries win.
+const seedHits = { stt: 0, translate: 0, tts: 0, clips: 0 };
+const seedHashes = new Set<string>();
+if (SEED) {
+  const sm = ManifestSchema.parse(JSON.parse(readFileSync(SEED, 'utf8')));
+  for (const e of sm.stt) if (!old.stt.has(e.hash)) {
+    old.stt.set(e.hash, e);
+    seedHashes.add(e.hash);
+  }
+  for (const e of sm.translate) if (!old.tr.has(e.hash)) {
+    old.tr.set(e.hash, e);
+    seedHashes.add(e.hash);
+  }
+  for (const e of sm.tts) if (!old.tts.has(e.hash)) {
+    old.tts.set(e.hash, e);
+    seedHashes.add(e.hash);
+  }
+  // A seeded synthetic clip counts only for the same scripted line (its text is the generation's input).
+  for (const c of sm.clips) if (!old.clips.has(c.clip_id)) {
+    old.clips.set(c.clip_id, c);
+    seedHashes.add(`clip:${c.clip_id}:${c.audio_sha256}`);
+  }
+  console.log(`seed manifest: ${sm.stt.length} transcripts, ${sm.translate.length} translations, ${sm.tts.length} voice clips, ${sm.clips.length} input clips (cache for identical inputs only)`);
+}
+/** An audio file the library names: the library copy, else (with a seed) the seed folder's copy if its SHA matches;
+ * that copy is placed in the library folder (not in --estimate, which writes nothing). */
+function audioFile(abs: string, sha: string): string | null {
+  if (existsSync(abs) && audioSha(readFileSync(abs)) === sha) return abs;
+  if (!SEED) return null;
+  const alt = path.join(path.dirname(SEED), path.basename(abs));
+  if (!existsSync(alt) || audioSha(readFileSync(alt)) !== sha) return null;
+  if (ESTIMATE) return alt;
+  writeFileSync(abs, readFileSync(alt));
+  return abs;
+}
 const put = <T extends { hash: string }>(list: T[], e: T) => {
   const i = list.findIndex((x) => x.hash === e.hash);
   if (i >= 0) list[i] = e;
@@ -110,12 +166,54 @@ const calls = { stt: 0, translate: 0, tts: 0 };
 // Real Sarvam calls only (the app's own guard also meters replayed cache hits, so its total overstates spend).
 const real_chars = { translate: 0, tts: 0 };
 let realSttMs = 0;
+/** This script's own estimate (also printed at the end): Mayura and Bulbul 2 paise per 10 characters, Saaras 49 paise
+ * per minute with a rough duration of bytes / 16 per call (at least 1 s). */
+const formula = (tr: number, tts: number, sttMs: number) => Math.ceil(tr / 10) * 2 + Math.ceil(tts / 10) * 2 + Math.ceil((sttMs / 60_000) * 49);
+/** Count one real call before it is made; with --cap-paise, refuse the call if it would pass the cap. */
+function meter(kind: 'stt' | 'translate' | 'tts', amount: number): void {
+  const next = { tr: real_chars.translate + (kind === 'translate' ? amount : 0), tts: real_chars.tts + (kind === 'tts' ? amount : 0), ms: realSttMs + (kind === 'stt' ? amount : 0) };
+  const est = formula(next.tr, next.tts, next.ms);
+  if (CAP !== null && est > CAP) throw new Error(`spend cap: this ${kind} call would take the run's estimate to ${est} paise (> --cap-paise ${CAP}); stopped before calling`);
+  calls[kind] += 1;
+  if (kind === 'translate') real_chars.translate += amount;
+  else if (kind === 'tts') real_chars.tts += amount;
+  else realSttMs += amount;
+}
 const now = () => new Date().toISOString();
 const voiceBySha = new Map<string, ClipEntry['voice']>();
 const forceFresh = new Set<string>();
 
 // ---------------- tee providers ----------------
-const real = { stt: sarvamStt(KEY), tr: sarvamTranslate(KEY), tts: sarvamTts(KEY) };
+/** --estimate: the scripted text of each clip, by audio hash (maintainer clips: text_ta; synthetic: the line's text). */
+const scriptBySha = new Map<string, string>();
+/** A silent 22.05 kHz 16-bit mono WAV of n data bytes (stand-in for a Bulbul clip; only its size matters here). */
+function silentWav(n: number): Uint8Array {
+  const b = Buffer.alloc(44 + n);
+  b.write('RIFF', 0);
+  b.writeUInt32LE(36 + n, 4);
+  b.write('WAVEfmt ', 8);
+  b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20);
+  b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(22_050, 24);
+  b.writeUInt32LE(44_100, 28);
+  b.writeUInt16LE(2, 32);
+  b.writeUInt16LE(16, 34);
+  b.write('data', 36);
+  b.writeUInt32LE(n, 40);
+  return new Uint8Array(b);
+}
+/** Sizes measured on the S1 recording (manifest): Hindi/Tamil 0.97 (reasons) to 1.57 (code-mixed answer), so 1.2;
+ * Bulbul WAV bytes per character of S1's three customer clips: 321,180 / 122 = 2,633. */
+const EST_RATIO = 1.2;
+const EST_WAV_BYTES_PER_CHAR = 2_633;
+const filler = (target: string, n: number) => (target.startsWith('hi') ? 'क' : target.startsWith('ta') ? 'க' : 'x').repeat(Math.max(1, Math.round(n)));
+const offline: { stt: SttProvider; tr: TranslateProvider; tts: TtsProvider } = {
+  stt: { label: () => 'estimate (offline)', transcribe: async (audio) => ({ transcript: scriptBySha.get(audioSha(audio)) ?? '', language_code: null, language_probability: null }) },
+  tr: { label: () => 'estimate (offline)', translate: async (text, _source, target) => filler(target, text.length * EST_RATIO) },
+  tts: { label: () => 'estimate (offline)', synthesize: async (text) => silentWav(text.length * EST_WAV_BYTES_PER_CHAR) },
+};
+const real = ESTIMATE ? offline : { stt: sarvamStt(KEY), tr: sarvamTranslate(KEY), tts: sarvamTts(KEY) };
 const teeStt: SttProvider = {
   label: real.stt.label,
   async transcribe(audio, mime, opts) {
@@ -124,11 +222,11 @@ const teeStt: SttProvider = {
     const key = sttKey(sha, { model: opts.model, mode: opts.mode, language_code: opts.language_code, keyterms });
     const hit = m.stt.find((e) => e.hash === key) ?? (!FRESH ? old.stt.get(key) : undefined);
     if (hit) {
+      if (seedHashes.delete(key)) seedHits.stt += 1;
       put(m.stt, hit);
       return { transcript: hit.transcript, language_code: hit.detected_language, language_probability: hit.language_probability };
     }
-    calls.stt += 1;
-    realSttMs += Math.max(1000, Math.round(audio.length / 16)); // rough: ~16 bytes per ms for these clips
+    meter('stt', Math.max(1000, Math.round(audio.length / 16))); // rough: ~16 bytes per ms for these clips
     const r = await real.stt.transcribe(audio, mime, opts);
     put(m.stt, { hash: key, audio_sha256: sha, model: opts.model, mode: opts.mode, language_code: opts.language_code, keyterms, keyterms_count: opts.keyterms?.length ?? 0, transcript: r.transcript, detected_language: r.language_code, language_probability: r.language_probability, voice: voiceBySha.get(sha) ?? 'maintainer', captured_at: now(), scenario_id: ctx.scenario, step_id: ctx.step });
     return r;
@@ -143,13 +241,11 @@ const teeTr: TranslateProvider = {
     if (!set && wantsTakes(source, target)) {
       const list: Take[] = [];
       for (let i = 0; i < TAKES; i += 1) {
-        calls.translate += 1;
-        real_chars.translate += text.length;
+        meter('translate', text.length);
         const raw = await real.tr.translate(text, source, target, opts);
         const hindi = normaliseItemNames(raw.trim(), card);
         const backInput = stripVocative(hindi).trim() || hindi;
-        calls.translate += 1;
-        real_chars.translate += backInput.length;
+        meter('translate', backInput.length);
         const back = await real.tr.translate(backInput, 'hi-IN', 'ta-IN', opts).catch(() => null);
         const check = checkTranslation({ source: text, hindi, back, card });
         list.push({ raw, hindi, back_input: backInput, back, issues: check.issues.map((x) => x.kind), guard_ok: guardNumbers(text, hindi).ok, captured_at: now() });
@@ -177,11 +273,11 @@ const teeTr: TranslateProvider = {
     const fresh = FRESH || forceFresh.has(key);
     const hit = m.translate.find((e) => e.hash === key && !forceFresh.has(key)) ?? (!fresh ? old.tr.get(key) : undefined);
     if (hit) {
+      if (seedHashes.delete(key)) seedHits.translate += 1;
       put(m.translate, hit);
       return hit.output;
     }
-    calls.translate += 1;
-    real_chars.translate += text.length;
+    meter('translate', text.length);
     const out = await real.tr.translate(text, source, target, opts);
     forceFresh.delete(key);
     put(m.translate, { hash: key, model: opts.model, mode: opts.mode, source, target, speaker_gender: opts.speaker_gender, input: text, output: out, purpose: ctx.step.slice(0, 40), captured_at: now(), scenario_id: ctx.scenario, step_id: ctx.step });
@@ -195,14 +291,15 @@ const teeTts: TtsProvider = {
     const key = ttsKey({ model: voice.model, language_code: voice.language_code, speaker: voice.speaker, text });
     const hit = m.tts.find((e) => e.hash === key) ?? (!FRESH ? old.tts.get(key) : undefined);
     const file = path.join(AUDIO, fileFor(key));
-    if (hit && existsSync(file) && audioSha(readFileSync(file)) === hit.audio_sha256) {
+    const found = hit ? audioFile(file, hit.audio_sha256) : null;
+    if (hit && found) {
+      if (seedHashes.delete(key)) seedHits.tts += 1;
       put(m.tts, hit);
-      return new Uint8Array(readFileSync(file));
+      return new Uint8Array(readFileSync(found));
     }
-    calls.tts += 1;
-    real_chars.tts += text.length;
+    meter('tts', text.length);
     const bytes = await real.tts.synthesize(text, voice);
-    writeFileSync(file, bytes); // exactly as returned (base64-decoded); never transcoded or trimmed
+    if (!ESTIMATE) writeFileSync(file, bytes); // exactly as returned (base64-decoded); never transcoded or trimmed
     put(m.tts, { hash: key, model: voice.model, language_code: voice.language_code, speaker: voice.speaker, pace: voice.pace, text, audio_file: fileFor(key), audio_sha256: audioSha(bytes), bytes: bytes.length, chunks: 1, captured_at: now(), scenario_id: ctx.scenario, step_id: ctx.step });
     return bytes;
   },
@@ -224,22 +321,27 @@ async function clip(c: { clip_id: string; file: string; voice: ClipEntry['voice'
     const bytes = readFileSync(abs);
     const entry: ClipEntry = { clip_id: c.clip_id, audio_sha256: audioSha(bytes), mime: 'audio/mp4', duration_ms: m4aMs(abs), voice: 'maintainer', file: c.file, committed: true, text: null, captured_at: known?.captured_at ?? now(), scenario_id: known?.scenario_id ?? ctx.scenario, step_id: known?.step_id ?? ctx.step };
     voiceBySha.set(entry.audio_sha256, 'maintainer');
+    if (c.text) scriptBySha.set(entry.audio_sha256, c.text);
     m.clips = [...m.clips.filter((x) => x.clip_id !== c.clip_id), entry];
     return { entry, bytes };
   }
   // A synthetic (Bulbul) voice clip, labelled as such; gitignored. Reused if the stored file still matches.
-  if (!FRESH && known && existsSync(abs) && audioSha(readFileSync(abs)) === known.audio_sha256) {
+  const seededClip = known ? seedHashes.has(`clip:${known.clip_id}:${known.audio_sha256}`) : false;
+  const knownFile = !FRESH && known && (!seededClip || known.text === c.text) ? audioFile(abs, known.audio_sha256) : null;
+  if (known && knownFile) {
+    if (seedHashes.delete(`clip:${known.clip_id}:${known.audio_sha256}`)) seedHits.clips += 1;
     voiceBySha.set(known.audio_sha256, known.voice);
+    if (c.text) scriptBySha.set(known.audio_sha256, c.text);
     m.clips = [...m.clips.filter((x) => x.clip_id !== c.clip_id), known];
-    return { entry: known, bytes: readFileSync(abs) };
+    return { entry: known, bytes: readFileSync(knownFile) };
   }
-  calls.tts += 1;
-  real_chars.tts += (c.text ?? '').length;
+  meter('tts', (c.text ?? '').length);
   const voice = voices[c.lang]!;
   const bytes = Buffer.from(await real.tts.synthesize(c.text!, voice));
-  writeFileSync(abs, bytes);
+  if (!ESTIMATE) writeFileSync(abs, bytes);
   const entry: ClipEntry = { clip_id: c.clip_id, audio_sha256: audioSha(bytes), mime: 'audio/wav', duration_ms: wavMs(bytes), voice: c.voice, file: c.file, committed: false, text: c.text, captured_at: now(), scenario_id: ctx.scenario, step_id: ctx.step };
   voiceBySha.set(entry.audio_sha256, c.voice);
+  if (c.text) scriptBySha.set(entry.audio_sha256, c.text);
   m.clips = [...m.clips.filter((x) => x.clip_id !== c.clip_id), entry];
   return { entry, bytes };
 }
@@ -247,7 +349,9 @@ async function clip(c: { clip_id: string; file: string; voice: ClipEntry['voice'
 // ---------------- the app, in-process, live mode ----------------
 const tmp = mkdtempSync(path.join(os.tmpdir(), 'gl-record-'));
 const PASS = 'record-samples-passcode';
-const config = loadConfig({ SARVAM_API_KEY: KEY, GARAGE_PASSCODE: PASS, GL_MODE: 'live', DATA_DIR: path.join(tmp, 'data'), CLIENT_DIST: path.join(tmp, 'dist'), GL_SPEND_DAILY_PAISE: '200000', GL_SPEND_TOTAL_PAISE: '400000' });
+const scenarios = loadScenarios(path.join(ROOT, 'scenarios')).filter((s) => !ONLY || s.id === ONLY);
+if (ONLY && scenarios.length === 0) throw new Error(`no scenario ${ONLY}`);
+const config = loadConfig({ SARVAM_API_KEY: KEY, GARAGE_PASSCODE: PASS, GL_MODE: 'live', DATA_DIR: path.join(tmp, 'data'), CLIENT_DIST: path.join(tmp, 'dist'), GL_SPEND_DAILY_PAISE: '200000', GL_SPEND_TOTAL_PAISE: '400000', ...(scenarios.some((s) => s.domain === 'ro') ? { GL_DOMAIN_RO: '1' } : {}) });
 const logs: string[] = [];
 const services = await createServices(config, { sttProvider: teeStt, translateProvider: teeTr, ttsProvider: teeTts, log: (l) => logs.push(l) });
 const app = createApp(services);
@@ -279,11 +383,12 @@ const gate = JSON.parse(readFileSync('results/answers-eval.json', 'utf8')) as { 
 
 async function scenario(sc: Scenario) {
   ctx.scenario = sc.id;
+  card = sc.domain === 'ro' ? loadDomainCard('ro') : garageCard;
   const report: Record<string, unknown> = { scenario: sc.id };
   // 1. Selvam records his findings (the real upload route: codemix + transcribe-with-keyterms).
   ctx.step = 'findings';
-  const fc = await clip({ clip_id: sc.findings_clip.clip_id, file: sc.findings_clip.file, voice: sc.findings_clip.voice, text: null, lang: 'ta' });
-  const created = must(await g.post('/api/cases').send({ command_id: cid(), vehicle_label: sc.vehicle_label, customer_language: 'hi', customer_name: sc.customer_name, customer_name_ta: sc.customer_name_ta }), 'create');
+  const fc = await clip({ clip_id: sc.findings_clip.clip_id, file: sc.findings_clip.file, voice: sc.findings_clip.voice, text: ESTIMATE ? (sc.findings_clip.text_ta ?? null) : null, lang: 'ta' });
+  const created = must(await g.post('/api/cases').send({ command_id: cid(), vehicle_label: sc.vehicle_label, customer_language: 'hi', customer_name: sc.customer_name, customer_name_ta: sc.customer_name_ta, ...(sc.domain === 'ro' ? { domain: 'ro' } : {}) }), 'create');
   const caseId = created.body['case_id'] as string;
   const draftId = cid();
   const up = must(await upload(g, `/api/cases/${caseId}/turns/audio`, fc, draftId), 'findings stt');
@@ -437,7 +542,6 @@ async function scenario(sc: Scenario) {
   return report;
 }
 
-const scenarios = loadScenarios(path.join(ROOT, 'scenarios')).filter((s) => !ONLY || s.id === ONLY);
 const reports: Record<string, unknown>[] = [];
 let completed = false;
 try {
@@ -451,9 +555,13 @@ try {
 } finally {
   const usage = existsSync(path.join(tmp, 'data', 'usage.jsonl')) ? readFileSync(path.join(tmp, 'data', 'usage.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l) as { est_paise: number }) : [];
   const est = usage.reduce((a, u) => a + u.est_paise, 0);
-  const realPaise = Math.ceil(real_chars.translate / 10) * 2 + Math.ceil(real_chars.tts / 10) * 2 + Math.ceil((realSttMs / 60_000) * 49);
-  console.log(`\nREAL provider calls this run: stt ${calls.stt}, translate ${calls.translate} (${real_chars.translate} chars), tts ${calls.tts} (${real_chars.tts} chars); estimated ${realPaise} paise for these calls (the app guard's figure, ${est}, also counts replayed cache hits)`);
-  if (!completed) {
+  const realPaise = formula(real_chars.translate, real_chars.tts, realSttMs);
+  if (SEED) console.log(`\nseeded cache hits (identical inputs, no call): stt ${seedHits.stt}, translate ${seedHits.translate}, tts ${seedHits.tts}, synthetic clips ${seedHits.clips}`);
+  if (ESTIMATE) console.log(`\nESTIMATE (offline, nothing written): a real run would make stt ${calls.stt} (${realSttMs} ms by the bytes/16 rule), translate ${calls.translate} (${real_chars.translate} chars), tts ${calls.tts} (${real_chars.tts} chars) calls not already recorded; estimated ${realPaise} paise by this script's formula`);
+  else console.log(`\nREAL provider calls this run: stt ${calls.stt}, translate ${calls.translate} (${real_chars.translate} chars), tts ${calls.tts} (${real_chars.tts} chars); estimated ${realPaise} paise for these calls (the app guard's figure, ${est}, also counts replayed cache hits)`);
+  if (ESTIMATE) {
+    // nothing is written in an estimate
+  } else if (!completed) {
     // Never overwrite the library with a partial run: keep what was recorded so far next to it for inspection.
     writeFileSync(`${MANIFEST}.partial`, `${JSON.stringify(m, null, 1)}\n`);
     console.log(`run failed: the manifest was NOT changed (partial capture in ${MANIFEST}.partial; its entries are reused next time)`);
@@ -477,7 +585,8 @@ try {
     // B8: keep the other sections (customer_lines: speech generations and transcription attempts, A3).
     const keep = existsSync(TAKES_FILE) ? (JSON.parse(readFileSync(TAKES_FILE, 'utf8')) as Record<string, unknown>) : {};
     writeFileSync(TAKES_FILE, `${JSON.stringify({ ...keep, note: 'B6b best-of-N recorded takes: every take of each S1-S4 Tamil->Hindi reason/answer translation, its Tamil read-back and the meaning-check result; "selected" is the take the library uses (see docs/ASSETS.md). B8: customer_lines lists the recorded Saaras attempts and synthetic speech generations of the customer lines (A3).', sets: takeSets }, null, 1)}\n`);
-    writeFileSync(path.resolve('results/record-samples.json'), `${JSON.stringify({ script: 'scripts/record-samples.ts', at: m.generated_at, calls, est_paise_app: est, reports }, null, 2)}\n`);
+    // DEC-375: a --scenario run writes its own report file, so the full run's report is not replaced.
+    writeFileSync(path.resolve(ONLY ? `results/record-samples-${ONLY}.json` : 'results/record-samples.json'), `${JSON.stringify({ script: 'scripts/record-samples.ts', at: m.generated_at, ...(ONLY ? { scenario: ONLY } : {}), calls, est_paise_formula: realPaise, ...(CAP !== null ? { cap_paise: CAP } : {}), ...(SEED ? { seed_manifest: path.basename(path.dirname(SEED)) + '/' + path.basename(SEED), seed_hits: seedHits } : {}), est_paise_app: est, reports }, null, 2)}\n`);
     rmSync(`${MANIFEST}.partial`, { force: true });
     console.log(`wrote ${MANIFEST}: ${m.stt.length} transcripts, ${m.translate.length} translations, ${m.tts.length} voice clips listed, ${m.clips.length} input clips`);
   } else {

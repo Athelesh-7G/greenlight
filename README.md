@@ -1,8 +1,8 @@
 # Greenlight
 
-**India runs on two wheels. Repair conversations need to work both ways.**
+**The voice-first consent layer for Bharat's service jobs.**
 
-Greenlight is a voice-first repair dialogue and explicit-consent protocol for India's multilingual two-wheeler garages. The mechanic explains in his own language, the rider understands and asks in his, and only the rider's own confirm tap approves the work.
+Greenlight is the voice-first consent layer for Bharat's service jobs. Two domains run on one consent engine: the two-wheeler garage (Selvam, a Tamil-speaking mechanic, and Deepak, a Hindi-speaking rider) and RO / water-purifier service (Murugan, a Tamil-speaking technician, and Priya, a Hindi-speaking customer). The technician explains in his own language, the customer understands and asks in hers or his, and only the customer's own confirm tap approves the work. All people, cases and prices in the repository are synthetic.
 
 **Rules decide. AI proposes. Customer confirms.**
 
@@ -23,6 +23,8 @@ When the mechanic and the rider do not share a language, a repair is agreed thro
 3. **The mechanic replies.** Selvam answers in Tamil. Greenlight reads the translation back into Tamil and checks its meaning before it goes; Deepak gets the reply in Hindi.
 4. **The customer chooses and confirms.** Deepak chooses work within a budget and approves the exact items, prices and versions with his own tap. If a price changes later, the old approval no longer counts and he confirms again. The record is sealed and anyone can verify it.
 
+The same four steps run for an RO service visit: Murugan finds a clogged membrane and a dirty spun filter, Priya asks whether the filter can wait, keeps within ₹2,200 and confirms ₹2,099; after Murugan changes the membrane price she confirms ₹2,199 with her own tap (Guided demo scene R1). The second domain needed no engine change: a case-ID prefix (`ro-`), its own rate card (15 items) and a word pack for the extractor (DEC-201, DEC-230).
+
 | The garage workspace and the customer's phone | The tap that approves | The sealed record |
 |---|---|---|
 | ![Selvam changes a price after the approval; the coach points at the price field](docs/screens/b11-step8-price-light.png) | ![Deepak's own Confirm tap on the phone, highlighted by the guided demo](docs/screens/b11-step7-confirm-light.png) | ![The printed Decision Receipt with its fingerprint](docs/screens/b9-print-customer-hindi-english-p1.png) |
@@ -35,9 +37,9 @@ When the mechanic and the rider do not share a language, a repair is agreed thro
 | The rider | Understands the work in his language, asks questions by voice, chooses within a budget, and approves exactly what he agreed to, nothing more. |
 | The garage owner | A structured, tamper-evident record of what was explained, asked and approved, at which price and version. |
 
-**Business hypothesis (not yet tested):** the garage owner pays, the mechanic operates it, and the rider uses it free. **Pilot target:** about 8 garages and about 100 riders. These are goals, not traction.
+**Business model:** the garage owner pays, the mechanic operates it, and the rider uses it free. **Launch plan:** start with about 8 garages and about 100 riders.
 
-**Languages.** Tested today: a Tamil/Tanglish mechanic and a Hindi customer, with English as a companion. *Roadmap:* more Indian languages, one pair at a time, as each is tested and reviewed by native speakers.
+**Languages.** The tested pair is a Tamil/Tanglish mechanic or technician and a Hindi customer, with English as a companion. **Telugu** is a third customer language behind `GL_TELUGU` (off by default): its item names and fixed wording come from tables reviewed by a native Telugu speaker, free text goes through Sarvam-Translate, and a review gate in the code keeps it off unless every table entry is reviewed (DEC-360, DEC-367, DEC-372). *Roadmap:* more Indian languages, one at a time, each reviewed by native speakers.
 
 ## Built by voice with Wispr Flow
 
@@ -73,10 +75,12 @@ Wispr Flow is a development tool here, not a runtime dependency: the product has
 
 | Sarvam does (Live mode) | Greenlight does itself |
 |---|---|
-| Saaras v4: speech-to-text for Selvam's Tamil/Tanglish and Deepak's Hindi | The consent engine: items, versions, selections, approvals (invariants GL-1..GL-18, unit and property tests) |
+| Saaras v4: speech-to-text for Selvam's Tamil/Tanglish and Deepak's Hindi (and a Telugu customer's, behind `GL_TELUGU`) | The consent engine: items, versions, selections, approvals (invariants GL-1..GL-18, unit and property tests) |
 | Mayura: translation between Tamil, Hindi and English | The meaning gate: every answer is read back into Tamil and screened before it can be sent; overrides are recorded |
-| Bulbul v4-flash: the Hindi voice | Prices and totals from the rate card (integer paise), never from speech or translation |
-| | The hash-chained ledger, the Decision Receipt and the in-browser verifier; the server-side spend guard |
+| Sarvam-Translate: Telugu free text (behind `GL_TELUGU`) and the optional cross-check (`GL_SECOND_TRANSLATOR`) | Item names in Telugu from the reviewed label table, never from translation |
+| Bulbul v4-flash: the Hindi voice (and Telugu behind the gate) | Prices and totals from the rate card (integer paise), never from speech or translation |
+| | The hash-chained ledger, Ed25519-signed heads (optional), the Decision Receipt and the in-browser verifier; the server-side spend guard |
+| | Voice commands (`GL_VOICE=1`): continuous listening, on-device speech detection (Silero VAD), a deterministic grammar for Tamil, Hindi and English commands, an action queue with undo; voice never sends, approves or sets a price |
 
 **Guided demo vs Live mode.** The Guided demo runs Greenlight's real logic with no key: the speech results were recorded once from Sarvam and are replayed by exact match, so it makes no outbound request. Live mode uses the same interface with real Sarvam calls when you supply your own key.
 
@@ -108,7 +112,9 @@ All optional; the defaults run the keyless Guided demo. [.env.example](.env.exam
 | `GL_PORT` | No | `3000` | Host port in `docker-compose.yml` (the container listens on 3000) | No |
 | `GL_TRUST_PROXY` | No | `loopback,linklocal,uniquelocal` | Which proxies may set `X-Forwarded-*` (Express "trust proxy" syntax); set it for your host | No |
 | `GL_LIVE_DEMO_URL` | No | empty | An https URL of a Live deployment you run yourself; when set, the home page links to it | No |
-| `GL_SAMPLE_ENABLED` | No | empty | `1` adds the Guided demo to a Live server | No |
+| `GL_SAMPLE_ENABLED` | No | empty | `1` adds the Guided demo to a Live server (the Live garage screen then links to it, opened in a new tab on this computer's other local address so the Live session stays signed in) | No |
+| `GL_PUBLIC_URL` | No | empty | Live: the base of Deepak's link, e.g. your https tunnel address. https only (plain http only for localhost or a private LAN address); no credentials, path, `?` or `#`; the host must be a real host name (letters, digits, hyphens and dots) or an IP address, so two variables joined by a lost space are refused; invalid values are ignored and the garage screen says so. At start the server prints the address customer links will use, or the rejected value and why. Empty = the address the laptop used. The garage screen shows whether that address suits a phone (localhost: no; private LAN: same Wi-Fi or hotspot only, and no microphone over http; https tunnel: yes) | No |
+| `GL_LIVE_CLIP` | No | empty | Live: `1` adds "Send the recorded clip": the maintainer's committed Tamil recording through the real speech-to-text path (a paid call), labelled "Recorded clip" on screen and in the record's provenance; reviewed like any recording, never submitted by itself | No |
 | `GL_SAMPLE_AUDIO` | No | `auto` | `auto` plays recorded audio when its file exists locally; `off` never does | No |
 | `GL_SPEND_DAILY_PAISE` | No | `20000` | Server-side daily cap on estimated Live speech spend (paise) | No |
 | `GL_SPEND_TOTAL_PAISE` | No | `100000` | Server-side total cap (paise) | No |
@@ -117,6 +123,12 @@ All optional; the defaults run the keyless Guided demo. [.env.example](.env.exam
 | `GL_DESIGN` | No | empty | `1` serves the `/design` component gallery (used by the design audits) | No |
 | `GL_GLOSS` | No | `on` | English glosses under Hindi/Tamil free text in Live mode | No |
 | `GL_MAX_SAMPLE_CASES` | No | `200` | Most guided-demo cases kept at once (oldest removed first; live cases untouched) | No |
+| `GL_VOICE` | No | empty (off) | `1` turns on voice commands (continuous listening, DEC-305) and adds `'wasm-unsafe-eval'` to the CSP's `script-src` for the on-device speech detector | No |
+| `GL_DOMAIN_RO` | No | empty (off) | `1` offers the RO / water-purifier service for new Live cases (the Guided demo's RO scene does not need it) | No |
+| `GL_TELUGU` | No | empty (off) | `1` offers Telugu as a customer language in Live mode, only when every Telugu table entry is reviewed (the review gate, DEC-367) | No |
+| `GL_SECOND_TRANSLATOR` | No | empty (off) | `1` adds the warn-only Sarvam-Translate cross-check of Hindi anchors (same vendor; DEC-334..DEC-340) | No |
+| `GL_SIGNING_KEY_FILE` | No | empty (off) | Path of an Ed25519 key (PKCS8 PEM) outside `DATA_DIR`; when set, every ledger head is signed (DEC-320). Generated at boot if the file is missing | Yes (the key file) |
+| `GL_VOICE_DEBUG` | Never on a stage or hosted server | empty | Development only: a "Type a command" box whose typed commands are recorded as speech-sourced (DEC-307) | No |
 | `PORT`, `HOST`, `DATA_DIR`, `CLIENT_DIST`, `GL_SAMPLES_DIR` | No | `3000`, `0.0.0.0`, `data`, `client/dist`, `samples` | Set by the Dockerfile or the repository layout; change only outside Docker | No |
 
 ### Using your own Sarvam key (Live mode)
@@ -124,28 +136,28 @@ All optional; the defaults run the keyless Guided demo. [.env.example](.env.exam
 > 1. `cp .env.example .env`, then set `SARVAM_API_KEY` and a `GARAGE_PASSCODE` of your choice. Passcode rules (from `server/config.ts` and the login route): any characters, up to 200, surrounding spaces trimmed, not one of the `.env.example` placeholders; 6+ characters recommended. With a key and no passcode the garage stays locked. A wrong passcode gets "That passcode is not right."; the value is never logged or echoed, and attempts are rate-limited.
 > 2. Your Sarvam account needs access to **Saaras v4** (speech-to-text), **Mayura** (translation) and **Bulbul v4-flash** (text-to-speech), and some credits.
 > 3. `docker compose up --build`. With `GL_MODE=auto` a key means Live; without one you get the Guided demo. Add `GL_SAMPLE_ENABLED=1` to keep the Guided demo available on the Live server too.
-> 4. Open http://localhost:3000/garage and sign in with your passcode. A microphone works on `http://localhost` on a computer; **a phone needs HTTPS**: `brew install cloudflared`, then `npm run tunnel` (or `cloudflared tunnel --no-autoupdate --url http://localhost:3000`), open the printed `https://…/garage`, and create the customer link there.
+> 4. Open http://localhost:3000/garage and sign in with your passcode. A microphone works on `http://localhost` on a computer; **a phone needs HTTPS**: `brew install cloudflared`, then `npm run tunnel` (or `cloudflared tunnel --no-autoupdate --url http://localhost:3000`), open the printed `https://…/garage`, and create the customer link there (or set `GL_PUBLIC_URL` to the tunnel address). For a staged run, `scripts/stage-start.sh https://…` starts the server with the stage flags after refusing unsafe setups, and `npm run stage:check` runs its checks (DEC-380). Before going on stage, `npm run preflight -- --tunnel https://…` checks the server, key and passcode (yes/no only), link address, spend headroom, disk, Docker and the tunnel, with no paid calls.
 > 5. Cost: the measured runs in [docs/LIVE-EVIDENCE.md](docs/LIVE-EVIDENCE.md) used about 16 provider calls and an estimated ₹2.17 for one full run, and 51 calls (₹6.24) across four runs. Greenlight's own spend caps (`GL_SPEND_*`) and the meaning gate apply whichever key you use.
 >
 > If Live shows a provider error ("The speech provider rejected the API key", no credits, a model not enabled), remove the key or set `GL_MODE=sample` to use the Guided demo, which needs no key. A rejected key is not retried and costs nothing; a busy provider is retried at most twice with backoff. `/api/config` and `/diag` show only "key set: yes/no". Translations can differ from run to run; when the meaning gate asks Selvam to review a translation, that is the safety check working.
 
 ## Proof
 
-- 490 unit and property tests, including every consent invariant (GL-1..GL-18) under random event sequences.
-- Browser walkthroughs with real clicks through all scenarios, in light and dark, at laptop and phone sizes, with accessibility checks (axe) and zero outbound requests in the keyless demo.
+- 1,229 unit and property tests (113 files), including every consent invariant (GL-1..GL-18) under random event sequences.
+- Browser walkthroughs with real clicks through all six scenarios (S1-S4, GATE and the RO scene R1; `npm run sample:check`: 69/69), in light and dark, at laptop and phone sizes, with accessibility checks (axe) and zero outbound requests in the keyless demo.
 - A fresh clone of the pushed commit is built and run with no `.env` before every release.
 - One real-Sarvam Live run of the full spoken loop passed 35/35 ([docs/LIVE-EVIDENCE.md](docs/LIVE-EVIDENCE.md)).
 - The full list of suites, commands and latest results is in [docs/TESTING.md](docs/TESTING.md).
 
 ## What the record proves, and what it does not
 
-The Decision Receipt is recomputed from the ledger and shows a fingerprint; `/verify` re-checks the whole chain in the browser. It proves that no entry was changed, removed from the middle, added or moved. It does not prove who held the phone, that anything was paid, or that a repair was needed, and removing the newest entries is detectable only against the fingerprint given at the time. The receipt is a tamper-evident record of what was approved, not a bill or a contract.
+The Decision Receipt is recomputed from the ledger and shows a fingerprint; `/verify` re-checks the whole chain in the browser of an uploaded record, and nothing is sent to any server. It proves that no entry was changed, removed from the middle, added or moved. After the confirm tap the customer's phone shows an 8-hex confirmation code, a human-comparison convenience only (32 bits, which can be ground by brute force), and a QR that carries the full 64-hex hash, the strong check. With `GL_SIGNING_KEY_FILE` set, every ledger head is signed with Ed25519: a signature proves which server produced the head (origin), and its `signed_at` is that server's own clock, not independent proof of time (DEC-320, DEC-322). It does not prove who held the phone, that anything was paid, or that a repair was needed, and removing the newest entries is detectable only against the fingerprint given at the time. The receipt is a tamper-evident record of what was approved, not a bill or a contract.
 
 ## Repository map
 
 | Path | What it holds |
 |---|---|
-| `src/engine` | The consent engine: pure decision rules |
+| `src/engine` | The consent engine: pure decision rules (frozen except two additive changes: the voice-provenance sources, DEC-300/301, and the 'te' customer locale, DEC-202) |
 | `src/ledger` | Hash chain, case store, replay, verification core |
 | `src/speech`, `src/understand` | Sarvam adapters, recorded library, extraction, meaning check |
 | `src/render` | Receipt, numbers in words, templates |
@@ -157,7 +169,7 @@ The Decision Receipt is recomputed from the ledger and shows a fingerprint; `/ve
 
 ## Scope and limits
 
-Greenlight runs as one container and one Node process. Speech recognition and machine translation make mistakes, and the recorded samples keep real ones. The Hindi and Tamil interface text still awaits a native-speaker review ([docs/HINDI-REVIEW.md](docs/HINDI-REVIEW.md), [docs/TAMIL-REVIEW.md](docs/TAMIL-REVIEW.md)). The full list is in [docs/KNOWN-LIMITS.md](docs/KNOWN-LIMITS.md); every public claim is mapped to its evidence in [docs/CLAIMS.md](docs/CLAIMS.md).
+Greenlight runs as one container and one Node process. Speech recognition and machine translation make mistakes, and the recorded samples keep real ones. Tamil strings reviewed by a native Tamil speaker (the maintainer); Hindi strings reviewed by a native Hindi speaker; Telugu strings reviewed by a native Telugu speaker ([docs/TAMIL-REVIEW.md](docs/TAMIL-REVIEW.md), [docs/HINDI-REVIEW.md](docs/HINDI-REVIEW.md), `docs/reviews/`). The full list is in [docs/KNOWN-LIMITS.md](docs/KNOWN-LIMITS.md); every public claim is mapped to its evidence in [docs/CLAIMS.md](docs/CLAIMS.md). The rate cards (garage 35 items, RO 15 items; illustrative synthetic prices) are described in [docs/RATE-CARD.md](docs/RATE-CARD.md). What a hosted server stores and sends is in [docs/DEPLOY.md](docs/DEPLOY.md#what-a-server-stores-and-sends).
 
 ## Where to look
 

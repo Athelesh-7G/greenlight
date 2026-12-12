@@ -1,0 +1,149 @@
+﻿key,english,tamil,draft_telugu,corrected_telugu,ok
+c.title,Your vehicle repair,,మీ వాహన మరమ్మత్తు,మీ బండి రిపేర్,y
+c.fromSelvam,Work Selvam found,,సెల్వం పని దొరికింది,సెల్వం గుర్తించిన పనులు,y
+c.chipSelvam,Selvam said,,సెల్వం చెప్పింది,సెల్వం చెప్పాడు,y
+c.chipRateCard,From rate card,,రేటు కార్డు నుండి,రేట్ కార్డ్ నుండి,y
+c.chipConfirmed,You confirmed,,మీరు ధృవీకరించారు.,మీరు నిర్ధారించారు,y
+c.setBudget,Set a budget,,బడ్జెట్‌ను సెట్ చేయండి.,బడ్జెట్ సెట్ చేయండి,y
+c.chooseWork,Choose the work,,పనిని ఎంచుకోండి,,y
+c.budgetTitle,Your budget,,మీ బడ్జెట్,,y
+c.budgetHelp,Enter an amount in rupees,,రూపాయలలో ఒక మొత్తాన్ని నమోదు చేయండి.,రూపాయల్లో మొత్తాన్ని ఎంటర్ చేయండి,y
+c.saveBudget,Save budget,,బడ్జెట్‌ను ఆదా చేయండి.,బడ్జెట్ సేవ్ చేయండి,y
+c.options,Options within your budget,,మీ బడ్జెట్‌లో అందుబాటులో ఉన్న ఎంపికలు,,y
+c.noOptions,No combination fits this budget. You can still choose any work.,,ఏ కలయిక కూడా ఈ బడ్జెట్‌కు సరిపోదు. మీరు ఇంకా ఏదైనా పనిని ఎంచుకోవచ్చు.,ఈ బడ్జెట్‌లో సరిపోయే పనుల కలయిక లేదు. అయినా మీరు ఏ పనినైనా ఎంచుకోవచ్చు.,y
+c.narrow,There are many items. First choose which ones matter most.,,చాలా వస్తువులు ఉన్నాయి. మొదట ఏవి ముఖ్యమైనవో ఎంచుకోండి.,చాలా పనులు ఉన్నాయి. ముందుగా ఏవి చాలా ముఖ్యమో ఎంచుకోండి.,y
+c.chooseTitle,Which work should be done?,,ఏ పని చేయాలి?,,y
+c.later,Later,,తరువాత,,y
+c.runningTotal,Total of selected work,,ఎంచుకున్న పని మొత్తం,ఎంచుకున్న పనుల మొత్తం,y
+c.overBudget,This is more than your budget. You can still choose it.,,ఇది మీ బడ్జెట్ కంటే ఎక్కువ. మీరు ఇంకా దీన్ని ఎంచుకోవచ్చు.,ఇది మీ బడ్జెట్ కంటే ఎక్కువ. అయినా మీరు దీన్ని ఎంచుకోవచ్చు.,y
+c.review,Review,,సమీక్ష,సరిచూడండి,y
+c.reviewTitle,Your selection,,మీ ఎంపిక,,y
+c.change,Change,,మార్పు,మార్చండి,y
+c.confirmWord,Confirm,,నిర్ధారించు,నిర్ధారించండి,y
+c.doneTitle,You confirmed this work,,మీరు ఈ పనిని ధృవీకరించారు.,మీరు ఈ పనిని నిర్ధారించారు,y
+c.laterTitle,Decide later,,తరువాత నిర్ణయించుకోండి.,తరువాత నిర్ణయించుకోండి,y
+c.total,Total,,మొత్తం,,y
+c.priceChanged,Selvam changed a price or details. Please review and confirm again.,,సెల్వం ధర లేదా వివరాలను మార్చింది. దయచేసి సమీక్షించి మళ్ళీ నిర్ధారించండి.,సెల్వం ధర లేదా వివరాలు మార్చాడు. దయచేసి ఒకసారి చూసి మళ్ళీ నిర్ధారించండి.,y
+c.wasPrice,was,,ఉండేది.,ఇంతకు ముందు,y
+c.needsReconfirm,Needs your confirmation again,,మీ ధృవీకరణ మళ్ళీ అవసరం.,మళ్ళీ నిర్ధారించాలి,y
+c.approved,Confirmed,,ధృవీకరించబడింది,నిర్ధారణ అయింది,y
+c.deferred,Later,,తరువాత,,y
+c.declined,Declined,,తిరస్కరించబడింది,వద్దు,y
+c.waiting,Selvam has not sent any work yet.,,సెల్వం ఇంకా ఏ పని పంపలేదు.,,y
+c.waitingNote,The work appears here by itself as soon as he sends it. Keep this page open.,,ఆమె పంపిన వెంటనే పని ఇక్కడ కనిపిస్తుంది. ఈ పేజీని తెరిచి ఉంచండి.,అతను పంపిన వెంటనే పని ఇక్కడే కనిపిస్తుంది. ఈ పేజీని తెరిచి ఉంచండి.,y
+c.back,Back,,వెనక్కి,,y
+c.error,Something went wrong. Please try again.,,ఏదో తప్పు జరిగింది. దయచేసి మళ్ళీ ప్రయత్నించండి.,,y
+c.seeAllWork,See all work,,అన్ని పనులను చూడండి,,y
+c.selvamSees,Selvam can see your confirmation.,,సెల్వం మీ నిర్ధారణను చూడగలదు.,సెల్వం మీ నిర్ధారణను చూడగలడు.,y
+c.preparingReview,Preparing review…,,సమీక్షను సిద్ధం చేస్తోంది...,సరిచూసే పేజీ సిద్ధమవుతోంది…,y
+c.saving,Saving…,,సేవ్ అవుతోంది...,,y
+c.tapToConfirm,"To confirm, tap the green button. Speaking does not confirm anything.",,"ధృవీకరించడానికి, ఆకుపచ్చ బటన్‌ను నొక్కండి. మాట్లాడటం దేనినీ ధృవీకరించదు.",నిర్ధారించడానికి ఆకుపచ్చ బటన్ నొక్కండి. మాట్లాడినంత మాత్రాన ఏదీ నిర్ధారణ కాదు.,y
+c.reasonNotYet,Selvam's reason is not available yet. You can still see the work and price and choose.,,సెల్వం యొక్క కారణం ఇంకా అందుబాటులో లేదు. మీరు ఇంకా పని మరియు ధరను చూడవచ్చు మరియు ఎంచుకోవచ్చు.,"సెల్వం చెప్పిన కారణం ఇంకా రాలేదు. అయినా మీరు పని, ధర చూసి ఎంచుకోవచ్చు.",y
+c.stepFindings,Findings,,కనుగొన్న విషయాలు,గుర్తించినవి,y
+c.stepAsk,Ask,,అడుగు,అడగండి,y
+c.stepChoose,Choose,,ఎంచుకోండి,,y
+c.stepReview,Review,,సమీక్ష,సరిచూడండి,y
+c.stepDone,Confirmed,,ధృవీకరించబడింది,నిర్ధారణ అయింది,y
+c.progress,Where you are,,మీరు ఎక్కడ ఉన్నారు?,,y
+c.role,Customer,,వినియోగదారురాలు,కస్టమర్,y
+c.reasonFrom,"Selvam's words, machine-translated",,"సెల్వం మాటలు, యంత్ర అనువాదం","సెల్వం మాటలు, మెషిన్ అనువాదం",y
+c.noSpeechApproves,Speaking never confirms anything. Only the green button does.,,మాట్లాడటం ఎప్పుడూ దేనినీ నిర్ధారించదు. ఆకుపచ్చ బటన్ మాత్రమే నిర్ధారిస్తుంది.,మాట్లాడినంత మాత్రాన ఏదీ నిర్ధారణ కాదు. ఆకుపచ్చ బటన్ మాత్రమే నిర్ధారిస్తుంది.,y
+c.budgetSaved,Budget,,బడ్జెట్,,y
+c.selectedCount,{n} selected,,{n} ఎంపిక చేయబడింది,{n} ఎంచుకున్నారు,y
+c.nextStepChoose,Next: choose the work,,తరువాత: పనిని ఎంచుకోండి,,y
+c.questionsTitle,Your questions,,మీ ప్రశ్నలు,,y
+c.waitingSelvam,Waiting for Selvam…,,సెల్వం కోసం ఎదురుచూస్తూ...,,y
+c.sendQuestion,Send question,,ప్రశ్న పంపండి,,y
+c.yourText,Your question or message,,మీ ప్రశ్న లేదా సందేశం,,y
+c.askHint,Ask Selvam anything. His answer comes back in Telugu.,,సెల్వంను ఏదైనా అడగండి. అతని సమాధానం తెలుగులోనే వస్తుంది.,,y
+c.dirAsked,You asked in Telugu → Selvam reads it in Tamil,,మీరు తెలుగులో అడిగారు → సెల్వం దానిని తమిళంలో చదువుతుంది,మీరు తెలుగులో అడిగారు → సెల్వం తమిళంలో చదువుతాడు,y
+c.dirAnswered,Selvam answered in Tamil → you read it in Telugu,,సెల్వం తమిళంలో సమాధానం ఇచ్చింది → మీరు తెలుగులో చదవండి.,సెల్వం తమిళంలో సమాధానం ఇచ్చాడు → మీరు తెలుగులో చదువుతారు,y
+c.invalidLink,This link is no longer valid. Please ask the garage for a new link.,,ఈ లింక్ ఇకపై చెల్లదు. దయచేసి కొత్త లింక్ కోసం గ్యారేజీని అడగండి.,,y
+c.openLinkAgain,Please open the link from the garage again,,దయచేసి గ్యారేజ్ నుండి లింక్‌ను మళ్ళీ తెరవండి.,దయచేసి గ్యారేజీ నుండి వచ్చిన లింక్‌ను మళ్ళీ తెరవండి,y
+c.loading,Loading…,,లోడ్ అవుతోంది...,,y
+c.retry,Try again,,మళ్ళీ ప్రయత్నించండి,,y
+c.next,Next,,తరువాత,ముందుకు,y
+c.sending,Sending…,,పంపుతున్నాను...,పంపుతున్నాం…,y
+c.audioUnavailable,"Audio unavailable, you can still read and confirm.",,"ఆడియో అందుబాటులో లేదు, మీరు ఇంకా చదవగలరు మరియు నిర్ధారించగలరు.",ఆడియో రావడం లేదు. అయినా మీరు చదివి నిర్ధారించవచ్చు.,y
+c.x_confirm_amount,Confirm {amount},,నిర్ధారించు {amount},{amount} నిర్ధారించండి,y
+c.x_confirming,Confirming…,,ధృవీకరిస్తున్నాము...,నిర్ధారిస్తున్నాం…,y
+c.x_preparing,Preparing…,,సిద్ధమవుతోంది...,,y
+t.rupees,rupees,ரூபாய்,రూపాయలు,,y
+t.paise,paise,பைசா,పైసా,పైసలు,y
+t.pieces,pcs,எண்ணிக்கை,ముక్కలు,పీసులు,y
+t.budget,Your budget is {a}.,உங்கள் பட்ஜெட் {a}.,మీ బడ్జెట్ {a}.,,y
+t.readback,You selected: {items}. Total {total}. Tap the green button to confirm.,நீங்கள் தேர்ந்தெடுத்த வேலைகள்: {items}. மொத்தம் {total}. உறுதி செய்ய பச்சை பொத்தானை அழுத்துங்கள்.,మీరు ఎంచుకున్నది: {items}మొత్తం. {total}ధృవీకరించడానికి ఆకుపచ్చ బటన్‌ను నొక్కండి.,మీరు ఎంచుకున్నవి: {items}. మొత్తం {total}. నిర్ధారించడానికి ఆకుపచ్చ బటన్ నొక్కండి.,y
+t.confirmed,You confirmed work worth {a}.,நீங்கள் {a} வேலைகளை உறுதி செய்தீர்கள்.,మీరు విలువైన పనిని ధృవీకరించారు. {a}.,మీరు {a} విలువైన పనులను నిర్ధారించారు.,y
+t.greeting,Selvam has checked your vehicle. Tap to listen.,செல்வம் உங்கள் வண்டியைப் பார்த்துவிட்டார். கேட்க பொத்தானை அழுத்துங்கள்.,సెల్వం మీ వాహనాన్ని తనిఖీ చేసింది. వినడానికి నొక్కండి.,సెల్వం మీ బండిని చెక్ చేశాడు. వినడానికి నొక్కండి.,y
+t.review_prompt,Review what I heard. Tap Confirm only if the selection and amount are correct.,நான் கேட்டதைப் பாருங்கள். தேர்வும் தொகையும் சரியாக இருந்தால் மட்டும் பச்சை பொத்தானை அழுத்துங்கள்.,నేను విన్నది సమీక్షించండి. ఎంపిక మరియు మొత్తం సరిగ్గా ఉంటే మాత్రమే నిర్ధించు (Confirm) నొక్కండి.,"నేను విన్నది చూడండి. ఎంపిక, మొత్తం సరిగ్గా ఉంటేనే ఆకుపచ్చ బటన్ నొక్కండి.",y
+t.review_selection,Review your selection. Tap Confirm only if the selection and amount are correct.,உங்கள் தேர்வைப் பாருங்கள். தேர்வும் தொகையும் சரியாக இருந்தால் மட்டும் பச்சை பொத்தானை அழுத்துங்கள்.,మీ ఎంపికను సమీక్షించండి. ఎంపిక మరియు మొత్తం సరిగ్గా ఉంటే మాత్రమే నిర్ధించు (Confirm) నొక్కండి.,"మీ ఎంపికను చూడండి. ఎంపిక, మొత్తం సరిగ్గా ఉంటేనే ఆకుపచ్చ బటన్ నొక్కండి.",y
+t.answer_label,Selvam's answer · machine-translated · spoken by Greenlight,செல்வத்தின் பதில் · இயந்திர மொழிபெயர்ப்பு · குரல் Greenlight,సెల్వం సమాధానం · యంత్ర అనువాదం · గ్రీన్‌లైట్ ద్వారా మాట్లాడబడింది,సెల్వం సమాధానం · మెషిన్ అనువాదం · Greenlight చదివి వినిపించింది,y
+t.reason_chip,Selvam said · machine-translated,செல்வம் சொன்னது · இயந்திர மொழிபெயர்ப்பு,సెల్వం చెప్పింది · యంత్ర అనువాదం,సెల్వం చెప్పాడు · మెషిన్ అనువాదం,y
+t.stale,Something changed. Please review the new details.,ஏதோ மாறிவிட்டது. புதிய விவரத்தைப் பாருங்கள்.,ఏదో మార్పు వచ్చింది. దయచేసి కొత్త వివరాలను సమీక్షించండి.,ఏదో మారింది. దయచేసి కొత్త వివరాలను చూడండి.,y
+t.urgent_chip,Mechanic marked this urgent,மெக்கானிக் இதை அவசரம் என்று குறிப்பிட்டார்,మెకానిక్ దీన్ని అత్యవసరంగా గుర్తించారు.,ఇది అర్జెంట్ అని మెకానిక్ చెప్పారు,y
+t.machine_label,Machine-translated,இயந்திர மொழிபெயர்ப்பு,యంత్ర అనువాదం,మెషిన్ అనువాదం,y
+t.retry,"Try again, or type instead.","மீண்டும் முயலுங்கள், அல்லது தட்டச்சு செய்யுங்கள்.",మళ్ళీ ప్రయత్నించండి లేదా టైప్ చేయండి.,,y
+t.ro_greeting,Murugan has checked your water purifier. Tap to listen.,,మురుగన్ మీ వాటర్ ప్యూరిఫైయర్ తనిఖీ చేసింది. వినడానికి నొక్కండి.,మురుగన్ మీ వాటర్ ప్యూరిఫైయర్‌ను చెక్ చేశాడు. వినడానికి నొక్కండి.,y
+t.ro_answer_label,Murugan's answer · machine-translated · spoken by Greenlight,,మురుగన్ సమాధానం · యంత్ర అనువాదం · గ్రీన్‌లైట్ ద్వారా మాట్లాడబడింది,మురుగన్ సమాధానం · మెషిన్ అనువాదం · Greenlight చదివి వినిపించింది,y
+t.ro_reason_chip,Murugan said · machine-translated,,మురుగన్ చెప్పింది · యంత్ర అనువాదం,మురుగన్ చెప్పాడు · మెషిన్ అనువాదం,y
+t.ro_urgent_chip,Technician marked this urgent,,,ఇది అర్జెంట్ అని టెక్నీషియన్ చెప్పారు,y
+r.title,Greenlight record,Greenlight பதிவு,గ్రీన్ లైట్ రికార్డు,Greenlight రికార్డు,y
+r.receipt,Receipt,ரசீது,రసీదు,,y
+r.case_label,Case,கேஸ்,కేసు,జాబ్,y
+r.vehicle,Vehicle,வண்டி,వాహనం,బండి,y
+r.made,Made {a},உருவாக்கப்பட்டது: {a},తయారు చేయబడింది {a},తయారైంది: {a},y
+r.confirmed_heading,Confirmed work,உறுதி செய்யப்பட்ட வேலை,ఖచ్చితమైన పని,నిర్ధారించిన పనులు,y
+r.total,Total,மொத்தம்,మొత్తం,,y
+r.budget_fits,Budget {a}: the total fits,பட்ஜெட் {a}: மொத்தம் பட்ஜெட்டுக்குள் உள்ளது,బడ్జెట్ {a}మొత్తం సరిపోతుంది:,బడ్జెట్ {a}: మొత్తం బడ్జెట్‌లో ఉంది,y
+r.budget_over,Budget {a}: the total is over the budget,பட்ஜெட் {a}: மொத்தம் பட்ஜெட்டை விட அதிகம்,బడ్జెట్ {a}మొత్తం బడ్జెట్ దాటిపోయింది.,బడ్జెట్ {a}: మొత్తం బడ్జెట్ కంటే ఎక్కువ,y
+r.later,Later,பிறகு,తరువాత,,y
+r.declined,Not doing,வேண்டாம்,చేయడం లేదు,వద్దు,y
+r.pending,Needs confirming again (not in the total),மீண்டும் உறுதி செய்ய வேண்டும் (மொத்தத்தில் சேர்க்கப்படவில்லை),మళ్ళీ నిర్ధారించాల్సిన అవసరం ఉంది (మొత్తంలో లేదు),మళ్ళీ నిర్ధారించాలి (మొత్తంలో కలపలేదు),y
+r.history,Approval history,அங்கீகார வரலாறு,ఆమోద చరిత్ర,నిర్ధారణ చరిత్ర,y
+r.rate_card,rate card,விலைப் பட்டியலிலிருந்து,రేట్ కార్డ్,,y
+r.mechanic_typed,mechanic typed,மெக்கானிக் உள்ளிட்டது,మెకానిక్ టైప్ చేసింది,మెకానిక్ టైప్ చేశారు,y
+r.urgent,Mechanic said: urgent,மெக்கானிக் சொன்னது: அவசரம்,మెకానిక్ చెప్పింది: అత్యవసరం,మెకానిక్ చెప్పారు: అర్జెంట్,y
+r.can_wait,Mechanic said: can wait,மெக்கானிக் சொன்னது: காத்திருக்கலாம்,మెకానిక్ చెప్పింది: వేచి ఉండొచ్చు,మెకానిక్ చెప్పారు: ఆగవచ్చు,y
+r.each,each,ஒன்றுக்கு,ప్రతి ఒక్కటి,ఒక్కొక్కటి,y
+r.confirmed_at,Confirmed {a} by customer tap,{a} மணிக்கு வாடிக்கையாளர் தட்டி உறுதி செய்தார்,ధృవీకరించబడింది {a} కస్టమర్ ట్యాప్ ద్వారా,కస్టమర్ ట్యాప్ చేసి నిర్ధారించారు ({a}),y
+r.history_confirmed,{a} confirmed {b} by customer tap,{a}: {b} மணிக்கு வாடிக்கையாளர் தட்டி உறுதி செய்தார்,{a} ధృవీకరించబడింది {b} కస్టమర్ ట్యాప్ ద్వారా,{a}: కస్టమర్ ట్యాప్ చేసి నిర్ధారించారు ({b}),y
+r.voided_price,", voided {a} when price changed to {b}",; விலை {b} ஆக மாறியதால் {a} மணிக்கு ரத்தானது,"చెల్లదు, రద్దు చేయబడింది {a} ధర మారినప్పుడు {b}",", ధర {b}కి మారడంతో రద్దయింది ({a})",y
+r.voided_qty,", voided {a} when quantity changed to {b}",; எண்ணிக்கை {b} ஆக மாறியதால் {a} மணிக்கு ரத்தானது,"చెల్లదు, రద్దు చేయబడింది {a} పరిమాణం మారినప్పుడు {b}",", సంఖ్య {b}కి మారడంతో రద్దయింది ({a})",y
+r.voided_removed,", voided {a} when the item was removed",; வேலை நீக்கப்பட்டதால் {a} மணிக்கு ரத்தானது,"చెల్లదు, రద్దు చేయబడింది {a} వస్తువు తీసివేయబడినప్పుడు",", పని తీసేయడంతో రద్దయింది ({a})",y
+r.voided_other,", voided {a} when the item details changed",; வேலை விவரம் மாறியதால் {a} மணிக்கு ரத்தானது,"చెల్లదు, రద్దు చేయబడింది {a} వస్తువు వివరాలు ఎప్పుడు మారాయో",", పని వివరాలు మారడంతో రద్దయింది ({a})",y
+r.updated_record,Updated record: {a} needs to confirm again,புதுப்பிக்கப்பட்ட பதிவு: {a} மீண்டும் உறுதி செய்ய வேண்டும்,నవీకరించబడిన రికార్డు: {a} మళ్ళీ నిర్ధారించాల్సిన అవసరం ఉంది.,రికార్డు మారింది: {a} మళ్ళీ నిర్ధారించాలి,y
+r.someone,the customer,வாடிக்கையாளர்,వినియోగదారురాలు,కస్టమర్,y
+r.check_sentence,Anyone can check this record at /verify,இந்தப் பதிவை யார் வேண்டுமானாலும் /verify இல் சரிபார்க்கலாம்,ఎవరైనా ఈ రికార్డును /verify వద్ద తనిఖీ చేయవచ్చు.,ఈ రికార్డును ఎవరైనా /verify లో చెక్ చేయవచ్చు,y
+r.technical,Technical details,தொழில்நுட்ப விவரங்கள்,సాంకేతిక వివరాలు,,y
+r.t_entries,Entries in the record,பதிவில் உள்ள உள்ளீடுகள்,రికార్డులోని నమోదులు,,y
+r.t_code,Record code,பதிவுக் குறியீடு,రికార్డ్ కోడ్,రికార్డు కోడ్,y
+r.t_head,Head hash,கடைசி ஹாஷ்,తల గీత,హెడ్ హాష్,y
+r.t_genesis,Genesis hash,தொடக்க ஹாஷ்,ఆదికాండము హాష్,జెనెసిస్ హాష్,y
+r.t_method,Method,முறை,విధానం,,y
+r.share_intro,Greenlight record: work confirmed by tap — ,Greenlight பதிவு: தட்டி உறுதி செய்த வேலை — ,గ్రీన్ లైట్ రికార్డు: ట్యాప్ ద్వారా ధృవీకరించబడిన పని — ,Greenlight రికార్డు: ట్యాప్ ద్వారా నిర్ధారించిన పని - ,y
+r.share_total,Total,மொத்தம்,మొత్తం,,y
+r.share_later,Later:,பிறகு:,తరువాత:,,y
+r.share_pending,Waiting to be confirmed again:,மீண்டும் உறுதி செய்யக் காத்திருக்கிறது:,మళ్ళీ నిర్ధారణ కోసం ఎదురుచూస్తూ:,మళ్ళీ నిర్ధారించాల్సినవి:,y
+r.share_code,Record code,பதிவுக் குறியீடு,రికార్డ్ కోడ్,రికార్డు కోడ్,y
+r.a_print,Print or save as PDF,அச்சிடு அல்லது PDF ஆக சேமி,ముద్రించండి లేదా PDFగా భద్రపరచండి,ప్రింట్ తీయండి లేదా PDFగా సేవ్ చేయండి,y
+r.a_share,Share on WhatsApp,WhatsApp-இல் பகிர்,WhatsAppలో భాగస్వామ్యం చేయండి,WhatsAppలో షేర్ చేయండి,y
+r.a_copy,Copy summary,சுருக்கத்தை நகலெடு,సారాంశాన్ని కాపీ చేయండి,,y
+r.a_copied,Copied,நகலெடுக்கப்பட்டது,నకలు చేయబడింది,కాపీ అయింది,y
+r.a_download,Download record (.json),பதிவைப் பதிவிறக்கு (.json),రికార్డును డౌన్‌లోడ్ చేయండి (.json),,y
+r.a_verify,Verify this record,இந்தப் பதிவைச் சரிபார்,ఈ రికార్డును ధృవీకరించండి.,ఈ రికార్డును చెక్ చేయండి,y
+r.a_back,Back,பின்செல்,వెనక్కి,,y
+r.a_working,Working…,நடக்கிறது…,పని జరుగుతోంది...,,y
+r.a_error,Something went wrong. Try again.,ஏதோ தவறு நடந்தது. மீண்டும் முயலுங்கள்.,ఏదో తప్పు జరిగింది. మళ్ళీ ప్రయత్నించండి.,,y
+r.a_loading,Loading the receipt…,ரசீது திறக்கிறது…,రసీదు లోడ్ అవుతోంది...,,y
+r.none_yet,Nothing has been confirmed yet. The receipt appears after the customer taps Confirm.,"இன்னும் எதுவும் உறுதி செய்யப்படவில்லை. வாடிக்கையாளர் ""உறுதி செய்"" அழுத்திய பிறகு ரசீது வரும்.",ఇంకా ఏమీ నిర్ధారించబడలేదు. కస్టమర్ నిర్ధారించు (Confirm) నొక్కిన తర్వాత రసీదు కనిపిస్తుంది.,ఇంకా ఏదీ నిర్ధారణ కాలేదు. కస్టమర్ నిర్ధారించండి బటన్ నొక్కిన తర్వాత రసీదు కనిపిస్తుంది.,y
+r.sealed,Record sealed,பதிவு முத்திரையிடப்பட்டது,రికార్డు సీల్ చేయబడింది,రికార్డు సీల్ అయింది,y
+r.approved_by,Approved by the customer's own confirm tap,"வாடிக்கையாளரின் சொந்த ""உறுதி செய்"" தட்டலால் அங்கீகரிக்கப்பட்டது",వినియోగదారుని స్వంత నిర్ధారణ ట్యాప్ ద్వారా ఆమోదించబడింది,కస్టమర్ స్వయంగా నిర్ధారించండి బటన్ నొక్కి ఆమోదించారు,y
+r.fingerprint,Fingerprint,கைரேகைக் குறியீடு,వేలిముద్ర,వేలిముద్ర కోడ్,y
+r.copy_fp,Copy fingerprint,குறியீட்டை நகலெடு,వేలిముద్రను కాపీ చేయండి,కోడ్ కాపీ చేయండి,y
+r.fp_copied,Fingerprint copied,குறியீடு நகலெடுக்கப்பட்டது,వేలిముద్ర కాపీ చేయబడింది,కోడ్ కాపీ అయింది,y
+r.check_fp,Check it at /verify,/verify இல் சரிபார்க்கவும்,దీన్ని /verify వద్ద తనిఖీ చేయండి.,/verify లో చెక్ చేయండి,y
+r.short_note,A tamper-evident record of what was approved. Not a bill or a contract.,அங்கீகரிக்கப்பட்டதன் மாற்றம் கண்டறியக்கூடிய பதிவு. இது பில் அல்லது ஒப்பந்தம் அல்ல.,ఏమి ఆమోదించబడిందో దాని యొక్క ట్యాంపర్-స్పష్టమైన రికార్డు. ఇది బిల్లు లేదా ఒప్పందం కాదు.,"ఏమి ఆమోదించారో చూపే రికార్డు. ఎవరైనా మార్చితే తెలిసిపోతుంది. ఇది బిల్లు కాదు, ఒప్పందం కాదు.",y
+r.disclaimer,"This is a tamper-evident record of what the customer authorised by tapping Confirm. If an entry were changed after the fact, verification fails. Removing the most recent entries cannot be detected without an external reference. It is not a bill, an invoice, a contract or proof of payment.",,"ధృవీకరించు (Confirm) నొక్కడం ద్వారా వినియోగదారు అనుమతించిన దాని యొక్క ట్యాంపర్-స్పష్టమైన రికార్డు ఇది. ఒకవేళ ఎంట్రీ తరువాత మార్చబడితే, ధృవీకరణ విఫలమవుతుంది. బాహ్య సూచన లేకుండా ఇటీవలి ఎంట్రీలను తొలగించడం గుర్తించబడదు. ఇది బిల్లు, ఇన్వాయిస్, ఒప్పందం లేదా చెల్లింపు రుజువు కాదు.","కస్టమర్ నిర్ధారించండి బటన్ నొక్కి ఏమి అనుమతించారో చూపే రికార్డు ఇది; ఎవరైనా మార్చితే తెలిసిపోతుంది. ఏదైనా ఎంట్రీని తర్వాత మార్చితే, చెక్ చేసినప్పుడు సరిపోలదు. అయితే బయటి ఆధారం లేకుండా, చివరి ఎంట్రీలను తీసేస్తే గుర్తించలేరు. ఇది బిల్లు, ఇన్వాయిస్, ఒప్పందం లేదా చెల్లింపు రుజువు కాదు.",y
+r.privacy,The record file contains the conversation text. Share it only with people you trust.,,రికార్డ్ ఫైల్‌లో సంభాషణ వచనం ఉంది. మీరు విశ్వసించే వ్యక్తులతో మాత్రమే దీన్ని పంచుకోండి.,రికార్డు ఫైల్‌లో సంభాషణ టెక్స్ట్ ఉంటుంది. మీరు నమ్మే వారికి మాత్రమే షేర్ చేయండి.,y
+r.ro_vehicle,Water purifier,,నీటి శుద్ధి యంత్రం,వాటర్ ప్యూరిఫైయర్,y
+r.ro_urgent,Technician said: urgent,,,టెక్నీషియన్ చెప్పారు: అర్జెంట్,y

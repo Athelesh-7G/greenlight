@@ -1,6 +1,8 @@
 // Typed configuration. Environment is read once, at startup, and values are trimmed.
 // Secrets live only in this object on the server; nothing here is ever sent to a client
 // except the derived `liveAvailable` flag (see publicConfig).
+import { teluguReviewState } from '../src/render/telugu.ts';
+import { parsePublicUrl } from './link-base.ts';
 
 export interface Config {
   readonly port: number;
@@ -32,6 +34,31 @@ export interface Config {
   /** B8: GL_LIVE_DEMO_URL, a hosted Live deployment shown as a "Live demo" link on the home page. https only
    * (anything else is ignored); read at runtime, never baked into the build. null when unset. */
   readonly liveDemoUrl: string | null;
+  /** Finale Phase 1 (fix 8): GL_PUBLIC_URL, the base of Deepak's link (origin, no trailing slash); null when unset or
+   * invalid (then the address the laptop used is the base). */
+  readonly publicUrl: string | null;
+  /** Why GL_PUBLIC_URL was ignored (plain words, never the value); null when it is unset or valid. */
+  readonly publicUrlError: string | null;
+  /** Finale Phase 1 (fix 7): GL_LIVE_CLIP=1 lets a Live case send the maintainer's committed A1 recording through the
+   * real speech-to-text path, labelled "Recorded clip". Default off. */
+  readonly liveClip: boolean;
+  /** Upgrade prep (DEC-203): GL_VOICE=1 mounts the voice-command layer (server/voice-routes.ts, client VoiceLayer). Default off. */
+  readonly voice: boolean;
+  /** DEC-307: GL_VOICE_DEBUG=1 (with GL_VOICE=1) adds a typed-command box and the gated command-text routes, which
+   * register typed text exactly like a transcript (no speech-to-text, no spend). Default off; never set in a deploy file. */
+  readonly voiceDebug: boolean;
+  /** Upgrade prep (DEC-201): GL_DOMAIN_RO=1 offers the RO / water-purifier service ("ro-" case IDs). Default off. */
+  readonly domainRo: boolean;
+  /** Upgrade prep (DEC-202): GL_TELUGU=1 offers Telugu as a customer language. Default off. */
+  readonly telugu: boolean;
+  /** Lane T (DEC-367): GL_TELUGU_UNREVIEWED=1, development only: with GL_TELUGU=1, offers Telugu before the native review
+   * is applied; every Telugu customer screen then shows a draft banner that cannot be hidden. Never in a deploy file. */
+  readonly teluguUnreviewed: boolean;
+  /** DEC-320: GL_SIGNING_KEY_FILE, an Ed25519 PKCS8 PEM outside DATA_DIR (generated at boot when missing). Empty = signing disabled. */
+  readonly signingKeyFile: string;
+  /** GL_SECOND_TRANSLATOR=1: the anchor cross-check ("Cross-check") with a second Sarvam translation model. Default off;
+   * server-only (not in /api/config). Live mode with a key only. */
+  readonly secondTranslator: boolean;
 }
 
 export interface PublicConfig {
@@ -39,6 +66,13 @@ export interface PublicConfig {
   readonly mode: 'live' | 'sample';
   readonly sampleEnabled: boolean;
   readonly liveDemoUrl: string | null;
+  /** Upgrade flags: present (true) only when on, so /api/config is byte-identical to before with every flag off. */
+  readonly voice?: true;
+  readonly voiceDebug?: true;
+  readonly domainRo?: true;
+  readonly telugu?: true;
+  /** Lane T: Telugu is offered only through GL_TELUGU_UNREVIEWED (draft translations). */
+  readonly teluguDraft?: true;
 }
 
 /** B8: an https URL without credentials, or null. */
@@ -102,6 +136,14 @@ export function loadConfig(env: Env): Config {
   const mode: 'live' | 'sample' = modeSetting === 'auto' ? (key ? 'live' : 'sample') : modeSetting;
   const sampleFlag = read(env, 'GL_SAMPLE_ENABLED');
   if (sampleFlag !== '' && sampleFlag !== '0' && sampleFlag !== '1') throw new Error(`GL_SAMPLE_ENABLED must be 0 or 1 (got "${sampleFlag}")`);
+  const clipFlag = read(env, 'GL_LIVE_CLIP');
+  if (clipFlag !== '' && clipFlag !== '0' && clipFlag !== '1') throw new Error(`GL_LIVE_CLIP must be 0 or 1 (got "${clipFlag}")`);
+  const flag01 = (name: string): boolean => {
+    const v = read(env, name);
+    if (v !== '' && v !== '0' && v !== '1') throw new Error(`${name} must be 0 or 1 (got "${v}")`);
+    return v === '1';
+  };
+  const publicUrl = parsePublicUrl(read(env, 'GL_PUBLIC_URL'));
   return Object.freeze({
     port: parsePort(read(env, 'PORT')),
     host: read(env, 'HOST') || '0.0.0.0',
@@ -122,7 +164,28 @@ export function loadConfig(env: Env): Config {
     designGallery: read(env, 'GL_DESIGN') === '1',
     glossEnabled: parseEnum(env, 'GL_GLOSS', ['on', 'off'] as const, 'on') === 'on',
     liveDemoUrl: parseLiveDemoUrl(read(env, 'GL_LIVE_DEMO_URL')),
+    publicUrl: publicUrl?.ok ? publicUrl.base : null,
+    publicUrlError: publicUrl && !publicUrl.ok ? publicUrl.reason : null,
+    liveClip: clipFlag === '1',
+    voice: flag01('GL_VOICE'),
+    voiceDebug: flag01('GL_VOICE_DEBUG'),
+    domainRo: flag01('GL_DOMAIN_RO'),
+    telugu: flag01('GL_TELUGU'),
+    teluguUnreviewed: flag01('GL_TELUGU_UNREVIEWED'),
+    signingKeyFile: read(env, 'GL_SIGNING_KEY_FILE'),
+    secondTranslator: flag01('GL_SECOND_TRANSLATOR'),
   });
+}
+
+/**
+ * Lane T (DEC-367): the review gate. Telugu is a customer-language choice at case creation only with GL_TELUGU=1, in
+ * Live mode (never keyless Sample mode: no recorded Telugu exists), and only when every Telugu label and core-flow
+ * string is reviewed by a native Telugu speaker; GL_TELUGU_UNREVIEWED=1 (development) lifts only the review condition.
+ */
+export function teluguOffer(config: Config, reviewComplete: boolean): 'off' | 'reviewed' | 'draft' {
+  if (!config.telugu || config.mode !== 'live') return 'off';
+  if (reviewComplete) return 'reviewed';
+  return config.teluguUnreviewed ? 'draft' : 'off';
 }
 
 /** Live mode is available only when a non-empty Sarvam key is configured and the mode is live (GL_MODE). */
@@ -145,5 +208,15 @@ export function garageAccess(config: Config): GarageAccess {
 
 /** The only configuration a browser may see. Never add secrets here. */
 export function publicConfig(config: Config): PublicConfig {
-  return { liveAvailable: isLiveAvailable(config), mode: config.mode, sampleEnabled: config.sampleEnabled, liveDemoUrl: config.liveDemoUrl };
+  return {
+    liveAvailable: isLiveAvailable(config),
+    mode: config.mode,
+    sampleEnabled: config.sampleEnabled,
+    liveDemoUrl: config.liveDemoUrl,
+    ...(config.voice ? { voice: true as const } : {}),
+    ...(config.voice && config.voiceDebug ? { voiceDebug: true as const } : {}),
+    ...(config.domainRo ? { domainRo: true as const } : {}),
+    ...(teluguOffer(config, teluguReviewState().complete) !== 'off' ? { telugu: true as const } : {}),
+    ...(teluguOffer(config, teluguReviewState().complete) === 'draft' ? { teluguDraft: true as const } : {}),
+  };
 }

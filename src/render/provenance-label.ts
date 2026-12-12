@@ -35,7 +35,8 @@ export function provenanceView(p: Provenance): ProvenanceView {
     match_label: p.source === 'recorded' && p.match === 'exact-text-match' ? 'Matches a recorded result' : null,
     voice: p.voice,
     takes: p.takes && p.takes > 1 ? p.takes : null,
-    voice_label: p.voice === 'synthetic_customer' ? 'Synthetic customer voice' : p.voice === 'synthetic_mechanic' ? 'Synthetic mechanic voice' : null,
+    // Finale Phase 1 (fix 7): a LIVE transcription whose input was the maintainer's committed clip, not the microphone.
+    voice_label: p.voice === 'synthetic_customer' ? 'Synthetic customer voice' : p.voice === 'synthetic_mechanic' ? 'Synthetic mechanic voice' : p.source === 'live' && p.voice === 'maintainer' ? "Recorded clip (the maintainer's own voice), transcribed live" : null,
     model: p.model,
     mode: p.mode,
     captured_at: p.captured_at,

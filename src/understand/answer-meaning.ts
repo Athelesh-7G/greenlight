@@ -1,10 +1,15 @@
 // B4 (npm run eval:answers): a code-only meaning check for the demo answer "change the brake now, the horn can wait".
 // It looks for the now/immediately idea, the already/earlier inversion seen in B3 (DEC-63), both item names and the
-// later idea, in the Hindi output and in its Tamil back-translation. Pattern lists are drafts pending a native
-// speaker; a pass here is a screening result, not a translation-quality claim.
+// later idea, in the Hindi output and in its Tamil back-translation. Pattern lists were reviewed by native
+// speakers; a pass here is a screening result, not a translation-quality claim.
 import type { RateCard } from '../engine/rate-card.ts';
 import { normalizeForMatch } from '../engine/phrase.ts';
+import { packOf } from './domain-pack.ts';
 import { keysIn, mechanicAliases } from './findings.ts';
+import type { CrossCheckNotice } from './cross-check.ts';
+import { checkAddedContent, sourceDivergence, SOURCE_MISMATCH, translationRisks, type RiskKind, type RiskNotice } from './translation-risk.ts';
+
+export type CheckNotice = RiskNotice | CrossCheckNotice;
 
 // Devanagari has no \b in JS regexes: a word ends at whitespace, danda or punctuation.
 const END = '(?=[\\s।.,!?]|$)';
@@ -85,10 +90,10 @@ export function rankAnswers<T extends { readonly meaning: AnswerMeaning }>(rows:
 
 // ---------------- B5: the translation meaning gate (answers block; reasons warn) ----------------
 // Compares the mechanic's Tamil with the Hindi the customer would get and with its Tamil back-translation. Patterns
-// are drafts pending a native speaker; a pass is a screening result, not a quality claim (PLAN 17).
+// were reviewed by native speakers; a pass is a screening result, not a quality claim (PLAN 17).
 
 
-// B6 (DEC-117, needs native-speaker review): "today itself" variants, "don't postpone" and "next week / after a month".
+// B6 (DEC-117): "today itself" variants, "don't postpone" and "next week / after a month".
 const POSTPONE_NOT_TA = /(தள்ளிப் ?போடாதீங்க|தள்ளிப் ?போடாதே|தள்ளிப் ?போட வேண்டாம்|don'?t postpone)/i;
 const URGENT_TA = /(இப்பவே|இப்போவே|இப்போதே|இப்பொழுதே|இப்போது|இப்பொழுது|இப்போ(?![஀-௿])|உடனே|உடனடியாக|அவசர|இன்னைக்கே|இன்றைக்கே|இன்னிக்கே|இன்றே|தள்ளிப் ?போடாதீங்க|தள்ளிப் ?போட வேண்டாம்|urgent|immediately|right now)/i;
 const LATER_TA = /(அப்புறம்|அப்பறம்|பிறகு|அடுத்த தடவை|காத்திருக்கலாம்|அடுத்த வாரம்|மாசம் கழிச்சு|மாதம் கழித்து|அடுத்த மாசம்|அடுத்த மாதம்|later|wait|next week)/i;
@@ -98,7 +103,7 @@ const NEG_HI = /(मत|नहीं|न करें|ना करें|don'?t
 // B5 (live tunnel run): Mayura's Tamil read-back of the inversion said "beforehand"; B3 saw "முன்னாடியே".
 const ALREADY_TA = /(ஏற்கனவே|ஏற்கெனவே|முன்பே|முன்னாடியே|already|beforehand)/i;
 const NOW_HI_ANY = new RegExp(`(${START}(अभी|अब|तुरंत|तुरन्त|फ़ौरन|फौरन|आज ही|इसी वक़्त|इसी वक्त|इसी समय)${END}|right now|\\bnow\\b|immediately|urgent|today|(मत|न) टाल|टाल(िए|ें|ना|ो)? (मत|नहीं)|देर (मत|न) कर)`, 'i');
-// B7 (DEC-126, needs native-speaker review): "without delay" and "soon" forms also carry the urgency into Hindi for
+// B7 (DEC-126): "without delay" and "soon" forms also carry the urgency into Hindi for
 // the lost-urgency comparison only (they never create urgency, and every inversion check stays as it was).
 const SOON_HI = new RegExp(`(बिना delay|बिना देरी|बिना देर|जल्दी|जल्द${END}|${START}आज ही${END}|as soon as|without delay|quickly)`, 'i');
 // "சீக்கிரம்" (soon / quickly) is a SOON signal, not "immediately": it asks the Hindi to keep some urgency or soon form,
@@ -109,7 +114,11 @@ const clausesOf = (t: string) => t.split(/[.!?।,;\n]+/u);
 const soonWithoutLater = (t: string) => clausesOf(t).some((c) => SOON_TA.test(c) && !LATER_TA.test(c));
 const INVERSION_HI_GATE = new RegExp(`(पहले ही|पहले से|already|earlier|beforehand|(बदल|change कर|change) (दिया|दी|दिए|चुके|चुका|चुकी)${END}|बदला जा चुका)`, 'i');
 
-export type MeaningIssueKind = 'inversion' | 'urgency_lost' | 'later_lost' | 'item_lost' | 'item_renamed' | 'back_inversion' | 'back_urgency_lost';
+/** The kinds a sent answer's record can name (src/engine/events.ts: ANSWER_SENT meaning_check; the engine is frozen). */
+export const RECORDED_KINDS = ['inversion', 'urgency_lost', 'later_lost', 'item_lost', 'item_renamed', 'back_inversion', 'back_urgency_lost'] as const;
+export type RecordedKind = (typeof RECORDED_KINDS)[number];
+/** Finale Phase 2 (A3) adds the deterministic risk screens (translation-risk.ts); they warn like the others. */
+export type MeaningIssueKind = RecordedKind | RiskKind | 'read_back_missing';
 export interface MeaningIssue {
   readonly kind: MeaningIssueKind;
   /** Plain English for the mechanic, naming what changed. */
@@ -118,7 +127,11 @@ export interface MeaningIssue {
 export interface TranslationCheck {
   readonly ok: boolean;
   readonly issues: readonly MeaningIssue[];
+  /** Neutral notices that never block (sensitive wording he said himself; the optional anchor cross-check, which is
+   * shown only and never recorded); present only when there is one. */
+  readonly notices?: readonly CheckNotice[];
 }
+export const isRecordedKind = (k: string): k is RecordedKind => (RECORDED_KINDS as readonly string[]).includes(k);
 
 function hindiAliases(card: RateCard): Array<{ key: string; alias: string }> {
   const list: Array<{ key: string; alias: string }> = [];
@@ -132,14 +145,42 @@ function hindiAliases(card: RateCard): Array<{ key: string; alias: string }> {
 /** Tamil aliases plus their stems without the final virama, so inflected forms match (ஹாரன் -> ஹாரனை, பிரேக் -> பிரேக்கை). */
 function tamilAliases(card: RateCard): Array<{ key: string; alias: string }> {
   // B6: Saaras writes "break" for brake in Tanglish answers (S1 synthetic answer clip); gate-only, not a rate-card alias.
-  const base = [...mechanicAliases(card), { key: 'brake_pad_set', alias: normalizeForMatch('break') }];
+  // DEC-230: such gate-only aliases are the pack's (the garage pack has exactly this one).
+  const base = [...mechanicAliases(card), ...packOf(card).meaning.gate_aliases.map((g) => ({ key: g.key, alias: normalizeForMatch(g.alias) }))];
   const stems = base.filter((a) => a.alias.endsWith('\u0BCD') && a.alias.length > 3).map((a) => ({ key: a.key, alias: a.alias.slice(0, -1) }));
   return [...base, ...stems].sort((a, b) => b.alias.length - a.alias.length);
 }
 
-const enName = (card: RateCard, key: string) => card.items.find((i) => i.key === key)?.labels.en.replace(/\s*\(.*\)$/, '') ?? key;
+/** Rate-card item keys named in a Hindi text (the same alias table the meaning gate uses; used by the cross-check). */
+export function hindiItemKeys(text: string, card: RateCard): Set<string> {
+  return new Set(keysIn(normalizeForMatch(text), hindiAliases(card)));
+}
 
-export function checkTranslation(input: { source: string; hindi: string; back: string | null; card: RateCard }): TranslationCheck {
+/** The urgency ideas a Hindi text carries: "now" (now / urgent / soon) and "later" (can wait / later). */
+export function hindiUrgency(text: string): Set<'now' | 'later'> {
+  const out = new Set<'now' | 'later'>();
+  if (NOW_HI_ANY.test(text) || SOON_HI.test(text)) out.add('now');
+  if (LATER_HI.test(text)) out.add('later');
+  return out;
+}
+
+/** Rate-card item keys named in a Tamil text (the gate's Tamil alias table; used by scripts/cross-check-eval.ts). */
+export function tamilItemKeys(text: string, card: RateCard): Set<string> {
+  return new Set(keysIn(normalizeForMatch(text), tamilAliases(card)));
+}
+
+/** The urgency ideas a Tamil text carries (the gate's Tamil patterns). */
+export function tamilUrgency(text: string): Set<'now' | 'later'> {
+  const out = new Set<'now' | 'later'>();
+  if (URGENT_TA.test(text) || soonWithoutLater(text)) out.add('now');
+  if (LATER_TA.test(text)) out.add('later');
+  return out;
+}
+
+export const enName = (card: RateCard, key: string) => card.items.find((i) => i.key === key)?.labels.en.replace(/\s*\(.*\)$/, '') ?? key;
+
+/** `source` is the text sent to translation; `reviewed` (optional) the text Selvam checked, for the consistency screen. */
+export function checkTranslation(input: { source: string; hindi: string; back: string | null; card: RateCard; reviewed?: string | null }): TranslationCheck {
   const { source, hindi, back, card } = input;
   const issues: MeaningIssue[] = [];
   const sourceAlready = ALREADY_TA.test(source);
@@ -161,7 +202,10 @@ export function checkTranslation(input: { source: string; hindi: string; back: s
     if (ALREADY_TA.test(back) && !sourceAlready) issues.push({ kind: 'back_inversion', detail: 'Read back into Tamil, it says "already".' });
     if (urgent && !URGENT_TA.test(back) && !soonWithoutLater(back)) issues.push({ kind: 'back_urgency_lost', detail: 'Read back into Tamil, the "now" is gone.' });
   }
-  return { ok: issues.length === 0, issues };
+  const risk = translationRisks({ reviewed: input.reviewed ?? null, source, hindi, back }, packOf(card).risk);
+  // One line per kind and wording (the Hindi and the read-back can both carry the same problem).
+  for (const r of risk.issues) if (!issues.some((i) => i.kind === r.kind && i.detail === r.detail)) issues.push({ kind: r.kind, detail: r.detail });
+  return { ok: issues.length === 0, issues, ...(risk.notices.length > 0 ? { notices: risk.notices } : {}) };
 }
 
 // ---------------- B6: the same screening for recorded English glosses (Mayura ta->en / hi->en) ----------------
@@ -186,5 +230,37 @@ export function checkEnglishGloss(input: { source: string; english: string; card
   const enKeys = new Set(keysIn(normalizeForMatch(english), hindiAliases(card)));
   for (const k of srcKeys) if (!enKeys.has(k)) issues.push({ kind: 'item_lost', detail: `${enName(card, k)} is missing from the English.` });
   for (const k of enKeys) if (!srcKeys.has(k)) issues.push({ kind: 'item_renamed', detail: `The English mentions ${enName(card, k)}, which the Tamil does not.` });
+  return { ok: issues.length === 0, issues };
+}
+
+// ---------------- Lane T (DEC-362): the meaning gate for a Telugu translation ----------------
+// No Telugu urgency or item word lists exist (they would need a native Telugu speaker), so a Telugu output is screened
+// only through its Tamil read-back (Sarvam-Translate te -> ta): urgency, "later", "already" and item names must survive
+// the round trip, judged by the same native-reviewed Tamil patterns and alias tables as the Hindi gate. Without a
+// read-back there is nothing to judge, so the check FAILS CLOSED (read_back_missing): an answer then needs the explicit
+// override, exactly as a Hindi meaning issue does; a reason warns. Tamil letters in the Telugu are a script leak.
+const TELUGU_LETTER = /\p{Script=Telugu}/u;
+const TAMIL_IN = /[\u0B80-\u0BFF]/u;
+export function checkTranslationTe(input: { source: string; telugu: string; back: string | null; card: RateCard; reviewed?: string | null }): TranslationCheck {
+  const { source, telugu, back, card } = input;
+  const issues: MeaningIssue[] = [];
+  const div = input.reviewed ? sourceDivergence(input.reviewed, source) : null;
+  if (div) issues.push({ kind: 'source_mismatch', detail: `${SOURCE_MISMATCH} (${div})` });
+  const tamil = [...new Set([...telugu].filter((ch) => TAMIL_IN.test(ch)))];
+  if (tamil.length > 0 || ![...telugu].some((ch) => TELUGU_LETTER.test(ch))) issues.push({ kind: 'script_leak', detail: 'The Telugu is not in Telugu script (or contains Tamil letters).' });
+  if (back === null) {
+    issues.push({ kind: 'read_back_missing', detail: 'The Tamil read-back of the Telugu is unavailable, so the meaning could not be checked.' });
+    return { ok: false, issues };
+  }
+  const sourceAlready = ALREADY_TA.test(source);
+  if (ALREADY_TA.test(back) && !sourceAlready) issues.push({ kind: 'back_inversion', detail: 'Read back into Tamil, it says "already".' });
+  const urgent = URGENT_TA.test(source) || soonWithoutLater(source);
+  if (urgent && !URGENT_TA.test(back) && !soonWithoutLater(back)) issues.push({ kind: 'back_urgency_lost', detail: 'Read back into Tamil, the "now" is gone.' });
+  if (LATER_TA.test(source) && !LATER_TA.test(back)) issues.push({ kind: 'later_lost', detail: 'You said something can wait; read back into Tamil, the "later" is gone.' });
+  const srcKeys = new Set(keysIn(normalizeForMatch(source), tamilAliases(card)));
+  const backKeys = new Set(keysIn(normalizeForMatch(back), tamilAliases(card)));
+  for (const k of srcKeys) if (!backKeys.has(k)) issues.push({ kind: 'item_lost', detail: `${enName(card, k)} is missing from the Telugu (read back into Tamil).` });
+  for (const k of backKeys) if (!srcKeys.has(k)) issues.push({ kind: 'item_renamed', detail: `Read back into Tamil, the Telugu mentions ${enName(card, k)}, which you did not say.` });
+  for (const r of checkAddedContent(source, telugu, back)) issues.push({ kind: r.kind, detail: r.where === 'back' ? r.detail : 'The Telugu is much longer than what you said.' });
   return { ok: issues.length === 0, issues };
 }

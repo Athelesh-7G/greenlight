@@ -13,7 +13,7 @@ describe('garage passcode (PLAN 7.4)', () => {
     expect((await kit.garage.post('/api/garage/login').send({ passcode: 'wrong-pass' })).status).toBe(401);
     await login(kit);
     expect((await kit.garage.get('/api/cases')).status).toBe(200);
-    expect((await kit.garage.get('/api/garage/status')).body).toEqual({ login_required: true, logged_in: true, configured: true, sample_case: null });
+    expect((await kit.garage.get('/api/garage/status')).body).toEqual({ login_required: true, logged_in: true, configured: true, sample_case: null, live_clip: false, sample_enabled: false, guided_url: null });
   });
   it('is optional when there is no key and no passcode (keyless dev)', async () => {
     kit = await makeKit({ SARVAM_API_KEY: '', GARAGE_PASSCODE: '' });
@@ -204,5 +204,24 @@ describe('B6 framing: only the two sample panes may be framed, and only by this 
     expect(await csp('/sample/verify')).toContain("frame-ancestors 'self'");
     for (const url of ['/', '/sample', '/sample/run/s-s1-0123456789ab', '/garage', '/garage/case/x', '/c', '/verify', '/api/health']) expect(await csp(url)).toContain("frame-ancestors 'none'");
     await kit.close();
+  });
+});
+
+describe('DEC-308: the CSP allows WebAssembly compilation only with GL_VOICE=1', async () => {
+  const { makeKit: mk } = await import('./test-kit.ts');
+  it("adds 'wasm-unsafe-eval' to script-src (never 'unsafe-eval') with the flag; flag off is unchanged", async () => {
+    const on = await mk({ GL_VOICE: '1' });
+    const off = await mk({});
+    for (const url of ['/', '/sample/customer']) {
+      const a = (await on.garage.get(url)).headers['content-security-policy'] as string;
+      const b = (await off.garage.get(url)).headers['content-security-policy'] as string;
+      expect(a).toContain("script-src 'self' 'wasm-unsafe-eval';");
+      expect(a).not.toContain("'unsafe-eval'");
+      expect(b).toContain("script-src 'self';");
+      expect(b).not.toContain('wasm-unsafe-eval');
+      expect(a.replace(" 'wasm-unsafe-eval'", '')).toBe(b);
+    }
+    await on.close();
+    await off.close();
   });
 });

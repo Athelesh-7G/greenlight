@@ -45,11 +45,24 @@ TA_THOUSAND_TENS.forEach((w, i) => {
   }
 });
 
+// Lane T (DEC-361): Telugu number words, so the translation number guard also sees amounts a Telugu translation
+// writes in words. DRAFT list (not reviewed by a native Telugu speaker); joined forms (రెండువందలు) are not split.
+const TE_0_19 = ['సున్నా', 'ఒకటి', 'రెండు', 'మూడు', 'నాలుగు', 'ఐదు', 'ఆరు', 'ఏడు', 'ఎనిమిది', 'తొమ్మిది', 'పది', 'పదకొండు', 'పన్నెండు', 'పదమూడు', 'పద్నాలుగు', 'పదిహేను', 'పదహారు', 'పదిహేడు', 'పద్దెనిమిది', 'పందొమ్మిది'];
+const TE_TENS = ['', '', 'ఇరవై', 'ముప్పై', 'నలభై', 'యాభై', 'అరవై', 'డెబ్బై', 'ఎనభై', 'తొంభై'];
+TE_0_19.forEach((w, i) => add(w, i));
+add('ఒక', 1);
+TE_TENS.forEach((w, i) => i >= 2 && add(w, i * 10));
+for (const w of ['వంద', 'వందల', 'వందలు', 'నూరు', 'నూట']) add(w, 100, 'hundred');
+for (const w of ['వెయ్యి', 'వేల', 'వేలు']) add(w, 1000, 'thousand');
+for (const w of ['లక్ష', 'లక్షల', 'లక్షలు']) add(w, 100000, 'lakh');
+
 /** Words that make a small bare number word count as a number. */
-const CONTEXT = new Set(['रुपये', 'रुपया', 'रुपए', 'रु', 'rupees', 'rupee', 'rs', 'ரூபாய்', 'ரூ', 'पैसे', 'paise', 'नग', 'pcs', 'pieces', 'piece', 'எண்ணிக்கை', 'बार', 'times']);
+const CONTEXT = new Set(['రూపాయలు', 'రూపాయి', 'రూపాయల', 'రూ', 'रुपये', 'रुपया', 'रुपए', 'रु', 'rupees', 'rupee', 'rs', 'ரூபாய்', 'ரூ', 'पैसे', 'paise', 'नग', 'pcs', 'pieces', 'piece', 'எண்ணிக்கை', 'बार', 'times']);
 
 const DEV_DIGITS = '०१२३४५६७८९';
-const toLatinDigits = (s: string) => s.replace(/[०-९]/g, (d) => String(DEV_DIGITS.indexOf(d)));
+// Lane T (DEC-361): Telugu digits U+0C66..U+0C6F read like Devanagari and Latin digits.
+const TE_DIGITS = '౦౧౨౩౪౫౬౭౮౯';
+const toLatinDigits = (s: string) => s.replace(/[०-९]/g, (d) => String(DEV_DIGITS.indexOf(d))).replace(/[౦-౯]/g, (d) => String(TE_DIGITS.indexOf(d)));
 
 interface Token {
   readonly text: string;
@@ -58,7 +71,7 @@ interface Token {
 
 function tokens(text: string): Token[] {
   const out: Token[] = [];
-  const re = /₹|[0-9०-९][0-9०-९,]*(?:\.[0-9]+)?|[\p{L}\p{M}]+/gu;
+  const re = /₹|[0-9०-९౦-౯][0-9०-९౦-౯,]*(?:\.[0-9]+)?|[\p{L}\p{M}]+/gu;
   for (const m of text.normalize('NFC').matchAll(re)) out.push({ text: m[0], start: m.index });
   return out;
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HINDI_DEVIATIONS, HINDI_SOURCE_1_99 } from './hindi-numbers-source.ts';
 import { formatAmountDigits, formatRupees, NumberWordsError, rupeesToWords } from './numbers.ts';
 
-// PLAN 9.4 table (draft; Hindi validated against the web source, Tamil pending native validation).
+// PLAN 9.4 table (Hindi validated against the web source and reviewed by a native Hindi speaker; Tamil reviewed by a native Tamil speaker, the maintainer).
 const TABLE: Array<[number, string, string]> = [
   [120, 'एक सौ बीस', 'நூற்று இருபது'],
   [250, 'दो सौ पचास', 'இருநூற்று ஐம்பது'],
@@ -60,7 +60,7 @@ describe('rupeesToWords Hindi', () => {
   });
 });
 
-describe('rupeesToWords Tamil (pending native validation)', () => {
+describe('rupeesToWords Tamil (reviewed by a native Tamil speaker)', () => {
   it.each(TABLE)('PLAN 9.4 row %i -> %s / %s', (n, _hi, ta) => {
     expect(rupeesToWords(n, 'ta')).toBe(ta);
   });

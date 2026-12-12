@@ -218,7 +218,7 @@ describe('B6 Sample mode over HTTP (fixture library)', () => {
     const { agent, caseId } = await start(kit);
     const own = await agent.post(`/api/cases/${caseId}/turns/audio`).set('content-type', 'audio/webm').set('x-command-id', 'mine').set('x-duration-ms', '3000').send(Buffer.from('my own voice'));
     expect(own.status).toBe(422);
-    expect(own.body).toEqual({ code: 'NEEDS_KEY', message: 'Transcribing a new recording needs a Sarvam key. Use a recorded clip or add a key to run this live.' });
+    expect(own.body).toEqual({ code: 'NEEDS_KEY', category: 'needs_key', message: 'Transcribing a new recording needs a Sarvam key. Use a recorded clip or add a key to run this live.' });
     const edited = TRANSCRIPT.replace('ரொம்ப', 'கொஞ்சம்');
     let m = mv((await agent.post(`/api/cases/${caseId}/turns`).send({ command_id: cmd(), text: edited })).body);
     for (const f of m.findings.filter((x) => x.kind === 'match')) m = mv((await agent.post(`/api/cases/${caseId}/findings/accept`).send({ command_id: cmd(), finding_id: f.finding_id })).body);
@@ -270,6 +270,22 @@ describe('B11 public-hosting safety', () => {
     const demo = kit.services.store.caseIds().filter((id) => kit.services.isSampleCase(id));
     expect(demo.length).toBeLessThanOrEqual(10);
     expect(demo).toContain(ids.at(-1));
+  });
+  it('DEC-233: keyless with GL_DOMAIN_RO=1, an ro- case is a sample case and counts toward GL_MAX_SAMPLE_CASES (evicted oldest-first)', async () => {
+    kit = await sampleKit({ GL_DOMAIN_RO: '1', GL_MAX_SAMPLE_CASES: '2' });
+    const r = await kit.garage.post('/api/cases').send({ command_id: cmd(), vehicle_label: 'Kitchen RO', customer_language: 'hi', domain: 'ro' });
+    expect(r.status).toBe(201);
+    const roId = r.body.case_id as string;
+    expect(roId).toMatch(/^ro-/);
+    expect(kit.services.isSampleCase(roId)).toBe(true);
+    const first = (await start(kit)).caseId;
+    // two demo cases (the RO case and one guided demo) fill the cap: the next start removes the oldest, the RO case
+    expect(kit.services.store.caseIds().filter((id) => kit.services.isSampleCase(id))).toEqual(expect.arrayContaining([roId, first]));
+    await new Promise((res) => setTimeout(res, 5));
+    const second = (await start(kit)).caseId;
+    const demo = kit.services.store.caseIds().filter((id) => kit.services.isSampleCase(id));
+    expect(demo).not.toContain(roId);
+    expect(demo).toEqual(expect.arrayContaining([first, second]));
   });
   it('/healthz answers "ok" without touching data', async () => {
     kit = await sampleKit();

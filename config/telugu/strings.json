@@ -1,0 +1,816 @@
+{
+  "note": "Telugu customer strings (core flow only; see DEC-366). text = reviewed by a native Telugu speaker (DEC-372; review file docs/reviews/telugu-strings-reviewed.csv, applied with scripts/apply-telugu-review.ts).",
+  "entries": {
+    "c.title": {
+      "english": "Your vehicle repair",
+      "text": "మీ బండి రిపేర్",
+      "reviewed": true
+    },
+    "c.fromSelvam": {
+      "english": "Work Selvam found",
+      "text": "సెల్వం గుర్తించిన పనులు",
+      "reviewed": true
+    },
+    "c.chipSelvam": {
+      "english": "Selvam said",
+      "text": "సెల్వం చెప్పాడు",
+      "reviewed": true
+    },
+    "c.chipRateCard": {
+      "english": "From rate card",
+      "text": "రేట్ కార్డ్ నుండి",
+      "reviewed": true
+    },
+    "c.chipConfirmed": {
+      "english": "You confirmed",
+      "text": "మీరు నిర్ధారించారు",
+      "reviewed": true
+    },
+    "c.setBudget": {
+      "english": "Set a budget",
+      "text": "బడ్జెట్ సెట్ చేయండి",
+      "reviewed": true
+    },
+    "c.chooseWork": {
+      "english": "Choose the work",
+      "text": "పనిని ఎంచుకోండి",
+      "reviewed": true
+    },
+    "c.budgetTitle": {
+      "english": "Your budget",
+      "text": "మీ బడ్జెట్",
+      "reviewed": true
+    },
+    "c.budgetHelp": {
+      "english": "Enter an amount in rupees",
+      "text": "రూపాయల్లో మొత్తాన్ని ఎంటర్ చేయండి",
+      "reviewed": true
+    },
+    "c.saveBudget": {
+      "english": "Save budget",
+      "text": "బడ్జెట్ సేవ్ చేయండి",
+      "reviewed": true
+    },
+    "c.options": {
+      "english": "Options within your budget",
+      "text": "మీ బడ్జెట్‌లో అందుబాటులో ఉన్న ఎంపికలు",
+      "reviewed": true
+    },
+    "c.noOptions": {
+      "english": "No combination fits this budget. You can still choose any work.",
+      "text": "ఈ బడ్జెట్‌లో సరిపోయే పనుల కలయిక లేదు. అయినా మీరు ఏ పనినైనా ఎంచుకోవచ్చు.",
+      "reviewed": true
+    },
+    "c.narrow": {
+      "english": "There are many items. First choose which ones matter most.",
+      "text": "చాలా పనులు ఉన్నాయి. ముందుగా ఏవి చాలా ముఖ్యమో ఎంచుకోండి.",
+      "reviewed": true
+    },
+    "c.chooseTitle": {
+      "english": "Which work should be done?",
+      "text": "ఏ పని చేయాలి?",
+      "reviewed": true
+    },
+    "c.later": {
+      "english": "Later",
+      "text": "తరువాత",
+      "reviewed": true
+    },
+    "c.runningTotal": {
+      "english": "Total of selected work",
+      "text": "ఎంచుకున్న పనుల మొత్తం",
+      "reviewed": true
+    },
+    "c.overBudget": {
+      "english": "This is more than your budget. You can still choose it.",
+      "text": "ఇది మీ బడ్జెట్ కంటే ఎక్కువ. అయినా మీరు దీన్ని ఎంచుకోవచ్చు.",
+      "reviewed": true
+    },
+    "c.review": {
+      "english": "Review",
+      "text": "సరిచూడండి",
+      "reviewed": true
+    },
+    "c.reviewTitle": {
+      "english": "Your selection",
+      "text": "మీ ఎంపిక",
+      "reviewed": true
+    },
+    "c.change": {
+      "english": "Change",
+      "text": "మార్చండి",
+      "reviewed": true
+    },
+    "c.confirmWord": {
+      "english": "Confirm",
+      "text": "నిర్ధారించండి",
+      "reviewed": true
+    },
+    "c.doneTitle": {
+      "english": "You confirmed this work",
+      "text": "మీరు ఈ పనిని నిర్ధారించారు",
+      "reviewed": true
+    },
+    "c.laterTitle": {
+      "english": "Decide later",
+      "text": "తరువాత నిర్ణయించుకోండి",
+      "reviewed": true
+    },
+    "c.total": {
+      "english": "Total",
+      "text": "మొత్తం",
+      "reviewed": true
+    },
+    "c.priceChanged": {
+      "english": "Selvam changed a price or details. Please review and confirm again.",
+      "text": "సెల్వం ధర లేదా వివరాలు మార్చాడు. దయచేసి ఒకసారి చూసి మళ్ళీ నిర్ధారించండి.",
+      "reviewed": true
+    },
+    "c.wasPrice": {
+      "english": "was",
+      "text": "ఇంతకు ముందు",
+      "reviewed": true
+    },
+    "c.needsReconfirm": {
+      "english": "Needs your confirmation again",
+      "text": "మళ్ళీ నిర్ధారించాలి",
+      "reviewed": true
+    },
+    "c.approved": {
+      "english": "Confirmed",
+      "text": "నిర్ధారణ అయింది",
+      "reviewed": true
+    },
+    "c.deferred": {
+      "english": "Later",
+      "text": "తరువాత",
+      "reviewed": true
+    },
+    "c.declined": {
+      "english": "Declined",
+      "text": "వద్దు",
+      "reviewed": true
+    },
+    "c.waiting": {
+      "english": "Selvam has not sent any work yet.",
+      "text": "సెల్వం ఇంకా ఏ పని పంపలేదు.",
+      "reviewed": true
+    },
+    "c.waitingNote": {
+      "english": "The work appears here by itself as soon as he sends it. Keep this page open.",
+      "text": "అతను పంపిన వెంటనే పని ఇక్కడే కనిపిస్తుంది. ఈ పేజీని తెరిచి ఉంచండి.",
+      "reviewed": true
+    },
+    "c.back": {
+      "english": "Back",
+      "text": "వెనక్కి",
+      "reviewed": true
+    },
+    "c.error": {
+      "english": "Something went wrong. Please try again.",
+      "text": "ఏదో తప్పు జరిగింది. దయచేసి మళ్ళీ ప్రయత్నించండి.",
+      "reviewed": true
+    },
+    "c.seeAllWork": {
+      "english": "See all work",
+      "text": "అన్ని పనులను చూడండి",
+      "reviewed": true
+    },
+    "c.selvamSees": {
+      "english": "Selvam can see your confirmation.",
+      "text": "సెల్వం మీ నిర్ధారణను చూడగలడు.",
+      "reviewed": true
+    },
+    "c.preparingReview": {
+      "english": "Preparing review…",
+      "text": "సరిచూసే పేజీ సిద్ధమవుతోంది…",
+      "reviewed": true
+    },
+    "c.saving": {
+      "english": "Saving…",
+      "text": "సేవ్ అవుతోంది...",
+      "reviewed": true
+    },
+    "c.tapToConfirm": {
+      "english": "To confirm, tap the green button. Speaking does not confirm anything.",
+      "text": "నిర్ధారించడానికి ఆకుపచ్చ బటన్ నొక్కండి. మాట్లాడినంత మాత్రాన ఏదీ నిర్ధారణ కాదు.",
+      "reviewed": true
+    },
+    "c.reasonNotYet": {
+      "english": "Selvam's reason is not available yet. You can still see the work and price and choose.",
+      "text": "సెల్వం చెప్పిన కారణం ఇంకా రాలేదు. అయినా మీరు పని, ధర చూసి ఎంచుకోవచ్చు.",
+      "reviewed": true
+    },
+    "c.stepFindings": {
+      "english": "Findings",
+      "text": "గుర్తించినవి",
+      "reviewed": true
+    },
+    "c.stepAsk": {
+      "english": "Ask",
+      "text": "అడగండి",
+      "reviewed": true
+    },
+    "c.stepChoose": {
+      "english": "Choose",
+      "text": "ఎంచుకోండి",
+      "reviewed": true
+    },
+    "c.stepReview": {
+      "english": "Review",
+      "text": "సరిచూడండి",
+      "reviewed": true
+    },
+    "c.stepDone": {
+      "english": "Confirmed",
+      "text": "నిర్ధారణ అయింది",
+      "reviewed": true
+    },
+    "c.progress": {
+      "english": "Where you are",
+      "text": "మీరు ఎక్కడ ఉన్నారు?",
+      "reviewed": true
+    },
+    "c.role": {
+      "english": "Customer",
+      "text": "కస్టమర్",
+      "reviewed": true
+    },
+    "c.reasonFrom": {
+      "english": "Selvam's words, machine-translated",
+      "text": "సెల్వం మాటలు, మెషిన్ అనువాదం",
+      "reviewed": true
+    },
+    "c.noSpeechApproves": {
+      "english": "Speaking never confirms anything. Only the green button does.",
+      "text": "మాట్లాడినంత మాత్రాన ఏదీ నిర్ధారణ కాదు. ఆకుపచ్చ బటన్ మాత్రమే నిర్ధారిస్తుంది.",
+      "reviewed": true
+    },
+    "c.budgetSaved": {
+      "english": "Budget",
+      "text": "బడ్జెట్",
+      "reviewed": true
+    },
+    "c.selectedCount": {
+      "english": "{n} selected",
+      "text": "{n} ఎంచుకున్నారు",
+      "reviewed": true
+    },
+    "c.nextStepChoose": {
+      "english": "Next: choose the work",
+      "text": "తరువాత: పనిని ఎంచుకోండి",
+      "reviewed": true
+    },
+    "c.questionsTitle": {
+      "english": "Your questions",
+      "text": "మీ ప్రశ్నలు",
+      "reviewed": true
+    },
+    "c.waitingSelvam": {
+      "english": "Waiting for Selvam…",
+      "text": "సెల్వం కోసం ఎదురుచూస్తూ...",
+      "reviewed": true
+    },
+    "c.sendQuestion": {
+      "english": "Send question",
+      "text": "ప్రశ్న పంపండి",
+      "reviewed": true
+    },
+    "c.yourText": {
+      "english": "Your question or message",
+      "text": "మీ ప్రశ్న లేదా సందేశం",
+      "reviewed": true
+    },
+    "c.askHint": {
+      "english": "Ask Selvam anything. His answer comes back in Telugu.",
+      "text": "సెల్వంను ఏదైనా అడగండి. అతని సమాధానం తెలుగులోనే వస్తుంది.",
+      "reviewed": true
+    },
+    "c.dirAsked": {
+      "english": "You asked in Telugu → Selvam reads it in Tamil",
+      "text": "మీరు తెలుగులో అడిగారు → సెల్వం తమిళంలో చదువుతాడు",
+      "reviewed": true
+    },
+    "c.dirAnswered": {
+      "english": "Selvam answered in Tamil → you read it in Telugu",
+      "text": "సెల్వం తమిళంలో సమాధానం ఇచ్చాడు → మీరు తెలుగులో చదువుతారు",
+      "reviewed": true
+    },
+    "c.invalidLink": {
+      "english": "This link is no longer valid. Please ask the garage for a new link.",
+      "text": "ఈ లింక్ ఇకపై చెల్లదు. దయచేసి కొత్త లింక్ కోసం గ్యారేజీని అడగండి.",
+      "reviewed": true
+    },
+    "c.openLinkAgain": {
+      "english": "Please open the link from the garage again",
+      "text": "దయచేసి గ్యారేజీ నుండి వచ్చిన లింక్‌ను మళ్ళీ తెరవండి",
+      "reviewed": true
+    },
+    "c.loading": {
+      "english": "Loading…",
+      "text": "లోడ్ అవుతోంది...",
+      "reviewed": true
+    },
+    "c.retry": {
+      "english": "Try again",
+      "text": "మళ్ళీ ప్రయత్నించండి",
+      "reviewed": true
+    },
+    "c.next": {
+      "english": "Next",
+      "text": "ముందుకు",
+      "reviewed": true
+    },
+    "c.sending": {
+      "english": "Sending…",
+      "text": "పంపుతున్నాం…",
+      "reviewed": true
+    },
+    "c.audioUnavailable": {
+      "english": "Audio unavailable, you can still read and confirm.",
+      "text": "ఆడియో రావడం లేదు. అయినా మీరు చదివి నిర్ధారించవచ్చు.",
+      "reviewed": true
+    },
+    "c.x_confirm_amount": {
+      "english": "Confirm {amount}",
+      "text": "{amount} నిర్ధారించండి",
+      "reviewed": true
+    },
+    "c.x_confirming": {
+      "english": "Confirming…",
+      "text": "నిర్ధారిస్తున్నాం…",
+      "reviewed": true
+    },
+    "c.x_preparing": {
+      "english": "Preparing…",
+      "text": "సిద్ధమవుతోంది...",
+      "reviewed": true
+    },
+    "t.rupees": {
+      "english": "rupees",
+      "tamil": "ரூபாய்",
+      "text": "రూపాయలు",
+      "reviewed": true
+    },
+    "t.paise": {
+      "english": "paise",
+      "tamil": "பைசா",
+      "text": "పైసలు",
+      "reviewed": true
+    },
+    "t.pieces": {
+      "english": "pcs",
+      "tamil": "எண்ணிக்கை",
+      "text": "పీసులు",
+      "reviewed": true
+    },
+    "t.budget": {
+      "english": "Your budget is {a}.",
+      "tamil": "உங்கள் பட்ஜெட் {a}.",
+      "text": "మీ బడ్జెట్ {a}.",
+      "reviewed": true
+    },
+    "t.readback": {
+      "english": "You selected: {items}. Total {total}. Tap the green button to confirm.",
+      "tamil": "நீங்கள் தேர்ந்தெடுத்த வேலைகள்: {items}. மொத்தம் {total}. உறுதி செய்ய பச்சை பொத்தானை அழுத்துங்கள்.",
+      "text": "మీరు ఎంచుకున్నవి: {items}. మొత్తం {total}. నిర్ధారించడానికి ఆకుపచ్చ బటన్ నొక్కండి.",
+      "reviewed": true
+    },
+    "t.confirmed": {
+      "english": "You confirmed work worth {a}.",
+      "tamil": "நீங்கள் {a} வேலைகளை உறுதி செய்தீர்கள்.",
+      "text": "మీరు {a} విలువైన పనులను నిర్ధారించారు.",
+      "reviewed": true
+    },
+    "t.greeting": {
+      "english": "Selvam has checked your vehicle. Tap to listen.",
+      "tamil": "செல்வம் உங்கள் வண்டியைப் பார்த்துவிட்டார். கேட்க பொத்தானை அழுத்துங்கள்.",
+      "text": "సెల్వం మీ బండిని చెక్ చేశాడు. వినడానికి నొక్కండి.",
+      "reviewed": true
+    },
+    "t.review_prompt": {
+      "english": "Review what I heard. Tap Confirm only if the selection and amount are correct.",
+      "tamil": "நான் கேட்டதைப் பாருங்கள். தேர்வும் தொகையும் சரியாக இருந்தால் மட்டும் பச்சை பொத்தானை அழுத்துங்கள்.",
+      "text": "నేను విన్నది చూడండి. ఎంపిక, మొత్తం సరిగ్గా ఉంటేనే ఆకుపచ్చ బటన్ నొక్కండి.",
+      "reviewed": true
+    },
+    "t.review_selection": {
+      "english": "Review your selection. Tap Confirm only if the selection and amount are correct.",
+      "tamil": "உங்கள் தேர்வைப் பாருங்கள். தேர்வும் தொகையும் சரியாக இருந்தால் மட்டும் பச்சை பொத்தானை அழுத்துங்கள்.",
+      "text": "మీ ఎంపికను చూడండి. ఎంపిక, మొత్తం సరిగ్గా ఉంటేనే ఆకుపచ్చ బటన్ నొక్కండి.",
+      "reviewed": true
+    },
+    "t.answer_label": {
+      "english": "Selvam's answer · machine-translated · spoken by Greenlight",
+      "tamil": "செல்வத்தின் பதில் · இயந்திர மொழிபெயர்ப்பு · குரல் Greenlight",
+      "text": "సెల్వం సమాధానం · మెషిన్ అనువాదం · Greenlight చదివి వినిపించింది",
+      "reviewed": true
+    },
+    "t.reason_chip": {
+      "english": "Selvam said · machine-translated",
+      "tamil": "செல்வம் சொன்னது · இயந்திர மொழிபெயர்ப்பு",
+      "text": "సెల్వం చెప్పాడు · మెషిన్ అనువాదం",
+      "reviewed": true
+    },
+    "t.stale": {
+      "english": "Something changed. Please review the new details.",
+      "tamil": "ஏதோ மாறிவிட்டது. புதிய விவரத்தைப் பாருங்கள்.",
+      "text": "ఏదో మారింది. దయచేసి కొత్త వివరాలను చూడండి.",
+      "reviewed": true
+    },
+    "t.urgent_chip": {
+      "english": "Mechanic marked this urgent",
+      "tamil": "மெக்கானிக் இதை அவசரம் என்று குறிப்பிட்டார்",
+      "text": "ఇది అర్జెంట్ అని మెకానిక్ చెప్పారు",
+      "reviewed": true
+    },
+    "t.machine_label": {
+      "english": "Machine-translated",
+      "tamil": "இயந்திர மொழிபெயர்ப்பு",
+      "text": "మెషిన్ అనువాదం",
+      "reviewed": true
+    },
+    "t.retry": {
+      "english": "Try again, or type instead.",
+      "tamil": "மீண்டும் முயலுங்கள், அல்லது தட்டச்சு செய்யுங்கள்.",
+      "text": "మళ్ళీ ప్రయత్నించండి లేదా టైప్ చేయండి.",
+      "reviewed": true
+    },
+    "t.ro_greeting": {
+      "english": "Murugan has checked your water purifier. Tap to listen.",
+      "text": "మురుగన్ మీ వాటర్ ప్యూరిఫైయర్‌ను చెక్ చేశాడు. వినడానికి నొక్కండి.",
+      "reviewed": true
+    },
+    "t.ro_answer_label": {
+      "english": "Murugan's answer · machine-translated · spoken by Greenlight",
+      "text": "మురుగన్ సమాధానం · మెషిన్ అనువాదం · Greenlight చదివి వినిపించింది",
+      "reviewed": true
+    },
+    "t.ro_reason_chip": {
+      "english": "Murugan said · machine-translated",
+      "text": "మురుగన్ చెప్పాడు · మెషిన్ అనువాదం",
+      "reviewed": true
+    },
+    "t.ro_urgent_chip": {
+      "english": "Technician marked this urgent",
+      "text": "ఇది అర్జెంట్ అని టెక్నీషియన్ చెప్పారు",
+      "reviewed": true
+    },
+    "r.title": {
+      "english": "Greenlight record",
+      "tamil": "Greenlight பதிவு",
+      "text": "Greenlight రికార్డు",
+      "reviewed": true
+    },
+    "r.receipt": {
+      "english": "Receipt",
+      "tamil": "ரசீது",
+      "text": "రసీదు",
+      "reviewed": true
+    },
+    "r.case_label": {
+      "english": "Case",
+      "tamil": "கேஸ்",
+      "text": "జాబ్",
+      "reviewed": true
+    },
+    "r.vehicle": {
+      "english": "Vehicle",
+      "tamil": "வண்டி",
+      "text": "బండి",
+      "reviewed": true
+    },
+    "r.made": {
+      "english": "Made {a}",
+      "tamil": "உருவாக்கப்பட்டது: {a}",
+      "text": "తయారైంది: {a}",
+      "reviewed": true
+    },
+    "r.confirmed_heading": {
+      "english": "Confirmed work",
+      "tamil": "உறுதி செய்யப்பட்ட வேலை",
+      "text": "నిర్ధారించిన పనులు",
+      "reviewed": true
+    },
+    "r.total": {
+      "english": "Total",
+      "tamil": "மொத்தம்",
+      "text": "మొత్తం",
+      "reviewed": true
+    },
+    "r.budget_fits": {
+      "english": "Budget {a}: the total fits",
+      "tamil": "பட்ஜெட் {a}: மொத்தம் பட்ஜெட்டுக்குள் உள்ளது",
+      "text": "బడ్జెట్ {a}: మొత్తం బడ్జెట్‌లో ఉంది",
+      "reviewed": true
+    },
+    "r.budget_over": {
+      "english": "Budget {a}: the total is over the budget",
+      "tamil": "பட்ஜெட் {a}: மொத்தம் பட்ஜெட்டை விட அதிகம்",
+      "text": "బడ్జెట్ {a}: మొత్తం బడ్జెట్ కంటే ఎక్కువ",
+      "reviewed": true
+    },
+    "r.later": {
+      "english": "Later",
+      "tamil": "பிறகு",
+      "text": "తరువాత",
+      "reviewed": true
+    },
+    "r.declined": {
+      "english": "Not doing",
+      "tamil": "வேண்டாம்",
+      "text": "వద్దు",
+      "reviewed": true
+    },
+    "r.pending": {
+      "english": "Needs confirming again (not in the total)",
+      "tamil": "மீண்டும் உறுதி செய்ய வேண்டும் (மொத்தத்தில் சேர்க்கப்படவில்லை)",
+      "text": "మళ్ళీ నిర్ధారించాలి (మొత్తంలో కలపలేదు)",
+      "reviewed": true
+    },
+    "r.history": {
+      "english": "Approval history",
+      "tamil": "அங்கீகார வரலாறு",
+      "text": "నిర్ధారణ చరిత్ర",
+      "reviewed": true
+    },
+    "r.rate_card": {
+      "english": "rate card",
+      "tamil": "விலைப் பட்டியலிலிருந்து",
+      "text": "రేట్ కార్డ్",
+      "reviewed": true
+    },
+    "r.mechanic_typed": {
+      "english": "mechanic typed",
+      "tamil": "மெக்கானிக் உள்ளிட்டது",
+      "text": "మెకానిక్ టైప్ చేశారు",
+      "reviewed": true
+    },
+    "r.urgent": {
+      "english": "Mechanic said: urgent",
+      "tamil": "மெக்கானிக் சொன்னது: அவசரம்",
+      "text": "మెకానిక్ చెప్పారు: అర్జెంట్",
+      "reviewed": true
+    },
+    "r.can_wait": {
+      "english": "Mechanic said: can wait",
+      "tamil": "மெக்கானிக் சொன்னது: காத்திருக்கலாம்",
+      "text": "మెకానిక్ చెప్పారు: ఆగవచ్చు",
+      "reviewed": true
+    },
+    "r.each": {
+      "english": "each",
+      "tamil": "ஒன்றுக்கு",
+      "text": "ఒక్కొక్కటి",
+      "reviewed": true
+    },
+    "r.confirmed_at": {
+      "english": "Confirmed {a} by customer tap",
+      "tamil": "{a} மணிக்கு வாடிக்கையாளர் தட்டி உறுதி செய்தார்",
+      "text": "కస్టమర్ ట్యాప్ చేసి నిర్ధారించారు ({a})",
+      "reviewed": true
+    },
+    "r.history_confirmed": {
+      "english": "{a} confirmed {b} by customer tap",
+      "tamil": "{a}: {b} மணிக்கு வாடிக்கையாளர் தட்டி உறுதி செய்தார்",
+      "text": "{a}: కస్టమర్ ట్యాప్ చేసి నిర్ధారించారు ({b})",
+      "reviewed": true
+    },
+    "r.voided_price": {
+      "english": ", voided {a} when price changed to {b}",
+      "tamil": "; விலை {b} ஆக மாறியதால் {a} மணிக்கு ரத்தானது",
+      "text": ", ధర {b}కి మారడంతో రద్దయింది ({a})",
+      "reviewed": true
+    },
+    "r.voided_qty": {
+      "english": ", voided {a} when quantity changed to {b}",
+      "tamil": "; எண்ணிக்கை {b} ஆக மாறியதால் {a} மணிக்கு ரத்தானது",
+      "text": ", సంఖ్య {b}కి మారడంతో రద్దయింది ({a})",
+      "reviewed": true
+    },
+    "r.voided_removed": {
+      "english": ", voided {a} when the item was removed",
+      "tamil": "; வேலை நீக்கப்பட்டதால் {a} மணிக்கு ரத்தானது",
+      "text": ", పని తీసేయడంతో రద్దయింది ({a})",
+      "reviewed": true
+    },
+    "r.voided_other": {
+      "english": ", voided {a} when the item details changed",
+      "tamil": "; வேலை விவரம் மாறியதால் {a} மணிக்கு ரத்தானது",
+      "text": ", పని వివరాలు మారడంతో రద్దయింది ({a})",
+      "reviewed": true
+    },
+    "r.updated_record": {
+      "english": "Updated record: {a} needs to confirm again",
+      "tamil": "புதுப்பிக்கப்பட்ட பதிவு: {a} மீண்டும் உறுதி செய்ய வேண்டும்",
+      "text": "రికార్డు మారింది: {a} మళ్ళీ నిర్ధారించాలి",
+      "reviewed": true
+    },
+    "r.someone": {
+      "english": "the customer",
+      "tamil": "வாடிக்கையாளர்",
+      "text": "కస్టమర్",
+      "reviewed": true
+    },
+    "r.check_sentence": {
+      "english": "Anyone can check this record at /verify",
+      "tamil": "இந்தப் பதிவை யார் வேண்டுமானாலும் /verify இல் சரிபார்க்கலாம்",
+      "text": "ఈ రికార్డును ఎవరైనా /verify లో చెక్ చేయవచ్చు",
+      "reviewed": true
+    },
+    "r.technical": {
+      "english": "Technical details",
+      "tamil": "தொழில்நுட்ப விவரங்கள்",
+      "text": "సాంకేతిక వివరాలు",
+      "reviewed": true
+    },
+    "r.t_entries": {
+      "english": "Entries in the record",
+      "tamil": "பதிவில் உள்ள உள்ளீடுகள்",
+      "text": "రికార్డులోని నమోదులు",
+      "reviewed": true
+    },
+    "r.t_code": {
+      "english": "Record code",
+      "tamil": "பதிவுக் குறியீடு",
+      "text": "రికార్డు కోడ్",
+      "reviewed": true
+    },
+    "r.t_head": {
+      "english": "Head hash",
+      "tamil": "கடைசி ஹாஷ்",
+      "text": "హెడ్ హాష్",
+      "reviewed": true
+    },
+    "r.t_genesis": {
+      "english": "Genesis hash",
+      "tamil": "தொடக்க ஹாஷ்",
+      "text": "జెనెసిస్ హాష్",
+      "reviewed": true
+    },
+    "r.t_method": {
+      "english": "Method",
+      "tamil": "முறை",
+      "text": "విధానం",
+      "reviewed": true
+    },
+    "r.share_intro": {
+      "english": "Greenlight record: work confirmed by tap — ",
+      "tamil": "Greenlight பதிவு: தட்டி உறுதி செய்த வேலை — ",
+      "text": "Greenlight రికార్డు: ట్యాప్ ద్వారా నిర్ధారించిన పని - ",
+      "reviewed": true
+    },
+    "r.share_total": {
+      "english": "Total",
+      "tamil": "மொத்தம்",
+      "text": "మొత్తం",
+      "reviewed": true
+    },
+    "r.share_later": {
+      "english": "Later:",
+      "tamil": "பிறகு:",
+      "text": "తరువాత:",
+      "reviewed": true
+    },
+    "r.share_pending": {
+      "english": "Waiting to be confirmed again:",
+      "tamil": "மீண்டும் உறுதி செய்யக் காத்திருக்கிறது:",
+      "text": "మళ్ళీ నిర్ధారించాల్సినవి:",
+      "reviewed": true
+    },
+    "r.share_code": {
+      "english": "Record code",
+      "tamil": "பதிவுக் குறியீடு",
+      "text": "రికార్డు కోడ్",
+      "reviewed": true
+    },
+    "r.a_print": {
+      "english": "Print or save as PDF",
+      "tamil": "அச்சிடு அல்லது PDF ஆக சேமி",
+      "text": "ప్రింట్ తీయండి లేదా PDFగా సేవ్ చేయండి",
+      "reviewed": true
+    },
+    "r.a_share": {
+      "english": "Share on WhatsApp",
+      "tamil": "WhatsApp-இல் பகிர்",
+      "text": "WhatsAppలో షేర్ చేయండి",
+      "reviewed": true
+    },
+    "r.a_copy": {
+      "english": "Copy summary",
+      "tamil": "சுருக்கத்தை நகலெடு",
+      "text": "సారాంశాన్ని కాపీ చేయండి",
+      "reviewed": true
+    },
+    "r.a_copied": {
+      "english": "Copied",
+      "tamil": "நகலெடுக்கப்பட்டது",
+      "text": "కాపీ అయింది",
+      "reviewed": true
+    },
+    "r.a_download": {
+      "english": "Download record (.json)",
+      "tamil": "பதிவைப் பதிவிறக்கு (.json)",
+      "text": "రికార్డును డౌన్‌లోడ్ చేయండి (.json)",
+      "reviewed": true
+    },
+    "r.a_verify": {
+      "english": "Verify this record",
+      "tamil": "இந்தப் பதிவைச் சரிபார்",
+      "text": "ఈ రికార్డును చెక్ చేయండి",
+      "reviewed": true
+    },
+    "r.a_back": {
+      "english": "Back",
+      "tamil": "பின்செல்",
+      "text": "వెనక్కి",
+      "reviewed": true
+    },
+    "r.a_working": {
+      "english": "Working…",
+      "tamil": "நடக்கிறது…",
+      "text": "పని జరుగుతోంది...",
+      "reviewed": true
+    },
+    "r.a_error": {
+      "english": "Something went wrong. Try again.",
+      "tamil": "ஏதோ தவறு நடந்தது. மீண்டும் முயலுங்கள்.",
+      "text": "ఏదో తప్పు జరిగింది. మళ్ళీ ప్రయత్నించండి.",
+      "reviewed": true
+    },
+    "r.a_loading": {
+      "english": "Loading the receipt…",
+      "tamil": "ரசீது திறக்கிறது…",
+      "text": "రసీదు లోడ్ అవుతోంది...",
+      "reviewed": true
+    },
+    "r.none_yet": {
+      "english": "Nothing has been confirmed yet. The receipt appears after the customer taps Confirm.",
+      "tamil": "இன்னும் எதுவும் உறுதி செய்யப்படவில்லை. வாடிக்கையாளர் \"உறுதி செய்\" அழுத்திய பிறகு ரசீது வரும்.",
+      "text": "ఇంకా ఏదీ నిర్ధారణ కాలేదు. కస్టమర్ నిర్ధారించండి బటన్ నొక్కిన తర్వాత రసీదు కనిపిస్తుంది.",
+      "reviewed": true
+    },
+    "r.sealed": {
+      "english": "Record sealed",
+      "tamil": "பதிவு முத்திரையிடப்பட்டது",
+      "text": "రికార్డు సీల్ అయింది",
+      "reviewed": true
+    },
+    "r.approved_by": {
+      "english": "Approved by the customer's own confirm tap",
+      "tamil": "வாடிக்கையாளரின் சொந்த \"உறுதி செய்\" தட்டலால் அங்கீகரிக்கப்பட்டது",
+      "text": "కస్టమర్ స్వయంగా నిర్ధారించండి బటన్ నొక్కి ఆమోదించారు",
+      "reviewed": true
+    },
+    "r.fingerprint": {
+      "english": "Fingerprint",
+      "tamil": "கைரேகைக் குறியீடு",
+      "text": "వేలిముద్ర కోడ్",
+      "reviewed": true
+    },
+    "r.copy_fp": {
+      "english": "Copy fingerprint",
+      "tamil": "குறியீட்டை நகலெடு",
+      "text": "కోడ్ కాపీ చేయండి",
+      "reviewed": true
+    },
+    "r.fp_copied": {
+      "english": "Fingerprint copied",
+      "tamil": "குறியீடு நகலெடுக்கப்பட்டது",
+      "text": "కోడ్ కాపీ అయింది",
+      "reviewed": true
+    },
+    "r.check_fp": {
+      "english": "Check it at /verify",
+      "tamil": "/verify இல் சரிபார்க்கவும்",
+      "text": "/verify లో చెక్ చేయండి",
+      "reviewed": true
+    },
+    "r.short_note": {
+      "english": "A tamper-evident record of what was approved. Not a bill or a contract.",
+      "tamil": "அங்கீகரிக்கப்பட்டதன் மாற்றம் கண்டறியக்கூடிய பதிவு. இது பில் அல்லது ஒப்பந்தம் அல்ல.",
+      "text": "ఏమి ఆమోదించారో చూపే రికార్డు. ఎవరైనా మార్చితే తెలిసిపోతుంది. ఇది బిల్లు కాదు, ఒప్పందం కాదు.",
+      "reviewed": true
+    },
+    "r.disclaimer": {
+      "english": "This is a tamper-evident record of what the customer authorised by tapping Confirm. If an entry were changed after the fact, verification fails. Removing the most recent entries cannot be detected without an external reference. It is not a bill, an invoice, a contract or proof of payment.",
+      "text": "కస్టమర్ నిర్ధారించండి బటన్ నొక్కి ఏమి అనుమతించారో చూపే రికార్డు ఇది; ఎవరైనా మార్చితే తెలిసిపోతుంది. ఏదైనా ఎంట్రీని తర్వాత మార్చితే, చెక్ చేసినప్పుడు సరిపోలదు. అయితే బయటి ఆధారం లేకుండా, చివరి ఎంట్రీలను తీసేస్తే గుర్తించలేరు. ఇది బిల్లు, ఇన్వాయిస్, ఒప్పందం లేదా చెల్లింపు రుజువు కాదు.",
+      "reviewed": true
+    },
+    "r.privacy": {
+      "english": "The record file contains the conversation text. Share it only with people you trust.",
+      "text": "రికార్డు ఫైల్‌లో సంభాషణ టెక్స్ట్ ఉంటుంది. మీరు నమ్మే వారికి మాత్రమే షేర్ చేయండి.",
+      "reviewed": true
+    },
+    "r.ro_vehicle": {
+      "english": "Water purifier",
+      "text": "వాటర్ ప్యూరిఫైయర్",
+      "reviewed": true
+    },
+    "r.ro_urgent": {
+      "english": "Technician said: urgent",
+      "text": "టెక్నీషియన్ చెప్పారు: అర్జెంట్",
+      "reviewed": true
+    }
+  }
+}

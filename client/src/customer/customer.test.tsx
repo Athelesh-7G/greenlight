@@ -165,3 +165,80 @@ describe('B11 phone stepper (Findings, Ask, Choose, Review, Confirmed)', () => {
     expect(stepIndex('review', v)).toBe(3);
   });
 });
+
+describe('finale Phase 1 (bug 3): a reason that could not be translated is said, never hidden or faked', () => {
+  it('reason_pending shows the bilingual "not available yet" line; a translated reason does not', async () => {
+    const { ItemRow } = await import('./CustomerApp.tsx');
+    const item = reviewView().items[0]!;
+    const { container, rerender } = render(<ItemRow item={{ ...item, reason: null, reason_pending: true }} locale="hi" showReason />);
+    const line = container.querySelector('[data-reason-pending]');
+    expect(line?.textContent).toContain('सेल्वम का कारण अभी उपलब्ध नहीं है');
+    expect(line?.textContent).toContain("Selvam's reason is not available yet");
+    rerender(<ItemRow item={{ ...item, reason: null, reason_pending: false }} locale="hi" showReason />);
+    expect(container.querySelector('[data-reason-pending]')).toBeNull();
+  });
+});
+
+describe('finale Phase 1 (fix 6): Deepak\'s unsent question survives a refresh', () => {
+  afterEach(() => {
+    sessionStorage.clear();
+    vi.unstubAllGlobals();
+  });
+  it('restores the words (intent re-read by rules only), sends with the stored command id, then clears; other cases never see it', async () => {
+    const { SpeakPanel } = await import('./CustomerApp.tsx');
+    const { loadDraft, saveDraft } = await import('../lib/drafts.ts');
+    saveDraft('customer', 'ref-a', 'speak:ask', { text: 'ब्रेक अभी बदलना ज़रूरी है क्या?', draft_id: 'd-1', send_cmd: 'cmd-q-1' });
+    const bodies: Array<{ url: string; body: Record<string, unknown> }> = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      bodies.push({ url, body: init?.body ? JSON.parse(String(init.body)) : {} });
+      return new Response(JSON.stringify(url.includes('/understand') ? { intent: { kind: 'question' } } : { ok: true, duplicate: true, view: null }), { status: 200 });
+    }));
+    const other = render(<SpeakPanel locale="en" onSelection={() => {}} onBudget={async () => {}} scope="ref-b" />);
+    expect(screen.queryByDisplayValue('ब्रेक अभी बदलना ज़रूरी है क्या?')).toBeNull();
+    other.unmount();
+    render(<SpeakPanel locale="en" onSelection={() => {}} onBudget={async () => {}} scope="ref-a" />);
+    expect(screen.getByDisplayValue('ब्रेक अभी बदलना ज़रूरी है क्या?')).toBeTruthy();
+    const send = await screen.findByRole('button', { name: /Send/ }, { timeout: 2000 });
+    expect(bodies.every((b) => b.url === '/api/me/understand')).toBe(true); // restoring calls no provider
+    fireEvent.click(send);
+    await vi.waitFor(() => expect(bodies.some((b) => b.url === '/api/me/questions')).toBe(true));
+    expect(bodies.find((b) => b.url === '/api/me/questions')!.body).toMatchObject({ command_id: 'cmd-q-1', draft_id: 'd-1' });
+    await vi.waitFor(() => expect(loadDraft('customer', 'ref-a', 'speak:ask')).toBeNull());
+  });
+});
+
+// Finale Phase 4 D1: Selvam's answer arrived (it was in /api/me) while Deepak's ACTIVE selection held the phone on the
+// Review screen, which never drew the questions; the answer was invisible until the selection changed.
+describe('finale Phase 4 D1: an answer is visible on every step the phone can be held on', () => {
+  const answered = (): ReturnType<typeof reviewView> =>
+    reviewView({
+      questions: [
+        {
+          question_id: 'q-d1',
+          at: '2026-12-07T10:00:00Z',
+          text: 'बैटरी में क्या दिक्कत है?',
+          status: 'answered',
+          provenance: [],
+          gloss: null,
+          answers: [{ answer_id: 'a-d1', at: '2026-12-07T10:01:00Z', text: 'नहीं, नहीं, कोई बात नहीं, कुछ नहीं। लेकिन battery dead है, बस।', label: { text: 'सेल्वम का जवाब', en: "Selvam's answer" }, has_audio: false, provenance: null, gloss: null }],
+        },
+      ],
+    });
+  it('Review (forced while the selection is ACTIVE) shows the question and the answer, and the confirm bar stays', () => {
+    const { container } = render(<ReviewScreen view={answered()} locale="hi" connection="live" busy={false} onConfirm={vi.fn()} onChange={() => undefined} />);
+    expect(container.textContent).toContain('battery dead है');
+    expect(container.textContent).toContain('बैटरी में क्या दिक्कत है?');
+    // the confirm bar is still the last block of the screen (sticky at the bottom)
+    expect(container.querySelector('section.screen')!.lastElementChild!.className).toContain('confirm-bar');
+  });
+  it('Choose (forced on a stale selection or a re-confirmation) shows the answer too', async () => {
+    const { ChooseScreen } = await import('./CustomerApp.tsx');
+    const { container } = render(<ChooseScreen view={answered()} locale="hi" preset={null} go={() => undefined} review={() => undefined} />);
+    expect(container.textContent).toContain('battery dead है');
+    expect(container.querySelector('section.screen')!.lastElementChild!.className).toContain('action-bar');
+  });
+  it('the Review screen without questions is unchanged (no empty block)', () => {
+    const { container } = render(<ReviewScreen view={reviewView()} locale="hi" connection="live" busy={false} onConfirm={vi.fn()} onChange={() => undefined} />);
+    expect(container.querySelector('#q-title')).toBeNull();
+  });
+});

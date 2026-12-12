@@ -115,8 +115,10 @@ export function useLiveView<V extends { revision: number }>(fetchUrl: string, st
       delay = 1000;
       connect();
     };
+    // Finale Phase 1 (bug 7): a named handler, so unmount removes it (an inline one was never removed).
+    const offline = () => setConnection('reconnecting');
     window.addEventListener('online', online);
-    window.addEventListener('offline', () => setConnection('reconnecting'));
+    window.addEventListener('offline', offline);
     return () => {
       stopped = true;
       es?.close();
@@ -124,6 +126,7 @@ export function useLiveView<V extends { revision: number }>(fetchUrl: string, st
       window.clearTimeout(grace);
       stopPolling();
       window.removeEventListener('online', online);
+      window.removeEventListener('offline', offline);
     };
   }, [streamUrl, refetch, accept]);
 

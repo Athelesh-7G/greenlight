@@ -23,7 +23,7 @@ const OpenCase = z.strictObject({
   garage_name: z.string().max(200).optional(),
   vehicle_label: z.string().trim().min(1).max(80).optional(),
   /** Language of translated content and spoken audio for the customer (default hi). */
-  customer_language: z.enum(['hi', 'en', 'ta']).optional(),
+  customer_language: z.enum(['hi', 'en', 'ta', 'te']).optional(),
   customer_name: z.string().trim().min(1).max(60).optional(),
   customer_name_ta: z.string().trim().min(1).max(60).optional(),
 });
@@ -47,6 +47,8 @@ const ProposeItem = z.strictObject({
   original_transcript: Text.optional(),
   urgency: Urgency,
   urgency_source_phrase: Text.optional(),
+  /** DEC-300 (additive): the MECHANIC_TURN holding the spoken command whose words contain urgency_source_phrase; source must be 'stt'. */
+  urgency_turn_id: z.string().regex(/^[A-Za-z0-9_.:-]{1,128}$/).optional(),
   provider: z.string().max(200).optional(),
   turn_id: z.string().regex(/^[A-Za-z0-9_.:-]{1,128}$/).optional(),
   finding_id: z.string().max(160).optional(),
@@ -65,13 +67,15 @@ const EditItem = z.strictObject({
     key: z.string().min(1).max(64).optional(),
     urgency: Urgency.optional(),
     urgency_source_phrase: Text.optional(),
+    /** DEC-300 (additive): see ProposeItem.urgency_turn_id. */
+    urgency_turn_id: z.string().regex(/^[A-Za-z0-9_.:-]{1,128}$/).optional(),
     source_phrase: Text.optional(),
   }),
   corrected_transcript: Text.optional(),
   provider: z.string().max(200).optional(),
 });
 
-const RemoveItem = z.strictObject({ ...base, type: z.literal('remove_item'), actor: z.literal('mechanic'), source: z.enum(['tap', 'typed']), item_id: ItemId, expected_version: Num.optional() });
+const RemoveItem = z.strictObject({ ...base, type: z.literal('remove_item'), actor: z.literal('mechanic'), source: z.enum(['tap', 'typed', 'stt']), item_id: ItemId, expected_version: Num.optional() });
 const SendItems = z.strictObject({ ...base, type: z.literal('send_items'), actor: z.literal('mechanic'), source: z.literal('tap'), item_ids: z.array(ItemId).optional() });
 const SetBudget = z.strictObject({ ...base, type: z.literal('set_budget'), actor: z.enum(['customer', 'mechanic']), source: z.enum(['tap', 'typed', 'stt', 'rules']), budget_paise: Num, provider: z.string().max(200).optional() });
 const ProposeSelection = z.strictObject({
@@ -126,7 +130,7 @@ const AskQuestion = z.strictObject({
   provider: z.string().max(200).optional(),
   original_transcript: Text.optional(),
   translated_text: z.string().max(4000).nullable().optional(),
-  target_language: z.enum(['hi', 'ta', 'en']).optional(),
+  target_language: z.enum(['hi', 'ta', 'en', 'te']).optional(),
   translation_status: z.enum(['ok', 'rejected', 'failed']).optional(),
   /** B6 (additive, evidence only): recorded or live origin of the STT and translation results. */
   provenance: ProvenanceList.optional(),
@@ -140,7 +144,7 @@ const SendAnswer = z.strictObject({
   /** The mechanic's own corrected transcript (Tamil); GL-18. */
   corrected_text: NonBlank,
   translated_text: NonBlank,
-  target_language: z.enum(['hi', 'ta', 'en']),
+  target_language: z.enum(['hi', 'ta', 'en', 'te']),
   translation_label: z.literal('machine_translated'),
   provider: z.string().max(200).optional(),
   question_id: z.string().max(128).optional(),
@@ -163,7 +167,7 @@ const RecordTurn = z.strictObject({
   provider: z.string().max(200).optional(),
   provenance: ProvenanceList.optional(),
 });
-const DismissFinding = z.strictObject({ ...base, type: z.literal('dismiss_finding'), actor: z.literal('mechanic'), source: z.literal('tap'), turn_id: z.string().max(128), finding_id: z.string().max(160), text: Text });
+const DismissFinding = z.strictObject({ ...base, type: z.literal('dismiss_finding'), actor: z.literal('mechanic'), source: z.enum(['tap', 'stt']), turn_id: z.string().max(128), finding_id: z.string().max(160), text: Text });
 const RecordReasonTranslation = z.strictObject({
   ...base,
   type: z.literal('record_reason_translation'),
@@ -173,7 +177,7 @@ const RecordReasonTranslation = z.strictObject({
   source_text: Text,
   sent_text: Text,
   translated_text: z.string().max(4000).nullable(),
-  target_language: z.enum(['hi', 'ta', 'en']),
+  target_language: z.enum(['hi', 'ta', 'en', 'te']),
   status: z.enum(['ok', 'rejected', 'failed']),
   detail: z.string().max(300).nullable(),
   model: z.string().max(60),

@@ -4,18 +4,20 @@ import type { CustomerView } from '../../../server/view-types.ts';
 export function reviewView(overrides: Partial<CustomerView> = {}, status: 'ACTIVE' | 'STALE' | 'CONFIRMED' = 'ACTIVE'): CustomerView {
   return {
     role: 'customer',
+    case_ref: 'c0ffee0123456789',
     mode: 'live',
     scenario_id: null,
     has_receipt: false,
+    confirm_hash: null,
     revision: 9,
     vehicle_label: 'Demo bike',
     language: 'hi',
     budget_paise: 70000,
     budget: { text: 'आपका बजट 700 रुपये है।', en: 'Your budget is 700 rupees.' },
     items: [
-      { item_id: 'b', version: 1, key: 'brake_pad_set', label: 'ब्रेक पैड सेट', label_en: 'Brake pad set (front)', qty: 1, unit_price_paise: 45000, price_paise: 45000, price_display: '₹450', urgency_chip: { text: 'मैकेनिक ने इसे ज़रूरी बताया', en: 'Mechanic marked this urgent' }, state: 'SENT', selectable: true, previous_price_paise: null, previous_price_display: null, reason: null, line_en: 'x', has_audio: true },
-      { item_id: 'c', version: 1, key: 'chain_set', label: 'चेन सेट', label_en: 'Chain set', qty: 1, unit_price_paise: 12000, price_paise: 12000, price_display: '₹120', urgency_chip: null, state: 'SENT', selectable: true, previous_price_paise: null, previous_price_display: null, reason: null, line_en: 'x', has_audio: true },
-      { item_id: 'h', version: 1, key: 'horn', label: 'हॉर्न', label_en: 'Horn', qty: 1, unit_price_paise: 25000, price_paise: 25000, price_display: '₹250', urgency_chip: null, state: 'SENT', selectable: true, previous_price_paise: null, previous_price_display: null, reason: null, line_en: 'x', has_audio: true },
+      { item_id: 'b', version: 1, key: 'brake_pad_set', label: 'ब्रेक पैड सेट', label_en: 'Brake pad set (front)', qty: 1, unit_price_paise: 45000, price_paise: 45000, price_display: '₹450', urgency_chip: { text: 'मैकेनिक ने इसे ज़रूरी बताया', en: 'Mechanic marked this urgent' }, state: 'SENT', selectable: true, previous_price_paise: null, previous_price_display: null, reason: null, reason_pending: false, line_en: 'x', has_audio: true },
+      { item_id: 'c', version: 1, key: 'chain_set', label: 'चेन सेट', label_en: 'Chain set', qty: 1, unit_price_paise: 12000, price_paise: 12000, price_display: '₹120', urgency_chip: null, state: 'SENT', selectable: true, previous_price_paise: null, previous_price_display: null, reason: null, reason_pending: false, line_en: 'x', has_audio: true },
+      { item_id: 'h', version: 1, key: 'horn', label: 'हॉर्न', label_en: 'Horn', qty: 1, unit_price_paise: 25000, price_paise: 25000, price_display: '₹250', urgency_chip: null, state: 'SENT', selectable: true, previous_price_paise: null, previous_price_display: null, reason: null, reason_pending: false, line_en: 'x', has_audio: true },
     ],
     options: { kind: 'no_budget' },
     selection: {

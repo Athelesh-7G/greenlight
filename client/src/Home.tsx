@@ -1,30 +1,42 @@
-// B9 home: what Greenlight is (a two-sided repair dialogue and explicit-consent protocol for India's two-wheeler
-// garages), who it serves, and the product in five beats, all in the first screen; then the problem, how it works in
-// four steps, and a record anyone can verify. Only verified, scoped figures (docs/CLAIMS.md). No remote asset.
+// Home (DEC-385): the voice-first consent layer, its wedges (garage and RO live; electrician and plumber next), the
+// actions and the animation in the first screen; then a proof strip, the problem, voice and tap, how it works, and a
+// record anyone can verify. Only claims the code supports (docs/CLAIMS.md). No remote asset.
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { FOOTER_CREDIT, HOSTED_DEMO_LABEL, HOSTED_DEMO_TITLE, HOSTED_DEMO_URL, hostedDemoLink, REPO_URL } from '../../config/branding.ts';
-import { DISCLAIMER } from '../../src/render/receipt.ts';
 import { Icon, type IconName } from './ui/Icon.tsx';
 import { AppBar } from './ui/components.tsx';
 import { HeroDemo } from './ui/HeroDemo.tsx';
 import { Mark } from './ui/Wordmark.tsx';
 
-export const EYEBROW = "An explicit-consent protocol for India's two-wheeler garages";
-export const HEADLINE = 'India runs on two wheels. Repair conversations need to work both ways.';
-export const PROBLEM = "A repair is often agreed in a language one side doesn't fully share: a finding, a nod, a price and a guess.";
-export const PRODUCT_LINE = PROBLEM;
-export const BENEFITS: ReadonlyArray<{ icon: IconName; who: string; text: string }> = [
-  { icon: 'wrench', who: 'The mechanic', text: 'explains findings and reasons in his own language.' },
-  { icon: 'user', who: 'The rider', text: 'understands, asks questions, chooses within a budget and approves exact work.' },
-  { icon: 'receipt', who: 'The garage', text: 'keeps a structured record of what was discussed and authorised.' },
+export const HEADLINE = "The voice-first consent layer for Bharat's service jobs.";
+export const SUBHEAD = "Explain in your language. Hear in theirs. Every choice priced by rules, confirmed by the customer's own tap, and sealed in a record anyone can verify.";
+export const BENEFITS: ReadonlyArray<{ icon: IconName; title: string; text: string }> = [
+  { icon: 'wrench', title: 'Hands-free for the mechanic or technician', text: 'Keeps listening while hands are busy. Speak findings and commands; a tap sends and sets prices.' },
+  { icon: 'user', title: 'Understood by the customer', text: 'Hears the reasons in Hindi or Telugu, asks by voice, chooses within a budget.' },
+  { icon: 'receipt', title: 'Confirmed by tap, proven by record', text: "Only the customer's tap authorises work. Anyone can verify the record." },
 ];
+export const OPEN_LIVE_RO = 'Open the live RO service';
+export interface EntryCard {
+  readonly key: 'live-garage' | 'live-ro';
+  readonly href: string;
+  readonly title: string;
+  readonly icon: IconName;
+}
+/** DEC-236: the two Live entries of equal weight (garage first), only on a Live server with GL_DOMAIN_RO=1; else null. */
+export function entryCards(live: LiveState): EntryCard[] | null {
+  if (live.kind !== 'known' || live.mode !== 'live' || !live.domainRo) return null;
+  return [
+    { key: 'live-garage', href: '/garage', title: OPEN_LIVE_GARAGE, icon: 'wrench' },
+    { key: 'live-ro', href: '/garage?domain=ro', title: OPEN_LIVE_RO, icon: 'wrench' },
+  ];
+}
 
 /** The repository README, copied into the client build (client/vite.config.ts), so it works offline and keyless. */
 const README_URL = '/README.md';
 
-const PublicConfig = z.object({ liveAvailable: z.boolean(), mode: z.enum(['live', 'sample']).optional(), sampleEnabled: z.boolean().optional(), liveDemoUrl: z.string().nullable().optional() });
-type LiveState = { kind: 'checking' } | { kind: 'known'; liveAvailable: boolean; mode: 'live' | 'sample'; sampleEnabled: boolean; liveDemoUrl: string | null } | { kind: 'unreachable' };
+const PublicConfig = z.object({ liveAvailable: z.boolean(), mode: z.enum(['live', 'sample']).optional(), sampleEnabled: z.boolean().optional(), liveDemoUrl: z.string().nullable().optional(), domainRo: z.literal(true).optional() });
+export type LiveState = { kind: 'checking' } | { kind: 'known'; liveAvailable: boolean; mode: 'live' | 'sample'; sampleEnabled: boolean; liveDemoUrl: string | null; domainRo?: boolean } | { kind: 'unreachable' };
 
 function useLiveState(initialLive: boolean | null): LiveState {
   const [state, setState] = useState<LiveState>(initialLive === null ? { kind: 'checking' } : { kind: 'known', liveAvailable: initialLive, mode: initialLive ? 'live' : 'sample', sampleEnabled: !initialLive, liveDemoUrl: null });
@@ -35,7 +47,7 @@ function useLiveState(initialLive: boolean | null): LiveState {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const parsed = PublicConfig.parse(await res.json());
         const url = parsed.liveDemoUrl && /^https:\/\//.test(parsed.liveDemoUrl) ? parsed.liveDemoUrl : null;
-        if (!cancelled) setState({ kind: 'known', liveAvailable: parsed.liveAvailable, mode: parsed.mode ?? (parsed.liveAvailable ? 'live' : 'sample'), sampleEnabled: parsed.sampleEnabled ?? !parsed.liveAvailable, liveDemoUrl: url });
+        if (!cancelled) setState({ kind: 'known', liveAvailable: parsed.liveAvailable, mode: parsed.mode ?? (parsed.liveAvailable ? 'live' : 'sample'), sampleEnabled: parsed.sampleEnabled ?? !parsed.liveAvailable, liveDemoUrl: url, ...(parsed.domainRo ? { domainRo: true } : {}) });
       })
       .catch(() => {
         if (!cancelled) setState({ kind: 'unreachable' });
@@ -47,40 +59,57 @@ function useLiveState(initialLive: boolean | null): LiveState {
   return state;
 }
 
-/** Exactly two verified, scoped proof points (A1); sources in docs/CLAIMS.md. */
-const EVIDENCE = [
-  {
-    figure: '28,24,79,760',
-    text: 'two-wheelers registered in India (about 28.25 crore, electric and ICE combined), Vahan data as of 4 Dec 2024.',
-    scope: 'A registration count, not active vehicles, riders, garages or a market size.',
-    source: 'Lok Sabha Unstarred Q.2303, answered 10 Dec 2024',
-  },
-  {
-    figure: '121',
-    text: 'languages with 10,000 or more speakers in Census 2011: 22 scheduled and 99 non-scheduled.',
-    scope: 'A Census classification, not the languages Greenlight supports.',
-    source: 'Census of India 2011, Language (Paper 1 of 2018), C-16 general note',
-  },
-];
+/** Proof strip: each line is checkable in the repository (docs/CLAIMS.md, LICENSE). */
+const PROOF = ['Tamil · Hindi · Telugu · English', 'Garage and RO service live', 'Rules price the work, never AI', 'Open source, MIT'];
 
 const PROBLEM_COLS: ReadonlyArray<{ title: string; text: string }> = [
-  { title: "Why it's a problem", text: 'The findings are explained in one language and heard in another. The rider nods to a price he only half follows; afterwards nobody holds a clear record of what was agreed.' },
-  { title: "Who it's for", text: 'The mechanic who explains the work, the rider who decides what to fix and what to pay for, and the garage that wants a clear record of both.' },
-  { title: 'What changes', text: 'Findings the rider understands in his language, questions that travel both ways, an explicit choice within a budget, and a record anyone can verify.' },
+  { title: "Why it's a problem", text: 'The mechanic explains in one language; the customer hears another. A nod becomes a price only half understood, and afterwards nobody holds a clear record of what was agreed.' },
+  { title: "Who it's for", text: 'Mechanics and technicians who explain the work, customers who decide what to fix and what to pay, and service businesses that want a clear record of both.' },
+  { title: 'What changes', text: "Findings understood in the customer's language, questions that travel both ways, an explicit choice within a budget, and a record anyone can verify." },
+];
+
+const VOICE_CARDS: ReadonlyArray<{ icon: IconName; title: string; text: string }> = [
+  { icon: 'mic', title: 'Always listening, never in the way', text: 'Once started, it keeps listening while hands are busy and pauses while the app is speaking. Say “stop listening” or tap; it also stops after 20 minutes without a command. Audio is not stored.' },
+  { icon: 'chat', title: "Say it, don't tap it", text: 'Choose work, move between screens, accept findings and start a question by voice, with commands in Tamil, Hindi or English. A Telugu customer listens and asks questions in Telugu.' },
+  { icon: 'check', title: 'Tap where it counts', text: 'Sending and confirming are always a deliberate tap, because consent must be.' },
 ];
 
 const STEPS: ReadonlyArray<{ who: 'mechanic' | 'customer' | 'conversation' | 'consent'; icon: IconName; title: string; text: string }> = [
-  { who: 'mechanic', icon: 'mic', title: 'The mechanic explains', text: 'Selvam speaks Tamil or Tanglish, reviews his transcript and findings, and shares the repair reasons and rate-card items.' },
-  { who: 'customer', icon: 'phone', title: 'The customer understands and asks', text: 'Deepak hears the explanation in Hindi, with English, reviews the work and asks questions in Hindi. His question reaches Selvam in Tamil.' },
-  { who: 'conversation', icon: 'chat', title: 'The mechanic replies', text: "Selvam answers in Tamil and checks the answer's Tamil read-back before it goes. Deepak receives the reply in Hindi." },
-  { who: 'consent', icon: 'check', title: 'The customer chooses and confirms', text: 'Deepak chooses work within a budget, reviews the exact items, prices and versions, and confirms with his own tap. The decision is recorded and can be verified.' },
+  { who: 'mechanic', icon: 'mic', title: 'The mechanic explains', text: 'The mechanic or technician speaks Tamil or Tanglish, reviews the transcript and findings, accepts them by tap or voice, and shares the reasons and rate-card items.' },
+  { who: 'customer', icon: 'phone', title: 'The customer understands and asks', text: 'The customer hears the explanation in Hindi or Telugu, with English, reviews the work and asks questions by voice. Each question reaches the mechanic or technician in Tamil.' },
+  { who: 'conversation', icon: 'chat', title: 'The reply comes back', text: "The mechanic or technician answers in Tamil and checks the answer's Tamil read-back before it goes. The customer receives the reply in their own language." },
+  { who: 'consent', icon: 'check', title: 'The customer chooses and confirms', text: 'The customer chooses work within a budget, reviews the exact items, prices and versions, and confirms with their own tap. The decision is recorded and can be verified.' },
 ];
+
+export interface HeroCta {
+  readonly key: 'live-garage' | 'open-sample';
+  readonly href: string;
+  readonly label: string;
+  readonly icon: IconName;
+  readonly variant: 'primary' | 'secondary';
+}
+export const OPEN_LIVE_GARAGE = 'Open the live garage';
+
+/** The hero's actions. Batch G (G1, DEC-200; was F2, DEC-198): on a Live server "Open the Live garage", with
+ * "Explore the demo" beside it only when the Guided demo is enabled (GL_SAMPLE_ENABLED=1; /sample is a 404 otherwise).
+ * The keyless app, or while the mode is unknown: only "Explore the demo", as before. */
+export function heroCtas(live: LiveState): HeroCta[] {
+  const isLive = live.kind === 'known' && live.mode === 'live';
+  const sampleOn = live.kind !== 'known' || live.sampleEnabled;
+  const demo = (variant: HeroCta['variant']): HeroCta => ({ key: 'open-sample', href: '/sample', label: 'Go to the guided demo', icon: 'play', variant });
+  if (!isLive) return sampleOn ? [demo('primary')] : [];
+  const out: HeroCta[] = [{ key: 'live-garage', href: '/garage', label: OPEN_LIVE_GARAGE, icon: 'wrench', variant: 'primary' }];
+  if (sampleOn) out.push(demo('secondary'));
+  return out;
+}
 
 export function Home({ initialLive }: { initialLive: boolean | null }) {
   const live = useLiveState(initialLive);
   const hostedDemo = hostedDemoLink(HOSTED_DEMO_URL, typeof window === 'undefined' ? '' : window.location.origin);
-  const sampleOn = live.kind !== 'known' || live.sampleEnabled;
-  const isLive = live.kind === 'known' && live.mode === 'live';
+  const entries = entryCards(live);
+  const all = heroCtas(live);
+  const open = entries ?? all.filter((c) => c.key === 'live-garage').map((c) => ({ key: c.key, href: c.href, title: c.label, icon: c.icon }));
+  const demo = all.find((c) => c.key === 'open-sample');
   return (
     <>
       <AppBar>
@@ -97,58 +126,73 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
             ))}
           </div>
           <div className="hero-copy">
-            <p className="hero-eyebrow">{EYEBROW}</p>
+            <ul className="wedges" aria-label="Services">
+              <li className="wedge wedge-live">
+                Garage <span>Live</span>
+              </li>
+              <li className="wedge wedge-live">
+                RO service <span>Live</span>
+              </li>
+              <li className="wedge">
+                Electrician <span className="roadmap-tag">Next</span>
+              </li>
+              <li className="wedge">
+                Plumber <span className="roadmap-tag">Next</span>
+              </li>
+            </ul>
             <h1 id="hero-title">{HEADLINE}</h1>
-            <p className="hero-lede">{PROBLEM}</p>
+            <p className="hero-lede">{SUBHEAD}</p>
             <ul className="hero-benefits">
               {BENEFITS.map((b) => (
-                <li key={b.who}>
+                <li key={b.title}>
                   <span className="hero-benefit-icon" aria-hidden="true">
                     <Icon name={b.icon} size={18} />
                   </span>
                   <span>
-                    <strong>{b.who}</strong> {b.text}
+                    <strong>{b.title}</strong>
+                    <span>{b.text}</span>
                   </span>
                 </li>
               ))}
             </ul>
-            <div className="hero-ctas">
-              {sampleOn ? (
-                <a className="button primary large" href="/sample" data-action="open-sample">
-                  <Icon name="play" />
-                  <span>Explore the demo</span>
-                </a>
-              ) : (
-                isLive && (
-                  <a className="button primary large" href="/garage">
-                    <Icon name="wrench" />
-                    <span>Open the garage workspace</span>
+            <div className="hero-actions">
+              <div className="hero-ctas">
+                {open.map((e) => (
+                  <a key={e.key} className="button primary" href={e.href} data-action={e.key}>
+                    <Icon name={e.icon} size={18} />
+                    <span>{e.title}</span>
                   </a>
-                )
-              )}
-              <a className="button quiet large" href="#how">
-                <span>See how it works</span>
-                <Icon name="arrow-right" />
-              </a>
+                ))}
+                {demo && (
+                  <a className={`button ${demo.variant} hero-row-start`} href={demo.href} data-action={demo.key}>
+                    <Icon name={demo.icon} size={18} />
+                    <span>{demo.label}</span>
+                  </a>
+                )}
+                <a className={`button secondary${demo ? '' : ' hero-row-start'}`} href="#how">
+                  <span>See how it works</span>
+                  <Icon name="arrow-right" size={18} />
+                </a>
+              </div>
+              <p className="hero-links">
+                <a className="button quiet" href={REPO_URL} target="_blank" rel="noopener noreferrer" data-action="view-code">
+                  <Icon name="github" size={18} />
+                  <span>View on GitHub</span>
+                </a>
+                {hostedDemo && (
+                  <a className="button quiet" href={hostedDemo} target="_blank" rel="noopener noreferrer" data-action="hosted-demo" title={HOSTED_DEMO_TITLE}>
+                    <Icon name="link" size={18} />
+                    <span>{HOSTED_DEMO_LABEL}</span>
+                  </a>
+                )}
+                {live.kind === 'known' && live.liveDemoUrl && (
+                  <a className="button quiet" href={live.liveDemoUrl} target="_blank" rel="noopener noreferrer" data-action="open-live">
+                    <Icon name="bolt" size={18} />
+                    <span>Live demo</span>
+                  </a>
+                )}
+              </p>
             </div>
-            <p className="hero-links">
-              <a href={REPO_URL} target="_blank" rel="noopener noreferrer" data-action="view-code">
-                <Icon name="github" size={18} />
-                <span>View the code on GitHub</span>
-              </a>
-              {hostedDemo && (
-                <a href={hostedDemo} target="_blank" rel="noopener noreferrer" data-action="hosted-demo" title={HOSTED_DEMO_TITLE}>
-                  <Icon name="link" size={18} />
-                  <span>{HOSTED_DEMO_LABEL}</span>
-                </a>
-              )}
-              {live.kind === 'known' && live.liveDemoUrl && (
-                <a href={live.liveDemoUrl} target="_blank" rel="noopener noreferrer" data-action="open-live">
-                  <Icon name="bolt" size={18} />
-                  <span>Live demo</span>
-                </a>
-              )}
-            </p>
             {live.kind === 'unreachable' && (
               <p className="status status-stale" role="status">
                 <Icon name="alert" size={18} className="status-icon" />
@@ -158,24 +202,20 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
           </div>
           <div className="hero-visual">
             <p className="hero-concrete">
-              <strong>Selvam speaks Tamil. Deepak hears Hindi. Only Deepak's tap approves.</strong>
+              <strong>Speak Tamil. Heard in Hindi or Telugu. Only the customer's tap approves.</strong>
             </p>
             <HeroDemo />
           </div>
         </section>
 
-        <section className="evidence" aria-label="Context, with sources">
-          {EVIDENCE.map((e) => (
-            <div key={e.figure} className="evidence-item" data-evidence={e.figure}>
-              <p>
-                <strong className="evidence-figure num">{e.figure}</strong> {e.text}
-              </p>
-              <p className="evidence-note">
-                {e.scope} <span className="evidence-source">Source: {e.source}.</span>
-              </p>
-            </div>
+        <ul className="proof-strip" aria-label="At a glance">
+          {PROOF.map((p) => (
+            <li key={p}>
+              <Icon name="check" size={16} />
+              <span>{p}</span>
+            </li>
           ))}
-        </section>
+        </ul>
 
         <section className="home-section problem-band" aria-labelledby="problem-title">
           <h2 id="problem-title">The problem</h2>
@@ -188,9 +228,24 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
             ))}
           </div>
           <p className="scope-line" data-scope="languages">
-            <strong>Tested today:</strong> Tamil/Tanglish mechanic and Hindi customer, with English as a companion.{' '}
-            <span className="roadmap-tag">Roadmap</span> Designed to extend to more Indian languages, one pair at a time, as each is tested and reviewed by native speakers.
+            <strong>Live today:</strong> a Tamil or Tanglish speaker with Hindi, Telugu or English on the other side, in garages and RO service.{' '}
+            <span className="roadmap-tag">Roadmap</span> Next: electricians and plumbers, and more languages one pair at a time, each reviewed by native speakers.
           </p>
+        </section>
+
+        <section className="home-section voice-band" aria-labelledby="voice-title">
+          <h2 id="voice-title">Speak naturally. Tap where it counts.</h2>
+          <div className="voice-cards">
+            {VOICE_CARDS.map((c) => (
+              <div key={c.title} className="voice-card">
+                <span className="hero-benefit-icon" aria-hidden="true">
+                  <Icon name={c.icon} size={18} />
+                </span>
+                <h3>{c.title}</h3>
+                <p>{c.text}</p>
+              </div>
+            ))}
+          </div>
         </section>
 
         <section className="home-section" id="how" aria-labelledby="how-title">
@@ -217,7 +272,7 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
         <section className="home-section verify-teaser" aria-labelledby="record-title">
           <div>
             <h2 id="record-title">A record anyone can verify</h2>
-            <p>Every confirmation is appended to a hash-chained record. Download it from the receipt and check it at /verify, in the browser: changing any entry makes the check fail.</p>
+            <p>Every confirmation is sealed in a hash-chained record with a fingerprint and QR the customer can check. Download it, drop it on /verify, and it is checked in your browser; nothing is uploaded. Change any entry and the check fails.</p>
             <a className="button secondary" href="/verify">
               <Icon name="shield" size={18} />
               <span>Verify a record</span>
@@ -244,7 +299,7 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
               </div>
             </dl>
             <p className="mini-later">Later: Horn ₹250</p>
-            <figcaption>{DISCLAIMER.en}</figcaption>
+            <figcaption>A tamper-evident record of what the customer authorised by tapping Confirm. Not a bill, invoice, contract or proof of payment.</figcaption>
           </figure>
         </section>
 
