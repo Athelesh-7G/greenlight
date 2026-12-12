@@ -545,7 +545,9 @@ export function apiRoutes(s: Services): Router {
     const caseId = typeof req.query['case_id'] === 'string' ? req.query['case_id'] : '';
     if (caseId && !cardReady(res, caseId)) return;
     const card = caseId ? s.cardFor(caseId) : s.rateCard;
-    const entries: RateCardEntry[] = card.items.map((i) => ({ key: i.key, label_en: i.labels.en, label_ta: i.labels.ta, unit_price_paise: i.unit_price_paise, price_display: formatRupees(i.unit_price_paise), aliases: i.aliases }));
+    // DEC-387: a Hindi-speaking mechanic's case also gets the Hindi labels and aliases (for its Hindi workspace).
+    const hi = caseId !== '' && s.mechLangOf(caseId) === 'hi';
+    const entries: RateCardEntry[] = card.items.map((i) => ({ key: i.key, label_en: i.labels.en, label_ta: i.labels.ta, ...(hi ? { label_hi: i.labels.hi, aliases_hi: i.aliases_hi ?? [] } : {}), unit_price_paise: i.unit_price_paise, price_display: formatRupees(i.unit_price_paise), aliases: i.aliases }));
     res.json({ label: card.label, items: entries });
   });
 

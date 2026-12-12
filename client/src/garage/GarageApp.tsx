@@ -28,7 +28,8 @@ import { ComputedChip, ProvChip, SampleBanner, WhatsReal } from '../ui/Provenanc
 import { DisplayProvider, DisplayToggle, GlossBlock, useDisplay, useDisplayPref } from '../ui/bilingual.tsx';
 import { fill, Tx, txs, type Pair } from '../ui/tx.tsx';
 import { DOMAIN_FORM, DOMAIN_LABEL, feedChip, forDomain, forTelugu, G, type GarageDomain, type GKey } from './strings.ts';
-import { forHindiMechanic, type HiCustomer } from './hindi-mechanic-strings.ts';
+import { hindiWorkspacePair } from './hindi-garage-strings.ts';
+import { type HiCustomer } from './hindi-mechanic-strings.ts';
 import { domainOfCase } from '../../../src/understand/domain-pack.ts';
 import { InfoTip } from '../ui/InfoTip.tsx';
 import { priceSanity } from './price-sanity.ts';
@@ -86,7 +87,15 @@ function useCmd(override?: (v: MechanicView) => void) {
 
 // ---------------- B8: bilingual strings with the customer's name filled in ----------------
 // DEC-386: `mech` is present ('hi') only in a Hindi-speaking mechanic's case, with its customer language `cust`.
-const NamesCtx = createContext<{ name: string; nameTa: string; domain?: GarageDomain; te?: boolean; mech?: 'hi'; cust?: HiCustomer }>({ name: 'Deepak', nameTa: 'தீபக்' });
+// DEC-387: `nameHi` is the customer's name for the Hindi lines of a Hindi-speaking mechanic's case.
+type Names = { name: string; nameTa: string; nameHi?: string; domain?: GarageDomain; te?: boolean; mech?: 'hi'; cust?: HiCustomer };
+const NamesCtx = createContext<Names>({ name: 'Deepak', nameTa: 'தீபக்' });
+/** One workspace string with the case's names filled in: Tamil + English, or (DEC-387) Hindi + English in a Hindi case. */
+function garagePair(k: GKey, ctx: Names, vars: Readonly<Record<string, string | number>> = {}): Pair {
+  const { domain = 'garage', te = false, mech, cust = 'en', ...names } = ctx;
+  const base = mech === 'hi' ? hindiWorkspacePair(k, cust) : forTelugu(k, forDomain(G[k], domain), te);
+  return fill(base, { ...names, nameHi: names.nameHi ?? names.name, ...vars });
+}
 /** DEC-386: the case's mechanic language, for the `lang` of his own words and the language-specific controls. */
 function useMechLang(): 'ta' | 'hi' {
   return useContext(NamesCtx).mech ?? 'ta';
@@ -97,20 +106,20 @@ const roOffered = (config: unknown): boolean => (config as { domainRo?: unknown 
 const teluguOffered = (config: unknown): boolean => (config as { telugu?: unknown } | null)?.telugu === true;
 const teluguDraft = (config: unknown): boolean => (config as { teluguDraft?: unknown } | null)?.teluguDraft === true;
 function useG() {
-  const { domain = 'garage', te = false, mech, cust = 'en', ...names } = useContext(NamesCtx);
+  const ctx = useContext(NamesCtx);
   const d = useDisplay();
-  const p = (k: GKey, vars: Readonly<Record<string, string | number>> = {}): Pair => fill(mech === 'hi' ? forHindiMechanic(k, forDomain(G[k], domain), cust) : forTelugu(k, forDomain(G[k], domain), te), { ...names, ...vars });
-  return { p, s: (k: GKey, vars?: Readonly<Record<string, string | number>>) => txs(p(k, vars), d.pref, 'ta') };
+  const p = (k: GKey, vars: Readonly<Record<string, string | number>> = {}): Pair => garagePair(k, ctx, vars);
+  return { p, s: (k: GKey, vars?: Readonly<Record<string, string | number>>) => txs(p(k, vars), d.pref, d.native) };
 }
 function GT({ k, vars, inline = false, className }: { k: GKey; vars?: Readonly<Record<string, string | number>>; inline?: boolean; className?: string }) {
   const { p } = useG();
   return <Tx p={p(k, vars)} inline={inline} {...(className ? { className } : {})} />;
 }
 /** An item name: Tamil from the rate card with the English name beneath (per the display choice). */
-function ItemName({ ta, en }: { ta: string | null; en: string | null }) {
-  // DEC-386: a Hindi-speaking mechanic is not shown Tamil item names: the English name only.
-  const hi = useMechLang() === 'hi';
-  return <Tx p={{ en: en ?? ta ?? '', ...(ta && !hi ? { ta } : {}) }} className="item-name" />;
+function ItemName({ ta, en, hi }: { ta: string | null; en: string | null; hi?: string | null | undefined }) {
+  // DEC-386/387: a Hindi-speaking mechanic sees the rate card's Hindi label, never the Tamil one.
+  if (useMechLang() === 'hi') return <Tx p={{ en: en ?? hi ?? '', ...(hi ? { hi } : {}) }} className="item-name" />;
+  return <Tx p={{ en: en ?? ta ?? '', ...(ta ? { ta } : {}) }} className="item-name" />;
 }
 
 type Urgency = 'urgent' | 'can_wait' | 'unspecified';
@@ -310,7 +319,8 @@ function CaseList() {
               ...(mech === 'hi' ? { mechanic_language: mech } : {}),
               ...(ro ? { domain: formDomain } : {}),
               ...(name.trim() ? { customer_name: name.trim() } : {}),
-              ...(nameTa.trim() ? { customer_name_ta: nameTa.trim() } : {}),
+              // DEC-387: a Hindi-speaking mechanic's case has no Tamil lines, so no Tamil-script name is sent.
+              ...(mech !== 'hi' && nameTa.trim() ? { customer_name_ta: nameTa.trim() } : {}),
             });
             setBusy(false);
             if (r.ok) navigate(`/garage/case/${r.data.case_id}`);
@@ -338,10 +348,12 @@ function CaseList() {
             <span>Customer name</span>
             <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
           </label>
-          <label className="field">
-            <span>Customer name in Tamil script (for your Tamil lines)</span>
-            <input lang="ta" value={nameTa} onChange={(e) => setNameTa(e.target.value)} maxLength={60} />
-          </label>
+          {mech !== 'hi' && (
+            <label className="field">
+              <span>Customer name in Tamil script (for your Tamil lines)</span>
+              <input lang="ta" value={nameTa} onChange={(e) => setNameTa(e.target.value)} maxLength={60} />
+            </label>
+          )}
           {hindiOffered && (
             <div className="field">
               <span>Mechanic speaks</span>
@@ -353,6 +365,11 @@ function CaseList() {
                   <span lang="hi">हिन्दी</span> · Hindi
                 </button>
               </div>
+              {mech === 'hi' && (
+                <p className="hint" data-mechanic-language-note="hi">
+                  <span lang="hi">इस केस का वर्कस्पेस हिंदी में होगा।</span> The workspace for this case reads Hindi; the customer reads {teluguOffered(config) ? 'English or Telugu' : 'English'}.
+                </p>
+              )}
             </div>
           )}
           <div className="field">
@@ -369,7 +386,7 @@ function CaseList() {
               {teluguOffered(config) && (
                 // Lane T: Tamil option label "தெலுங்கு" is a DRAFT (needs native Tamil review, lane notes).
                 <button type="button" aria-pressed={lang === 'te'} onClick={() => setLang('te')} data-lang-option="te">
-                  <span lang="te">తెలుగు</span> · <span lang="ta">தெலுங்கு</span>
+                  <span lang="te">తెలుగు</span> · {mech === 'hi' ? <span lang="hi">तेलुगु</span> : <span lang="ta">தெலுங்கு</span>}
                   {teluguDraft(config) && <span lang="en"> (draft)</span>}
                 </button>
               )}
@@ -772,7 +789,7 @@ function FindingCard({ caseId, f, transcript, card, onError }: { caseId: string;
       <div className="ws-finding-head">
         {f.kind === 'match' ? (
           <strong className="ws-finding-name">
-            <ItemName ta={f.label_ta} en={f.label_en} />
+            <ItemName ta={f.label_ta} en={f.label_en} hi={f.label_hi} />
           </strong>
         ) : (
           <strong className="status-pending ws-finding-name">
@@ -845,7 +862,7 @@ function FindingCard({ caseId, f, transcript, card, onError }: { caseId: string;
             <option value="">{s('mapTo')}</option>
             {card.map((c) => (
               <option key={c.key} value={c.key}>
-                {c.label_ta} · {c.label_en} · {c.price_display}
+                {mechLang === 'hi' ? (c.label_hi ?? c.label_en) : c.label_ta} · {c.label_en} · {c.price_display}
               </option>
             ))}
           </select>
@@ -875,7 +892,7 @@ function AddFinding({ caseId, card, onError }: { caseId: string; card: RateCard;
   const [busy, setBusy] = useState(false);
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (q) return card.filter((c) => c.label_en.toLowerCase().includes(q) || c.label_ta.includes(query.trim()) || c.aliases.some((a) => a.toLowerCase().includes(q)));
+    if (q) return card.filter((c) => c.label_en.toLowerCase().includes(q) || c.label_ta.includes(query.trim()) || (c.label_hi ?? '').includes(query.trim()) || c.aliases.some((a) => a.toLowerCase().includes(q)) || (c.aliases_hi ?? []).some((a) => a.toLowerCase().includes(q)));
     const common = card.filter((c) => COMMON.includes(c.key));
     return all ? [...common, ...card.filter((c) => !COMMON.includes(c.key))] : common;
   }, [query, card, all]);
@@ -887,7 +904,7 @@ function AddFinding({ caseId, card, onError }: { caseId: string; card: RateCard;
         {matches.map((c) => (
           <li key={c.key}>
             <button type="button" className={`pick${key === c.key ? ' on' : ''}`} aria-pressed={key === c.key} onClick={() => setKey(c.key)}>
-              <ItemName ta={c.label_ta} en={c.label_en} />
+              <ItemName ta={c.label_ta} en={c.label_en} hi={c.label_hi} />
               <span className="num">{c.price_display}</span>
             </button>
           </li>
@@ -1365,7 +1382,7 @@ export function ItemCard({ caseId, item, inSelection, onError, foldCheck = false
       <div className="item-head">
         <div className="item-main">
           <strong>
-            <ItemName ta={item.label_ta} en={item.label_en} />
+            <ItemName ta={item.label_ta} en={item.label_en} hi={item.label_hi} />
           </strong>
           <div className="chips">
             <StatusPill tone={STATE_TONE[item.state]}>
@@ -1977,8 +1994,11 @@ function DecisionSummary({ view, caseId }: { view: MechanicView; caseId: string 
   );
 }
 
-function CaseScreen({ caseId }: { caseId: string }) {
+function CaseScreen({ caseId, onMechLang }: { caseId: string; onMechLang?: (l: 'ta' | 'hi') => void }) {
   const { view, connection, accept, transport, updatedAt, refetch } = useLiveView<MechanicView>(`/api/cases/${caseId}`, `/api/cases/${caseId}/stream`);
+  // DEC-387: the case's mechanic language drives the workspace language (Hindi case: हिंदी + English | हिंदी | English).
+  const mechNative: 'ta' | 'hi' = view?.mechanic_language === 'hi' ? 'hi' : 'ta';
+  useEffect(() => onMechLang?.(mechNative), [mechNative]);
   // Finale Phase 1 (fix 6): opening a case clears unsent drafts of any other case in this tab.
   useEffect(() => clearDrafts('garage', caseId), [caseId]);
   const flags = useGarageFlags();
@@ -1999,15 +2019,16 @@ function CaseScreen({ caseId }: { caseId: string }) {
   const errRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // DEC-230: an RO case asks for its own card; a garage case makes the same request as before.
-    void api<{ items: RateCardEntry[] }>('GET', domainOfCase(caseId) === 'ro' ? `/api/rate-card?case_id=${encodeURIComponent(caseId)}` : '/api/rate-card').then((r) => r.ok && setCard(r.data.items));
-  }, [caseId]);
+    // DEC-387: a Hindi-speaking mechanic's case asks for its own card too (it carries the Hindi labels).
+    void api<{ items: RateCardEntry[] }>('GET', domainOfCase(caseId) === 'ro' || mechNative === 'hi' ? `/api/rate-card?case_id=${encodeURIComponent(caseId)}` : '/api/rate-card').then((r) => r.ok && setCard(r.data.items));
+  }, [caseId, mechNative]);
   useEffect(() => {
     if (error) errRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [error]);
   const shell = (body: ReactNode) => (
-    <DisplayProvider side="mechanic" pref={pref}>
+    <DisplayProvider side="mechanic" pref={pref} mechanicNative={mechNative}>
       <AppBar role={<Tx p={G.garage} inline />}>
-        <DisplayToggle side="mechanic" pref={pref} onChange={setPref} />
+        <DisplayToggle side="mechanic" pref={pref} onChange={setPref} mechanicNative={mechNative} />
       </AppBar>
       <main className="page">{body}</main>
     </DisplayProvider>
@@ -2031,7 +2052,9 @@ function CaseScreen({ caseId }: { caseId: string }) {
   if (!view) return shell(<Skeleton lines={5} label={G.loadingCase.en} />);
 
   const caseDomain = domainOfCase(view.case_id);
-  const names = { name: view.customer_name, nameTa: view.customer_name_ta ?? view.customer_name, ...(caseDomain === 'ro' ? { domain: caseDomain } : {}), ...(view.customer_language === 'te' ? { te: true } : {}), ...(view.mechanic_language === 'hi' ? { mech: 'hi' as const, cust: (view.customer_language === 'te' ? 'te' : 'en') as HiCustomer } : {}) };
+  const names: Names = { name: view.customer_name, nameTa: view.customer_name_ta ?? view.customer_name, ...(caseDomain === 'ro' ? { domain: caseDomain } : {}), ...(view.customer_language === 'te' ? { te: true } : {}), ...(view.mechanic_language === 'hi' ? { mech: 'hi' as const, cust: (view.customer_language === 'te' ? 'te' : 'en') as HiCustomer, nameHi: view.customer_name_hi ?? view.customer_name } : {}) };
+  /** A workspace string for this case (DEC-387: Hindi in a Hindi case), for the places outside the GT helper. */
+  const gp = (k: GKey): Pair => garagePair(k, names);
   const drafts = view.items.filter((i) => i.state === 'PROPOSED');
   const activeSel = view.selection?.status === 'ACTIVE' ? view.selection : null;
   const inSel = (id: string) => !!activeSel && (activeSel.items.some((i) => i.item_id === id) || activeSel.deferred.some((d) => d.item_id === id));
@@ -2075,16 +2098,16 @@ function CaseScreen({ caseId }: { caseId: string }) {
         />
       )}
       {view.turns.length > 0 && (
-        <ul className="plain-list turns said-card" aria-label={txs(G.savedTranscripts, pref, 'ta')} data-card="said">
+        <ul className="plain-list turns said-card" aria-label={txs(gp('savedTranscripts'), pref, mechNative)} data-card="said">
           {view.turns.map((t) => (
             <li key={t.turn_id} data-guide-target="saved-transcript">
               <span className="chips">
                 <Chip kind="said">
-                  <Tx p={t.input === 'stt' ? G.saidTranscript : G.typedChip} inline />
+                  <Tx p={gp(t.input === 'stt' ? 'saidTranscript' : 'typedChip')} inline />
                 </Chip>
                 {t.provenance.some((pv) => pv.stage === 'stt' && pv.source === 'live' && pv.voice === 'maintainer') && (
                   <Chip kind="machine" data-input="recorded-clip">
-                    <Tx p={G.liveClipChip} inline />
+                    <Tx p={gp('liveClipChip')} inline />
                   </Chip>
                 )}
                 {t.provenance
@@ -2284,7 +2307,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
     { id: 'session', k: 'tabSession', icon: 'link' },
   ];
   const tabBar = (
-    <div className="ws-tabs" role="tablist" aria-label={txs(G.workspaceTabs, pref, 'ta')}>
+    <div className="ws-tabs" role="tablist" aria-label={txs(gp('workspaceTabs'), pref, mechNative)}>
       {tabs.map((t) => (
         <button key={t.id} type="button" role="tab" id={`ws-tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`ws-panel-${t.id}`} onClick={() => setTab(t.id)} data-guide-target={`tab-${t.id}`} data-tab={t.id} data-action={`tab-${t.id}`}>
           <Icon name={t.icon} size={16} />
@@ -2303,12 +2326,12 @@ function CaseScreen({ caseId }: { caseId: string }) {
   return (
     <NamesCtx.Provider value={names}>
       <AcceptCtx.Provider value={accept}>
-        <DisplayProvider side="mechanic" pref={pref}>
+        <DisplayProvider side="mechanic" pref={pref} mechanicNative={mechNative}>
           {/* In the guided demo the pane is the workspace itself: no second app bar; the display toggle sits in the pinned bar. */}
           {!EMBEDDED && (
-            <AppBar role={<Tx p={forDomain(G.garage, caseDomain)} inline />} wide={liveHead}>
+            <AppBar role={<Tx p={gp('garage')} inline />} wide={liveHead}>
               <UpdatedAgo transport={transport} updatedAt={updatedAt} />
-              <DisplayToggle side="mechanic" pref={pref} onChange={setPref} />
+              <DisplayToggle side="mechanic" pref={pref} onChange={setPref} mechanicNative={mechNative} />
             </AppBar>
           )}
           {/* Batch E (E7, DEC-194): a Live case uses the available width (ws-live); the Guided demo pane is unchanged. */}
@@ -2325,15 +2348,24 @@ function CaseScreen({ caseId }: { caseId: string }) {
                         navigate('/garage');
                       }}
                     >
-                      <Tx p={G.cases} inline />
+                      <Tx p={gp('cases')} inline />
                     </a>{' '}
                     › {view.case_id.slice(0, 7)}
                   </p>
                   <h1>{view.vehicle_label ?? G.caseWord.en}</h1>
                   <div className="case-meta">
                     <Chip>
-                      <Icon name="user" size={16} /> <span lang="ta">{names.nameTa}</span>
-                      {names.nameTa !== names.name && <span lang="en"> · {names.name}</span>}
+                      {names.mech === 'hi' ? (
+                        <>
+                          <Icon name="user" size={16} /> <span lang="hi">{names.nameHi}</span>
+                          {names.nameHi !== names.name && <span lang="en"> · {names.name}</span>}
+                        </>
+                      ) : (
+                        <>
+                          <Icon name="user" size={16} /> <span lang="ta">{names.nameTa}</span>
+                          {names.nameTa !== names.name && <span lang="en"> · {names.name}</span>}
+                        </>
+                      )}
                     </Chip>
                     <Chip>
                       <Icon name="chat" size={16} /> {view.customer_language === 'hi' ? <span lang="hi">हिन्दी</span> : view.customer_language === 'te' ? <span lang="te">తెలుగు</span> : 'English'}
@@ -2383,7 +2415,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
                 {!liveHead && <DecisionSummary view={view} caseId={caseId} />}
                 {EMBEDDED && (
                   <div className="ws-head-display">
-                    <DisplayToggle side="mechanic" pref={pref} onChange={setPref} />
+                    <DisplayToggle side="mechanic" pref={pref} onChange={setPref} mechanicNative={mechNative} />
                   </div>
                 )}
                 {!wide && tabBar}
@@ -2395,7 +2427,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
             {readOnly && <MsgLine msg={{ k: 'readOnly' }} />}
             {view.confirmed && (
               <Banner tone="confirmed" title={view.confirmed.en}>
-                <p lang="ta">{view.confirmed.ta}</p>
+                {view.confirmed.hi !== undefined ? <p lang="hi">{view.confirmed.hi}</p> : <p lang="ta">{view.confirmed.ta}</p>}
                 <ReceiptLink caseId={caseId} />
               </Banner>
             )}
@@ -2449,6 +2481,7 @@ function CaseScreen({ caseId }: { caseId: string }) {
 }
 
 function ReceiptLink({ caseId, compact = false }: { caseId: string; compact?: boolean }) {
+  const { p } = useG();
   const href = `/garage/case/${caseId}/receipt`;
   const link = (
     <a
@@ -2460,7 +2493,7 @@ function ReceiptLink({ caseId, compact = false }: { caseId: string; compact?: bo
         navigate(href);
       }}
     >
-      <Icon name="receipt" size={18} /> <Tx p={compact ? G.receipt : G.openReceipt} inline />
+      <Icon name="receipt" size={18} /> <Tx p={p(compact ? 'receipt' : 'openReceipt')} inline />
     </a>
   );
   return compact ? link : <p>{link}</p>;
@@ -2493,7 +2526,7 @@ function GarageReceipt({ caseId }: { caseId: string }) {
         ) : !view ? (
           <Skeleton lines={6} label="Loading the receipt" />
         ) : (
-          <ReceiptLoader url={`/api/cases/${caseId}/receipt`} downloadUrl={`/api/cases/${caseId}/receipt.json`} primary="en" extraName="ta" revision={view.revision} onBack={back} />
+          <ReceiptLoader url={`/api/cases/${caseId}/receipt`} downloadUrl={`/api/cases/${caseId}/receipt.json`} primary="en" extraName={view.mechanic_language === 'hi' ? 'hi' : 'ta'} revision={view.revision} onBack={back} />
         )}
       </main>
     </>
@@ -2502,6 +2535,8 @@ function GarageReceipt({ caseId }: { caseId: string }) {
 
 export function GarageApp({ path }: { path: string }) {
   const [status, setStatus] = useState<Status | null>(null);
+  // DEC-387: the language of the mechanic's own words in the voice panel (Hindi in a Hindi-speaking mechanic's case).
+  const [heardLang, setHeardLang] = useState<'ta' | 'hi'>('ta');
   const [error, setError] = useState<string | null>(null);
   const load = () => void api<Status>('GET', '/api/garage/status').then((r) => (r.ok ? (setStatus(r.data), setError(null)) : setError('Could not reach the Greenlight server.')));
   useEffect(load, []);
@@ -2571,8 +2606,8 @@ export function GarageApp({ path }: { path: string }) {
   }
   return (
     <>
-      {m ? <CaseScreen caseId={m[1]!} /> : <CaseList />}
-      <VoiceLayer side="mechanic" />
+      {m ? <CaseScreen key={m[1]!} caseId={m[1]!} onMechLang={setHeardLang} /> : <CaseList />}
+      <VoiceLayer side="mechanic" heardLang={m ? heardLang : 'ta'} />
     </>
   );
 }

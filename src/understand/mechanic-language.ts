@@ -3,8 +3,8 @@
 // message, item names, urgency and negation words, speech hints) is read from the profile below, so a Tamil case uses
 // exactly the values it used before and a Hindi path is chosen only by the case's stored language.
 //
-// The Hindi word lists here are DRAFTS written for DEC-386 (not reviewed by a native Hindi speaker); they are screening
-// rules for proposals the mechanic still accepts or edits, never a decision. Pure: no I/O.
+// The Hindi word lists here were written for DEC-386 and reviewed by a native Hindi speaker (12 Dec 2026, DEC-387); they
+// are screening rules for proposals the mechanic still accepts or edits, never a decision. Pure: no I/O.
 import type { RateCard } from '../engine/rate-card.ts';
 import { packOf, type FindingLists } from './domain-pack.ts';
 import { extractFindings, TAMIL_SPEECH, type Extraction, type SpeechLists } from './findings.ts';

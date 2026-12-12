@@ -266,6 +266,9 @@ function labelOf(state: CaseState, card: RateCard, itemId: string): string {
 }
 
 const customerName = (state: CaseState) => state.customer_name ?? 'Customer';
+/** DEC-387: the customer's name for Hindi lines: the default names in Devanagari, any other name as typed. */
+const HINDI_DEFAULT_NAMES: Readonly<Record<string, string>> = { Deepak: 'दीपक', Customer: 'ग्राहक' };
+export const customerNameHi = (name: string): string => HINDI_DEFAULT_NAMES[name] ?? name;
 
 function chipsFor(e: EngineEvent): string[] {
   switch (e.type) {
@@ -398,11 +401,11 @@ export function findingsFor(state: CaseState, card: RateCard, lines: readonly Le
     const status = (id: string): FindingView['status'] => (accepted.has(id) ? 'accepted' : state.dismissed_findings[id] ? 'dismissed' : 'pending');
     for (const f of ex.findings) {
       const id = `${turnId}:f${f.index}`;
-      out.push({ finding_id: id, turn_id: turnId, kind: 'match', key: f.key, label_en: labelFor(card, f.key, 'en'), label_ta: labelFor(card, f.key, 'ta'), text: f.source_phrase, start: f.start, end: f.end, urgency: f.urgency, urgency_phrase: f.urgency_phrase, status: status(id) });
+      out.push({ finding_id: id, turn_id: turnId, kind: 'match', key: f.key, label_en: labelFor(card, f.key, 'en'), label_ta: labelFor(card, f.key, 'ta'), ...(mech === 'hi' ? { label_hi: labelFor(card, f.key, 'hi') } : {}), text: f.source_phrase, start: f.start, end: f.end, urgency: f.urgency, urgency_phrase: f.urgency_phrase, status: status(id) });
     }
     for (const u of ex.unmatched) {
       const id = `${turnId}:u${u.index}`;
-      out.push({ finding_id: id, turn_id: turnId, kind: 'unmatched', key: null, label_en: null, label_ta: null, text: u.text, start: u.start, end: u.end, urgency: 'unspecified', urgency_phrase: null, status: status(id) });
+      out.push({ finding_id: id, turn_id: turnId, kind: 'unmatched', key: null, label_en: null, label_ta: null, ...(mech === 'hi' ? { label_hi: null } : {}), text: u.text, start: u.start, end: u.end, urgency: 'unspecified', urgency_phrase: null, status: status(id) });
     }
   }
   return out;
@@ -468,6 +471,7 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
     ...(mech === 'hi' ? { mechanic_language: mech } : {}),
     customer_name: name,
     customer_name_ta: state.customer_name_ta ?? null,
+    ...(mech === 'hi' ? { customer_name_hi: customerNameHi(name) } : {}),
     retention_days: ctx.retentionDays ?? null,
     link_ttl_hours: ctx.linkTtlHours ?? null,
     opened_at: state.opened_at,
@@ -490,6 +494,7 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
           key: i.key,
           label_en: labelFor(card, i.key, 'en'),
           label_ta: labelFor(card, i.key, 'ta'),
+          ...(mech === 'hi' ? { label_hi: labelFor(card, i.key, 'hi') } : {}),
           label_customer: labelIn(card, i.key, lang),
           qty: i.qty,
           unit_price_paise: i.unit_price_paise,
@@ -531,7 +536,7 @@ export function mechanicView(state: CaseState, ctx: MechanicContext): MechanicVi
     has_receipt: hasConfirmation(state) && ctx.integrity === 'OK',
     confirmed:
       latest?.status === 'CONFIRMED' && !reauth && sum.total_paise > 0
-        ? { total_paise: sum.total_paise, en: confirmedByCustomer('en', name, sum.total_paise), ta: confirmedByCustomer('ta', nameTa, sum.total_paise), customer: confirmedNotice(lang, sum.total_paise).display }
+        ? { total_paise: sum.total_paise, en: confirmedByCustomer('en', name, sum.total_paise), ta: confirmedByCustomer('ta', nameTa, sum.total_paise), ...(mech === 'hi' ? { hi: confirmedByCustomer('hi', customerNameHi(name), sum.total_paise) } : {}), customer: confirmedNotice(lang, sum.total_paise).display }
         : null,
     speech: ctx.speech,
     mode: ctx.sample ? 'sample' : 'live',

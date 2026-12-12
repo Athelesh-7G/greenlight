@@ -4,14 +4,15 @@
 // guessing on the Tamil side); the English side is rewritten customer language first ("Hindi" -> English/Telugu),
 // then "Tamil" -> "Hindi". Tamil-case rendering is untouched (the transform is applied only for a Hindi case).
 //
-// The Tamil texts below are DRAFTS written for DEC-386: they need native Tamil review. {c:loc} etc. are the customer
-// language's Tamil case forms.
+// The Tamil texts below were written for DEC-386 and reviewed by a native Tamil speaker (the maintainer, 12 Dec 2026,
+// DEC-387). {c:loc} etc. are the customer language's Tamil case forms. Since DEC-387 the Hindi case's workspace shows
+// Hindi (hindi-garage-strings.ts); the English rewrite below is what it shows beside the Hindi.
 import type { Pair } from '../ui/tx.tsx';
 import { G, TA_LANGUAGE_FORMS, TA_LANGUAGE_SLOTS, type GKey, type TaCase } from './strings.ts';
 
 export type HiCustomer = 'en' | 'te';
 
-/** Tamil case forms of "English" (DRAFT, DEC-386). Telugu reuses the DEC-374 table. */
+/** Tamil case forms of "English" (DEC-386; reviewed by the maintainer, DEC-387). Telugu reuses the DEC-374 table. */
 export const TA_ENGLISH_FORMS: Readonly<Record<TaCase, string>> = { nom: 'ஆங்கிலம்', acc: 'ஆங்கிலத்தை', loc: 'ஆங்கிலத்தில்', abl: 'ஆங்கிலத்திலிருந்து', dat: 'ஆங்கிலத்துக்கு' };
 const taForms = (c: HiCustomer): Readonly<Record<TaCase, string>> => (c === 'te' ? TA_LANGUAGE_FORMS.te : TA_ENGLISH_FORMS);
 

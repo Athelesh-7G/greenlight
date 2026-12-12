@@ -132,6 +132,7 @@ const MicIcon = () => (
 
 export function NarrowVoice(props: {
   side: 'mechanic' | 'customer';
+  heardLang?: 'ta' | 'hi';
   feed: FeedStore;
   on: boolean;
   resumable: boolean;
@@ -170,7 +171,7 @@ export function NarrowVoice(props: {
     window.setTimeout(() => historyRef.current?.focus(), 0);
   };
 
-  const lang = side === 'mechanic' ? 'ta' : 'hi';
+  const lang = side === 'mechanic' ? (props.heardLang ?? 'ta') : 'hi';
   const hasHistory = entries.length > 0 || debugBox !== null;
   const label = resumable ? 'Resume listening' : on ? 'Stop listening' : 'Start listening';
   return (

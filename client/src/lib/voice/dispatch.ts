@@ -450,7 +450,7 @@ async function addItem(key: string, urgency: Urgency | undefined, qty: number | 
   typeInto(search, item.label_en.replace(/\s*\(.*\)$/u, ''));
   await settle();
   const picks = Array.from(p.querySelectorAll<HTMLElement>('button.pick')).filter(usable);
-  const pick = picks.find((b) => b.textContent?.includes(item.label_en) || b.textContent?.includes(item.label_ta)) ?? (picks.length === 1 ? picks[0] : undefined);
+  const pick = picks.find((b) => b.textContent?.includes(item.label_en) || b.textContent?.includes(item.label_ta) || b.textContent?.includes(item.label_hi)) ?? (picks.length === 1 ? picks[0] : undefined);
   if (!pick) return ignored(`${item.label_en} is not in the list`);
   if (pick.getAttribute('aria-pressed') !== 'true') pick.click();
   await settle();
