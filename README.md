@@ -57,6 +57,7 @@ If a price changes after the approval, that approval no longer counts and the cu
 - **Money never comes from AI.** Prices are integer paise from the rate card or an explicit mechanic override; amounts reach the customer only through templates and number-to-words, never through translation (GL-6, GL-9).
 - **The record is verifiable by anyone.** The ledger is append-only and SHA-256 hash-chained. `/verify` recomputes it in the browser and sends nothing anywhere; a changed, moved, added or removed entry fails. After the tap the phone shows an 8-hex confirmation code for comparing by eye and a QR carrying the full 64-hex hash. Optional Ed25519-signed heads (`GL_SIGNING_KEY_FILE`) prove which server produced a head.
 - **Voice-first, tap-only approval.** Both sides speak; every transcript is shown to its speaker before use; every answer goes through a meaning check before it is sent. With `GL_VOICE=1` the mechanic can run the workspace hands-free with spoken commands in Tamil, Hindi or English, and the customer can listen, move around and choose by voice in Hindi or English; sending, approving and pricing stay tap-only by policy in the server.
+- **Next-step guide (Live).** A one-line next step points at the control to use and scrolls to it, with a short first-run tour; a **Guide** switch in the app bar turns both off. The Guided demo keeps its own walkthrough instead.
 
 The published workflows we found describe mechanic-side voice and written or tap-based customer approval; we did not find a two-sided spoken-language exchange described.
 
@@ -78,6 +79,7 @@ The published workflows we found describe mechanic-side voice and written or tap
 | Tamil or Tanglish (default) | Hindi, with English | The tested pair: recorded Sarvam evaluations, the Guided demo and one full Live run |
 | Tamil | English, or Telugu (`GL_TELUGU`) | Telugu item names and fixed wording come from tables reviewed by a native Telugu speaker; a review gate in code keeps Telugu off unless every entry is reviewed (DEC-367) |
 | **Hindi** (chosen per case, Live mode, garage) | English or Telugu | New: Hindi speech, findings, voice commands and meaning check (DEC-386); the workspace offers हिंदी + English, हिंदी or English (DEC-387) |
+| **English** (chosen per case, Live mode, garage and RO) | Hindi or Telugu | New: English (en-IN) speech, rule-based English findings, the English read-back of the answer before it is sent (DEC-397..399). Not yet tried on real recordings |
 
 Tamil strings are reviewed by a native Tamil speaker (the maintainer), Hindi and Telugu strings by native speakers ([TAMIL-REVIEW](docs/TAMIL-REVIEW.md), [HINDI-REVIEW](docs/HINDI-REVIEW.md), `docs/reviews/`). Next: more Indian languages, one at a time, each reviewed by native speakers.
 
@@ -85,7 +87,7 @@ Tamil strings are reviewed by a native Tamil speaker (the maintainer), Hindi and
 
 ```mermaid
 flowchart LR
-  M["Mechanic workspace<br/>Tamil or Hindi, with English"] -- "speech, taps" --> API
+  M["Mechanic workspace<br/>Tamil, Hindi or English"] -- "speech, taps" --> API
   C["Customer phone<br/>Hindi, English or Telugu"] -- "questions, the confirm tap" --> API
   subgraph Server["One Node process"]
     API["Express 5 routes<br/>Zod at every boundary"] --> Q["Per-case single-writer queue"]
@@ -160,7 +162,7 @@ All optional; the defaults run the keyless Guided demo. [.env.example](.env.exam
 | `GL_PORT` | No | `3000` | Host port in `docker-compose.yml` (the container listens on 3000) | No |
 | `GL_TRUST_PROXY` | No | `loopback,linklocal,uniquelocal` | Which proxies may set `X-Forwarded-*` (Express "trust proxy" syntax); set it for your host | No |
 | `GL_LIVE_DEMO_URL` | No | empty | An https URL of a Live deployment you run yourself; when set, the home page links to it | No |
-| `GL_SAMPLE_ENABLED` | No | empty | `1` adds the Guided demo to a Live server (the Live garage screen then links to it, opened in a new tab on this computer's other local address so the Live session stays signed in) | No |
+| `GL_SAMPLE_ENABLED` | No | empty | `1` adds the Guided demo to a Live server (the Live garage's app bar then links to it at `/sample` on the same address; "Leave the guided demo" returns to the Live garage, DEC-401) | No |
 | `GL_PUBLIC_URL` | No | empty | Live: the base of Deepak's link, e.g. your https tunnel address. https only (plain http only for localhost or a private LAN address); no credentials, path, `?` or `#`; the host must be a real host name (letters, digits, hyphens and dots) or an IP address, so two variables joined by a lost space are refused; invalid values are ignored and the garage screen says so. At start the server prints the address customer links will use, or the rejected value and why. Empty = the address the laptop used. The garage screen shows whether that address suits a phone (localhost: no; private LAN: same Wi-Fi or hotspot only, and no microphone over http; https tunnel: yes) | No |
 | `GL_LIVE_CLIP` | No | empty | Live: `1` adds "Send the recorded clip": the maintainer's committed Tamil recording through the real speech-to-text path (a paid call), labelled "Recorded clip" on screen and in the record's provenance; reviewed like any recording, never submitted by itself | No |
 | `GL_SAMPLE_AUDIO` | No | `auto` | `auto` plays recorded audio when its file exists locally; `off` never does | No |
