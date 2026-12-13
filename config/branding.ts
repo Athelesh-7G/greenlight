@@ -22,3 +22,26 @@ export function hostedDemoLink(url: string, origin: string): string | null {
     return null;
   }
 }
+
+/**
+ * guide-heroes-open (DEC-401): a rendered link must never send a visitor on a public host to localhost or 127.0.0.1
+ * (that address is the visitor's own computer, so the page cannot be reached). Returns the href unchanged when it is
+ * relative, same-origin, or the page itself is served from a loopback address; otherwise null for a loopback target.
+ */
+const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]', '::1', '0.0.0.0']);
+export function publicSafeHref(href: string, origin: string): string | null {
+  let target: URL;
+  try {
+    target = new URL(href, origin || 'http://invalid.local');
+  } catch {
+    return null;
+  }
+  if (!LOOPBACK.has(target.hostname)) return href;
+  let page: URL | null = null;
+  try {
+    page = origin ? new URL(origin) : null;
+  } catch {
+    page = null;
+  }
+  return page && LOOPBACK.has(page.hostname) ? href : null;
+}

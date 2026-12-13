@@ -116,19 +116,12 @@ export function linkBaseFor(publicUrl: string | null, requestProtocol: string, r
 }
 
 /**
- * Finale Phase 1 (fix 10): where the Live garage's "Guided demo" shortcut opens. Starting a guided demo sets this
- * browser's garage and customer cookies for that host, which would sign the Live garage tab out if both used the
- * same address. Cookies are per host, so the demo opens on the OTHER local address of this computer: localhost <->
- * 127.0.0.1, or http://localhost:<server port> when the garage was opened through a tunnel or a LAN address.
+ * guide-heroes-open (DEC-401): where every "Guided demo" link points. It is always the same-origin relative path:
+ * the earlier "other local address" trick fell back to http://localhost:<port>/sample for any public host, which on
+ * the hosted app sent visitors to a page that cannot be reached. Starting the demo on the same origin replaces this
+ * browser's garage session with the sample one; the garage shows "Leave the guided demo" to come back.
  */
-export function guidedDemoUrl(requestProtocol: string, requestHost: string | undefined, serverPort: number): string {
-  try {
-    const u = new URL(`${requestProtocol}://${(requestHost ?? '').trim() || 'localhost'}`);
-    const port = u.port ? `:${u.port}` : '';
-    if (u.hostname === 'localhost') return `${u.protocol}//127.0.0.1${port}/sample`;
-    if (u.hostname === '127.0.0.1') return `${u.protocol}//localhost${port}/sample`;
-  } catch {
-    /* fall through */
-  }
-  return `http://localhost:${serverPort}/sample`;
+export const GUIDED_DEMO_PATH = '/sample';
+export function guidedDemoUrl(): string {
+  return GUIDED_DEMO_PATH;
 }

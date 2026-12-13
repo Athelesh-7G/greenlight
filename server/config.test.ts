@@ -84,3 +84,26 @@ describe('config (AT-3 keyless start)', () => {
     expect(garageAccess(loadConfig({ SARVAM_API_KEY: 'sk_real_looking_value', GARAGE_PASSCODE: 'a-unique-passcode' }))).toBe('passcode');
   });
 });
+
+describe('DEC-404: GL_GARAGE_OPEN', () => {
+  const KEY = { SARVAM_API_KEY: 'k-test', GL_MODE: 'live' };
+  it('a key without a passcode and without the flag still locks the garage (unchanged default)', () => {
+    expect(garageAccess(loadConfig(KEY))).toBe('misconfigured');
+    expect(loadConfig(KEY).garageOpen).toBe(false);
+    expect(publicConfig(loadConfig(KEY))).not.toHaveProperty('garageOpen');
+  });
+  it('the flag needs BOTH spend caps set above 0, otherwise the server refuses to start', () => {
+    expect(() => loadConfig({ ...KEY, GL_GARAGE_OPEN: '1' })).toThrow(/GL_SPEND_DAILY_PAISE and GL_SPEND_TOTAL_PAISE/);
+    expect(() => loadConfig({ ...KEY, GL_GARAGE_OPEN: '1', GL_SPEND_DAILY_PAISE: '5000' })).toThrow(/GL_SPEND_TOTAL_PAISE/);
+    expect(() => loadConfig({ ...KEY, GL_GARAGE_OPEN: '1', GL_SPEND_DAILY_PAISE: '0', GL_SPEND_TOTAL_PAISE: '9000' })).toThrow();
+    expect(() => loadConfig({ ...KEY, GL_GARAGE_OPEN: 'yes', GL_SPEND_DAILY_PAISE: '5000', GL_SPEND_TOTAL_PAISE: '9000' })).toThrow(/0 or 1/);
+  });
+  it('with both caps: open garage (even with a passcode set), and /api/config says no login is needed', () => {
+    const c = loadConfig({ ...KEY, GL_GARAGE_OPEN: '1', GL_SPEND_DAILY_PAISE: '5000', GL_SPEND_TOTAL_PAISE: '9000' });
+    expect(garageAccess(c)).toBe('open');
+    expect(c.spendCapDailyPaise).toBe(5000);
+    expect(c.spendCapTotalPaise).toBe(9000);
+    expect(publicConfig(c).garageOpen).toBe(true);
+    expect(garageAccess(loadConfig({ ...KEY, GARAGE_PASSCODE: 'pass-1234', GL_GARAGE_OPEN: '1', GL_SPEND_DAILY_PAISE: '5000', GL_SPEND_TOTAL_PAISE: '9000' }))).toBe('open');
+  });
+});

@@ -52,6 +52,12 @@ export function VerifyPage() {
       setLoadingSample(false);
     }
   };
+  // guide-heroes-open (DEC-405): the home page's "Verify this record" link (/verify?load=sample) checks the same
+  // sample record its job card was computed from, fetched from this server (nothing is uploaded).
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('load') === 'sample') void loadSample();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // B6: the sample split screen hands this tab its record through localStorage (same browser only; nothing is uploaded).
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('from') !== 'sample') return;

@@ -1,6 +1,6 @@
-// taps-and-stats Task B check: against a RUNNING keyless sample-mode app, open S1 in the guided demo, render the
-// garage workspace at 1440x900 and the customer phone at 390x844 (Choose with the S1 ticks), and check that the
-// next-step bar never overlaps the Confirm button at any scroll position. Screenshots -> out/next-step/ (git-ignored).
+// taps-and-stats Task B check, inverted by guide-heroes-open (DEC-400): against a RUNNING keyless sample-mode app,
+// open S1 in the guided demo and check that the blue next-step bar, its outline, the tour and the Guide switch never
+// render there (run page, both panes, each sample page on its own). Screenshots -> out/next-step/ (git-ignored).
 // Usage: node scripts/next-step-shots.ts [base]
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { Chrome, sleep } from './lib/cdp.ts';
@@ -30,54 +30,27 @@ try {
   const customerUrl = await src('customer');
   const run = await p.eval<string>('location.href');
 
-  // Garage workspace on its own at 1440x900 (same cookies).
+  // guide-heroes-open (DEC-400): the blue next-step bar, its outline and the tour never render in the Guided demo:
+  // not in the run page, not in either pane, not on the sample case opened on its own.
+  const none = `!document.querySelector('[data-next-step], .next-step-target, .tour-card, [data-action="guide-toggle"]')`;
   await p.goto(garageUrl);
-  await p.waitFor(`!!document.querySelector('[data-next-step]')`);
-  await sleep(1200);
-  const g = await p.eval<{ target: string; text: string; h: number }>(`(() => { const b = document.querySelector('[data-next-step]'); return { target: b.dataset.nextStep, text: b.innerText, h: b.getBoundingClientRect().height }; })()`);
-  ok(g.target !== 'none' && g.h <= 48, `garage 1440x900: bar points at ${g.target} ("${g.text.replace(/\s+/g, ' ')}"), height ${g.h}px`);
+  await p.waitFor(`!!document.querySelector('[data-composer="findings"]')`, 20000);
+  await sleep(1500);
+  ok(await p.eval<boolean>(none), 'sample garage 1440x900: no next-step bar, outline, tour or Guide switch');
   writeFileSync(`${OUT}/garage-1440x900.png`, await p.screenshot());
 
-  // Walk S1 in the demo to the confirm step (budget ₹700, brake + chain ticked on Choose).
   await p.goto(run);
   await p.waitFor(inPane('garage', `!!d.querySelector('[data-composer="findings"]')`) + ' === true', 20000);
   const step = await walk(p, { onWarn: 'override', pick: [1, 2], priceEdit: null }, 'confirm');
   ok(step === 'confirm', `S1 walked to the confirm step (${step})`);
-  const picked = await p.eval<number>(inPane('customer', `d.querySelectorAll('[data-guide-target="choose-items"] input:checked').length`));
-  ok(picked > 0, `phone on Choose with ${picked} ticked`);
+  ok(await p.eval<boolean>(none), 'guided run page: none of the blue guide');
+  for (const pane of ['garage', 'customer'] as const) ok((await p.eval<boolean>(inPane(pane, `!d.querySelector('[data-next-step], .next-step-target, .tour-card')`))) === true, `guided ${pane} pane: none of the blue guide`);
 
-  // Customer phone on its own at 390x844 (same cookies; the ticks are local, so re-tick the same rows).
   await p.size(390, 844);
   await p.goto(customerUrl);
   await p.waitFor(`!!document.querySelector('main[data-customer-step]')`);
-  await sleep(800);
-  const stepNow = await p.eval<string>(`document.querySelector('main[data-customer-step]').dataset.customerStep`);
-  if (stepNow !== 'choose') await p.click('[data-action="choose"]');
-  await p.waitFor(`!!document.querySelector('[data-guide-target="choose-items"]')`);
-  for (const n of [1, 2]) {
-    const sel = `[data-guide-target="choose-items"] li:nth-child(${n}) input[type=checkbox]`;
-    if (!(await p.eval<boolean>(`document.querySelector(${JSON.stringify(sel)}).checked`))) await p.click(sel);
-  }
-  await sleep(900);
-  const c = await p.eval<{ target: string; text: string; confirm: string }>(`(() => { const b = document.querySelector('[data-next-step]'); return { target: b.dataset.nextStep, text: b.innerText, confirm: document.querySelector('button.confirm').innerText }; })()`);
-  ok(c.target === 'confirm', `phone 390x844: bar says "${c.text.replace(/\s+/g, ' ')}" and points at Confirm ("${c.confirm.replace(/\s+/g, ' ')}")`);
-  const overlaps = await p.eval<number[]>(`(async () => {
-    const hits = [];
-    const max = document.documentElement.scrollHeight - innerHeight;
-    for (let y = 0; y <= max + 1; y += 40) {
-      scrollTo(0, y);
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      const a = document.querySelector('[data-next-step]').getBoundingClientRect();
-      const b = document.querySelector('button.confirm').getBoundingClientRect();
-      const inter = a.bottom > b.top && a.top < b.bottom && a.right > b.left && a.left < b.right && a.height > 0;
-      if (inter) hits.push(y);
-    }
-    scrollTo(0, 0);
-    return hits;
-  })()`);
-  ok(overlaps.length === 0, `phone 390x844: the bar never overlaps Confirm at any scroll position (overlaps at ${JSON.stringify(overlaps)})`);
-  const confirmVisible = await p.eval<boolean>(`(() => { const b = document.querySelector('button.confirm').getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; })()`);
-  ok(confirmVisible, 'phone 390x844: Confirm is on screen without scrolling (sticky bar)');
+  await sleep(1200);
+  ok(await p.eval<boolean>(none), 'sample phone 390x844: no next-step bar, outline, tour or Guide switch');
   writeFileSync(`${OUT}/customer-390x844.png`, await p.screenshot());
 } finally {
   await chrome.close?.();

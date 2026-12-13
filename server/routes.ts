@@ -261,7 +261,7 @@ export function apiRoutes(s: Services): Router {
     const sess = s.sessions.lookup(cookies(req)[GARAGE_COOKIE], 'garage');
     const sample = sess?.case_id && s.isSampleCase(sess.case_id) ? sess.case_id : null;
     // Finale Phase 1: the Live garage screen's options (fix 7 recorded clip, fix 10 Guided shortcut); flags only.
-    res.json({ login_required: access !== 'open' && !sample, logged_in: access === 'open' || sess !== null, configured: access !== 'misconfigured', sample_case: sample, live_clip: s.config.liveClip && s.config.mode === 'live', sample_enabled: s.config.sampleEnabled, guided_url: s.config.mode === 'live' && s.config.sampleEnabled ? guidedDemoUrl(req.protocol, req.get('host'), s.config.port) : null });
+    res.json({ login_required: access !== 'open' && !sample, logged_in: access === 'open' || sess !== null, configured: access !== 'misconfigured', sample_case: sample, live_clip: s.config.liveClip && s.config.mode === 'live', sample_enabled: s.config.sampleEnabled, guided_url: s.config.mode === 'live' && s.config.sampleEnabled ? guidedDemoUrl() : null });
   });
 
   r.use('/sample', sampleRoutes(s, { garage: GARAGE_COOKIE, customer: CUSTOMER_COOKIE }));

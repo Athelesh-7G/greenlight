@@ -2405,3 +2405,85 @@ code {
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------------- guide-heroes-open: Guide switch, first-run tour ---------------- */
+.guide-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.guide-toggle:focus-visible { outline: 3px solid var(--machine); outline-offset: 2px; }
+.guide-toggle-track {
+  position: relative;
+  width: 30px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--border);
+  transition: background 0.15s;
+}
+.guide-toggle-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  transition: transform 0.15s;
+}
+.guide-toggle.on .guide-toggle-track { background: var(--machine); }
+.guide-toggle.on .guide-toggle-knob { transform: translateX(12px); }
+.guide-toggle:not(.on) .guide-toggle-label { color: var(--muted); }
+.appbar-guided-link { font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; }
+
+.tour-card {
+  position: fixed;
+  z-index: 60;
+  padding: var(--s3);
+  border: 2px solid var(--machine);
+  border-radius: 14px;
+  background: var(--surface, var(--bg));
+  color: var(--ink);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+}
+.tour-count { margin: 0; font-size: var(--fs-xs, 0.75rem); color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.tour-title { margin: 2px 0 4px; font-size: var(--fs-md, 1rem); }
+.tour-body { margin: 0 0 var(--s2); font-size: var(--fs-sm); line-height: 1.45; }
+.tour-actions { display: flex; justify-content: flex-end; gap: var(--s2); }
+.tour-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 61;
+  pointer-events: none;
+  transition: transform 0.6s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.tour-cursor svg { display: block; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35)); transition: transform 0.12s; transform-origin: 2px 2px; }
+.tour-cursor.tap svg { transform: scale(0.82); }
+.tour-cursor.tap::after {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--machine);
+  animation: tour-tap 0.35s ease-out;
+}
+@keyframes tour-tap { from { transform: scale(0.4); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .tour-cursor, .tour-cursor svg { transition: none; }
+  .tour-cursor.tap::after { animation: none; }
+}
