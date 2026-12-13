@@ -2487,3 +2487,13 @@ code {
   .tour-cursor, .tour-cursor svg { transition: none; }
   .tour-cursor.tap::after { animation: none; }
 }
+
+/* DEC-407: the tour's Start listening step: a soft pulse of the button itself, 4 times; a steady glow with reduced motion. */
+.tour-blink { animation: tour-blink 0.8s ease-in-out 4; border-radius: 999px; }
+@keyframes tour-blink {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(29, 78, 216, 0); }
+  50% { box-shadow: 0 0 0 6px rgba(29, 78, 216, 0.35); background-color: var(--machine-tint); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-blink { animation: none; box-shadow: 0 0 0 5px rgba(29, 78, 216, 0.3); }
+}

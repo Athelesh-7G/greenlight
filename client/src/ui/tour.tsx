@@ -8,10 +8,12 @@
 // A step whose control is not on the page is skipped. Tour text is English only. After the tour the next-step bar
 // continues. The tour never presses anything and never changes the display choice.
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { IDLE_STOP_MS } from '../lib/voice/listener.ts';
 import { guideAllowed, revealEl, useGuideOn } from './guide.tsx';
 
 const OUTLINE = 'next-step-target';
+// DEC-407: the Start listening step blinks the button itself (no outline, no cursor), then the tour ends by itself.
+const BLINK = 'tour-blink';
+export const BLINK_MS = 3400;
 export const TOUR_KEY = 'gl-tour';
 
 // ---- active flag (the next-step bar waits while the tour runs) ----
@@ -65,7 +67,6 @@ export interface TourStep {
   readonly body: string;
 }
 
-const idleMinutes = Math.round(IDLE_STOP_MS / 60_000);
 
 /** The tour for a side, in its fixed order. `display: false` drops step 1 (no language switch on that page). */
 export function tourSteps(side: 'garage' | 'customer', opts: { display: boolean }): TourStep[] {
@@ -85,8 +86,8 @@ export function tourSteps(side: 'garage' | 'customer', opts: { display: boolean 
   steps.push({
     id: 'listen',
     selector: '[data-voice="listen-toggle"]',
-    title: 'Hands-free voice commands',
-    body: `Tap Start listening once, then just say a command while your hands are busy. It pauses while the app is speaking, stops after ${idleMinutes} minutes without a command, and no audio is stored. Send and Confirm always stay taps.`,
+    title: 'Hands-free',
+    body: 'Hands-free: tap Start listening and run the workspace by voice.',
   });
   return steps;
 }
@@ -158,7 +159,8 @@ export function GuideTour({ side, mode, display }: { side: 'garage' | 'customer'
   // Outline the control and follow its position.
   useLayoutEffect(() => {
     if (!el) return;
-    el.classList.add(OUTLINE);
+    const mark = steps[index ?? 0]?.id === 'listen' ? BLINK : OUTLINE;
+    el.classList.add(mark);
     const track = () => setBox(boxOf(el));
     track();
     const id = window.setInterval(track, 250);
@@ -169,8 +171,17 @@ export function GuideTour({ side, mode, display }: { side: 'garage' | 'customer'
       window.clearInterval(id);
       window.removeEventListener('resize', track);
       window.removeEventListener('scroll', track, true);
-      el.classList.remove(OUTLINE);
+      el.classList.remove(mark);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [el]);
+
+  // DEC-407: after the blinks the normal next-step guide takes over.
+  useEffect(() => {
+    if (!el || steps[index ?? 0]?.id !== 'listen') return;
+    const t = window.setTimeout(finish, BLINK_MS);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [el]);
 
   useEffect(() => {

@@ -81,62 +81,63 @@ export const NONE: ParseResult = Object.freeze({ none: true as const });
 // ---------------------------------------------------------------- word lists (normalised at load)
 
 /** Whole-utterance undo (there is no countdown to cancel any more, DEC-305): undo the last voice action. */
-const UNDO = ['undo', 'undo that', 'undo it', 'cancel', 'cancel that', 'cancel it', 'வேண்டாம்', 'வேணாம்', 'வேண்டாம் அதை', 'அதை வேண்டாம்', 'அத வேண்டாம்', 'ரத்து', 'ரத்து பண்ணு', 'கேன்சல்', 'கேன்சல் பண்ணு', 'அன்டூ', 'vendam', 'venam', 'रद्द', 'रद्द करो', 'रद्द कर दो', 'अनडू', 'वापस लो', 'कैंसल', 'cancel karo'];
+// DEC-409: Hindi phrases added for parity with Tamil are DRAFTS (not natively reviewed).
+const UNDO = ['undo', 'undo that', 'undo it', 'cancel', 'cancel that', 'cancel it', 'வேண்டாம்', 'வேணாம்', 'வேண்டாம் அதை', 'அதை வேண்டாம்', 'அத வேண்டாம்', 'ரத்து', 'ரத்து பண்ணு', 'கேன்சல்', 'கேன்சல் பண்ணு', 'அன்டூ', 'vendam', 'venam', 'रद्द', 'रद्द करो', 'रद्द कर दो', 'अनडू', 'वापस लो', 'कैंसल', 'cancel karo', 'रद्द करें', 'अनडू करो', 'वापस कर दो', 'कैंसल करो'];
 /** Stop the listening session. Never a bare "stop" / "நிறுத்து" (too easy to say in a garage). */
-const STOP_LISTENING = ['stop listening', 'listening stop', 'stop the listening', 'listening off', 'stop voice', 'voice off', 'கேட்பதை நிறுத்து', 'கேட்பதை நிறுத்துங்க', 'கேக்கறத நிறுத்து', 'கேட்கறத நிறுத்து', 'listening நிறுத்து', 'सुनना बंद करो', 'सुनना बंद', 'सुनना बंद कीजिए', 'सुनना रोको'];
+const STOP_LISTENING = ['stop listening', 'listening stop', 'stop the listening', 'listening off', 'stop voice', 'voice off', 'கேட்பதை நிறுத்து', 'கேட்பதை நிறுத்துங்க', 'கேக்கறத நிறுத்து', 'கேட்கறத நிறுத்து', 'listening நிறுத்து', 'सुनना बंद करो', 'सुनना बंद', 'सुनना बंद कीजिए', 'सुनना रोको', 'सुनना बंद कर दो'];
 
 // Send words: never an action (DEC-203, DEC-303). "anuppu" alone must not reach Send-to-customer: it is highlighted.
-const SEND_TA = ['anuppu', 'anupu', 'anuppunga', 'anuppidu', 'அனுப்பு', 'அனுப்புங்க', 'அனுப்பிடு', 'அனுப்பிடுங்க', 'அனுப்பவும்', 'send', 'send it', 'send to customer', 'send items'];
-const SEND_ANSWER = ['send answer', 'send reply', 'send the answer', 'பதில் அனுப்பு', 'பதிலை அனுப்பு', 'reply anuppu', 'answer anuppu'];
+const SEND_TA = ['anuppu', 'anupu', 'anuppunga', 'anuppidu', 'அனுப்பு', 'அனுப்புங்க', 'அனுப்பிடு', 'அனுப்பிடுங்க', 'அனுப்பவும்', 'send', 'send it', 'send to customer', 'send items', 'भेजो', 'भेज दो', 'भेजिए', 'भेज दीजिए', 'ग्राहक को भेजो'];
+const SEND_ANSWER = ['send answer', 'send reply', 'send the answer', 'பதில் அனுப்பு', 'பதிலை அனுப்பு', 'reply anuppu', 'answer anuppu', 'जवाब भेजो', 'जवाब भेज दो'];
 const TAP_PHRASES: ReadonlyArray<{ target: TapTarget; words: readonly string[] }> = [
-  { target: 'override', words: ['override', 'send anyway', 'ஓவர்ரைடு'] },
-  { target: 'create-link', words: ['create link', 'new link', 'make link', 'link create', 'லிங்க் உருவாக்கு', 'புது லிங்க்'] },
-  { target: 'revoke-link', words: ['revoke', 'revoke link', 'cancel link', 'லிங்க் ரத்து'] },
-  { target: 'delete-case', words: ['delete case', 'case delete', 'delete the case', 'கேஸ் அழி'] },
+  { target: 'override', words: ['override', 'send anyway', 'ஓவர்ரைடு', 'फिर भी भेजो'] },
+  { target: 'create-link', words: ['create link', 'new link', 'make link', 'link create', 'லிங்க் உருவாக்கு', 'புது லிங்க்', 'लिंक बनाओ', 'नया लिंक'] },
+  { target: 'revoke-link', words: ['revoke', 'revoke link', 'cancel link', 'லிங்க் ரத்து', 'लिंक रद्द करो'] },
+  { target: 'delete-case', words: ['delete case', 'case delete', 'delete the case', 'கேஸ் அழி', 'केस हटाओ'] },
   { target: 'logout', words: ['logout', 'log out', 'sign out'] },
   { target: 'login', words: ['login', 'log in', 'sign in'] },
 ];
 
-const USE_TRANSCRIPT = ['use this', 'use transcript', 'use the transcript', 'looks right', 'looks good', 'ok anuppu', 'சரியா இருக்கு', 'சரியாக இருக்கு', 'சரியா இருக்கு இத use பண்ணு', 'இத use பண்ணு', 'இதை use பண்ணு', 'இத யூஸ் பண்ணு', 'sariya irukku', 'accept the transcript', 'accept transcript'];
+const USE_TRANSCRIPT = ['use this', 'use transcript', 'use the transcript', 'looks right', 'looks good', 'ok anuppu', 'சரியா இருக்கு', 'சரியாக இருக்கு', 'சரியா இருக்கு இத use பண்ணு', 'இத use பண்ணு', 'இதை use பண்ணு', 'இத யூஸ் பண்ணு', 'sariya irukku', 'accept the transcript', 'accept transcript', 'यह सही है', 'सही लिखा है', 'यही इस्तेमाल करो', 'इसे इस्तेमाल करो', 'ट्रांसक्रिप्ट इस्तेमाल करो', 'यह ठीक लिखा है'];
 /** Applying a previewed reason translation is a voice action (DEC-303). */
-const APPLY_REASON = ['use this translation', 'use translation', 'apply translation', 'apply the translation', 'இந்த translation use பண்ணு', 'இந்த translation போடு', 'இந்த மொழிபெயர்ப்பு போடு', 'இந்த மொழிபெயர்ப்பு use பண்ணு', 'இந்த translation', 'இந்த மொழிபெயர்ப்பு'];
-const DISCARD = ['discard', 'delete', 'delete this', 'அழி', 'அழிச்சிடு', 'அழிச்சுடு', 'அழிக்கவும்', 'வேண்டாம் இது', 'இது வேண்டாம்', 'azhi'];
-const TRANSLATE = ['translate', 'translation', 'மொழிபெயர்', 'மொழிபெயர்ப்பு', 'டிரான்ஸ்லேட்'];
-const AGAIN = ['again', 'திரும்ப', 'மறுபடி', 'மறுபடியும்', 'thirumba', 'marupadi', 'one more time'];
+const APPLY_REASON = ['use this translation', 'use translation', 'apply translation', 'apply the translation', 'இந்த translation use பண்ணு', 'இந்த translation போடு', 'இந்த மொழிபெயர்ப்பு போடு', 'இந்த மொழிபெயர்ப்பு use பண்ணு', 'இந்த translation', 'இந்த மொழிபெயர்ப்பு', 'यह अनुवाद इस्तेमाल करो', 'अनुवाद इस्तेमाल करो', 'यह अनुवाद लगाओ', 'अनुवाद लगाओ', 'यह अनुवाद', 'यह translation'];
+const DISCARD = ['discard', 'delete', 'delete this', 'அழி', 'அழிச்சிடு', 'அழிச்சுடு', 'அழிக்கவும்', 'வேண்டாம் இது', 'இது வேண்டாம்', 'azhi', 'मिटाओ', 'मिटा दो', 'यह मिटाओ', 'इसे मिटाओ', 'यह नहीं चाहिए', 'डिलीट करो'];
+const TRANSLATE = ['translate', 'translation', 'மொழிபெயர்', 'மொழிபெயர்ப்பு', 'டிரான்ஸ்லேட்', 'अनुवाद', 'अनुवाद करो', 'ट्रांसलेट'];
+const AGAIN = ['again', 'திரும்ப', 'மறுபடி', 'மறுபடியும்', 'thirumba', 'marupadi', 'one more time', 'फिर से', 'दोबारा', 'एक बार और'];
 const RETRANSLATE = ['retranslate', 're translate', 're-translate'];
-const CHECK = ['check', 'செக்', 'சரிபார்', 'சரி பார்'];
+const CHECK = ['check', 'செக்', 'சரிபார்', 'சரி பார்', 'चेक', 'जाँच', 'जांच करो'];
 
 // Accept / add cues. "சேர்" and "add" add a new item when no finding of that item is waiting.
-const ACCEPT = ['accept', 'ok', 'okay', 'yes', 'சரி', 'எடுத்துக்கோ', 'எடுத்துக்கலாம்', 'ஓகே', 'take it', 'edutthuko', 'eduthuko', 'பண்ணிக்கோ', 'ठीक है', 'ले लो'];
-const ACCEPT_ALL = ['accept all', 'all accept', 'accept everything', 'எல்லாம் எடுத்துக்கோ', 'எல்லாத்தையும் எடுத்துக்கோ', 'எல்லாம் accept', 'எல்லாத்தையும் accept', 'எல்லாமே எடுத்துக்கோ', 'எல்லாம் சரி', 'सब ले लो', 'सब accept'];
-const ADD = ['add', 'சேர்', 'சேரு', 'சேர்த்துக்கோ', 'சேர்த்துடு', 'போடு', 'போட்டுடு', 'போட்டுக்கோ', 'podu', 'new item', 'जोड़ो', 'डालो'];
+const ACCEPT = ['accept', 'ok', 'okay', 'yes', 'சரி', 'எடுத்துக்கோ', 'எடுத்துக்கலாம்', 'ஓகே', 'take it', 'edutthuko', 'eduthuko', 'பண்ணிக்கோ', 'ठीक है', 'ले लो', 'हाँ', 'ठीक', 'ओके'];
+const ACCEPT_ALL = ['accept all', 'all accept', 'accept everything', 'எல்லாம் எடுத்துக்கோ', 'எல்லாத்தையும் எடுத்துக்கோ', 'எல்லாம் accept', 'எல்லாத்தையும் accept', 'எல்லாமே எடுத்துக்கோ', 'எல்லாம் சரி', 'सब ले लो', 'सब accept', 'सब ठीक है', 'सब मंज़ूर', 'सब ले लीजिए', 'सारे ले लो'];
+const ADD = ['add', 'சேர்', 'சேரு', 'சேர்த்துக்கோ', 'சேர்த்துடு', 'போடு', 'போட்டுடு', 'போட்டுக்கோ', 'podu', 'new item', 'जोड़ो', 'डालो', 'जोड़ दो', 'डाल दो', 'नया आइटम', 'जोड़िए', 'डालिए'];
 /** "one more of this item": qty + 1 when it is already on the case, otherwise add it. */
-const ANOTHER = ['another', 'one more', 'இன்னொன்னு', 'இன்னொண்ணு', 'இன்னொரு', 'இன்னும் ஒன்னு', 'இன்னும் ஒண்ணு', 'மேலும்', 'மேலும் ஒன்று', 'एक और', 'और एक', 'innonnu', 'extra one'];
-const DISMISS = ['dismiss', 'வேண்டாம்', 'வேணாம்', 'தேவையில்லை', 'தேவை இல்லை', 'vendam', 'venam', 'no need', 'not needed', 'नहीं चाहिए'];
-const REMOVE = ['remove', 'நீக்கு', 'எடுத்துடு', 'எடுத்துவிடு', 'take out', 'cancel', 'கேன்சல்', 'ரத்து', 'delete', 'அழி', 'हटाओ', 'हटा दो', 'निकालो', 'रद्द'];
+const ANOTHER = ['another', 'one more', 'இன்னொன்னு', 'இன்னொண்ணு', 'இன்னொரு', 'இன்னும் ஒன்னு', 'இன்னும் ஒண்ணு', 'மேலும்', 'மேலும் ஒன்று', 'एक और', 'और एक', 'innonnu', 'extra one', 'और एक भी', 'एक और भी', 'और भी', 'एक और चाहिए', 'एक और लगेगा'];
+const DISMISS = ['dismiss', 'வேண்டாம்', 'வேணாம்', 'தேவையில்லை', 'தேவை இல்லை', 'vendam', 'venam', 'no need', 'not needed', 'नहीं चाहिए', 'ज़रूरत नहीं', 'ज़रूरत नहीं है', 'छोड़ दो'];
+const REMOVE = ['remove', 'நீக்கு', 'எடுத்துடு', 'எடுத்துவிடு', 'take out', 'cancel', 'கேன்சல்', 'ரத்து', 'delete', 'அழி', 'हटाओ', 'हटा दो', 'निकालो', 'रद्द', 'निकाल दो', 'हटाइए'];
 const PRICE = ['price', 'rate', 'cost', 'விலை', 'ரேட்', 'காசு', 'vilai', 'कीमत', 'दाम', 'रेट'];
-const CHANGE = ['change', 'edit', 'மாத்து', 'மாற்று', 'மாத்தணும்', 'மாத்துங்க', 'மாற்றவும்', 'maathu', 'mathu', 'बदलो'];
-const QTY = ['qty', 'quantity', 'எண்ணிக்கை', 'எத்தனை', 'pieces', 'piece', 'nos', 'number', 'संख्या'];
+const CHANGE = ['change', 'edit', 'மாத்து', 'மாற்று', 'மாத்தணும்', 'மாத்துங்க', 'மாற்றவும்', 'maathu', 'mathu', 'बदलो', 'बदल दो', 'बदलना है', 'बदलिए', 'एडिट करो'];
+const QTY = ['qty', 'quantity', 'எண்ணிக்கை', 'எத்தனை', 'pieces', 'piece', 'nos', 'number', 'संख्या', 'कितने'];
 
 // Urgency: a small, local copy of the extraction lists (findings.ts keeps its lists private), plus Hindi.
 // DEC-397: English phrases an English-speaking mechanic uses ("right away", "next week").
-const URGENT = ['urgent', 'urgently', 'immediately', 'right now', 'right away', 'today itself', 'asap', 'as soon as possible', 'அவசரம்', 'அவசரமா', 'இப்பவே', 'இப்போதே', 'உடனே', 'அர்ஜெண்ட்', 'அர்ஜென்ட்', 'ippave', 'ippove', 'udane', 'avasaram', 'तुरंत', 'अर्जेंट', 'अभी के अभी'];
-const CAN_WAIT = ['can wait', 'later', 'next week', 'next month', 'next service', 'அப்புறம் பார்க்கலாம்', 'அப்புறம் பார்த்துக்கலாம்', 'அப்புறம்', 'அப்பறம்', 'அப்புறமா', 'அப்பறமா', 'பிறகு', 'appuram', 'apram', 'next time', 'बाद में', 'रुक सकता है'];
+const URGENT = ['urgent', 'urgently', 'immediately', 'right now', 'right away', 'today itself', 'asap', 'as soon as possible', 'அவசரம்', 'அவசரமா', 'இப்பவே', 'இப்போதே', 'உடனே', 'அர்ஜெண்ட்', 'அர்ஜென்ட்', 'ippave', 'ippove', 'udane', 'avasaram', 'तुरंत', 'अर्जेंट', 'अभी के अभी', 'जल्दी', 'अभी तुरंत', 'आज ही', 'फ़ौरन'];
+const CAN_WAIT = ['can wait', 'later', 'next week', 'next month', 'next service', 'அப்புறம் பார்க்கலாம்', 'அப்புறம் பார்த்துக்கலாம்', 'அப்புறம்', 'அப்பறம்', 'அப்புறமா', 'அப்பறமா', 'பிறகு', 'appuram', 'apram', 'next time', 'बाद में', 'रुक सकता है', 'बाद में देखेंगे', 'बाद में करेंगे', 'अगली बार', 'अगली सर्विस में', 'रुक सकते हैं'];
 
 const PANELS: ReadonlyArray<{ panel: Panel; words: readonly string[] }> = [
-  { panel: 'conversation', words: ['questions', 'question', 'conversation', 'கேள்விகள்', 'கேள்வி', 'கேள்விங்க', 'kelvi', 'answers', 'सवाल', 'प्रश्न'] },
-  { panel: 'findings', words: ['findings', 'finding', 'problems', 'கண்டுபிடிப்புகள்', 'பிரச்சனைகள்', 'பிரச்சனை', 'ஃபைண்டிங்ஸ்', 'समस्याएँ'] },
-  { panel: 'items', words: ['repair items', 'items', 'repairs', 'work', 'repair list', 'பொருட்கள்', 'வேலை', 'ஐட்டம்', 'ஐட்டங்கள்', 'ரிப்பேர்', 'ரிப்பேர் ஐட்டம்', 'काम', 'मरम्मत'] },
-  { panel: 'add', words: ['add item', 'add items', 'add panel', 'add new', 'புதுசா சேர்', 'ஐட்டம் சேர்', 'आइटम जोड़ो'] },
-  { panel: 'decision', words: ['authorised work', 'authorized work', 'authorised', 'authorized', 'approved', 'approved work', 'அனுமதி', 'ஒப்புதல்', 'அனுமதித்த வேலை', 'मंज़ूर काम'] },
-  { panel: 'session', words: ['customer link', 'link', 'session', 'phone', 'customer phone', 'லிங்க்', 'செஷன்', 'கஸ்டமர் லிங்க்', 'लिंक'] },
-  { panel: 'log', words: ['log', 'conversation log', 'history', 'activity', 'பதிவு', 'பதிவுகள்', 'வரலாறு', 'லாக்', 'इतिहास'] },
+  { panel: 'conversation', words: ['questions', 'question', 'conversation', 'கேள்விகள்', 'கேள்வி', 'கேள்விங்க', 'kelvi', 'answers', 'सवाल', 'प्रश्न', 'सवाल जवाब'] },
+  { panel: 'findings', words: ['findings', 'finding', 'problems', 'கண்டுபிடிப்புகள்', 'பிரச்சனைகள்', 'பிரச்சனை', 'ஃபைண்டிங்ஸ்', 'समस्याएँ', 'समस्या', 'खराबी', 'फाइंडिंग्स'] },
+  { panel: 'items', words: ['repair items', 'items', 'repairs', 'work', 'repair list', 'பொருட்கள்', 'வேலை', 'ஐட்டம்', 'ஐட்டங்கள்', 'ரிப்பேர்', 'ரிப்பேர் ஐட்டம்', 'काम', 'मरम्मत', 'आइटम', 'आइटम्स', 'रिपेयर', 'मरम्मत का काम'] },
+  { panel: 'add', words: ['add item', 'add items', 'add panel', 'add new', 'புதுசா சேர்', 'ஐட்டம் சேர்', 'आइटम जोड़ो', 'आइटम डालो'] },
+  { panel: 'decision', words: ['authorised work', 'authorized work', 'authorised', 'authorized', 'approved', 'approved work', 'அனுமதி', 'ஒப்புதல்', 'அனுமதித்த வேலை', 'मंज़ूर काम', 'मंज़ूरी', 'मंज़ूर किया काम'] },
+  { panel: 'session', words: ['customer link', 'link', 'session', 'phone', 'customer phone', 'லிங்க்', 'செஷன்', 'கஸ்டமர் லிங்க்', 'लिंक', 'ग्राहक लिंक', 'सेशन'] },
+  { panel: 'log', words: ['log', 'conversation log', 'history', 'activity', 'பதிவு', 'பதிவுகள்', 'வரலாறு', 'லாக்', 'इतिहास', 'लॉग', 'गतिविधि', 'हिस्ट्री'] },
 ];
-const RECEIPT = ['receipt', 'ரசீது', 'ரெசிப்ட்', 'रसीद'];
-const GO_FILLERS = ['go to', 'go', 'open', 'show', 'tab', 'panel', 'காட்டு', 'போ', 'திற', 'திறந்து', 'பக்கம்', 'page', 'the', 'दिखाओ', 'खोलो'];
+const RECEIPT = ['receipt', 'ரசீது', 'ரெசிப்ட்', 'रसीद', 'रिसीट'];
+const GO_FILLERS = ['go to', 'go', 'open', 'show', 'tab', 'panel', 'காட்டு', 'போ', 'திற', 'திறந்து', 'பக்கம்', 'page', 'the', 'दिखाओ', 'खोलो', 'जाओ', 'पर जाओ', 'दिखाइए'];
 
 const NEXT = ['next', 'அடுத்து', 'அடுத்தது', 'அடுத்த', 'aduthu', 'आगे', 'अगला', 'आगे चलो', 'aage', 'agla'];
-const BACK = ['back', 'previous', 'go back', 'பின்னாடி', 'பின்னால', 'பின்னால்', 'முந்தைய', 'pinnadi', 'पीछे', 'वापस', 'वापस जाओ', 'peeche', 'wapas', 'vapas'];
+const BACK = ['back', 'previous', 'go back', 'பின்னாடி', 'பின்னால', 'பின்னால்', 'முந்தைய', 'pinnadi', 'पीछे', 'वापस', 'वापस जाओ', 'peeche', 'wapas', 'vapas', 'पिछला'];
 
 // Customer
 const CONFIRM_LIKE = ['हाँ', 'हां', 'हा', 'ठीक है', 'ठीक', 'कर दो', 'करो', 'पक्का', 'पक्का है', 'confirm', 'ok', 'okay', 'yes', 'haan', 'han', 'theek hai', 'pakka', 'done', 'approve', 'मंज़ूर', 'मंजूर'];
