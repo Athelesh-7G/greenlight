@@ -58,6 +58,7 @@ export function customerNextStep(view: CustomerView, f: CustomerPageFacts): Cust
     return { target: 'choose', label: { kind: 'key', key: 'chooseWork' }, say: ['choose'] };
   }
   // items
-  if (view.budget_paise === null) return { target: 'listen-item', label: { kind: 'key', key: 'listen' }, say: ['listen', 'go to budget'] };
+  // final-polish: Listen only when an item can be heard (no English voice; Telugu only behind its review gate).
+  if (view.budget_paise === null && view.items.some((i) => i.has_audio)) return { target: 'listen-item', label: { kind: 'key', key: 'listen' }, say: ['listen', 'go to budget'] };
   return { target: 'choose', label: { kind: 'key', key: 'chooseWork' }, say: ['choose'] };
 }
