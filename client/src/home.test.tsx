@@ -28,7 +28,7 @@ describe('F2: home page actions', () => {
       vi.unstubAllGlobals();
       window.localStorage.clear();
     });
-    it('a case opened earlier in this browser changes nothing: no "Back to the Live garage", and only /api/config is fetched', async () => {
+    it('a case opened earlier in this browser changes nothing: no "Back to the Live garage", and only /api/config (and the static sample record) is fetched', async () => {
       window.localStorage.setItem('gl-live-case', 'c9abe0ff55475a96');
       const calls: string[] = [];
       vi.stubGlobal(
@@ -44,7 +44,54 @@ describe('F2: home page actions', () => {
       expect(labels).toEqual(['Open the live garage', 'Go to the guided demo', 'See how it works']);
       expect(r.container.textContent).not.toContain('Start a new case');
       expect(r.container.textContent).not.toContain('Back to the Live garage');
-      expect(calls).toEqual(['/api/config']);
+      // guide-heroes-open (DEC-405): plus the static sample record for the "Recorded demo job" card; still no case check.
+      expect([...calls].sort()).toEqual(['/api/config', '/samples/receipt-seed.json']);
     });
+  });
+});
+
+describe('guide-heroes-open: home sections (DEC-405, DEC-406)', () => {
+  it('hands-free counts come from the voice registry logic (scripts/voice-share.ts uses the same functions)', async () => {
+    const { voiceShareTotals } = await import('./lib/voice/voice-share.ts');
+    const { HandsFreeSection } = await import('./home-sections.tsx');
+    const t = voiceShareTotals();
+    const r = render(<HandsFreeSection />);
+    expect(r.container.querySelector('[data-voice-count]')?.getAttribute('data-voice-count')).toBe(`${t['voice-run']}/${t.steps}`);
+    expect(r.container.querySelectorAll('[data-share]')).toHaveLength(t.steps);
+    expect(r.container.querySelectorAll('[data-share="tap-only"]')).toHaveLength(t['tap-only']);
+    cleanup();
+  });
+  it('the demo job card is caseStats over the sample record, and the mini receipt matches that record', async () => {
+    const fs = await import('node:fs');
+    const rec = JSON.parse(fs.readFileSync('samples/receipt-seed.json', 'utf8')) as { events: { event: unknown }[]; receipt: { total_paise: number; authorised: { line_total_paise: number; names: { en: string } }[]; later: { line_total_paise: number; names: { en: string } }[] } };
+    const { jobCardFrom } = await import('./home-sections.tsx');
+    const { caseStats } = await import('../../src/render/case-stats.ts');
+    const card = jobCardFrom(rec);
+    expect(card.stats).toEqual(caseStats(rec.events));
+    expect(card.entries).toBe(rec.events.length);
+    expect(card.totalPaise).toBe(rec.receipt.total_paise);
+    // The static mini receipt on the home page shows exactly these values.
+    const home = fs.readFileSync('client/src/Home.tsx', 'utf8');
+    for (const a of [...rec.receipt.authorised, ...rec.receipt.later]) {
+      expect(home).toContain(a.names.en);
+      expect(home).toContain(`₹${a.line_total_paise / 100}`);
+    }
+    expect(home).toContain(`₹${rec.receipt.total_paise / 100}`);
+  });
+  it('business figures are derived from the stated assumptions and labelled as estimates', async () => {
+    const bm = await import('./business-model.ts');
+    const [g, ro, tr] = bm.WEDGES;
+    expect([bm.costPerMonth(g!), bm.costPerMonth(ro!), bm.costPerMonth(tr!)]).toEqual([217, 543, 87]);
+    expect([bm.marginPct(g!), bm.marginPct(ro!), bm.marginPct(tr!)]).toEqual([56.5, 45.6, 56.3]);
+    expect([bm.crore(bm.revenuePerYear(g!)), bm.crore(bm.revenuePerYear(ro!)), bm.crore(bm.revenuePerYear(tr!))]).toEqual([299.4, 38, 238.8]);
+    expect(bm.totalCrore()).toBe(576.2);
+    expect(bm.onePercentGaragesCrore()).toBe(3);
+    expect(bm.twoWheelersCrore()).toBe(24);
+    const { BusinessSection } = await import('./home-sections.tsx');
+    const r = render(<BusinessSection />);
+    expect(r.container.textContent).toContain('Estimates, not results.');
+    expect(r.container.textContent).not.toMatch(/\bWispr\b|\bpilot(s)? (with|at)\b|\bour (users|customers)\b/i);
+    expect(r.container.querySelectorAll('svg [data-bar]')).toHaveLength(3);
+    cleanup();
   });
 });

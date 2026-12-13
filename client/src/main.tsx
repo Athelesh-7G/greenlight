@@ -8,6 +8,7 @@ import './design/b8.css';
 import './design/hero.css';
 import './design/b9.css';
 import './design/b10.css';
+import './design/heroes.css';
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
