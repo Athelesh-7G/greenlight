@@ -56,7 +56,7 @@ If a price changes after the approval, that approval no longer counts and the cu
 - **A changed price voids the approval.** Any change to an item's price, quantity, key or reason voids its approval and marks pending selections out of date (GL-3, GL-4). The receipt shows the earlier confirmation and the change.
 - **Money never comes from AI.** Prices are integer paise from the rate card or an explicit mechanic override; amounts reach the customer only through templates and number-to-words, never through translation (GL-6, GL-9).
 - **The record is verifiable by anyone.** The ledger is append-only and SHA-256 hash-chained. `/verify` recomputes it in the browser and sends nothing anywhere; a changed, moved, added or removed entry fails. After the tap the phone shows an 8-hex confirmation code for comparing by eye and a QR carrying the full 64-hex hash. Optional Ed25519-signed heads (`GL_SIGNING_KEY_FILE`) prove which server produced a head.
-- **Voice-first, tap-only approval.** Both sides speak; every transcript is shown to its speaker before use; every answer goes through a meaning check before it is sent. With `GL_VOICE=1` the mechanic can run the workspace hands-free with spoken commands in Tamil, Hindi or English, and the customer can listen, move around and choose by voice in Hindi or English; sending, approving and pricing stay tap-only by policy in the server.
+- **Voice-first, tap-only approval.** Both sides speak; every transcript is shown to its speaker before use; every answer goes through a meaning check before it is sent. With `GL_VOICE=1` the mechanic can run the workspace hands-free with spoken commands in Tamil, Hindi or English, and the customer can listen, move around and choose by voice in Hindi or English; sending, approving and pricing stay tap-only by policy in the server. Of the Guided demo's 9 steps, 4 can run by voice and 5 are always a tap (`node scripts/voice-share.ts`).
 - **Next-step guide (Live).** A one-line next step points at the control to use and scrolls to it, with a short first-run tour; a **Guide** switch in the app bar turns both off. The Guided demo keeps its own walkthrough instead.
 
 The published workflows we found describe mechanic-side voice and written or tap-based customer approval; we did not find a two-sided spoken-language exchange described.
@@ -76,7 +76,7 @@ The published workflows we found describe mechanic-side voice and written or tap
 
 | Mechanic or technician | Customer | Notes |
 |---|---|---|
-| Tamil or Tanglish (default) | Hindi, with English | The tested pair: recorded Sarvam evaluations, the Guided demo and one full Live run |
+| Tamil or Tanglish (default in the Guided demo and RO; Live garage cases preselect Hindi, DEC-408) | Hindi, with English | The tested pair: recorded Sarvam evaluations, the Guided demo and one full Live run |
 | Tamil | English, or Telugu (`GL_TELUGU`) | Telugu item names and fixed wording come from tables reviewed by a native Telugu speaker; a review gate in code keeps Telugu off unless every entry is reviewed (DEC-367) |
 | **Hindi** (chosen per case, Live mode, garage) | English or Telugu | New: Hindi speech, findings, voice commands and meaning check (DEC-386); the workspace offers हिंदी + English, हिंदी or English (DEC-387) |
 | **English** (chosen per case, Live mode, garage and RO) | Hindi or Telugu | New: English (en-IN) speech, rule-based English findings, the English read-back of the answer before it is sent (DEC-397..399). Not yet tried on real recordings |
@@ -168,6 +168,7 @@ All optional; the defaults run the keyless Guided demo. [.env.example](.env.exam
 | `GL_SAMPLE_AUDIO` | No | `auto` | `auto` plays recorded audio when its file exists locally; `off` never does | No |
 | `GL_SPEND_DAILY_PAISE` | No | `20000` | Server-side daily cap on estimated Live speech spend (paise) | No |
 | `GL_SPEND_TOTAL_PAISE` | No | `100000` | Server-side total cap (paise) | No |
+| `GL_GARAGE_OPEN` | No | empty | `1` opens the garage without a passcode (a hosted demo); the server refuses to start unless `GL_SPEND_DAILY_PAISE` and `GL_SPEND_TOTAL_PAISE` are both set above 0 (DEC-404) | No |
 | `GL_RETENTION_DAYS` | No | `7` | Cases older than this are deleted | No |
 | `GL_LINK_TTL_HOURS` | No | `8` | How long a customer link works | No |
 | `GL_DESIGN` | No | empty | `1` serves the `/design` component gallery (used by the design audits) | No |
@@ -195,7 +196,7 @@ All optional; the defaults run the keyless Guided demo. [.env.example](.env.exam
 
 ## Tests
 
-- **1,342 unit and property tests in 120 files** (`npm run check`, with typecheck and a secret scan), including every consent invariant GL-1..GL-18 under random event sequences.
+- **1,455 unit and property tests in 130 files** (`npm run check`, with typecheck and a secret scan), including every consent invariant GL-1..GL-18 under random event sequences.
 - **Browser walkthroughs with real clicks** through all six Guided demo scenes, S1-S4, the meaning check and the RO scene R1 (`npm run sample:check`: 69 checks), with axe accessibility audits and zero outbound requests.
 - **A fresh clone of the pushed commit** is built and run with no `.env` before every release (`scripts/fresh-clone-check.sh`, `scripts/keyless-check.sh`).
 - **One real-Sarvam Live run** of the full spoken loop passed 35/35 ([docs/LIVE-EVIDENCE.md](docs/LIVE-EVIDENCE.md)).
