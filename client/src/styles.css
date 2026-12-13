@@ -1034,7 +1034,7 @@ textarea:focus {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(var(--progress-steps, 5), 1fr);
   gap: 4px;
 }
 .progress li {
@@ -2331,3 +2331,77 @@ code {
 .chain-explorer th, .chain-explorer td { white-space: nowrap; text-align: left; padding: 0.25rem 0.5rem; border-bottom: 1px solid var(--border); vertical-align: top; }
 .chain-explorer .table-scroll { overflow-x: auto; }
 .chain-explorer summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+
+/* ---------------- taps-and-stats Task B: next-step bar ---------------- */
+/* In normal flow near the top (never fixed or sticky, so it can never cover the sticky Confirm bar); one line with a
+   fixed height, so a new next step never moves the layout. */
+.next-step {
+  min-height: 40px;
+  margin: 0 0 var(--s2);
+  display: flex;
+  align-items: center;
+}
+.next-step-line {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  width: 100%;
+  min-height: 40px;
+  padding: 0 var(--s3);
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  background: var(--surface, transparent);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: start;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.next-step-label {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.next-step-say {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.next-step-say q {
+  font-weight: 600;
+  color: var(--ink-2, var(--ink));
+}
+.next-step-target {
+  outline: 2px dashed var(--machine);
+  outline-offset: 3px;
+}
+
+/* ---------------- taps-and-stats Task D: this job in numbers ---------------- */
+.job-numbers h3 {
+  margin: 0;
+  font-size: var(--fs-md, 1rem);
+}
+.job-numbers-list {
+  display: grid;
+  gap: var(--s2);
+  margin: var(--s2) 0 0;
+}
+.job-numbers-list > div {
+  display: grid;
+  gap: 2px;
+}
+.job-numbers-list dt {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.job-numbers-list dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}

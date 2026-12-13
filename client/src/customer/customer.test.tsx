@@ -153,16 +153,74 @@ describe('Review screen states (B3 fixes 4, 5, 8)', () => {
   });
 });
 
-describe('B11 phone stepper (Findings, Ask, Choose, Review, Confirmed)', () => {
+describe('phone stepper (Findings, Ask, Choose, Confirmed; taps-and-stats Task A drops the Review circle)', () => {
   const v = reviewView();
-  it('after the confirm all five circles are ticked; a voided approval goes back to Review with Confirmed pending', () => {
+  it('after the confirm all four circles are ticked; a voided approval goes back to Choose with Confirmed pending', () => {
     const confirmed = { ...v, selection: v.selection ? { ...v.selection, status: 'CONFIRMED' as const } : v.selection, items: v.items.map((i) => ({ ...i, state: 'APPROVED' as const })) };
-    expect(stepIndex('done', confirmed)).toBe(5);
-    expect(stepIndex('items', confirmed)).toBe(5);
+    expect(stepIndex('done', confirmed)).toBe(4);
+    expect(stepIndex('items', confirmed)).toBe(4);
     const reauth = { ...confirmed, items: confirmed.items.map((i, n) => (n === 0 ? { ...i, state: 'REAUTH_REQUIRED' as const } : i)) };
-    expect(stepIndex('choose', reauth)).toBe(3);
-    expect(stepIndex('review', reauth)).toBe(3);
-    expect(stepIndex('review', v)).toBe(3);
+    expect(stepIndex('choose', reauth)).toBe(2);
+    expect(stepIndex('review', reauth)).toBe(2);
+    // the Review fallback screen (an ACTIVE selection) is part of Choose
+    expect(stepIndex('review', v)).toBe(2);
+    expect(stepIndex('choose', v)).toBe(2);
+    expect(stepIndex('budget', v)).toBe(2);
+    expect(stepIndex('items', { ...v, selection: null, questions: [] })).toBe(0);
+  });
+});
+
+describe('one-tap Confirm on Choose (taps-and-stats Task A, GL-1, GL-2)', () => {
+  const none = () => {
+    const v = reviewView({}, 'STALE');
+    return { ...v, selection: null };
+  };
+  it('shows the ticked items\' total on the Confirm button and hands back exactly that total', async () => {
+    const { ChooseScreen } = await import('./CustomerApp.tsx');
+    const onConfirm = vi.fn();
+    const preset = { ids: ['b', 'c'], deferred: ['h'], from: 'option' as const };
+    render(<ChooseScreen view={none()} locale="hi" preset={preset} go={() => undefined} connection="live" busy={false} onConfirm={onConfirm} />);
+    const btn = document.querySelector('button.confirm') as HTMLButtonElement;
+    expect(btn.textContent).toContain('Confirm ₹570');
+    expect(btn.textContent).toContain('पक्का करें ₹570');
+    expect(document.querySelector('[data-action="review"]')).toBeNull();
+    fireEvent.click(btn);
+    expect(onConfirm).toHaveBeenCalledExactlyOnceWith(['b', 'c'], ['h'], 'taps', 57000);
+    // unticking the chain changes the shown total, and the tap sends the new one
+    fireEvent.click(document.querySelectorAll('[data-action="tick-item"]')[1]!);
+    expect(btn.textContent).toContain('Confirm ₹450');
+    fireEvent.click(btn);
+    expect(onConfirm).toHaveBeenLastCalledWith(['b'], ['h'], 'taps', 45000);
+  });
+  it('a choice from speech keeps "Review what I heard" with the heard items ticked', async () => {
+    const { ChooseScreen } = await import('./CustomerApp.tsx');
+    const onConfirm = vi.fn();
+    render(<ChooseScreen view={none()} locale="en" preset={{ ids: ['b', 'c'], deferred: [], from: 'speech' }} go={() => undefined} connection="live" busy={false} onConfirm={onConfirm} />);
+    expect(screen.getByText('Review what I heard. Tap Confirm only if the selection and amount are correct.')).toBeTruthy();
+    fireEvent.click(document.querySelector('button.confirm')!);
+    expect(onConfirm).toHaveBeenCalledExactlyOnceWith(['b', 'c'], [], 'speech', 57000);
+  });
+  it.each([
+    ['nothing ticked', null, 'live', false],
+    ['reconnecting', { ids: ['b'], deferred: [], from: 'option' as const }, 'reconnecting', false],
+    ['a confirm in flight', { ids: ['b'], deferred: [], from: 'option' as const }, 'live', true],
+  ] as const)('is disabled with %s and a click sends nothing', async (_n, preset, connection, busy) => {
+    const { ChooseScreen } = await import('./CustomerApp.tsx');
+    const onConfirm = vi.fn();
+    render(<ChooseScreen view={none()} locale="hi" preset={preset} go={() => undefined} connection={connection} busy={busy} onConfirm={onConfirm} />);
+    const btn = document.querySelector('button.confirm') as HTMLButtonElement;
+    expect(btn.disabled).toBe(true);
+    fireEvent.click(btn);
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+  it('after a price change voids an approval, the changed item is ticked again: one tap re-approves', async () => {
+    const { ChooseScreen } = await import('./CustomerApp.tsx');
+    const v = reviewView({}, 'CONFIRMED');
+    const reauth = { ...v, items: v.items.map((i) => (i.item_id === 'b' ? { ...i, state: 'REAUTH_REQUIRED' as const, version: 2, price_paise: 48000, unit_price_paise: 48000, price_display: '₹480' } : i.item_id === 'c' ? { ...i, state: 'APPROVED' as const, selectable: false } : { ...i, state: 'DEFERRED' as const })) };
+    const onConfirm = vi.fn();
+    render(<ChooseScreen view={reauth} locale="hi" preset={null} go={() => undefined} connection="live" busy={false} onConfirm={onConfirm} />);
+    fireEvent.click(document.querySelector('button.confirm')!);
+    expect(onConfirm).toHaveBeenCalledExactlyOnceWith(['b'], [], 'taps', 48000);
   });
 });
 
@@ -233,9 +291,9 @@ describe('finale Phase 4 D1: an answer is visible on every step the phone can be
   });
   it('Choose (forced on a stale selection or a re-confirmation) shows the answer too', async () => {
     const { ChooseScreen } = await import('./CustomerApp.tsx');
-    const { container } = render(<ChooseScreen view={answered()} locale="hi" preset={null} go={() => undefined} review={() => undefined} />);
+    const { container } = render(<ChooseScreen view={answered()} locale="hi" preset={null} go={() => undefined} connection="live" busy={false} onConfirm={() => undefined} />);
     expect(container.textContent).toContain('battery dead है');
-    expect(container.querySelector('section.screen')!.lastElementChild!.className).toContain('action-bar');
+    expect(container.querySelector('section.screen')!.lastElementChild!.className).toContain('confirm-bar');
   });
   it('the Review screen without questions is unchanged (no empty block)', () => {
     const { container } = render(<ReviewScreen view={reviewView()} locale="hi" connection="live" busy={false} onConfirm={vi.fn()} onChange={() => undefined} />);

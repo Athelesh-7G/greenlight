@@ -105,8 +105,10 @@ export function mechanicScreen(path: string, doc: Document = document): Mechanic
   return tab === 'findings' || tab === 'conversation' || tab === 'session' ? tab : 'other';
 }
 export function customerScreen(doc: Document = document): CustomerScreen {
-  if (find('confirm', doc) || find('listen-selection', doc) || find('change-selection', doc)) return 'review';
+  // taps-and-stats Task A: Choose now carries its own Confirm, so it is recognised first; Review is the screen with
+  // the selection snapshot.
   if (doc.querySelector('[data-guide-target="choose-items"]')) return 'choose';
+  if (find('confirm', doc) || find('listen-selection', doc) || find('change-selection', doc)) return 'review';
   if (doc.querySelector('[data-guide-target="budget-input"]')) return 'budget';
   if (find('see-all-work', doc)) return 'done';
   if (doc.querySelector('[data-guide-target="customer-items"]')) return 'items';
@@ -536,7 +538,7 @@ async function runCustomer(cmd: Command, env: RunEnv): Promise<Outcome> {
       return reveal(q as HTMLElement | null) ? done() : ignored('No questions on this screen yet');
     }
     case 'next':
-      if (screen === 'choose') return pointAt('review');
+      if (screen === 'choose') return pointAt('confirm');
       return nav('go_choose', 'choose');
     case 'back':
       for (const [id, action] of [['back', 'back'], ['change_selection', 'change-selection'], ['see_all_work', 'see-all-work']] as const) {
@@ -621,9 +623,10 @@ async function runCustomer(cmd: Command, env: RunEnv): Promise<Outcome> {
         await settle();
       }
       if (missing.length) return ignored(`Not in the list: ${missing.join(', ')}`);
-      const review = find('review');
-      if (review && want) highlight(review);
-      return done(want && review ? 'Tap Review when the list is right' : undefined);
+      // taps-and-stats Task A: the next tap is Confirm on this screen (tap-only: highlighted, never pressed).
+      const confirm = find('confirm');
+      if (confirm && want) highlight(confirm);
+      return done(want && confirm ? 'Tap Confirm when the list and total are right' : undefined);
     }
     case 'locale': {
       // DEC-390: the display toggle (both / own language / English); the older locale buttons as a fallback.

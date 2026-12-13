@@ -70,11 +70,31 @@ describe('A1: "Do this step for me" is a closed whitelist', () => {
   });
 });
 
+describe('taps-and-stats Task A: one-tap Confirm on Choose', () => {
+  it('ticked work on Choose: the real Confirm with the shown total, arrow, real tap only, no shortcut', () => {
+    const gd = guide(with_({ m: { turns: 1, sent: 3, questions: 1 }, c: { items: 3, budgetSet: true }, p: { customerScreen: 'choose', customerPicked: 2, customerTotal: '₹570' } }));
+    expect(gd.step).toBe('confirm');
+    expect(gd.targets).toEqual(['confirm']);
+    expect([gd.realTapOnly, gd.arrow, gd.doForMe]).toEqual([true, true, null]);
+    expect(gd.instruction).toContain('these items for ₹570');
+  });
+  it('nothing ticked on Choose is still the choose step; the guide never points at a Review button', () => {
+    expect(currentStep(with_({ m: { turns: 1, sent: 3, questions: 1 }, c: { items: 3 }, p: { customerScreen: 'choose', customerPicked: 0 } }))).toBe('choose');
+    for (const f of story) expect(guide(f).targets).not.toContain('review');
+  });
+  it('after a price change, ticked work on Choose is re-confirmed with one real tap', () => {
+    const f = with_({ m: { turns: 1, sent: 3, questions: 1, selection: 'CONFIRMED', hasReceipt: true, reauth: true }, c: { items: 3, selection: 'CONFIRMED' }, p: { customerScreen: 'choose', customerPicked: 1, receiptSeen: true, voidSeen: true } });
+    const gd = guide(f);
+    expect([gd.step, gd.targets[0], gd.realTapOnly, gd.arrow]).toEqual(['receipt', 'confirm', true, true]);
+  });
+});
+
 describe('Walkthrough progress is derived from real state (no click counter)', () => {
   it('the story moves through every step in order', () => {
     const steps = story.map((f) => currentStep(f));
     // B11: after the first confirm (hasReceipt) step 8 holds the record and the optional price change
-    expect(steps).toEqual(['clip', 'clip', 'findings', 'send', 'ask', 'ask', 'answer', 'answer', 'choose', 'choose', 'choose', 'confirm', 'receipt', 'receipt', 'verify']);
+    // taps-and-stats Task A: ticked work on Choose already is the confirm step (Confirm sits on that screen)
+    expect(steps).toEqual(['clip', 'clip', 'findings', 'send', 'ask', 'ask', 'answer', 'answer', 'choose', 'choose', 'confirm', 'confirm', 'receipt', 'receipt', 'verify']);
   });
   it('no step completes without its underlying action', () => {
     // A transcript draft on screen is not a saved transcript.

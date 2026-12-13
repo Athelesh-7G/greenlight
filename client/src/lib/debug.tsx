@@ -61,3 +61,22 @@ export function DebugOverlay() {
     </aside>
   );
 }
+
+/** taps-and-stats Task D: the last measured round trip of an action on this device (ms), or null if none yet. */
+export function lastTiming(action: string): number | null {
+  for (let i = timings.length - 1; i >= 0; i -= 1) if (timings[i]!.action === action) return timings[i]!.ms;
+  return null;
+}
+
+/** Re-renders the caller whenever a new timing is recorded on this device. */
+export function useTimingsTick(): number {
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const l = () => setTick((n) => n + 1);
+    listeners.add(l);
+    return () => {
+      listeners.delete(l);
+    };
+  }, []);
+  return tick;
+}

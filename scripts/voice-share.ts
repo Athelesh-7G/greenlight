@@ -14,7 +14,8 @@ const S1_CONTROLS: Record<StepId, readonly string[]> = {
   send: ['send'],
   ask: ['send-question'],
   answer: ['send-answer'],
-  choose: ['save-budget', 'review'],
+  // taps-and-stats Task A: no Review step; choosing is the budget and the ticks, then Confirm on the same screen.
+  choose: ['save-budget', 'tick-item'],
   confirm: ['confirm'],
   receipt: ['open-receipt'],
   verify: ['tamper'],

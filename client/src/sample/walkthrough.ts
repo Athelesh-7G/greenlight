@@ -53,6 +53,8 @@ export interface PaneFacts {
   readonly customerScreen: 'items' | 'budget' | 'choose' | 'review' | 'done' | 'receipt' | null;
   readonly customerHeard: 'question' | 'budget' | 'selection' | 'other' | null;
   readonly customerPicked: number;
+  /** taps-and-stats Task A: the total the Choose screen shows on its Confirm button (read from the page), if any. */
+  readonly customerTotal?: string | null;
   readonly garageDraft: 'findings' | 'answer' | null;
   readonly answerPreview: 'pass' | 'warn' | null;
   /** B10 (AD1): Selvam's findings voice note: never played, playing now, or started and then paused or ended. */
@@ -136,7 +138,9 @@ export function completion(f: Facts): Record<StepId, boolean> {
   const send = findings && m.sent > 0 && m.drafts === 0;
   const ask = send && m.questions > 0;
   const answer = ask && (!s.hasAnswer || m.unanswered === 0);
-  const choose = answer && (c.selection !== null || m.hasReceipt);
+  // taps-and-stats Task A: Confirm sits on the Choose screen, so "Budget and choices" is done once the work is ticked
+  // there (or a selection exists); the next step is the real Confirm tap on that same screen.
+  const choose = answer && ((p.customerScreen === 'choose' && p.customerPicked > 0) || c.selection !== null || m.hasReceipt);
   // B11: step 7 is Deepak's first confirm; step 8 is the record: open it, then the optional price change (any price
   // that voids the approval, followed by Deepak's new confirm), or "Skip to the receipt"
   const confirm = choose && m.hasReceipt;
@@ -176,7 +180,8 @@ export function guide(f: Facts): Guide {
   const r = guideGarage(f);
   if (f.s.domain !== 'ro') return r;
   const confirm = r.step === 'confirm' && r.realTapOnly && r.arrow;
-  const total = f.c.selectionTotal ? `: these items for ${f.c.selectionTotal}` : '';
+  const shown = f.p.customerScreen === 'choose' ? (f.p.customerTotal ?? null) : f.c.selectionTotal;
+  const total = shown ? `: these items for ${shown}` : '';
   return { ...r, instruction: confirm ? RO_CONFIRM(total) : sceneText(r.instruction, 'ro'), tag: r.tag === null ? null : sceneText(r.tag, 'ro') };
 }
 function guideGarage(f: Facts): Guide {
@@ -205,28 +210,26 @@ function guideGarage(f: Facts): Guide {
       return g('answer', 'garage', ['question-open', 'use-answer-clip', 'use-answer-text', 'go-questions'], "Deepak's question arrived in Tamil. Selvam replies: send his voice reply, or speak or type one.", { tab: 'conversation', ...(s.answerIsClip ? { doForMe: 'use-answer-clip' as const } : {}) });
     case 'choose': {
       if (p.customerHeard === 'budget') return g('choose', 'customer', ['set-budget', 'heard'], 'Check the amount that was heard, then set it as the budget.');
-      if (p.customerHeard === 'selection') return g('choose', 'customer', ['review-these', 'heard'], 'Check what was heard, then review those items.');
+      if (p.customerHeard === 'selection') return g('choose', 'customer', ['review-these', 'heard'], 'Check what was heard, then show those items ticked.');
       if (p.customerScreen === 'budget' && !c.budgetSet) return g('choose', 'customer', ['budget-input', 'sample-line-budget', 'save-budget'], 'Deepak sets a budget. Greenlight works out what fits.');
-      if (p.customerScreen === 'choose') {
-        if (p.customerPicked === 0) return g('choose', 'customer', ['choose-items', 'sample-line-selection'], 'Deepak picks what to fix now; the rest can wait.');
-        return g('choose', 'customer', ['running-total', 'review'], 'The total comes from the rate card. Press Review to see exactly what Deepak would approve.');
-      }
-      if (p.customerScreen === 'review') return g('choose', 'customer', ['selection-snapshot'], 'Preparing the selection…');
+      if (p.customerScreen === 'choose') return g('choose', 'customer', ['choose-items', 'sample-line-selection'], 'Deepak picks what to fix now; the rest can wait.');
       if (!c.budgetSet) return g('choose', 'customer', ['budget', 'choose'], 'Deepak sets a budget and picks what to fix now.');
       return g('choose', 'customer', ['choose', 'budget-options'], 'Choose the work within the budget.');
     }
     case 'confirm': {
-      // B11: Deepak's first confirm. The phone is on Review (the active selection forces it there); only his tap counts.
-      if (c.selection === 'ACTIVE' && p.customerScreen === 'review')
-        return g('confirm', 'customer', ['confirm'], `This is exactly what Deepak approves${c.selectionTotal ? `: these items for ${c.selectionTotal}` : ''}. Only his own tap on the green Confirm button approves; the walkthrough cannot.`, { realTapOnly: true, arrow: true });
-      return g('confirm', 'customer', ['review', 'choose'], 'Review the selection, then confirm with the real tap.', { realTapOnly: true });
+      // B11 / taps-and-stats Task A: Deepak's first confirm, on the Choose screen with the ticked items and their total
+      // (or on Review, the fallback when an ACTIVE selection is waiting). Only his tap counts.
+      const total = p.customerScreen === 'choose' ? (p.customerTotal ?? null) : c.selectionTotal;
+      if ((p.customerScreen === 'choose' && p.customerPicked > 0) || (c.selection === 'ACTIVE' && p.customerScreen === 'review'))
+        return g('confirm', 'customer', ['confirm'], `This is exactly what Deepak approves${total ? `: these items for ${total}` : ''}. Only his own tap on the green Confirm button approves; the walkthrough cannot.`, { realTapOnly: true, arrow: true });
+      return g('confirm', 'customer', ['choose-items', 'choose'], 'Pick the work, then confirm with the real tap.', { realTapOnly: true });
     }
     case 'receipt': {
       // B11: the record, then the optional price change and Deepak's new confirm
       if (m.reauth || c.selection === 'STALE' || (c.selection === 'ACTIVE' && m.hasReceipt)) {
-        if (c.selection === 'ACTIVE' && p.customerScreen === 'review')
+        if ((c.selection === 'ACTIVE' && p.customerScreen === 'review') || (p.customerScreen === 'choose' && p.customerPicked > 0))
           return g('receipt', 'customer', ['confirm'], 'The price changed, so the earlier approval no longer counts. Deepak confirms the new total with his own tap.', { realTapOnly: true, arrow: true });
-        return g('receipt', 'customer', ['review', 'choose-items', 'choose'], 'The price changed: Deepak reviews the new total before he can confirm again.', { realTapOnly: true });
+        return g('receipt', 'customer', ['choose-items', 'choose'], 'The price changed: Deepak reviews the new total before he can confirm again.', { realTapOnly: true });
       }
       if (!p.receiptSeen) return g('receipt', 'customer', ['open-receipt', 'receipt'], "Deepak's approval is sealed. Open the record: what he approved, at which versions, and the total.", { doForMe: 'open-receipt' });
       const key = m.editKey ?? s.priceEdit?.key ?? (s.domain === 'ro' ? 'ro_membrane' : 'brake_pad_set');
