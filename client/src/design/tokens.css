@@ -53,15 +53,13 @@
   --surface-2: #f1efe9; /* surface 2: insets, raised strips */
   --surface-3: #ffffff; /* surface 3: overlays (with --shadow-3) */
   --divider: #e9e6df;
-  /* DEC-411: softer light-mode darks (soft charcoal and slate-green instead of near-black); dark theme unchanged. */
-  --border: #ddd7cd;
-  --border-strong: #bab3a6;
-  --ink: #2b332e; /* text 1; also the wordmark */
-  --heading: #252d28; /* h1-h3 (light only, see the rule below) */
-  --ink-2: #3b4440; /* text 2 */
-  --muted: #59615c; /* text 3 */
-  --accent: #2f3a35; /* primary action and selected segment */
-  --accent-hover: #3b4842;
+  --border: #dedad2;
+  --border-strong: #bdb8ad;
+  --ink: #191b1f; /* text 1 */
+  --ink-2: #363b43; /* text 2 */
+  --muted: #5a6069; /* text 3 */
+  --accent: #191b1f; /* primary action (ink) */
+  --accent-hover: #2d323a;
   --on-accent: #ffffff;
   --brand: #138a5a; /* logo only */
   --brand-2: #0d6b45;
@@ -193,8 +191,3 @@
 
 /* B9: no media-query theme. The resolved theme (light or dark) is always on <html data-theme>, set before the first
    paint by /theme-init.js and kept by client/src/lib/theme.ts; "System" resolves prefers-color-scheme in script. */
-
-/* DEC-411: light-mode headings use --heading. Zero specificity, so any component colour still wins; never in dark. */
-:where(html:not([data-theme='dark'])) :where(h1, h2, h3) {
-  color: var(--heading);
-}
