@@ -11,16 +11,17 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('B9 theme', () => {
   // B10 (DEC-156, maintainer's decision) replaces B9's "Light by default": nothing stored follows the OS.
-  it('follows the OS when nothing is stored: a dark OS shows Dark, a light OS shows Light', () => {
+  it('DEC-410: nothing stored means Light, even on a dark OS; a stored System still follows the OS', () => {
     media(true);
-    expect(readTheme()).toBe('system');
-    paintTheme(readTheme());
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
-    expect(document.documentElement.style.colorScheme).toBe('dark');
-    media(false);
+    expect(readTheme()).toBe('light');
     paintTheme(readTheme());
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
     expect(document.documentElement.style.colorScheme).toBe('light');
+    paintTheme('system');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    media(false);
+    paintTheme('system');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
   });
   it('an explicit Light choice wins over a dark OS', () => {
     media(true);
