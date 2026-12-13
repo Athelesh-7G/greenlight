@@ -48,11 +48,14 @@ const REFERENCES = ['இதை', 'அதை', 'இது', 'அது', 'இத'
 /** DEC-386: the spoken-language word lists the extractor uses. TAMIL_SPEECH is exactly the lists above (every case before
  * DEC-386 and every Tamil case after); a Hindi-speaking mechanic's case passes HINDI_SPEECH (src/understand/mechanic-language.ts). */
 export interface SpeechLists {
-  readonly lang: 'ta' | 'hi';
+  readonly lang: 'ta' | 'hi' | 'en';
   readonly urgent: readonly string[];
   readonly canWait: readonly string[];
   readonly negation: readonly string[];
   readonly postponeNot: readonly string[];
+  /** DEC-397: negated phrases that mean "can wait" ("not urgent", "no hurry"); checked before the negation rule, like
+   * postponeNot for "urgent". Absent for Tamil and Hindi (their behaviour is unchanged). */
+  readonly waitNot?: readonly string[];
   readonly sequenceStart: readonly string[];
   /** A clause ending in this verb form keeps a clause-initial sequence word as "later" (Tamil -லாம்); null = none. */
   readonly canVerb: RegExp | null;
@@ -135,8 +138,16 @@ function clauses(transcript: string, joiners: readonly string[] = []): Clause[] 
 }
 
 /** Alias list for the mechanic side, longest first so "chain set" wins over "chain". */
-export function mechanicAliases(card: RateCard, lang: 'ta' | 'hi' = 'ta'): Array<{ key: string; alias: string }> {
+export function mechanicAliases(card: RateCard, lang: SpeechLists['lang'] = 'ta'): Array<{ key: string; alias: string }> {
   const list: Array<{ key: string; alias: string }> = [];
+  // DEC-397: an English-speaking mechanic's names are the card's English label and Latin-script aliases plus the
+  // domain pack's English-only aliases (never the card's Tamil or Hindi forms; the card itself is unchanged).
+  if (lang === 'en') {
+    const latin = (a: string) => /^[\p{Script=Latin}\s'-]+$/u.test(a);
+    for (const it of card.items) for (const a of [it.labels.en, ...it.aliases.filter(latin)]) list.push({ key: it.key, alias: normalizeForMatch(a.replace(/\s*\(.*\)$/, '')) });
+    for (const e of packOf(card).english?.aliases ?? []) if (card.items.some((it) => it.key === e.key)) list.push({ key: e.key, alias: normalizeForMatch(e.alias) });
+    return list.sort((a, b) => b.alias.length - a.alias.length);
+  }
   // DEC-386: a Hindi-speaking mechanic's names are the card's Hindi label and Hindi aliases plus its Latin-script names
   // (English label and Latin aliases); the Tamil-script forms are not his.
   const namesOf = (it: RateCard['items'][number]) => (lang === 'hi' ? [it.labels.hi, ...(it.aliases_hi ?? []), it.labels.en, ...it.aliases.filter((a) => /^[\p{Script=Latin}\s'-]+$/u.test(a))] : [...it.aliases, it.labels.en, it.labels.ta]);
@@ -199,11 +210,12 @@ function without(norm: string, list: readonly string[]): string {
 }
 
 function urgencyOf(norm: string, sp: SpeechLists): { negated: boolean; urgency: Finding['urgency'] } {
-  const negated = has(without(norm, sp.postponeNot), sp.negation);
+  const waitNot = sp.waitNot ?? [];
+  const negated = has(without(without(norm, sp.postponeNot), waitNot), sp.negation);
   const first = sp.sequenceStart.map(normalizeForMatch).find((w) => norm.startsWith(`${w} `));
   const rest = first ? norm.slice(first.length + 1) : norm;
   const forWait = first && !(sp.canVerb?.test(rest) ?? false) ? rest : norm;
-  const urgency: Finding['urgency'] = has(norm, sp.postponeNot) ? 'urgent' : negated ? 'unspecified' : has(norm, sp.urgent) ? 'urgent' : has(forWait, sp.canWait) ? 'can_wait' : 'unspecified';
+  const urgency: Finding['urgency'] = has(norm, sp.postponeNot) ? 'urgent' : waitNot.length > 0 && has(norm, waitNot) ? 'can_wait' : negated ? 'unspecified' : has(norm, sp.urgent) ? 'urgent' : has(forWait, sp.canWait) ? 'can_wait' : 'unspecified';
   return { negated, urgency };
 }
 

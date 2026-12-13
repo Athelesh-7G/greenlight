@@ -153,5 +153,364 @@
         "alias": "break"
       }
     ]
+  },
+  "english": {
+    "aliases": [
+      {
+        "key": "brake_pad_set",
+        "alias": "brake pads"
+      },
+      {
+        "key": "brake_pad_set",
+        "alias": "front brake pads"
+      },
+      {
+        "key": "brake_pad_set",
+        "alias": "front brakes"
+      },
+      {
+        "key": "brake_pad_set",
+        "alias": "disc pads"
+      },
+      {
+        "key": "brake_pad_set",
+        "alias": "disc brake pads"
+      },
+      {
+        "key": "chain_set",
+        "alias": "chains"
+      },
+      {
+        "key": "chain_set",
+        "alias": "chain kit"
+      },
+      {
+        "key": "chain_set",
+        "alias": "chain sprocket kit"
+      },
+      {
+        "key": "chain_set",
+        "alias": "sprocket"
+      },
+      {
+        "key": "chain_set",
+        "alias": "sprockets"
+      },
+      {
+        "key": "chain_set",
+        "alias": "drive chain"
+      },
+      {
+        "key": "horn",
+        "alias": "horns"
+      },
+      {
+        "key": "clutch_cable",
+        "alias": "clutch cables"
+      },
+      {
+        "key": "clutch_cable",
+        "alias": "clutch wires"
+      },
+      {
+        "key": "spark_plug",
+        "alias": "spark plugs"
+      },
+      {
+        "key": "spark_plug",
+        "alias": "plugs"
+      },
+      {
+        "key": "headlight_bulb",
+        "alias": "headlights"
+      },
+      {
+        "key": "headlight_bulb",
+        "alias": "head light"
+      },
+      {
+        "key": "headlight_bulb",
+        "alias": "head lamp"
+      },
+      {
+        "key": "headlight_bulb",
+        "alias": "headlamp"
+      },
+      {
+        "key": "headlight_bulb",
+        "alias": "headlight bulbs"
+      },
+      {
+        "key": "headlight_bulb",
+        "alias": "front light"
+      },
+      {
+        "key": "front_tyre",
+        "alias": "front tyres"
+      },
+      {
+        "key": "front_tyre",
+        "alias": "front tires"
+      },
+      {
+        "key": "front_tyre",
+        "alias": "tyres"
+      },
+      {
+        "key": "front_tyre",
+        "alias": "tires"
+      },
+      {
+        "key": "battery",
+        "alias": "batteries"
+      },
+      {
+        "key": "air_filter",
+        "alias": "air filters"
+      },
+      {
+        "key": "air_filter",
+        "alias": "filters"
+      },
+      {
+        "key": "water_wash",
+        "alias": "wash"
+      },
+      {
+        "key": "water_wash",
+        "alias": "washing"
+      },
+      {
+        "key": "water_wash",
+        "alias": "bike washing"
+      },
+      {
+        "key": "general_service",
+        "alias": "servicing"
+      },
+      {
+        "key": "puncture_repair",
+        "alias": "flat tyre"
+      },
+      {
+        "key": "puncture_repair",
+        "alias": "flat tire"
+      },
+      {
+        "key": "puncture_repair",
+        "alias": "punctured"
+      },
+      {
+        "key": "puncture_repair",
+        "alias": "punctures"
+      },
+      {
+        "key": "accelerator_cable",
+        "alias": "throttle"
+      },
+      {
+        "key": "accelerator_cable",
+        "alias": "throttle wire"
+      },
+      {
+        "key": "accelerator_cable",
+        "alias": "accelerator cables"
+      },
+      {
+        "key": "carburettor_cleaning",
+        "alias": "carb"
+      },
+      {
+        "key": "carburettor_cleaning",
+        "alias": "carb cleaning"
+      },
+      {
+        "key": "rear_tyre",
+        "alias": "back tire"
+      },
+      {
+        "key": "rear_tyre",
+        "alias": "rear tyres"
+      },
+      {
+        "key": "rear_tyre",
+        "alias": "rear tires"
+      },
+      {
+        "key": "rear_tyre",
+        "alias": "back tyres"
+      },
+      {
+        "key": "rear_tube",
+        "alias": "rear tubes"
+      },
+      {
+        "key": "rear_tube",
+        "alias": "back tubes"
+      },
+      {
+        "key": "front_tube",
+        "alias": "front tubes"
+      },
+      {
+        "key": "rear_brake_shoe",
+        "alias": "brake shoes"
+      },
+      {
+        "key": "rear_brake_shoe",
+        "alias": "rear brake"
+      },
+      {
+        "key": "rear_brake_shoe",
+        "alias": "rear brakes"
+      },
+      {
+        "key": "rear_brake_shoe",
+        "alias": "back brake"
+      },
+      {
+        "key": "rear_brake_shoe",
+        "alias": "back brakes"
+      },
+      {
+        "key": "rear_brake_shoe",
+        "alias": "rear brake shoes"
+      },
+      {
+        "key": "brake_cable",
+        "alias": "brake cables"
+      },
+      {
+        "key": "brake_cable",
+        "alias": "brake wires"
+      },
+      {
+        "key": "speedometer_cable",
+        "alias": "speedometer wire"
+      },
+      {
+        "key": "speedometer_cable",
+        "alias": "speedo cable"
+      },
+      {
+        "key": "indicator_bulb",
+        "alias": "indicators"
+      },
+      {
+        "key": "indicator_bulb",
+        "alias": "indicator light"
+      },
+      {
+        "key": "indicator_bulb",
+        "alias": "indicator lights"
+      },
+      {
+        "key": "indicator_bulb",
+        "alias": "blinker"
+      },
+      {
+        "key": "indicator_bulb",
+        "alias": "blinkers"
+      },
+      {
+        "key": "tail_lamp_bulb",
+        "alias": "tail lights"
+      },
+      {
+        "key": "tail_lamp_bulb",
+        "alias": "tail lamps"
+      },
+      {
+        "key": "tail_lamp_bulb",
+        "alias": "brake light"
+      },
+      {
+        "key": "mirror",
+        "alias": "mirrors"
+      },
+      {
+        "key": "mirror",
+        "alias": "rear view mirror"
+      },
+      {
+        "key": "mirror",
+        "alias": "side mirror"
+      },
+      {
+        "key": "side_stand_spring",
+        "alias": "stand spring"
+      },
+      {
+        "key": "self_motor_repair",
+        "alias": "self start"
+      },
+      {
+        "key": "self_motor_repair",
+        "alias": "starter motor"
+      },
+      {
+        "key": "self_motor_repair",
+        "alias": "self starter motor"
+      },
+      {
+        "key": "fork_oil_seal",
+        "alias": "fork seals"
+      },
+      {
+        "key": "fork_oil_seal",
+        "alias": "front fork seal"
+      },
+      {
+        "key": "rear_shock_absorber",
+        "alias": "shocks"
+      },
+      {
+        "key": "rear_shock_absorber",
+        "alias": "rear shocks"
+      },
+      {
+        "key": "rear_shock_absorber",
+        "alias": "shock absorbers"
+      },
+      {
+        "key": "rear_shock_absorber",
+        "alias": "rear suspension"
+      },
+      {
+        "key": "wheel_bearing",
+        "alias": "wheel bearings"
+      },
+      {
+        "key": "chain_adjust",
+        "alias": "chain adjustment"
+      },
+      {
+        "key": "chain_adjust",
+        "alias": "chain lubrication"
+      },
+      {
+        "key": "chain_adjust",
+        "alias": "chain tightening"
+      },
+      {
+        "key": "drive_belt",
+        "alias": "belts"
+      },
+      {
+        "key": "roller_weights",
+        "alias": "rollers"
+      }
+    ],
+    "part_words": [
+      "handlebar",
+      "footrest",
+      "number plate",
+      "side panel",
+      "chain cover",
+      "speedo",
+      "exhaust",
+      "brake lever",
+      "clutch lever"
+    ]
   }
 }
