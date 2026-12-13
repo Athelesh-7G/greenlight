@@ -310,7 +310,8 @@ function CaseList() {
   // DEC-386: the mechanic's language, per case: Tamil (default) or Hindi; garage only, Live mode only (the Guided demo
   // replays a Tamil mechanic). A Hindi mechanic's customer is English or Telugu, never Hindi.
   // DEC-397: or English (garage and RO, Live mode only). The customer languages follow the pair matrix (MECH_PAIRS).
-  const [mechState, setMech] = useState<'ta' | 'hi' | 'en'>('ta');
+  // DEC-408: in Live mode the form preselects a Hindi-speaking mechanic (then English, the first customer language offered).
+  const [mechState, setMech] = useState<'ta' | 'hi' | 'en'>('hi');
   const liveForm = (config as { mode?: unknown } | null)?.mode === 'live';
   const hindiOffered = liveForm && formDomain === 'garage';
   const mech: 'ta' | 'hi' | 'en' = !liveForm || (mechState === 'hi' && !hindiOffered) ? 'ta' : mechState;

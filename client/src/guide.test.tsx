@@ -100,8 +100,7 @@ describe('DEC-403: the first-run tour', () => {
   it('three steps in order; the English-mechanic workspace drops step 1', () => {
     expect(tourSteps('customer', { display: true }).map((s) => s.id)).toEqual(['display', 'record', 'listen']);
     expect(tourSteps('garage', { display: false }).map((s) => s.id)).toEqual(['record', 'listen']);
-    const listen = tourSteps('garage', { display: true })[2]!.body;
-    for (const w of ['pauses while the app is speaking', '20 minutes', 'no audio is stored', 'Send and Confirm always stay taps']) expect(listen).toContain(w);
+    expect(tourSteps('garage', { display: true })[2]!.body).toBe('Hands-free: tap Start listening and run the workspace by voice.');
   });
   it('walks display -> speak -> listen with a cursor on step 1 only, then is done for the session', async () => {
     page();
@@ -115,6 +114,10 @@ describe('DEC-403: the first-run tour', () => {
     expect(document.querySelector('[data-tour-cursor]')).toBeNull();
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Next' })));
     await waitFor(() => expect(stepId()).toBe('listen'));
+    // DEC-407: the listen step blinks the button (no blue outline, no cursor).
+    expect(document.querySelector('[data-voice="listen-toggle"]')!.classList.contains('tour-blink')).toBe(true);
+    expect(document.querySelector('[data-voice="listen-toggle"]')!.classList.contains('next-step-target')).toBe(false);
+    expect(document.querySelector('[data-tour-cursor]')).toBeNull();
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Done' })));
     expect(document.querySelector('.tour-card')).toBeNull();
     expect(tourDone('customer')).toBe(true);

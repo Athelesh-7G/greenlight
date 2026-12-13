@@ -10,9 +10,10 @@ const KEY = 'gl-theme';
 export function readTheme(): ThemeChoice {
   try {
     const v = window.localStorage.getItem(KEY);
-    return v === 'dark' || v === 'light' || v === 'system' ? v : 'system';
+    // DEC-410: nothing stored (or no storage) means Light; a stored choice still wins.
+    return v === 'dark' || v === 'light' || v === 'system' ? v : 'light';
   } catch {
-    return 'system';
+    return 'light';
   }
 }
 

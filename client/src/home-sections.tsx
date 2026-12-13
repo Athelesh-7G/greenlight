@@ -1,66 +1,16 @@
 // guide-heroes-open (DEC-405, DEC-406): three home-page sections.
-// 1. Hands-free voice: the counts come from the voice registry through the same logic as scripts/voice-share.ts.
 // 2. Recorded demo job: figures computed in the browser by caseStats (the function behind "Measured on this case")
 //    from the sample record that /verify loads; "Verify this record" checks that same file. Never customers or usage.
 // 3. Business model: ESTIMATES with the assumptions visible (client/src/business-model.ts, docs/BUSINESS-MODEL.md).
 import { useEffect, useState } from 'react';
 import { REPO_URL } from '../../config/branding.ts';
 import { caseStats, mmss, type CaseStats } from '../../src/render/case-stats.ts';
-import { voiceShareRows, voiceShareTotals } from './lib/voice/voice-share.ts';
-import { STEPS } from './sample/walkthrough.ts';
 import { costPerMonth, crore, LATER_PER_APPROVAL, marginPct, MEASURED_CALLS, MEASURED_PAISE_PER_APPROVAL, onePercentGaragesCrore, revenuePerYear, SCALE, totalCrore, twoWheelersCrore, WEDGES } from './business-model.ts';
 import { Icon } from './ui/Icon.tsx';
 
 export const SAMPLE_RECORD_URL = '/samples/receipt-seed.json';
 export const BUSINESS_DOC_URL = `${REPO_URL}/blob/main/docs/BUSINESS-MODEL.md`;
 const inr = (n: number) => `Rs ${n.toLocaleString('en-IN')}`;
-
-// ---------------- 1. Hands-free voice ----------------
-export function HandsFreeSection() {
-  const rows = voiceShareRows();
-  const t = voiceShareTotals(rows);
-  const title = (id: string) => STEPS.find((s) => s.id === id)?.title ?? id;
-  return (
-    <section className="home-section handsfree" aria-labelledby="handsfree-title" data-section="hands-free">
-      <div className="handsfree-copy">
-        <h2 id="handsfree-title">Hands-free while the hands are busy</h2>
-        <p>
-          Tap <strong>Start listening</strong> once. Greenlight keeps listening for short commands in Tamil, Hindi or English while the mechanic works, pauses while the app is speaking, and stops after 20 minutes without a command. No audio is
-          stored.
-        </p>
-        <p className="handsfree-count" data-voice-count={`${t['voice-run']}/${t.steps}`}>
-          <strong>{t['voice-run']}</strong> of {t.steps} steps can run by voice. <strong>{t['tap-only']}</strong> are always a tap.
-        </p>
-        <p className="hint">Counted from the voice command registry for the guided demo's {t.steps} steps. Voice can point at a tap-only control; the person still taps it. Sending and confirming are never spoken.</p>
-      </div>
-      <div className="handsfree-visual">
-        <div className="listen-orb" aria-hidden="true">
-          <span className="listen-ring r1" />
-          <span className="listen-ring r2" />
-          <span className="listen-core">
-            <Icon name="mic" size={26} />
-          </span>
-          <span className="listen-bars">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <i key={i} style={{ animationDelay: `${i * 0.12}s` }} />
-            ))}
-          </span>
-        </div>
-        <ol className="handsfree-steps" aria-label="Guided-demo steps: voice or tap">
-          {rows.map((r) => (
-            <li key={r.step} data-share={r.share}>
-              <span>{title(r.step)}</span>
-              <span className={`share-chip share-${r.share === 'tap-only' ? 'tap' : 'voice'}`}>
-                <Icon name={r.share === 'tap-only' ? 'check' : 'mic'} size={14} />
-                {r.share === 'tap-only' ? 'Tap' : 'Voice'}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </section>
-  );
-}
 
 // ---------------- 2. Recorded demo job ----------------
 interface SampleRecord {
