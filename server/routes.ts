@@ -16,7 +16,7 @@ import { buildExport, buildReceipt, ReceiptError } from '../src/render/receipt.t
 import { caseStats } from '../src/render/case-stats.ts';
 import { formatDetail, parseDetail, translationMessage } from '../src/render/translation-status.ts';
 import { spokenUrgency } from '../src/understand/commands.ts';
-import { extractFindingsIn, MECHANIC_LANGUAGES, type MechLang } from '../src/understand/mechanic-language.ts';
+import { customerLanguageAllowed, extractFindingsIn, MECHANIC_LANGUAGES, profileOf, type MechLang } from '../src/understand/mechanic-language.ts';
 import { isRecordedKind } from '../src/understand/answer-meaning.ts';
 import { parseCustomerIntent } from '../src/understand/intent.ts';
 import { sourceDivergence } from '../src/understand/translation-risk.ts';
@@ -239,12 +239,14 @@ export function apiRoutes(s: Services): Router {
     const spoken = spokenUrgency(vc.entry.transcript);
     const mech = s.mechLangOf(caseId);
     if (!spoken || spoken.urgency !== urgency) {
-      fail(res, 409, 'VOICE_URGENCY_NOT_SAID', mech === 'hi' ? 'Say the urgency in the same command (for example "तुरंत" or "बाद में"), or tap it.' : 'Say the urgency in the same command (for example "அவசரம்" or "அப்புறம்"), or tap it.');
+      fail(res, 409, 'VOICE_URGENCY_NOT_SAID', mech === 'hi' ? 'Say the urgency in the same command (for example "तुरंत" or "बाद में"), or tap it.' : mech === 'en' ? 'Say the urgency in the same command (for example "urgent" or "later"), or tap it.' : 'Say the urgency in the same command (for example "அவசரம்" or "அப்புறம்"), or tap it.');
       return false;
     }
     const turnId = `vc-${vc.id}`;
     if (!s.store.get(caseId)!.state.turns[turnId]) {
       // DEC-386: the command turn carries the case's mechanic language (Tamil: no field, the same command as before).
+      // DEC-397: the engine's turn language is 'ta' | 'hi' only, so an English turn also carries no field; the server
+      // reads every turn of an English case as English (views.ts findingsFor).
       const r = await s.exec(caseId, { command_id: `vc-turn-${vc.id}`, case_id: caseId, type: 'record_turn', actor: 'mechanic', source: 'stt', turn_id: turnId, ...(mech === 'hi' ? { language: mech } : {}), original_transcript: vc.entry.transcript, corrected_transcript: vc.entry.transcript, provider: 'stt' });
       if (!r.ok) {
         failExec(res, r);
@@ -573,14 +575,17 @@ export function apiRoutes(s: Services): Router {
     // DEC-231: the server picks the ID prefix from the domain; the domain is fixed for the case's life.
     const domain = 'domain' in b && b.domain === 'ro' ? 'ro' : 'garage';
     const caseId = caseIdFor(b.command_id, domain);
-    // DEC-386: the mechanic's language is chosen here, once, and stored outside the engine. Hindi is garage only and
-    // never with a Hindi customer (the pair would need no translation and is not a tested path).
+    // DEC-386: the mechanic's language is chosen here, once, and stored outside the engine. Hindi is garage only.
+    // DEC-397: English (garage and RO). The customer language must be in the pair matrix (CUSTOMER_LANGUAGES_FOR):
+    // Tamil -> Hindi, English, Telugu; Hindi -> English, Telugu; English -> Hindi, Telugu. Never the same language.
     const mech: MechLang = b.mechanic_language ?? 'ta';
+    const mechName = profileOf(mech).nameEn;
     if (mech === 'hi' && domain !== 'garage') return fail(res, 400, 'MECHANIC_LANGUAGE_UNAVAILABLE', 'A Hindi-speaking mechanic is available for the two-wheeler garage only.');
-    if (mech === 'hi' && s.isSampleCase(caseId)) return fail(res, 400, 'MECHANIC_LANGUAGE_UNAVAILABLE', 'The Guided demo replays a Tamil-speaking mechanic; a Hindi-speaking mechanic needs Live mode.');
-    if (mech === 'hi' && b.customer_language === 'hi') return fail(res, 400, 'SAME_LANGUAGE', 'The mechanic and the customer both speak Hindi. Choose English or Telugu for the customer.');
+    if (mech !== 'ta' && s.isSampleCase(caseId)) return fail(res, 400, 'MECHANIC_LANGUAGE_UNAVAILABLE', `The Guided demo replays a Tamil-speaking mechanic; a ${mechName}-speaking mechanic needs Live mode.`);
+    if (b.customer_language === mech) return fail(res, 400, 'SAME_LANGUAGE', mech === 'hi' ? 'The mechanic and the customer both speak Hindi. Choose English or Telugu for the customer.' : 'The mechanic and the customer both speak English. Choose Hindi or Telugu for the customer.');
+    if (!customerLanguageAllowed(mech, b.customer_language)) return fail(res, 400, 'LANGUAGE_PAIR_UNAVAILABLE', `A ${mechName}-speaking mechanic cannot be paired with this customer language.`);
     const fresh = !s.store.get(caseId);
-    if (fresh && mech === 'hi') await s.mechanicLanguage.set(caseId, mech);
+    if (fresh && mech !== 'ta') await s.mechanicLanguage.set(caseId, mech);
     const result = await s.exec(caseId, {
       command_id: b.command_id,
       type: 'open_case',
@@ -849,7 +854,7 @@ export function apiRoutes(s: Services): Router {
     if (!id) return;
     if (!s.config.liveClip || s.config.mode !== 'live' || s.isSampleCase(id)) return fail(res, 404, 'NOT_ENABLED', 'The recorded clip is not enabled on this server');
     // DEC-386: the committed clip is Tamil; a Hindi-speaking mechanic's case does not offer it.
-    if (s.mechLangOf(id) !== 'ta') return fail(res, 409, 'CLIP_LANGUAGE', 'The recorded clip is in Tamil; this case\'s mechanic speaks Hindi.');
+    if (s.mechLangOf(id) !== 'ta') return fail(res, 409, 'CLIP_LANGUAGE', `The recorded clip is in Tamil; this case's mechanic speaks ${profileOf(s.mechLangOf(id)).nameEn}.`);
     const b = body(req, res, {});
     if (!b) return;
     const clip = liveClipAudio(s.config.samplesDir, s.speech.config.max_upload_bytes);

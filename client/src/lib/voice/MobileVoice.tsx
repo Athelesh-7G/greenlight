@@ -132,7 +132,7 @@ const MicIcon = () => (
 
 export function NarrowVoice(props: {
   side: 'mechanic' | 'customer';
-  heardLang?: 'ta' | 'hi';
+  heardLang?: 'ta' | 'hi' | 'en';
   feed: FeedStore;
   on: boolean;
   resumable: boolean;

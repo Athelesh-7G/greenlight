@@ -15,7 +15,7 @@ export const STATUS_TEXT: Record<ActionStatus, string> = {
 const STATUS_ICON: Record<ActionStatus, string> = { queued: '…', running: '↻', done: '✓', failed: '✕', 'needs-tap': '☝', ignored: '–' };
 
 /** headless (DEC-309, narrow layout only): no "Voice N" toggle row, always open; the bottom sheet supplies the header. */
-export function VoiceFeed({ store, lang, onUndo, children, headless = false }: { store: FeedStore; lang: 'ta' | 'hi'; onUndo: () => void; children?: ReactNode; headless?: boolean }) {
+export function VoiceFeed({ store, lang, onUndo, children, headless = false }: { store: FeedStore; lang: 'ta' | 'hi' | 'en'; onUndo: () => void; children?: ReactNode; headless?: boolean }) {
   const entries = useSyncExternalStore(store.subscribe, store.snapshot, store.snapshot);
   const [open, setOpen] = useState(true);
   // Expired entries drop out on the next read: re-read twice a minute.

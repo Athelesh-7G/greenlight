@@ -1,4 +1,4 @@
-// DEC-386: each case's mechanic language ('ta' | 'hi'), stored OUTSIDE the engine and the ledger in DATA_DIR
+// DEC-386/DEC-397: each case's mechanic language ('ta' | 'hi' | 'en'), stored OUTSIDE the engine and the ledger in DATA_DIR
 // (mechanic-language.json), with the same durable small-file writer as tokens and sessions (temp file, fsync, rename).
 // Chosen once when the case is opened; read by the server on every speech, translation and recorded turn; never taken
 // from a client request after that. No entry (every case before DEC-386, or a file that was lost) means Tamil.
@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { isMechLang, type MechLang } from '../src/understand/mechanic-language.ts';
 import { readJsonFile, writeJsonFile, WriteQueue } from './json-file.ts';
 
-const FileSchema = z.strictObject({ version: z.literal(1), cases: z.record(z.string().max(160), z.enum(['ta', 'hi'])) });
+const FileSchema = z.strictObject({ version: z.literal(1), cases: z.record(z.string().max(160), z.enum(['ta', 'hi', 'en'])) });
 
 export class MechanicLanguageStore {
   private readonly cases = new Map<string, MechLang>();

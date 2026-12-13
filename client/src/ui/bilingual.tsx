@@ -216,7 +216,7 @@ export const GLOSS_CAVEAT = 'This English gloss may not match the original. Rely
  * Free text (a reason, a question, an answer) in its own language, with the English gloss beneath. The gloss arrives
  * on its own; pending shows a quiet line, a failure shows "English gloss unavailable — retry". Never blocks anything.
  */
-export function GlossBlock({ text, lang, gloss, retryUrl, className }: { text: string; lang: 'hi' | 'ta' | 'te'; gloss: GlossView | null; retryUrl: string; className?: string }) {
+export function GlossBlock({ text, lang, gloss, retryUrl, className }: { text: string; lang: 'hi' | 'ta' | 'te' | 'en'; gloss: GlossView | null; retryUrl: string; className?: string }) {
   const d = useDisplay();
   const [retrying, setRetrying] = useState(false);
   const englishFirst = d.pref === 'en' && gloss?.status === 'ok' && gloss.text;

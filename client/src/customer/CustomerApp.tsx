@@ -31,7 +31,7 @@ import { NextStepBar, usePageFacts, useVoiceOn } from '../ui/NextStepBar.tsx';
 import { teString as teStr } from '../../../src/render/telugu.ts';
 import { getVoiceRun, voiceBody } from '../lib/voice/source.ts';
 import { VoiceLayer } from '../lib/voice/VoiceLayer.tsx';
-import { both, customerNative, pair, pairFor, setCustomerNative, t, type CustomerDomain, type CustomerNative, type StringKey } from './strings.ts';
+import { both, customerNative, pair, pairFor, pairInDomain, setCustomerNative, t, type CustomerDomain, type CustomerNative, type StringKey } from './strings.ts';
 
 /** DEC-236: an RO case's view carries domain: 'ro'; every T below then uses the RO words (Murugan, the purifier). */
 const DomainCtx = createContext<CustomerDomain>('garage');
@@ -46,6 +46,18 @@ const HI_MECH_DIR = {
   asked: { en: 'You asked in English → Selvam reads it in Hindi' },
   answered: { en: 'Selvam answered in Hindi → you read it in English' },
 } as const;
+
+/** DEC-397: direction lines of an English-speaking mechanic's case for a Hindi customer. The Hindi is a DRAFT (the
+ * reviewed dirAsked/dirAnswered lines with तमिल -> अंग्रेज़ी), listed in docs/HINDI-REVIEW-ENGLISH-MECHANIC.md for native
+ * review. A Telugu customer gets none (config/telugu is not changed; its lines say Tamil). */
+const EN_MECH_DIR = {
+  asked: { hi: 'आपने हिंदी में पूछा → सेल्वम इसे अंग्रेज़ी में पढ़ते हैं', en: 'You asked in Hindi → Selvam reads it in English' },
+  answered: { hi: 'सेल्वम ने अंग्रेज़ी में जवाब दिया → आप हिंदी में पढ़ते हैं', en: 'Selvam answered in English → you read it in Hindi' },
+} as const;
+
+function EnMechDir({ which }: { which: keyof typeof EN_MECH_DIR }) {
+  return <Tx p={pairInDomain(EN_MECH_DIR[which], useContext(DomainCtx))} inline />;
+}
 
 type Step = 'items' | 'budget' | 'choose' | 'review' | 'done' | 'receipt';
 
@@ -523,7 +535,13 @@ function Questions({ view, locale }: { view: CustomerView; locale: UiLocale }) {
           <li key={q.question_id} className="qa">
             {/* DEC-386: a Hindi-speaking mechanic's case: English line for an English customer; the Telugu table's
                 lines say Tamil, so a Telugu customer gets none (config/telugu is not changed here). */}
-            {view.mechanic_language !== 'hi' ? (
+            {view.mechanic_language === 'en' ? (
+              view.language === 'hi' ? (
+                <p className="hint dir-line" data-dir="out">
+                  <Icon name="arrow-right" size={14} /> <EnMechDir which="asked" />
+                </p>
+              ) : null
+            ) : view.mechanic_language !== 'hi' ? (
               <p className="hint dir-line" data-dir="out">
                 <Icon name="arrow-right" size={14} /> <T k="dirAsked" inline />
               </p>
@@ -547,7 +565,13 @@ function Questions({ view, locale }: { view: CustomerView; locale: UiLocale }) {
             )}
             {q.answers.map((a) => (
               <div key={a.answer_id} className="answer">
-                {view.mechanic_language !== 'hi' ? (
+                {view.mechanic_language === 'en' ? (
+                  view.language === 'hi' ? (
+                    <p className="hint dir-line" data-dir="in">
+                      <Icon name="arrow-left" size={14} /> <EnMechDir which="answered" />
+                    </p>
+                  ) : null
+                ) : view.mechanic_language !== 'hi' ? (
                   <p className="hint dir-line" data-dir="in">
                     <Icon name="arrow-left" size={14} /> <T k="dirAnswered" inline />
                   </p>

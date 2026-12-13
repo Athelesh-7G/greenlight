@@ -207,6 +207,8 @@ const RO_SWAPS: ReadonlyArray<readonly [RegExp, string]> = [
   [/your vehicle/g, 'your purifier'],
 ];
 const swap = (s: string) => RO_SWAPS.reduce((x, [re, to]) => x.replace(re, to), s);
+/** DEC-397: a fixed pair (not a key) in a case's domain: the RO wording swaps the garage names. */
+export const pairInDomain = (p: NativePair, domain: CustomerDomain): NativePair => (domain === 'garage' ? p : { ...(p.hi !== undefined ? { hi: swap(p.hi) } : {}), en: swap(p.en) });
 /** The pair of a key for a case's domain. */
 export const pairFor = (key: StringKey, domain: CustomerDomain): NativePair => {
   // A Telugu RO case: the RO wording has no Telugu drafts (DEC-366), so its swapped keys show English.
