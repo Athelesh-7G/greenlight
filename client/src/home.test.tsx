@@ -51,16 +51,6 @@ describe('F2: home page actions', () => {
 });
 
 describe('guide-heroes-open: home sections (DEC-405, DEC-406)', () => {
-  it('hands-free counts come from the voice registry logic (scripts/voice-share.ts uses the same functions)', async () => {
-    const { voiceShareTotals } = await import('./lib/voice/voice-share.ts');
-    const { HandsFreeSection } = await import('./home-sections.tsx');
-    const t = voiceShareTotals();
-    const r = render(<HandsFreeSection />);
-    expect(r.container.querySelector('[data-voice-count]')?.getAttribute('data-voice-count')).toBe(`${t['voice-run']}/${t.steps}`);
-    expect(r.container.querySelectorAll('[data-share]')).toHaveLength(t.steps);
-    expect(r.container.querySelectorAll('[data-share="tap-only"]')).toHaveLength(t['tap-only']);
-    cleanup();
-  });
   it('the demo job card is caseStats over the sample record, and the mini receipt matches that record', async () => {
     const fs = await import('node:fs');
     const rec = JSON.parse(fs.readFileSync('samples/receipt-seed.json', 'utf8')) as { events: { event: unknown }[]; receipt: { total_paise: number; authorised: { line_total_paise: number; names: { en: string } }[]; later: { line_total_paise: number; names: { en: string } }[] } };

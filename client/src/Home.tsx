@@ -3,7 +3,7 @@
 // record anyone can verify. Only claims the code supports (docs/CLAIMS.md). No remote asset.
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
-import { BusinessSection, DemoJobSection, HandsFreeSection } from './home-sections.tsx';
+import { BusinessSection, DemoJobSection } from './home-sections.tsx';
 import { FOOTER_CREDIT, HOSTED_DEMO_LABEL, HOSTED_DEMO_TITLE, HOSTED_DEMO_URL, hostedDemoLink, publicSafeHref, REPO_URL } from '../../config/branding.ts';
 import { Icon, type IconName } from './ui/Icon.tsx';
 import { AppBar } from './ui/components.tsx';
@@ -255,8 +255,6 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
             ))}
           </div>
         </section>
-
-        <HandsFreeSection />
 
         <section className="home-section" id="how" aria-labelledby="how-title">
           <h2 id="how-title">How it works</h2>
