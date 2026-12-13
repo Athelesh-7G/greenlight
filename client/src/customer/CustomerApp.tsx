@@ -28,6 +28,8 @@ import { Banners, TeluguDraftBanner } from './Banners.tsx';
 import { ChooseConfirmButton, ConfirmButton } from './ConfirmButton.tsx';
 import { customerNextStep, type CustomerNext, type CustomerPageFacts } from './next-step.ts';
 import { NextStepBar, usePageFacts, useVoiceOn } from '../ui/NextStepBar.tsx';
+import { guideAllowed, GuideToggle } from '../ui/guide.tsx';
+import { GuideTour } from '../ui/tour.tsx';
 import { teString as teStr } from '../../../src/render/telugu.ts';
 import { getVoiceRun, voiceBody } from '../lib/voice/source.ts';
 import { VoiceLayer } from '../lib/voice/VoiceLayer.tsx';
@@ -1071,6 +1073,7 @@ export function CustomerApp() {
           </button>
         )}
         <DisplayToggle side="customer" pref={pref} onChange={setPref} customerNative={cn} />
+        {view && guideAllowed(view.mode) && <GuideToggle />}
       </div>
     </AppBar>
   );
@@ -1194,7 +1197,8 @@ export function CustomerApp() {
         {view.mode === 'sample' && !EMBEDDED && <SampleBanner onWhatsReal={() => setWhatsReal((x) => !x)} />}
         {whatsReal && <WhatsReal onClose={() => setWhatsReal(false)} />}
         {step !== 'receipt' && <Stepper label={t('progress', locale)} current={stepIndex(step, view)} steps={STEPS.map((k) => ({ key: k, label: <T k={k} /> }))} />}
-        {step !== 'receipt' && <CustomerNextBar next={connection === 'live' ? customerNextStep(view, { ...pageFacts, step }) : null} voiceOn={voiceOn} />}
+        {step !== 'receipt' && <CustomerNextBar next={connection === 'live' ? customerNextStep(view, { ...pageFacts, step }) : null} voiceOn={voiceOn} mode={view.mode} />}
+        {!EMBEDDED && step !== 'receipt' && <GuideTour side="customer" mode={view.mode} display />}
         <Banners view={view} connection={connection} locale={locale} attention={attention} />
         {confirmError && (
           <p className="banner banner-stale">{confirmError === 'stale' ? <Bi hi={view.texts.stale.text} en={view.texts.stale.en} /> : <T k="error" />}</p>
@@ -1254,7 +1258,7 @@ function readCustomerPage(): Omit<CustomerPageFacts, 'step'> {
 }
 
 /** The bar's words: existing strings only (a string key, the Confirm label, the receipt label) and English phrases. */
-function CustomerNextBar({ next, voiceOn }: { next: CustomerNext | null; voiceOn: boolean }) {
+function CustomerNextBar({ next, voiceOn, mode }: { next: CustomerNext | null; voiceOn: boolean; mode: string | undefined }) {
   const cn = customerNative();
   let label: React.ReactNode = null;
   if (next?.label.kind === 'key') label = <T k={next.label.key} inline />;
@@ -1262,5 +1266,5 @@ function CustomerNextBar({ next, voiceOn }: { next: CustomerNext | null; voiceOn
     const amount = formatRupees(next.label.amountPaise);
     label = <Tx p={cn === 'te' ? { te: teStr('c.x_confirm_amount', 'Confirm {amount}', { amount }), en: `Confirm ${amount}` } : { hi: `पक्का करें ${amount}`, en: `Confirm ${amount}` }} inline />;
   } else if (next?.label.kind === 'receipt') label = <Tx p={{ [cn]: RECEIPT_TEXT[cn].receipt, en: RECEIPT_TEXT.en.receipt }} inline />;
-  return <NextStepBar side="customer" target={next?.target ?? null} label={label} say={voiceOn ? (next?.say ?? []) : []} sayLabel={<T k="lineSay" inline />} />;
+  return <NextStepBar side="customer" mode={mode} target={next?.target ?? null} label={label} say={voiceOn ? (next?.say ?? []) : []} sayLabel={<T k="lineSay" inline />} />;
 }

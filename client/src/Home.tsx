@@ -3,7 +3,8 @@
 // record anyone can verify. Only claims the code supports (docs/CLAIMS.md). No remote asset.
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
-import { FOOTER_CREDIT, HOSTED_DEMO_LABEL, HOSTED_DEMO_TITLE, HOSTED_DEMO_URL, hostedDemoLink, REPO_URL } from '../../config/branding.ts';
+import { BusinessSection, DemoJobSection, HandsFreeSection } from './home-sections.tsx';
+import { FOOTER_CREDIT, HOSTED_DEMO_LABEL, HOSTED_DEMO_TITLE, HOSTED_DEMO_URL, hostedDemoLink, publicSafeHref, REPO_URL } from '../../config/branding.ts';
 import { Icon, type IconName } from './ui/Icon.tsx';
 import { AppBar } from './ui/components.tsx';
 import { HeroDemo } from './ui/HeroDemo.tsx';
@@ -48,7 +49,7 @@ function useLiveState(initialLive: boolean | null): LiveState {
       .then(async (res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const parsed = PublicConfig.parse(await res.json());
-        const url = parsed.liveDemoUrl && /^https:\/\//.test(parsed.liveDemoUrl) ? parsed.liveDemoUrl : null;
+        const url = parsed.liveDemoUrl && /^https:\/\//.test(parsed.liveDemoUrl) ? publicSafeHref(parsed.liveDemoUrl, window.location.origin) : null;
         // DEC-389: with voice commands on, a desktop homepage warms the voice detector's files for the garage.
         if (!cancelled && parsed.voice) cancelPreload = scheduleVadPreload('home');
         if (!cancelled) setState({ kind: 'known', liveAvailable: parsed.liveAvailable, mode: parsed.mode ?? (parsed.liveAvailable ? 'live' : 'sample'), sampleEnabled: parsed.sampleEnabled ?? !parsed.liveAvailable, liveDemoUrl: url, ...(parsed.domainRo ? { domainRo: true } : {}) });
@@ -65,7 +66,7 @@ function useLiveState(initialLive: boolean | null): LiveState {
 }
 
 /** Proof strip: each line is checkable in the repository (docs/CLAIMS.md, LICENSE). */
-const PROOF = ['Tamil · Hindi · Telugu · English', 'Garage and RO service live', 'Rules price the work, never AI', 'Open source, MIT'];
+const PROOF = ['Tamil · Hindi · Telugu · English', 'Garage and RO service working', 'Rules price the work, never AI', 'Open source, MIT'];
 
 const PROBLEM_COLS: ReadonlyArray<{ title: string; text: string }> = [
   { title: "Why it's a problem", text: 'The mechanic explains in one language; the customer hears another. A nod becomes a price only half understood, and afterwards nobody holds a clear record of what was agreed.' },
@@ -110,7 +111,9 @@ export function heroCtas(live: LiveState): HeroCta[] {
 
 export function Home({ initialLive }: { initialLive: boolean | null }) {
   const live = useLiveState(initialLive);
-  const hostedDemo = hostedDemoLink(HOSTED_DEMO_URL, typeof window === 'undefined' ? '' : window.location.origin);
+  const origin = typeof window === 'undefined' ? '' : window.location.origin;
+  const hostedRaw = hostedDemoLink(HOSTED_DEMO_URL, origin);
+  const hostedDemo = hostedRaw && publicSafeHref(hostedRaw, origin);
   const entries = entryCards(live);
   const all = heroCtas(live);
   const open = entries ?? all.filter((c) => c.key === 'live-garage').map((c) => ({ key: c.key, href: c.href, title: c.label, icon: c.icon }));
@@ -133,10 +136,10 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
           <div className="hero-copy">
             <ul className="wedges" aria-label="Services">
               <li className="wedge wedge-live">
-                Garage <span>Live</span>
+                Garage <span>Working</span>
               </li>
               <li className="wedge wedge-live">
-                RO service <span>Live</span>
+                RO service <span>Working</span>
               </li>
               <li className="wedge">
                 Electrician <span className="roadmap-tag">Next</span>
@@ -233,7 +236,7 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
             ))}
           </div>
           <p className="scope-line" data-scope="languages">
-            <strong>Live today:</strong> a Tamil or Tanglish speaker with Hindi, Telugu or English on the other side, in garages and RO service.{' '}
+            <strong>Working today:</strong> a mechanic or technician speaking Tamil or Tanglish (with a Hindi, Telugu or English customer), Hindi (with Telugu or English) or English (with Hindi or Telugu), in garages and RO service.{' '}
             <span className="roadmap-tag">Roadmap</span> Next: electricians and plumbers, and more languages one pair at a time, each reviewed by native speakers.
           </p>
         </section>
@@ -252,6 +255,8 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
             ))}
           </div>
         </section>
+
+        <HandsFreeSection />
 
         <section className="home-section" id="how" aria-labelledby="how-title">
           <h2 id="how-title">How it works</h2>
@@ -283,11 +288,11 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
               <span>Verify a record</span>
             </a>
           </div>
-          <figure className="mini-receipt" aria-label="Example Decision Receipt (sample values from scenario S1)">
+          <figure className="mini-receipt" aria-label="Example Decision Receipt (values from the sample record on /verify)">
             <header>
               <Mark size={22} />
               <strong>Decision Receipt</strong>
-              <span className="mini-sample">Example · sample values</span>
+              <span className="mini-sample">Example · from the sample record</span>
             </header>
             <dl>
               <div>
@@ -304,9 +309,13 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
               </div>
             </dl>
             <p className="mini-later">Later: Horn ₹250</p>
-            <figcaption>A tamper-evident record of what the customer authorised by tapping Confirm. Not a bill, invoice, contract or proof of payment.</figcaption>
+            <figcaption>A tamper-evident record of what the customer authorised by tapping Confirm. Not a bill, invoice, contract or proof of payment. The values are those of the sample record (samples/receipt-seed.json) that /verify loads.</figcaption>
           </figure>
         </section>
+
+        <DemoJobSection />
+
+        <BusinessSection />
 
         <footer className="home-foot">
           <div className="home-foot-brand">

@@ -146,20 +146,21 @@ describe('fix 8: GL_PUBLIC_URL link base', () => {
   });
 });
 
-describe('fix 10: Guided shortcut target', () => {
-  it('opens on the other local address so the Live garage cookie is not replaced', () => {
-    expect(guidedDemoUrl('http', 'localhost:3104', 3104)).toBe('http://127.0.0.1:3104/sample');
-    expect(guidedDemoUrl('http', '127.0.0.1:3104', 3104)).toBe('http://localhost:3104/sample');
-    expect(guidedDemoUrl('https', 'abc.trycloudflare.com', 3104)).toBe('http://localhost:3104/sample');
-    expect(guidedDemoUrl('http', '172.20.10.2:3104', 3104)).toBe('http://localhost:3104/sample');
+describe('fix 10 / DEC-401: Guided shortcut target', () => {
+  it('is always the same-origin relative /sample, never localhost or 127.0.0.1', () => {
+    expect(guidedDemoUrl()).toBe('/sample');
   });
 
   let kit: Kit;
   afterEach(async () => kit?.close());
-  it('status has guided_url only in Live with GL_SAMPLE_ENABLED=1', async () => {
+  it('status has guided_url only in Live with GL_SAMPLE_ENABLED=1, and it is relative on every host', async () => {
     kit = await makeKit({ GL_MODE: 'live', GL_SAMPLE_ENABLED: '1' });
     await login(kit);
-    expect((await kit.garage.get('/api/garage/status').set('Host', 'localhost:3104')).body.guided_url).toBe('http://127.0.0.1:3104/sample');
+    for (const host of ['localhost:3104', '127.0.0.1:3104', 'greenlight-finale.onrender.com', 'abc.trycloudflare.com']) {
+      const url = (await kit.garage.get('/api/garage/status').set('Host', host)).body.guided_url as string;
+      expect(url).toBe('/sample');
+      expect(url).not.toMatch(/localhost|127\.0\.0\.1/);
+    }
     await kit.close();
     kit = await makeKit({ GL_MODE: 'live', GL_SAMPLE_ENABLED: '0' });
     await login(kit);

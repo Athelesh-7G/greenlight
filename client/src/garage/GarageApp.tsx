@@ -40,6 +40,9 @@ import { VoiceLayer } from '../lib/voice/VoiceLayer.tsx';
 import { garageNextStep, type GaragePageFacts } from './next-step.ts';
 import { JobNumbers } from './JobNumbers.tsx';
 import { NextStepBar, usePageFacts, useVoiceOn } from '../ui/NextStepBar.tsx';
+import { guideAllowed, GuideToggle, revealEl } from '../ui/guide.tsx';
+import { GuideTour } from '../ui/tour.tsx';
+import { publicSafeHref } from '../../../config/branding.ts';
 
 /** B6: what a sample scenario offers to a composer: a recorded clip and/or scenario texts (for example GATE's answer). */
 /** B11 1.4: an English gloss for the mechanic's own Tamil, for understanding only (never sent, never in the record). */
@@ -221,6 +224,26 @@ function UrgencyLabel({ u }: { u: Urgency }) {
 }
 
 // ---------------- login and case list ----------------
+/**
+ * guide-heroes-open: the Live garage app bar's extras. The Guide switch (DEC-400; never in the Guided demo) and, when
+ * the Guided demo is enabled, a quiet same-origin "Guided demo" link (DEC-401; never a localhost address).
+ */
+function GarageBarExtras({ mode }: { mode: string | undefined }) {
+  const flags = useGarageFlags();
+  if (!guideAllowed(mode)) return null;
+  const guided = flags.guided_url && publicSafeHref(flags.guided_url, window.location.origin);
+  return (
+    <>
+      {guided && (
+        <a className="appbar-guided-link" href={guided} data-action="open-guided" lang="en">
+          Guided demo
+        </a>
+      )}
+      <GuideToggle />
+    </>
+  );
+}
+
 function Login({ onDone }: { onDone: () => void }) {
   // Finale Phase 1 (fix 6): the login screen means the session ended (logout or expiry): drop every unsent draft.
   useEffect(() => clearDrafts('garage'), []);
@@ -303,7 +326,9 @@ function CaseList() {
   useEffect(load, []);
   return (
     <>
-      <AppBar role="Garage" />
+      <AppBar role="Garage">
+        <GarageBarExtras mode="live" />
+      </AppBar>
       <main className="page">
         <header className="masthead">
           <h1>Cases</h1>
@@ -2059,6 +2084,7 @@ function CaseScreen({ caseId, onMechLang }: { caseId: string; onMechLang?: (l: '
   const [sending, setSending] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [tab, setTab] = useState<Tab>('findings');
+  const [jumpToLink, setJumpToLink] = useState(0);
   const wsRef = useRef<HTMLElement | null>(null);
   const wsWidth = useElementWidth(wsRef);
   const [toastMsg, toast] = useToast();
@@ -2074,6 +2100,19 @@ function CaseScreen({ caseId, onMechLang }: { caseId: string; onMechLang?: (l: '
   useEffect(() => {
     if (error) errRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [error]);
+  useEffect(() => {
+    if (jumpToLink === 0) return;
+    let tries = 0;
+    let id = 0;
+    const go = () => {
+      const pick = (sel: string) => Array.from(document.querySelectorAll<HTMLElement>(sel)).find((x) => !x.closest('[hidden]'));
+      const el = pick('[data-guide-target="link-module"]') ?? pick('[data-action="create-link"]');
+      if (el) return revealEl(el, { force: true });
+      if (++tries < 20) id = window.setTimeout(go, 100);
+    };
+    id = window.setTimeout(go, 30);
+    return () => window.clearTimeout(id);
+  }, [jumpToLink]);
   const shell = (body: ReactNode) => (
     <DisplayProvider side="mechanic" pref={pref} mechanicNative={dispNative}>
       <AppBar role={<Tx p={G.garage} inline />}>{mechNative !== 'en' && <DisplayToggle side="mechanic" pref={pref} onChange={setPref} mechanicNative={mechNative} />}</AppBar>
@@ -2117,6 +2156,12 @@ function CaseScreen({ caseId, onMechLang }: { caseId: string; onMechLang?: (l: '
     done();
     setSending(false);
     setError(r.ok ? null : r.message);
+    // DEC-402: flow, not guidance (independent of the Guide switch): after the items are sent, the workspace moves to
+    // the customer-link section (link, QR, Send on WhatsApp). Not in the Guided demo, whose own walkthrough leads.
+    if (r.ok && view.mode !== 'sample') {
+      setTab('session');
+      setJumpToLink((n) => n + 1);
+    }
   };
   // B9: two columns when the workspace itself is at least 860 px wide (container width, not the window: the guided
   // demo's pane is narrower than the window). Each column scrolls inside the workspace; narrower, three tabs.
@@ -2380,6 +2425,7 @@ function CaseScreen({ caseId, onMechLang }: { caseId: string; onMechLang?: (l: '
             <AppBar role={<Tx p={gp('garage')} inline />} wide={liveHead}>
               <UpdatedAgo transport={transport} updatedAt={updatedAt} />
               {mechNative !== 'en' && <DisplayToggle side="mechanic" pref={pref} onChange={setPref} mechanicNative={dispNative} />}
+              <GarageBarExtras mode={view.mode} />
             </AppBar>
           )}
           {/* Batch E (E7, DEC-194): a Live case uses the available width (ws-live); the Guided demo pane is unchanged. */}
@@ -2447,15 +2493,7 @@ function CaseScreen({ caseId, onMechLang }: { caseId: string; onMechLang?: (l: '
                     summary (Sent / Selection / Authorised / Receipt), so the header is two lines when wide. */}
                 {liveHead && (
                   <div className="ws-head-row2">
-                    {flags.guided_url && (
-                      <p className="hint guided-shortcut" data-guided-shortcut>
-                        <a className="button secondary small" href={flags.guided_url} target="_blank" rel="noopener noreferrer" data-action="open-guided">
-                          <Icon name="play" size={16} /> <GT k="guidedShortcut" inline />
-                        </a>{' '}
-                        <GT k="guidedShortcutNote" inline />
-                        <NoteTip k="guidedShortcutNoteFull" />
-                      </p>
-                    )}
+                    {/* DEC-401: the Guided-demo shortcut moved to the app bar as a same-origin link. */}
                     <DecisionSummary view={view} caseId={caseId} />
                   </div>
                 )}
@@ -2474,7 +2512,8 @@ function CaseScreen({ caseId, onMechLang }: { caseId: string; onMechLang?: (l: '
               </div>
             )}
 
-            <GarageNextBar view={view} facts={pageFacts} voiceOn={voiceOn} />
+            <GarageNextBar view={view} facts={pageFacts} voiceOn={voiceOn} onTab={wide ? undefined : (t) => setTab(t as Tab)} />
+            {!EMBEDDED && <GuideTour side="garage" mode={view.mode} display={mechNative !== 'en'} />}
             {view.mode === 'sample' && !EMBEDDED && <SampleBanner onWhatsReal={() => setWhatsReal((x) => !x)} />}
             {whatsReal && <WhatsReal onClose={() => setWhatsReal(false)} />}
             {readOnly && <MsgLine msg={{ k: 'readOnly' }} />}
@@ -2544,9 +2583,9 @@ function readGaragePage(): GaragePageFacts {
 }
 
 /** The bar's words: the control's existing workspace label and the grammar's command phrase. */
-function GarageNextBar({ view, facts, voiceOn }: { view: MechanicView; facts: GaragePageFacts; voiceOn: boolean }) {
+function GarageNextBar({ view, facts, voiceOn, onTab }: { view: MechanicView; facts: GaragePageFacts; voiceOn: boolean; onTab?: ((tab: string) => void) | undefined }) {
   const next = garageNextStep(view, facts);
-  return <NextStepBar side="garage" target={next?.target ?? null} label={next ? <GT k={next.label} {...(next.vars ? { vars: next.vars } : {})} inline /> : null} say={voiceOn ? (next?.say ?? []) : []} />;
+  return <NextStepBar side="garage" mode={view.mode} {...(onTab ? { onTab } : {})} target={next?.target ?? null} label={next ? <GT k={next.label} {...(next.vars ? { vars: next.vars } : {})} inline /> : null} say={voiceOn ? (next?.say ?? []) : []} />;
 }
 
 function ReceiptLink({ caseId, compact = false }: { caseId: string; compact?: boolean }) {

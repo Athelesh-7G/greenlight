@@ -6,6 +6,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { loadConfig } from '../lib/sample.ts';
 import { highlight } from '../lib/voice/highlight.ts';
 import { Icon } from './Icon.tsx';
+import { guideAllowed, revealTarget, useGuideOn, useRevealOnChange } from './guide.tsx';
+import { useTourActive } from './tour.tsx';
 
 export const NEXT_TARGET_CLASS = 'next-step-target';
 
@@ -55,7 +57,20 @@ export function usePageFacts<F>(read: () => F, ms = 500): F {
   return facts;
 }
 
-export function NextStepBar({ target, label, say, sayLabel, side }: { target: string | null; label: ReactNode; say: readonly string[]; sayLabel?: ReactNode; side: 'garage' | 'customer' }) {
+/**
+ * guide-heroes-open: the bar renders only in Live (never on /sample or for a sample-mode case) and only while the
+ * Guide switch is on; while the first-run tour runs it waits. `mode` is the case's mode; `onTab` opens a garage tab.
+ */
+export function NextStepBar(props: { target: string | null; label: ReactNode; say: readonly string[]; sayLabel?: ReactNode; side: 'garage' | 'customer'; mode: string | undefined; onTab?: (tab: string) => void }) {
+  const on = useGuideOn();
+  const touring = useTourActive();
+  if (!guideAllowed(props.mode) || !on || touring) return null;
+  return <NextStepBarOn {...props} />;
+}
+
+function NextStepBarOn({ target, label, say, sayLabel, side, onTab }: { target: string | null; label: ReactNode; say: readonly string[]; sayLabel?: ReactNode; side: 'garage' | 'customer'; onTab?: (tab: string) => void }) {
+  // DEC-402: a named control is brought into view (and its tab opened) whenever the next step changes.
+  useRevealOnChange(target, true, nextTargetEl, onTab);
   // The soft outline follows the target while it is the next step (re-applied, since the page re-renders).
   useEffect(() => {
     if (!target) return;
@@ -84,6 +99,7 @@ export function NextStepBar({ target, label, say, sayLabel, side }: { target: st
           onClick={() => {
             const el = nextTargetEl(target);
             if (el) highlight(el);
+            else revealTarget(target, nextTargetEl, onTab);
           }}
         >
           <Icon name="arrow-right" size={16} />
