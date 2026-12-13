@@ -23,6 +23,10 @@ describe('customer next step (Task B)', () => {
     expect(customerNextStep(fresh(), cf({}))).toEqual({ target: 'listen-item', label: { kind: 'key', key: 'listen' }, say: ['listen', 'go to budget'] });
     expect(customerNextStep({ ...fresh(), budget_paise: 70000 }, cf({}))?.target).toBe('choose');
   });
+  it('final-polish: no item can be heard (an English customer, no English voice): the bar names Choose, never a missing Listen', () => {
+    const v = fresh();
+    expect(customerNextStep({ ...v, items: v.items.map((i) => ({ ...i, has_audio: false })) }, cf({}))?.target).toBe('choose');
+  });
   it('Choose with ticks: "Tap Confirm ₹570" with the shown total and no phrase; without ticks: an item name', () => {
     const n = customerNextStep(fresh(), cf({ step: 'choose', picked: 2, shownTotalPaise: 57000 }));
     expect(n).toEqual({ target: 'confirm', label: { kind: 'confirm', amountPaise: 57000 }, say: [] });
