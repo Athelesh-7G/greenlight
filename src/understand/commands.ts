@@ -119,8 +119,9 @@ const CHANGE = ['change', 'edit', 'மாத்து', 'மாற்று', '�
 const QTY = ['qty', 'quantity', 'எண்ணிக்கை', 'எத்தனை', 'pieces', 'piece', 'nos', 'number', 'संख्या'];
 
 // Urgency: a small, local copy of the extraction lists (findings.ts keeps its lists private), plus Hindi.
-const URGENT = ['urgent', 'urgently', 'immediately', 'right now', 'அவசரம்', 'அவசரமா', 'இப்பவே', 'இப்போதே', 'உடனே', 'அர்ஜெண்ட்', 'அர்ஜென்ட்', 'ippave', 'ippove', 'udane', 'avasaram', 'तुरंत', 'अर्जेंट', 'अभी के अभी'];
-const CAN_WAIT = ['can wait', 'later', 'அப்புறம் பார்க்கலாம்', 'அப்புறம் பார்த்துக்கலாம்', 'அப்புறம்', 'அப்பறம்', 'அப்புறமா', 'அப்பறமா', 'பிறகு', 'appuram', 'apram', 'next time', 'बाद में', 'रुक सकता है'];
+// DEC-397: English phrases an English-speaking mechanic uses ("right away", "next week").
+const URGENT = ['urgent', 'urgently', 'immediately', 'right now', 'right away', 'today itself', 'asap', 'as soon as possible', 'அவசரம்', 'அவசரமா', 'இப்பவே', 'இப்போதே', 'உடனே', 'அர்ஜெண்ட்', 'அர்ஜென்ட்', 'ippave', 'ippove', 'udane', 'avasaram', 'तुरंत', 'अर्जेंट', 'अभी के अभी'];
+const CAN_WAIT = ['can wait', 'later', 'next week', 'next month', 'next service', 'அப்புறம் பார்க்கலாம்', 'அப்புறம் பார்த்துக்கலாம்', 'அப்புறம்', 'அப்பறம்', 'அப்புறமா', 'அப்பறமா', 'பிறகு', 'appuram', 'apram', 'next time', 'बाद में', 'रुक सकता है'];
 
 const PANELS: ReadonlyArray<{ panel: Panel; words: readonly string[] }> = [
   { panel: 'conversation', words: ['questions', 'question', 'conversation', 'கேள்விகள்', 'கேள்வி', 'கேள்விங்க', 'kelvi', 'answers', 'सवाल', 'प्रश्न'] },
@@ -308,6 +309,8 @@ function aliasesOf(items: readonly CommandItem[]): Array<{ key: string; alias: s
 }
 
 function urgencyIn(norm: string): Urgency | undefined {
+  // DEC-397: a negated urgency ("not urgent") states none, as the server's spokenUrgency already reads it.
+  if (any(norm, URGENCY_NEGATION)) return undefined;
   if (any(norm, L.urgent)) return 'urgent';
   if (any(norm, L.canWait)) return 'can_wait';
   return undefined;

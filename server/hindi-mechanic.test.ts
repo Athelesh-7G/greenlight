@@ -220,11 +220,11 @@ describe('DEC-386: choosing, storing and refusing the mechanic language', () => 
     expect(kit.services.store.caseIds()).toEqual([]);
   });
 
-  it('Hindi is garage only (RO refused), Live only (Sample refused), and only ta | hi are accepted', async () => {
+  it('Hindi is garage only (RO refused), Live only (Sample refused), and only ta | hi | en are accepted (DEC-397)', async () => {
     kit = await makeKit({ GL_DOMAIN_RO: '1' });
     await login(kit);
     expect((await create(kit, { customer_language: 'en', mechanic_language: 'hi', domain: 'ro' })).body.code).toBe('MECHANIC_LANGUAGE_UNAVAILABLE');
-    for (const bad of ['te', 'en', 'auto', 1]) expect((await create(kit, { customer_language: 'en', mechanic_language: bad })).status).toBe(400);
+    for (const bad of ['te', 'auto', 1]) expect((await create(kit, { customer_language: 'en', mechanic_language: bad })).status).toBe(400);
     expect(kit.services.store.caseIds()).toEqual([]);
     const dir = mkdtempSync(path.join(os.tmpdir(), 'gl-hi-sample-'));
     const services = await createServices(loadConfig({ DATA_DIR: path.join(dir, 'data'), CLIENT_DIST: dir, GL_GLOSS: 'off' }), { log: () => {} });

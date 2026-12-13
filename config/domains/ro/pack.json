@@ -106,5 +106,161 @@
     "sponge filter",
     "ஸ்பாஞ்ச் ஃபில்டர்",
     "ஸ்பாஞ்ச் பில்டர்"
-  ]
+  ],
+  "english": {
+    "aliases": [
+      {
+        "key": "ro_visit",
+        "alias": "visiting charge"
+      },
+      {
+        "key": "ro_visit",
+        "alias": "service charge"
+      },
+      {
+        "key": "ro_sediment_filter",
+        "alias": "sediment"
+      },
+      {
+        "key": "ro_sediment_filter",
+        "alias": "pre filter"
+      },
+      {
+        "key": "ro_sediment_filter",
+        "alias": "prefilter"
+      },
+      {
+        "key": "ro_sediment_filter",
+        "alias": "sediment filters"
+      },
+      {
+        "key": "ro_pre_carbon",
+        "alias": "pre carbon filter"
+      },
+      {
+        "key": "ro_pre_carbon",
+        "alias": "pre-carbon filter"
+      },
+      {
+        "key": "ro_post_carbon",
+        "alias": "post carbon filter"
+      },
+      {
+        "key": "ro_post_carbon",
+        "alias": "post-carbon filter"
+      },
+      {
+        "key": "ro_membrane",
+        "alias": "membranes"
+      },
+      {
+        "key": "ro_uv_lamp",
+        "alias": "uv"
+      },
+      {
+        "key": "ro_uv_lamp",
+        "alias": "uv bulb"
+      },
+      {
+        "key": "ro_uv_lamp",
+        "alias": "uv tube"
+      },
+      {
+        "key": "ro_uv_lamp",
+        "alias": "uv lamps"
+      },
+      {
+        "key": "ro_uf_membrane",
+        "alias": "uf filter"
+      },
+      {
+        "key": "ro_booster_pump",
+        "alias": "pump"
+      },
+      {
+        "key": "ro_booster_pump",
+        "alias": "booster"
+      },
+      {
+        "key": "ro_booster_pump",
+        "alias": "pump motor"
+      },
+      {
+        "key": "ro_smps",
+        "alias": "power supply"
+      },
+      {
+        "key": "ro_smps",
+        "alias": "power adapter"
+      },
+      {
+        "key": "ro_smps",
+        "alias": "adapters"
+      },
+      {
+        "key": "ro_solenoid_valve",
+        "alias": "solenoid valves"
+      },
+      {
+        "key": "ro_float_valve",
+        "alias": "float valves"
+      },
+      {
+        "key": "ro_tank_cleaning",
+        "alias": "tank clean"
+      },
+      {
+        "key": "ro_tank_cleaning",
+        "alias": "clean the tank"
+      },
+      {
+        "key": "ro_tank_cleaning",
+        "alias": "tank wash"
+      },
+      {
+        "key": "ro_mineral_cartridge",
+        "alias": "mineral"
+      },
+      {
+        "key": "ro_mineral_cartridge",
+        "alias": "tds controller"
+      },
+      {
+        "key": "ro_pipe_fitting",
+        "alias": "pipes"
+      },
+      {
+        "key": "ro_pipe_fitting",
+        "alias": "taps"
+      },
+      {
+        "key": "ro_pipe_fitting",
+        "alias": "faucet"
+      },
+      {
+        "key": "ro_pipe_fitting",
+        "alias": "fittings"
+      },
+      {
+        "key": "ro_pipe_fitting",
+        "alias": "pipe fitting"
+      },
+      {
+        "key": "ro_installation",
+        "alias": "install"
+      },
+      {
+        "key": "ro_installation",
+        "alias": "reinstall"
+      }
+    ],
+    "part_words": [
+      "inlet",
+      "outlet",
+      "housing",
+      "drain",
+      "flow restrictor",
+      "sensor"
+    ]
+  }
 }

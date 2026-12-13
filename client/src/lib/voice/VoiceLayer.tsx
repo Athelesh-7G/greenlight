@@ -36,7 +36,7 @@ export function appAudioBusy(doc: Document = document): string | null {
 }
 
 /** DEC-387: `heardLang` is the language of the mechanic's own words ('hi' in a Hindi-speaking mechanic's case). */
-export function VoiceLayer({ side, source, heardLang = 'ta' }: { side: Side; source?: () => Promise<SpeechSource>; heardLang?: 'ta' | 'hi' }) {
+export function VoiceLayer({ side, source, heardLang = 'ta' }: { side: Side; source?: () => Promise<SpeechSource>; heardLang?: 'ta' | 'hi' | 'en' }) {
   const [flags, setFlags] = useState<{ voice: boolean; debug: boolean }>({ voice: false, debug: false });
   useEffect(() => {
     let live = true;
@@ -112,7 +112,7 @@ const loadVadFor = async (side: Side): Promise<SpeechSource> => {
   return m.createVadSource({ redemptionMs: m.CUSTOMER_REDEMPTION_MS });
 };
 
-export function ContinuousVoice({ side, source = loadVad, debug = false, heardLang = 'ta' }: { side: Side; source?: () => Promise<SpeechSource>; debug?: boolean; heardLang?: 'ta' | 'hi' }) {
+export function ContinuousVoice({ side, source = loadVad, debug = false, heardLang = 'ta' }: { side: Side; source?: () => Promise<SpeechSource>; debug?: boolean; heardLang?: 'ta' | 'hi' | 'en' }) {
   const listenerRef = useRef<Listener | null>(null);
   const ctl = useMemo(
     () =>

@@ -21,12 +21,13 @@ export const KEYTERM_ITEMS = 15;
 const TAMIL = /[஀-௿]/u;
 const DEVANAGARI = /[ऀ-ॿ]/u;
 
-export function keytermsFor(card: RateCard, role: 'mechanic' | 'customer'): string[] {
-  const native = role === 'mechanic' ? TAMIL : DEVANAGARI;
+export function keytermsFor(card: RateCard, role: 'mechanic' | 'customer' | 'english'): string[] {
+  // DEC-397: 'english' = an English-speaking mechanic: the English label and the Latin-script aliases, label first.
+  const native = role === 'mechanic' ? TAMIL : role === 'customer' ? DEVANAGARI : /\p{Script=Latin}/u;
   // DEC-376: a card alias the pack lists as a mishearing is matched in transcripts but never offered as a hint.
   const seen = new Set<string>(packOf(card).misheard_aliases ?? []);
   const perItem = card.items.slice(0, KEYTERM_ITEMS).map((i) => {
-    const forms = role === 'mechanic' ? [i.labels.ta, ...i.aliases] : [i.labels.hi, ...(i.aliases_hi ?? [])];
+    const forms = role === 'mechanic' ? [i.labels.ta, ...i.aliases] : role === 'customer' ? [i.labels.hi, ...(i.aliases_hi ?? [])] : [i.labels.en.replace(/\s*\(.*\)$/, ''), ...i.aliases.filter((a) => /^[\p{Script=Latin}\s'-]+$/u.test(a))];
     const ordered = [...forms.filter((f) => native.test(f)), ...forms.filter((f) => !native.test(f))];
     const out: string[] = [];
     for (const f of ordered) {

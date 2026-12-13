@@ -43,6 +43,16 @@ const DomainPackSchema = z.strictObject({
    * transcripts like any alias but are never sent as speech hints (keyterms.ts), so the hint list does not invite the
    * mishearing. Absent = none (the garage pack). */
   misheard_aliases: Words.optional(),
+  /** DEC-397: names and words an English-speaking mechanic uses that the card's English label and Latin aliases do not
+   * cover ("brake pads", "flat tyre"). Read only for an English-mechanic case, so Tamil and Hindi cases (and the
+   * speech hints) are unchanged. Every key must be on the domain's card (tested). Absent = none. */
+  english: z
+    .strictObject({
+      aliases: z.array(z.strictObject({ key: z.string().min(1), alias: z.string().min(1) })),
+      part_words: Words.optional(),
+      repair_words: Words.optional(),
+    })
+    .optional(),
 });
 
 export type DomainPack = z.infer<typeof DomainPackSchema>;
@@ -62,6 +72,8 @@ export function parseDomainPack(input: unknown): DomainPack {
   return parsed.data;
 }
 
+const en = (key: string, ...aliases: string[]) => aliases.map((alias) => ({ key, alias }));
+
 /** The garage lists as they were in findings.ts, translation-risk.ts and answer-meaning.ts before DEC-230. */
 export const GARAGE_PACK: DomainPack = {
   id: 'garage',
@@ -80,6 +92,43 @@ export const GARAGE_PACK: DomainPack = {
     brake_words: ['brake', 'break', 'ब्रेक', 'பிரேக்', 'ப்ரேக்'],
   },
   meaning: { gate_aliases: [{ key: 'brake_pad_set', alias: 'break' }] },
+  // DEC-397: English-mechanic names and part words (config/domains/garage/pack.json holds the same list).
+  english: {
+    aliases: [
+      ...en('brake_pad_set', 'brake pads', 'front brake pads', 'front brakes', 'disc pads', 'disc brake pads'),
+      ...en('chain_set', 'chains', 'chain kit', 'chain sprocket kit', 'sprocket', 'sprockets', 'drive chain'),
+      ...en('horn', 'horns'),
+      ...en('clutch_cable', 'clutch cables', 'clutch wires'),
+      ...en('spark_plug', 'spark plugs', 'plugs'),
+      ...en('headlight_bulb', 'headlights', 'head light', 'head lamp', 'headlamp', 'headlight bulbs', 'front light'),
+      ...en('front_tyre', 'front tyres', 'front tires', 'tyres', 'tires'),
+      ...en('battery', 'batteries'),
+      ...en('air_filter', 'air filters', 'filters'),
+      ...en('water_wash', 'wash', 'washing', 'bike washing'),
+      ...en('general_service', 'servicing'),
+      ...en('puncture_repair', 'flat tyre', 'flat tire', 'punctured', 'punctures'),
+      ...en('accelerator_cable', 'throttle', 'throttle wire', 'accelerator cables'),
+      ...en('carburettor_cleaning', 'carb', 'carb cleaning'),
+      ...en('rear_tyre', 'back tire', 'rear tyres', 'rear tires', 'back tyres'),
+      ...en('rear_tube', 'rear tubes', 'back tubes'),
+      ...en('front_tube', 'front tubes'),
+      ...en('rear_brake_shoe', 'brake shoes', 'rear brake', 'rear brakes', 'back brake', 'back brakes', 'rear brake shoes'),
+      ...en('brake_cable', 'brake cables', 'brake wires'),
+      ...en('speedometer_cable', 'speedometer wire', 'speedo cable'),
+      ...en('indicator_bulb', 'indicators', 'indicator light', 'indicator lights', 'blinker', 'blinkers'),
+      ...en('tail_lamp_bulb', 'tail lights', 'tail lamps', 'brake light'),
+      ...en('mirror', 'mirrors', 'rear view mirror', 'side mirror'),
+      ...en('side_stand_spring', 'stand spring'),
+      ...en('self_motor_repair', 'self start', 'starter motor', 'self starter motor'),
+      ...en('fork_oil_seal', 'fork seals', 'front fork seal'),
+      ...en('rear_shock_absorber', 'shocks', 'rear shocks', 'shock absorbers', 'rear suspension'),
+      ...en('wheel_bearing', 'wheel bearings'),
+      ...en('chain_adjust', 'chain adjustment', 'chain lubrication', 'chain tightening'),
+      ...en('drive_belt', 'belts'),
+      ...en('roller_weights', 'rollers'),
+    ],
+    part_words: ['handlebar', 'footrest', 'number plate', 'side panel', 'chain cover', 'speedo', 'exhaust', 'brake lever', 'clutch lever'],
+  },
 };
 
 /** A parsed rate card with the domain pack of the cases that use it (the card itself is unchanged and strict). */

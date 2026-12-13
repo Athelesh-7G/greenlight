@@ -11,7 +11,7 @@ import { ProviderError } from '../src/speech/http.ts';
 import { speechFailureOf, type SpeechFailure } from '../src/speech/stt-errors.ts';
 import { STT_OPERATION_DEADLINE_MS, type SttProvider } from '../src/speech/stt.ts';
 import type { LangCode, TranslateProvider } from '../src/speech/translate.ts';
-import { checkTranslation, checkTranslationFromHindi, checkTranslationTe, type TranslationCheck } from '../src/understand/answer-meaning.ts';
+import { checkTranslation, checkTranslationFromEnglish, checkTranslationFromHindi, checkTranslationTe, type TranslationCheck } from '../src/understand/answer-meaning.ts';
 import { mechanicKeyterms, profileOf, type MechLang } from '../src/understand/mechanic-language.ts';
 import { TELUGU_MODE, TELUGU_MODEL, type TeluguTranslator } from '../src/speech/translate-telugu.ts';
 import { compareAnchors, crossCheckNotice, type CrossCheckNotice } from '../src/understand/cross-check.ts';
@@ -194,7 +194,7 @@ export class SpeechService {
   keyterms(role: 'mechanic' | 'customer', caseId?: string, mech: MechLang = 'ta'): string[] {
     const card = caseId === undefined ? this.card : this.cardOf(caseId);
     // DEC-386: a Hindi-speaking mechanic's calls get the Hindi forms; a Tamil mechanic's exactly the DEC-178 list.
-    return role === 'mechanic' && mech === 'hi' ? mechanicKeyterms(card, 'hi') : keytermsFor(card, role);
+    return role === 'mechanic' && mech !== 'ta' ? mechanicKeyterms(card, mech) : keytermsFor(card, role);
   }
 
   private cardOf(caseId: string): RateCard {
@@ -206,6 +206,8 @@ export class SpeechService {
     const card = this.cardOf(caseId);
     // DEC-386: a Hindi-speaking mechanic's words are judged by the Hindi-source gate (fails closed where it cannot judge).
     if (mech === 'hi') return checkTranslationFromHindi({ source: input.source, out: input.out, back: input.back, target, card, reviewed: input.reviewed });
+    // DEC-397: an English-speaking mechanic's words: the English-source gate (English read-back; fails closed for Telugu).
+    if (mech === 'en') return checkTranslationFromEnglish({ source: input.source, out: input.out, back: input.back, target, card, reviewed: input.reviewed });
     if (target === 'te') return checkTranslationTe({ source: input.source, telugu: input.out, back: input.back, card, reviewed: input.reviewed });
     return checkTranslation({ source: input.source, hindi: input.out, back: input.back, card, reviewed: input.reviewed });
   }
@@ -439,11 +441,12 @@ export class SpeechService {
     const cfg = commandCfg ?? (role === 'mechanic' ? this.config.mechanic_stt : this.config.customer_stt);
     // DEC-386: for the mechanic, `lang` is the case's mechanic language. Tamil: exactly the configured calls. Hindi: the
     // same models, modes and keyterm switches with language_code hi-IN and the Hindi speech hints.
-    const mech: MechLang = role === 'mechanic' && lang === 'hi' ? 'hi' : 'ta';
+    // DEC-397: English the same way: the configured models and modes with language_code en-IN and English hints.
+    const mech: MechLang = role === 'mechanic' && (lang === 'hi' || lang === 'en') ? lang : 'ta';
     const profile = profileOf(mech);
     // A Telugu customer: the same Saaras model and mode, language_code te-IN (no auto-detect) and no keyterms (the
     // customer keyterms are Hindi forms, DEC-178). Every other call is unchanged.
-    const languageCode = commandCfg ? (commandCfg.language_code === 'auto' ? null : CODE[lang]) : teCustomer ? CODE.te : cfg.language_code === 'auto' ? null : role === 'mechanic' ? (mech === 'hi' ? profile.sttCode : cfg.language_code) : CODE[lang];
+    const languageCode = commandCfg ? (commandCfg.language_code === 'auto' ? null : CODE[lang]) : teCustomer ? CODE.te : cfg.language_code === 'auto' ? null : role === 'mechanic' ? (mech !== 'ta' ? profile.sttCode : cfg.language_code) : CODE[lang];
     // A voice-command clip (commandOnly) is never translated, so it skips the parallel transcribe-mode call: ONE call.
     const parallel = role === 'mechanic' && this.config.translation_source === 'transcribe' && !input.commandOnly;
     const calls = parallel ? 2 : 1;
@@ -460,7 +463,7 @@ export class SpeechService {
     const t0 = this.now();
     const opts = { model: cfg.model, mode: cfg.mode, language_code: languageCode, ...(cfg.keyterms && !teCustomer ? { keyterms: this.keyterms(role, caseId, mech) } : {}) } as const;
     const t = this.config.translation_stt;
-    const altOpts = { model: t.model, mode: t.mode, language_code: t.language_code === 'auto' ? null : mech === 'hi' ? profile.sttCode : t.language_code, ...(t.keyterms ? { keyterms: this.keyterms('mechanic', caseId, mech) } : {}) } as const;
+    const altOpts = { model: t.model, mode: t.mode, language_code: t.language_code === 'auto' ? null : mech !== 'ta' ? profile.sttCode : t.language_code, ...(t.keyterms ? { keyterms: this.keyterms('mechanic', caseId, mech) } : {}) } as const;
     const stt = this.stt;
     // Phase 1.1: the one or two sibling calls share one operation state. The first terminal failure (or the operation
     // deadline) ends the operation: the sibling makes no further attempt and its in-flight request is aborted locally;
