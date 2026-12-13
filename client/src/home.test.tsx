@@ -79,7 +79,8 @@ describe('guide-heroes-open: home sections (DEC-405, DEC-406)', () => {
     expect(bm.twoWheelersCrore()).toBe(24);
     const { BusinessSection } = await import('./home-sections.tsx');
     const r = render(<BusinessSection />);
-    expect(r.container.textContent).toContain('Estimates, not results.');
+    expect(r.container.textContent).toContain('A modelled estimate.');
+    expect(r.container.textContent).toContain('stated assumptions');
     expect(r.container.textContent).not.toMatch(/\bWispr\b|\bpilot(s)? (with|at)\b|\bour (users|customers)\b/i);
     expect(r.container.querySelectorAll('svg [data-bar]')).toHaveLength(3);
     cleanup();

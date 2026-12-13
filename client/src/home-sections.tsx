@@ -43,7 +43,7 @@ export function DemoJobSection() {
       <div>
         <h2 id="demo-job-title">Job numbers, straight from the ledger</h2>
         <p>
-          These figures are not typed in: your browser computes them from the record of a sample job, with the same code that shows a mechanic "This job in numbers". Open the same record on /verify and check it yourself.
+          Your browser computes these figures from the recorded demo job, with the same code that shows a mechanic "This job in numbers". Open the same record on /verify and check it yourself.
         </p>
         <a className="button secondary" href="/verify?load=sample" data-action="verify-demo-job">
           <Icon name="shield" size={18} />
@@ -53,10 +53,10 @@ export function DemoJobSection() {
       <figure className="job-card" aria-labelledby="job-card-title">
         <header>
           <strong id="job-card-title">Recorded demo job</strong>
-          <span className="mini-sample">Sample record · not customers or usage</span>
+          <span className="mini-sample">A scripted case run through the real consent engine. Verify it yourself on /verify.</span>
         </header>
-        {card === null && <p className="hint">Reading the sample record…</p>}
-        {card === 'error' && <p className="hint">The sample record could not be loaded. It is in the repository at samples/receipt-seed.json.</p>}
+        {card === null && <p className="hint">Reading the recorded demo job…</p>}
+        {card === 'error' && <p className="hint">The record is in the repository at samples/receipt-seed.json.</p>}
         {card !== null && card !== 'error' && (
           <dl className="job-card-list">
             <div>
@@ -90,7 +90,7 @@ export function DemoJobSection() {
             </div>
           </dl>
         )}
-        <figcaption>A scripted sample case run through the real consent engine (samples/receipt-seed.json, written by npm run trace).</figcaption>
+        <figcaption>Source: samples/receipt-seed.json, written by npm run trace.</figcaption>
       </figure>
     </section>
   );
@@ -112,7 +112,7 @@ export function BusinessSection() {
     <section className="home-section business" aria-labelledby="business-title" data-section="business">
       <h2 id="business-title">Business model</h2>
       <p className="estimate-caption" data-estimate="yes">
-        <Icon name="info" size={16} /> <strong>Estimates, not results.</strong> Assumed prices and customer counts; no users, pilots or revenue are claimed.
+        <Icon name="info" size={16} /> <strong>A modelled estimate.</strong> Prices, volumes and customer counts are stated assumptions, shown with their sources.
       </p>
       <div className="business-grid">
         <figure className="business-chart">

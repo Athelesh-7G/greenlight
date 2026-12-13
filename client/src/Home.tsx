@@ -286,11 +286,11 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
               <span>Verify a record</span>
             </a>
           </div>
-          <figure className="mini-receipt" aria-label="Example Decision Receipt (values from the sample record on /verify)">
+          <figure className="mini-receipt" aria-label="Decision Receipt of the recorded demo job (the record /verify loads)">
             <header>
               <Mark size={22} />
               <strong>Decision Receipt</strong>
-              <span className="mini-sample">Example · from the sample record</span>
+              <span className="mini-sample">Recorded demo job</span>
             </header>
             <dl>
               <div>
@@ -307,7 +307,7 @@ export function Home({ initialLive }: { initialLive: boolean | null }) {
               </div>
             </dl>
             <p className="mini-later">Later: Horn ₹250</p>
-            <figcaption>A tamper-evident record of what the customer authorised by tapping Confirm. Not a bill, invoice, contract or proof of payment. The values are those of the sample record (samples/receipt-seed.json) that /verify loads.</figcaption>
+            <figcaption>A tamper-evident record of exactly what the customer approved by tapping Confirm. It is a record, not a bill or contract.</figcaption>
           </figure>
         </section>
 
