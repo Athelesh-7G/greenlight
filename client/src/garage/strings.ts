@@ -173,7 +173,7 @@ const S = {
   copyLink: { ta: 'இணைப்பை நகலெடு', en: 'Copy link' },
   linkCopied: { ta: 'இணைப்பு நகலெடுக்கப்பட்டது', en: 'Link copied' },
   copyFailed: { ta: 'நகலெடுக்க முடியவில்லை. இணைப்பைத் தேர்ந்தெடுத்து நகலெடுங்கள்.', en: 'Could not copy. Select the link and copy it.' },
-  shareWa: { ta: 'WhatsApp-ல் பகிர்', en: 'Share on WhatsApp' },
+  shareWa: { ta: 'WhatsApp-ல் பகிர்', en: 'Send on WhatsApp' },
   linkShownBefore: { ta: 'உருவாக்கியபோது இணைப்பு காட்டப்பட்டது. {nameTa}-க்கு மீண்டும் தேவைப்பட்டால் புதிய இணைப்பை உருவாக்குங்கள்.', en: 'The link was shown when it was created. Create a new one if {name} needs it again.' },
   newLink: { ta: 'புதிய இணைப்பு (பழையது வேலை செய்யாது)', en: 'New link (old one stops working)' },
   createLink: { ta: 'வாடிக்கையாளர் இணைப்பை உருவாக்கு', en: 'Create customer link' },

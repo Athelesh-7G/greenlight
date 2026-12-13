@@ -128,8 +128,8 @@ export async function act(p: Page, policy: WalkPolicy): Promise<string | null> {
           await sleep(600);
           return c.step;
         }
+        // taps-and-stats Task A: ticking is the whole choose step; the Confirm tap on this screen is the next step.
         if (checked === 0) for (const n of policy.pick) if (await paneHas(p, 'customer', `[data-guide-target="choose-items"] li:nth-child(${n}) input[type=checkbox]`)) await tap(p, 'customer', `[data-guide-target="choose-items"] li:nth-child(${n}) input[type=checkbox]`);
-        await tap(p, 'customer', '[data-action="review"]');
       }
       await sleep(600);
       return c.step;
@@ -141,7 +141,8 @@ export async function act(p: Page, policy: WalkPolicy): Promise<string | null> {
       } else if (screen === 'choose') {
         const checked = await p.eval<number>(inPane('customer', `d.querySelectorAll('[data-guide-target="choose-items"] input:checked').length`));
         if (checked === 0) await tap(p, 'customer', '[data-guide-target="choose-items"] li:nth-child(1) input[type=checkbox]');
-        await tap(p, 'customer', '[data-action="review"]');
+        await p.waitFor(inPane('customer', `!!d.querySelector('button.confirm[data-confirm-total]:not([disabled])')`) + ' === true', 15000);
+        await tap(p, 'customer', 'button.confirm[data-confirm-total]', 'the real one-tap Confirm on Choose');
       } else await tap(p, 'customer', '[data-action="choose"]');
       await sleep(1200);
       return c.step;
@@ -161,7 +162,8 @@ export async function act(p: Page, policy: WalkPolicy): Promise<string | null> {
         } else if (screen === 'choose') {
           const checked = await p.eval<number>(inPane('customer', `d.querySelectorAll('[data-guide-target="choose-items"] input:checked').length`));
           if (checked === 0) await tap(p, 'customer', '[data-guide-target="choose-items"] li:nth-child(1) input[type=checkbox]');
-          await tap(p, 'customer', '[data-action="review"]');
+          await p.waitFor(inPane('customer', `!!d.querySelector('button.confirm[data-confirm-total]:not([disabled])')`) + ' === true', 15000);
+          await tap(p, 'customer', 'button.confirm[data-confirm-total]', 'the real one-tap re-Confirm on Choose');
         } else await tap(p, 'customer', '[data-action="choose"]');
         await sleep(1200);
         return c.step;

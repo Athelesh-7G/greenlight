@@ -13,6 +13,7 @@ import type { CaseState } from '../src/engine/state.ts';
 import { formatRupees } from '../src/render/numbers.ts';
 import { labelIn, teluguReviewState } from '../src/render/telugu.ts';
 import { buildExport, buildReceipt, ReceiptError } from '../src/render/receipt.ts';
+import { caseStats } from '../src/render/case-stats.ts';
 import { formatDetail, parseDetail, translationMessage } from '../src/render/translation-status.ts';
 import { spokenUrgency } from '../src/understand/commands.ts';
 import { extractFindingsIn, MECHANIC_LANGUAGES, type MechLang } from '../src/understand/mechanic-language.ts';
@@ -626,6 +627,14 @@ export function apiRoutes(s: Services): Router {
   g.get('/cases/:id/receipt.json', (req, res) => {
     const id = withCase(req, res);
     if (id) sendReceipt(res, id, `garage:${req.ip ?? 'unknown'}`, true);
+  });
+
+  // taps-and-stats Task D: read-only figures from this case's ledger (no write, no schema change, no spend data).
+  g.get('/cases/:id/stats', (req, res) => {
+    const id = withCase(req, res);
+    if (!id) return;
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ stats: caseStats(s.store.get(id)!.lines) });
   });
 
   g.post('/cases/:id/items', async (req, res) => {

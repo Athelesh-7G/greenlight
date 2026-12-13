@@ -4,6 +4,7 @@
 // B8: an event-driven walkthrough. The coach bar shows the current real next action, derived from the two server
 // views and what the panes show (./walkthrough.ts), spotlights the actual control (data-guide-target), and never
 // presses anything except the whitelisted "Do this step for me" actions (A1), one action per press.
+import { formatRupees } from '../../../src/render/numbers.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CustomerView, MechanicView } from '../../../server/view-types.ts';
 import { api, navigate, newCommandId } from '../lib/api.ts';
@@ -225,6 +226,7 @@ export function SampleRun({ caseId }: { caseId: string }) {
         customerScreen: screen ?? null,
         customerHeard: heard === null ? null : heard === 'question' || heard === 'budget' || heard === 'selection' ? heard : 'other',
         customerPicked: c?.querySelectorAll('[data-guide-target="choose-items"] input[type="checkbox"]:checked').length ?? 0,
+        customerTotal: (() => { const t = c?.querySelector('button.confirm[data-confirm-total]')?.getAttribute('data-confirm-total'); return t ? formatRupees(Number(t)) : null; })(),
         garageDraft: g?.querySelector('[data-composer="findings"] .review-transcript') ? 'findings' : g?.querySelector('[data-composer="answer"] .review-transcript') ? 'answer' : null,
         answerPreview: g?.querySelector('[data-gate="warn"]') ? 'warn' : g?.querySelector('[data-gate="pass"]') ? 'pass' : null,
         clipAudio: clipAudioOf(g),

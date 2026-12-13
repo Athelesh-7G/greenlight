@@ -25,7 +25,10 @@ import { clipRecording, useScenario, type ScenarioSummary } from '../lib/sample.
 import { AudioChip, ComputedChip, DeviceVoice, ProvChip, SampleAudioNote, SampleBanner, WhatsReal } from '../ui/Provenance.tsx';
 import { InfoTip } from '../ui/InfoTip.tsx';
 import { Banners, TeluguDraftBanner } from './Banners.tsx';
-import { ConfirmButton } from './ConfirmButton.tsx';
+import { ChooseConfirmButton, ConfirmButton } from './ConfirmButton.tsx';
+import { customerNextStep, type CustomerNext, type CustomerPageFacts } from './next-step.ts';
+import { NextStepBar, usePageFacts, useVoiceOn } from '../ui/NextStepBar.tsx';
+import { teString as teStr } from '../../../src/render/telugu.ts';
 import { getVoiceRun, voiceBody } from '../lib/voice/source.ts';
 import { VoiceLayer } from '../lib/voice/VoiceLayer.tsx';
 import { both, customerNative, pair, pairFor, setCustomerNative, t, type CustomerDomain, type CustomerNative, type StringKey } from './strings.ts';
@@ -64,17 +67,20 @@ const audioLabels = (_locale: UiLocale, listenKey: StringKey = 'listen') => ({
   retry: <T k="retryAudio" inline />,
 });
 
-const STEPS = ['stepFindings', 'stepAsk', 'stepChoose', 'stepReview', 'stepDone'] as const;
-/** B5: where the customer is (Findings > Ask > Choose > Review > Confirmed). */
+const STEPS = ['stepFindings', 'stepAsk', 'stepChoose', 'stepDone'] as const;
+/**
+ * B5: where the customer is (Findings > Ask > Choose > Confirmed). taps-and-stats Task A: Confirm sits on the Choose
+ * screen, so the Review circle is gone; the Review screen (an ACTIVE selection left by a failed confirm) counts as
+ * Choose.
+ */
 export function stepIndex(step: Step, view: CustomerView): number {
-  // B11: after the confirm every circle is ticked (5 = all done); a price change that voids an approval goes back
-  // to Review with Confirmed pending until Deepak's new tap
+  // B11: after the confirm every circle is ticked (4 = all done); a price change that voids an approval goes back
+  // to Choose with Confirmed pending until Deepak's new tap
   const reauth = view.items.some((i) => i.state === 'REAUTH_REQUIRED');
-  if (reauth) return 3;
-  if (view.selection?.status === 'CONFIRMED') return 5;
-  if (step === 'done' || step === 'receipt') return 4;
-  if (step === 'review') return 3;
-  if (step === 'choose' || step === 'budget') return 2;
+  if (reauth) return 2;
+  if (view.selection?.status === 'CONFIRMED') return 4;
+  if (step === 'done' || step === 'receipt') return 3;
+  if (step === 'review' || step === 'choose' || step === 'budget') return 2;
   return view.questions.length > 0 ? 1 : 0;
 }
 
@@ -706,7 +712,7 @@ function BudgetScreen({ view, locale, go, onPreset, setBudget, speak }: { view: 
   );
 }
 
-export function ChooseScreen({ view, locale, preset, go, review }: { view: CustomerView; locale: UiLocale; preset: { ids: readonly string[]; deferred: readonly string[]; from: 'speech' | 'option' } | null; go: (s: Step) => void; review: (ids: string[], deferred: string[], basis: 'taps' | 'speech') => void }) {
+export function ChooseScreen({ view, locale, preset, go, connection, busy, onConfirm }: { view: CustomerView; locale: UiLocale; preset: { ids: readonly string[]; deferred: readonly string[]; from: 'speech' | 'option' } | null; go: (s: Step) => void; connection: Connection; busy: boolean; onConfirm: (ids: string[], deferred: string[], basis: 'taps' | 'speech', shownTotalPaise: number) => void }) {
   const s = useTxs();
   const selectable = view.items.filter((i) => i.selectable);
   const others = view.items.filter((i) => !i.selectable);
@@ -753,20 +759,22 @@ export function ChooseScreen({ view, locale, preset, go, review }: { view: Custo
       )}
       {/* Phase 4 D1: a stale selection or a re-confirmation holds the phone here; an answer must still be seen */}
       <Questions view={view} locale={locale} />
-      <div className="action-bar" data-gl-bottom-bar>
+      {/* taps-and-stats Task A: the chosen items, their prices and the total are on this screen, and one deliberate tap
+          confirms exactly this total. A choice that came from speech keeps the "Review what I heard" line. */}
+      <div className="confirm-bar choose-confirm" data-guide-target="confirm-bar" data-gl-bottom-bar>
         <p className="running-total" data-guide-target="running-total">
-          <L k="runningTotal" locale={locale} /> <strong>{formatRupees(total)}</strong>
+          <L k="runningTotal" locale={locale} /> <strong>{formatRupees(total)}</strong> <ComputedChip />
         </p>
-        <button
-          type="button"
-          className="primary"
-          disabled={picked.size === 0}
-          data-action="review"
-          data-guide-target="review"
-          onClick={() => review(selectable.filter((i) => picked.has(i.item_id)).map((i) => i.item_id), selectable.filter((i) => !picked.has(i.item_id) && later.has(i.item_id)).map((i) => i.item_id), preset?.from === 'speech' ? 'speech' : 'taps')}
-        >
-          <L k="review" locale={locale} />
-        </button>
+        <p className="neutral-line" data-review-line={preset?.from === 'speech' ? 'speech' : 'taps'}>
+          <Bi hi={(preset?.from === 'speech' ? view.texts.review_prompt : view.texts.review_selection).text} en={(preset?.from === 'speech' ? view.texts.review_prompt : view.texts.review_selection).en} />
+        </p>
+        <ChooseConfirmButton
+          totalPaise={total}
+          picked={picked.size}
+          connection={connection}
+          busy={busy}
+          onConfirm={(shown) => onConfirm(selectable.filter((i) => picked.has(i.item_id)).map((i) => i.item_id), selectable.filter((i) => !picked.has(i.item_id) && later.has(i.item_id)).map((i) => i.item_id), preset?.from === 'speech' ? 'speech' : 'taps', shown)}
+        />
       </div>
     </section>
   );
@@ -986,7 +994,14 @@ export function CustomerApp() {
   const [step, setStep] = useState<Step>('items');
   const [preset, setPreset] = useState<{ ids: readonly string[]; deferred: readonly string[]; from: 'speech' | 'option' } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [pendingReview, setPendingReview] = useState(false);
+  // taps-and-stats Task A: true while the one-tap Confirm runs (selection, then confirm); the screen holds still until
+  // both answers are in, then autoStep decides (done, Review with its Confirm, or Choose).
+  const [oneTap, setOneTap] = useState(false);
+  // The Choose screen keeps its ticks while the one-tap Confirm runs (its key re-keys on a new revision otherwise).
+  const chooseKey = useRef('');
+  // taps-and-stats Task B: what the page shows (open "What I heard" card, ticks and the shown total) for the bar.
+  const pageFacts = usePageFacts<Omit<CustomerPageFacts, 'step'>>(readCustomerPage);
+  const voiceOn = useVoiceOn();
   const [confirmError, setConfirmError] = useState<'stale' | 'error' | null>(null);
   const scenario = useScenario(view?.scenario_id ?? null);
   const [whatsReal, setWhatsReal] = useState(false);
@@ -1004,7 +1019,7 @@ export function CustomerApp() {
   const prevReauth = useRef(reauthCount);
   const [attention, setAttention] = useState(false);
   useEffect(() => {
-    if (!view || pendingReview) return;
+    if (!view || oneTap) return;
     const forced = autoStep(view);
     if (forced) setStep(forced);
     if (reauthCount > prevReauth.current) {
@@ -1016,7 +1031,7 @@ export function CustomerApp() {
     }
     prevReauth.current = reauthCount;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signature]);
+  }, [signature, oneTap]);
 
   const bar = (
     <AppBar role={<Tx p={pair('role')} inline />}>
@@ -1071,21 +1086,41 @@ export function CustomerApp() {
     done();
     return r.ok;
   };
-  const review = async (ids: string[], deferred: string[], basis: 'taps' | 'speech') => {
-    // Switch at once; the Confirm bar stays visible but disabled ("Preparing…") until the ACTIVE selection arrives.
-    setPendingReview(true);
-    setStep('review');
-    const done = startTiming('selection');
-    const r = await command<{ view: CustomerView }>('POST', '/api/me/selection', { item_ids: ids, deferred_item_ids: deferred, basis });
-    if (r.ok) accept(r.data.view);
-    else {
-      await refetch();
-      setStep('choose');
-      setConfirmError('error');
+  // taps-and-stats Task A: one tap on Choose. The selection is created from the ticked items, then confirmed with
+  // expected_total_paise = the total the Choose screen showed. If the server's total differs (a price changed
+  // meanwhile), nothing is confirmed: the customer lands on Review with the new total and its Confirm button. If the
+  // confirm is refused or fails, the existing stale/error banner shows and autoStep leaves one tap to retry.
+  const confirmChoice = async (ids: string[], deferred: string[], basis: 'taps' | 'speech', shown: number) => {
+    setOneTap(true);
+    setBusy(true);
+    setConfirmError(null);
+    const done = startTiming('confirm');
+    try {
+      const r = await command<{ view: CustomerView }>('POST', '/api/me/selection', { item_ids: ids, deferred_item_ids: deferred, basis });
+      if (!r.ok) {
+        setConfirmError('error');
+        await refetch();
+        return;
+      }
+      accept(r.data.view);
+      const sel = r.data.view.selection;
+      if (!sel || sel.status !== 'ACTIVE' || sel.total_paise !== shown) {
+        setConfirmError('stale');
+        return;
+      }
+      const c = await command<{ view: CustomerView }>('POST', '/api/me/confirm', { selection_id: sel.selection_id, expected_total_paise: shown });
+      if (c.ok) {
+        accept(c.data.view);
+        setPreset(null);
+      } else {
+        setConfirmError(c.code === 'STALE_VIEW' || c.status === 409 ? 'stale' : 'error');
+        await refetch();
+      }
+    } finally {
+      setBusy(false);
+      setOneTap(false);
+      done();
     }
-    setPendingReview(false);
-    setPreset(null);
-    done();
   };
   const confirm = async (selectionId: string, total: number) => {
     setBusy(true);
@@ -1101,6 +1136,7 @@ export function CustomerApp() {
     done();
   };
 
+  if (!oneTap) chooseKey.current = `${view.revision}-${preset?.ids.join() ?? ''}`;
   const speakFor = (stage: SpeakStage) => (
     <SpeakPanel
       key={stage}
@@ -1134,6 +1170,7 @@ export function CustomerApp() {
         {view.mode === 'sample' && !EMBEDDED && <SampleBanner onWhatsReal={() => setWhatsReal((x) => !x)} />}
         {whatsReal && <WhatsReal onClose={() => setWhatsReal(false)} />}
         {step !== 'receipt' && <Stepper label={t('progress', locale)} current={stepIndex(step, view)} steps={STEPS.map((k) => ({ key: k, label: <T k={k} /> }))} />}
+        {step !== 'receipt' && <CustomerNextBar next={connection === 'live' ? customerNextStep(view, { ...pageFacts, step }) : null} voiceOn={voiceOn} />}
         <Banners view={view} connection={connection} locale={locale} attention={attention} />
         {confirmError && (
           <p className="banner banner-stale">{confirmError === 'stale' ? <Bi hi={view.texts.stale.text} en={view.texts.stale.en} /> : <T k="error" />}</p>
@@ -1154,11 +1191,11 @@ export function CustomerApp() {
         )}
         {step === 'choose' && (
           <>
-            <ChooseScreen key={`${view.revision}-${preset?.ids.join() ?? ''}`} view={view} locale={locale} preset={preset} go={setStep} review={(ids, deferred, basis) => void review(ids, deferred, basis)} />
+            <ChooseScreen key={chooseKey.current} view={view} locale={locale} preset={preset} go={setStep} connection={connection} busy={busy} onConfirm={(ids, deferred, basis, shown) => void confirmChoice(ids, deferred, basis, shown)} />
             {speakFor('choose')}
           </>
         )}
-        {step === 'review' && <ReviewScreen view={view} locale={locale} connection={connection} onConfirm={(id, total) => void confirm(id, total)} busy={busy} pending={pendingReview} onChange={() => setStep('choose')} />}
+        {step === 'review' && <ReviewScreen view={view} locale={locale} connection={connection} onConfirm={(id, total) => void confirm(id, total)} busy={busy} onChange={() => setStep('choose')} />}
         {step === 'done' && <DoneScreen view={view} locale={locale} go={setStep} />}
         {step === 'receipt' && (
           <section className="screen" data-guide-target="receipt">
@@ -1179,4 +1216,27 @@ export function CustomerApp() {
     </DisplayProvider>
     </DomainCtx.Provider>
   );
+}
+
+/** taps-and-stats Task B: read from this page's DOM only (no state change). */
+function readCustomerPage(): Omit<CustomerPageFacts, 'step'> {
+  const heard = document.querySelector('.heard[data-intent]')?.getAttribute('data-intent') ?? null;
+  const total = document.querySelector('button.confirm[data-confirm-total]')?.getAttribute('data-confirm-total');
+  return {
+    heard: heard === 'question' || heard === 'budget' || heard === 'selection' || heard === 'confirm_like' || heard === 'unclear' ? heard : null,
+    picked: document.querySelectorAll('[data-guide-target="choose-items"] input[type="checkbox"]:checked').length,
+    shownTotalPaise: total ? Number(total) : null,
+  };
+}
+
+/** The bar's words: existing strings only (a string key, the Confirm label, the receipt label) and English phrases. */
+function CustomerNextBar({ next, voiceOn }: { next: CustomerNext | null; voiceOn: boolean }) {
+  const cn = customerNative();
+  let label: React.ReactNode = null;
+  if (next?.label.kind === 'key') label = <T k={next.label.key} inline />;
+  else if (next?.label.kind === 'confirm') {
+    const amount = formatRupees(next.label.amountPaise);
+    label = <Tx p={cn === 'te' ? { te: teStr('c.x_confirm_amount', 'Confirm {amount}', { amount }), en: `Confirm ${amount}` } : { hi: `पक्का करें ${amount}`, en: `Confirm ${amount}` }} inline />;
+  } else if (next?.label.kind === 'receipt') label = <Tx p={{ [cn]: RECEIPT_TEXT[cn].receipt, en: RECEIPT_TEXT.en.receipt }} inline />;
+  return <NextStepBar side="customer" target={next?.target ?? null} label={label} say={voiceOn ? (next?.say ?? []) : []} sayLabel={<T k="lineSay" inline />} />;
 }

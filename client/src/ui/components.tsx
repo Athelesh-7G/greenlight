@@ -1,7 +1,7 @@
 // B5 component library: one look per component, used on every screen. Styles live in client/src/styles.css under
 // the matching class names. Colour rules: green = confirmation / valid record only; amber = pending or urgent;
 // red = stale or error; blue = machine-translated. Every state also has an icon and words (never colour alone).
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon.tsx';
 import { Wordmark } from './Wordmark.tsx';
 import { ThemeMenu, ThemeToggle } from './ds.tsx';
@@ -122,7 +122,7 @@ export function Banner({ tone, title, children, icon, role, data }: { tone: Bann
 // ---------------- Stepper (customer progress) ----------------
 export function Stepper({ steps, current, label }: { steps: readonly { key: string; label: ReactNode }[]; current: number; label: string }) {
   return (
-    <nav className="progress" aria-label={label}>
+    <nav className="progress" aria-label={label} style={{ '--progress-steps': steps.length } as CSSProperties}>
       <ol>
         {steps.map((s, i) => (
           <li key={s.key} className={i < current ? 'done' : i === current ? 'current' : 'todo'} aria-current={i === current ? 'step' : undefined}>

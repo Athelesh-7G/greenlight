@@ -36,6 +36,9 @@ import { priceSanity } from './price-sanity.ts';
 import { formatRupees } from '../../../src/render/numbers.ts';
 import { getVoiceRun, reportVoiceResult, voiceBody } from '../lib/voice/source.ts';
 import { VoiceLayer } from '../lib/voice/VoiceLayer.tsx';
+import { garageNextStep, type GaragePageFacts } from './next-step.ts';
+import { JobNumbers } from './JobNumbers.tsx';
+import { NextStepBar, usePageFacts, useVoiceOn } from '../ui/NextStepBar.tsx';
 
 /** B6: what a sample scenario offers to a composer: a recorded clip and/or scenario texts (for example GATE's answer). */
 /** B11 1.4: an English gloss for the mechanic's own Tamil, for understanding only (never sent, never in the record). */
@@ -526,10 +529,13 @@ export function TamilComposer({
     setCanRetry(false);
     setBusy('listening');
     setError(r.capped ? { k: 'capped' } : null);
+    // taps-and-stats Task D: the speech-to-text round trip on this device (upload to transcript), for "in numbers".
+    const sttDone = startTiming('stt');
     const h = startUpload<{ transcript?: string; provenance?: Provenance[] }>(`/api/cases/${caseId}/turns/audio?purpose=${purpose}`, r, id);
     inflight.current = h;
     const out = await h.done;
     if (inflight.current !== h) return; // cancelled or replaced: a late answer is never used
+    if (out.ok) sttDone();
     inflight.current = null;
     setBusy(null);
     if (out.ok) setDraft({ text: out.data.transcript ?? '', original: out.data.transcript ?? '', id, prov: provViews(out.data.provenance) });
@@ -1726,6 +1732,12 @@ export function LinkBaseStatus({ lb }: { lb: LinkBaseView }) {
   );
 }
 
+/** taps-and-stats Task C: wa.me with a short English message and the customer link (opened by the browser only). */
+export function whatsAppShareUrl(link: string, garageName: string | null): string {
+  const from = garageName && garageName.trim() ? garageName.trim() : 'the garage';
+  return `https://wa.me/?text=${encodeURIComponent(`Your repair details from ${from}: ${link}`)}`;
+}
+
 function LinkModule({ view, onError, toast }: { view: MechanicView; onError: (s: string | null) => void; toast: (s: string) => void }) {
   // One primary action per screen: the link becomes the primary action only once something has been sent.
   const ready = view.items.some((i) => i.state !== 'PROPOSED' && i.state !== 'REMOVED');
@@ -1749,6 +1761,16 @@ function LinkModule({ view, onError, toast }: { view: MechanicView; onError: (s:
     if (!url) return setQr(null);
     void QRCode.toDataURL(url, { margin: 1, width: 240 }).then(setQr);
   }, [url]);
+  // taps-and-stats Task C: the garage name for the WhatsApp message, from the case record (read-only stats route).
+  const [garageName, setGarageName] = useState<string | null>(null);
+  useEffect(() => {
+    if (!url) return;
+    let on = true;
+    void api<{ stats: { garage_name: string | null } }>('GET', `/api/cases/${encodeURIComponent(view.case_id)}/stats`).then((r) => on && r.ok && setGarageName(r.data.stats.garage_name));
+    return () => {
+      on = false;
+    };
+  }, [url, view.case_id]);
   const create = async () => {
     setBusy(true);
     const r = await cmd<{ link_url: string | null; link_base?: LinkBaseView }>('POST', `/api/cases/${view.case_id}/link`);
@@ -1797,7 +1819,7 @@ function LinkModule({ view, onError, toast }: { view: MechanicView; onError: (s:
               <Icon name="copy" size={18} />
               <GT k="copyLink" inline />
             </button>
-            <a className="button secondary small" href={`https://wa.me/?text=${encodeURIComponent(`Your repair details from the garage: ${url}`)}`} target="_blank" rel="noreferrer noopener">
+            <a className="button secondary small" href={whatsAppShareUrl(url, garageName)} target="_blank" rel="noreferrer noopener" data-action="share-whatsapp">
               <Icon name="share" size={18} />
               <GT k="shareWa" inline />
             </a>
@@ -2017,6 +2039,9 @@ function CaseScreen({ caseId, onMechLang }: { caseId: string; onMechLang?: (l: '
   const wsWidth = useElementWidth(wsRef);
   const [toastMsg, toast] = useToast();
   const errRef = useRef<HTMLDivElement>(null);
+  // taps-and-stats Task B: what the workspace shows (an open transcript or answer preview) for the next-step bar.
+  const pageFacts = usePageFacts<GaragePageFacts>(readGaragePage);
+  const voiceOn = useVoiceOn();
   useEffect(() => {
     // DEC-230: an RO case asks for its own card; a garage case makes the same request as before.
     // DEC-387: a Hindi-speaking mechanic's case asks for its own card too (it carries the Hindi labels).
@@ -2222,6 +2247,7 @@ function CaseScreen({ caseId, onMechLang }: { caseId: string; onMechLang?: (l: '
   const decisionModule = (
     <Module id="decision" accent={view.confirmed ? 'green' : 'neutral'} icon="check" title={<GT k="authorised" />} caption={<GT k="decisionCaption" />} guide="authorised">
       <AuthorisedBody view={view} caseId={caseId} />
+      <JobNumbers caseId={caseId} revision={view.revision} sample={view.mode === 'sample'} />
     </Module>
   );
 
@@ -2422,6 +2448,7 @@ function CaseScreen({ caseId, onMechLang }: { caseId: string; onMechLang?: (l: '
               </div>
             )}
 
+            <GarageNextBar view={view} facts={pageFacts} voiceOn={voiceOn} />
             {view.mode === 'sample' && !EMBEDDED && <SampleBanner onWhatsReal={() => setWhatsReal((x) => !x)} />}
             {whatsReal && <WhatsReal onClose={() => setWhatsReal(false)} />}
             {readOnly && <MsgLine msg={{ k: 'readOnly' }} />}
@@ -2480,6 +2507,22 @@ function CaseScreen({ caseId, onMechLang }: { caseId: string; onMechLang?: (l: '
   );
 }
 
+/** taps-and-stats Task B: read from this workspace's DOM only (no state change). */
+function readGaragePage(): GaragePageFacts {
+  const gate = document.querySelector('[data-gate]')?.getAttribute('data-gate');
+  return {
+    transcript: document.querySelector('[data-composer="findings"] [data-action="use-transcript"]') ? 'findings' : document.querySelector('[data-composer="answer"] [data-action="use-transcript"]') ? 'answer' : null,
+    answerPreview: gate === 'pass' || gate === 'warn' ? gate : null,
+    goQuestionsVisible: !!document.querySelector('[data-action="go-questions"]'),
+  };
+}
+
+/** The bar's words: the control's existing workspace label and the grammar's command phrase. */
+function GarageNextBar({ view, facts, voiceOn }: { view: MechanicView; facts: GaragePageFacts; voiceOn: boolean }) {
+  const next = garageNextStep(view, facts);
+  return <NextStepBar side="garage" target={next?.target ?? null} label={next ? <GT k={next.label} {...(next.vars ? { vars: next.vars } : {})} inline /> : null} say={voiceOn ? (next?.say ?? []) : []} />;
+}
+
 function ReceiptLink({ caseId, compact = false }: { caseId: string; compact?: boolean }) {
   const { p } = useG();
   const href = `/garage/case/${caseId}/receipt`;
@@ -2526,7 +2569,12 @@ function GarageReceipt({ caseId }: { caseId: string }) {
         ) : !view ? (
           <Skeleton lines={6} label="Loading the receipt" />
         ) : (
-          <ReceiptLoader url={`/api/cases/${caseId}/receipt`} downloadUrl={`/api/cases/${caseId}/receipt.json`} primary="en" extraName={view.mechanic_language === 'hi' ? 'hi' : 'ta'} revision={view.revision} onBack={back} />
+          <>
+            <ReceiptLoader url={`/api/cases/${caseId}/receipt`} downloadUrl={`/api/cases/${caseId}/receipt.json`} primary="en" extraName={view.mechanic_language === 'hi' ? 'hi' : 'ta'} revision={view.revision} onBack={back} />
+            <div className="no-print">
+              <JobNumbers caseId={caseId} revision={view.revision} sample={view.mode === 'sample'} />
+            </div>
+          </>
         )}
       </main>
     </>
