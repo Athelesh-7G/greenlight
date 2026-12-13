@@ -2,6 +2,9 @@
 // the client shows "Reconnecting", retries with backoff and re-fetches on reconnect (DEC-30: re-read after errors).
 // Some proxies (the Cloudflare quick tunnel, measured in B3) deliver the SSE headers but buffer every event; if no
 // event arrives within SSE_GRACE_MS of opening, the client polls the view every POLL_MS until SSE delivers again.
+// taps-and-stats: the grace timer also starts when the stream is requested, so a proxy that holds the response
+// without ever opening it (on any host: a tunnel, Render, a corporate proxy) also falls back to polling; a poll that
+// succeeds marks the connection live, so the Confirm control does not wait for a stream that never arrives.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api.ts';
 
@@ -39,14 +42,18 @@ export function useLiveView<V extends { revision: number }>(fetchUrl: string, st
     }
   }, []);
 
-  const refetch = useCallback(async () => {
+  const fetchView = useCallback(async (): Promise<boolean> => {
     const r = await api<{ view: V }>('GET', fetchUrl);
     if (r.ok) {
       accept(r.data.view);
       setUpdatedAt(Date.now());
     } else if (r.status === 401) setConnection('unauthorized');
     else if (r.status === 404) setConnection('gone');
+    return r.ok;
   }, [fetchUrl, accept]);
+  const refetch = useCallback(async () => {
+    await fetchView();
+  }, [fetchView]);
 
   useEffect(() => {
     let es: EventSource | null = null;
@@ -60,7 +67,11 @@ export function useLiveView<V extends { revision: number }>(fetchUrl: string, st
       if (poll !== undefined || stopped) return;
       window.__glTransport = 'polling';
       setTransport('polling');
-      poll = window.setInterval(() => void refetch(), POLL_MS);
+      poll = window.setInterval(() => {
+        void fetchView().then((ok) => {
+          if (ok && !stopped && poll !== undefined) setConnection((c) => (c === 'unauthorized' || c === 'gone' ? c : 'live'));
+        });
+      }, POLL_MS);
     };
     const stopPolling = () => {
       if (poll !== undefined) window.clearInterval(poll);
@@ -68,17 +79,21 @@ export function useLiveView<V extends { revision: number }>(fetchUrl: string, st
       window.__glTransport = 'sse';
       setTransport('sse');
     };
+    const armGrace = () => {
+      window.clearTimeout(grace);
+      grace = window.setTimeout(() => {
+        if (!gotEvent) startPolling();
+      }, SSE_GRACE_MS);
+    };
     const connect = () => {
       if (stopped) return;
       es = new EventSource(streamUrl);
+      armGrace();
       es.addEventListener('open', () => {
         delay = 1000;
         setConnection('live');
         // No refetch here: the server sends the full current view as the first SSE message (B3 fix 7).
-        window.clearTimeout(grace);
-        grace = window.setTimeout(() => {
-          if (!gotEvent) startPolling();
-        }, SSE_GRACE_MS);
+        armGrace();
       });
       es.addEventListener('view', (e) => {
         try {
@@ -128,7 +143,7 @@ export function useLiveView<V extends { revision: number }>(fetchUrl: string, st
       window.removeEventListener('online', online);
       window.removeEventListener('offline', offline);
     };
-  }, [streamUrl, refetch, accept]);
+  }, [streamUrl, refetch, fetchView, accept]);
 
   return { view, connection, refetch, accept, transport, updatedAt };
 }

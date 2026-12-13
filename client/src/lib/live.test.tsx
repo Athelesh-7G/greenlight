@@ -57,6 +57,27 @@ describe('live view transport (FR-S1, B3)', () => {
     expect(fetchSpy.mock.calls.length).toBe(afterSse);
   });
 
+  it('taps-and-stats: a stream that never opens (held by a proxy, any host) also falls back to polling, and a good poll marks the connection live', async () => {
+    vi.useFakeTimers();
+    Object.defineProperty(window, 'EventSource', { configurable: true, writable: true, value: FakeEventSource });
+    let revision = 1;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(JSON.stringify({ view: { revision: revision++ } }), { status: 200 }));
+    function Conn() {
+      const { view, connection } = useLiveView<{ revision: number }>('/api/me', '/api/me/stream');
+      return <p data-revision={view?.revision ?? -1} data-connection={connection} />;
+    }
+    const { container } = render(<Conn />);
+    expect(container.querySelector('p')!.dataset.connection).toBe('connecting');
+    await act(async () => {
+      vi.advanceTimersByTime(SSE_GRACE_MS + POLL_MS + 10);
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(window.__glTransport).toBe('polling');
+    expect(container.querySelector('p')!.dataset.connection).toBe('live');
+  });
+
   it('a slower response never overwrites a newer view', async () => {
     Object.defineProperty(window, 'EventSource', { configurable: true, writable: true, value: FakeEventSource });
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ view: { revision: 3 } }), { status: 200 }));
