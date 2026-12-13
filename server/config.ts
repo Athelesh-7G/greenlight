@@ -59,6 +59,9 @@ export interface Config {
   /** GL_SECOND_TRANSLATOR=1: the anchor cross-check ("Cross-check") with a second Sarvam translation model. Default off;
    * server-only (not in /api/config). Live mode with a key only. */
   readonly secondTranslator: boolean;
+  /** DEC-404: GL_GARAGE_OPEN=1, an explicit opt-in for a hosted demo: the mechanic workspace needs no passcode. Honoured
+   * only with BOTH spend caps set above 0 in the environment (the server refuses to start otherwise). */
+  readonly garageOpen: boolean;
 }
 
 export interface PublicConfig {
@@ -73,6 +76,8 @@ export interface PublicConfig {
   readonly telugu?: true;
   /** Lane T: Telugu is offered only through GL_TELUGU_UNREVIEWED (draft translations). */
   readonly teluguDraft?: true;
+  /** DEC-404: the garage needs no login (GL_GARAGE_OPEN=1 with both spend caps set). */
+  readonly garageOpen?: true;
 }
 
 /** B8: an https URL without credentials, or null. */
@@ -144,6 +149,11 @@ export function loadConfig(env: Env): Config {
     return v === '1';
   };
   const publicUrl = parsePublicUrl(read(env, 'GL_PUBLIC_URL'));
+  const garageOpen = flag01('GL_GARAGE_OPEN');
+  if (garageOpen) {
+    const missing = ['GL_SPEND_DAILY_PAISE', 'GL_SPEND_TOTAL_PAISE'].filter((n) => !(Number(read(env, n)) > 0));
+    if (missing.length > 0) throw new Error(`GL_GARAGE_OPEN=1 opens the garage without a passcode, so it needs both spend caps set above 0. Set ${missing.join(' and ')} (paise), or remove GL_GARAGE_OPEN.`);
+  }
   return Object.freeze({
     port: parsePort(read(env, 'PORT')),
     host: read(env, 'HOST') || '0.0.0.0',
@@ -174,6 +184,7 @@ export function loadConfig(env: Env): Config {
     teluguUnreviewed: flag01('GL_TELUGU_UNREVIEWED'),
     signingKeyFile: read(env, 'GL_SIGNING_KEY_FILE'),
     secondTranslator: flag01('GL_SECOND_TRANSLATOR'),
+    garageOpen,
   });
 }
 
@@ -201,6 +212,8 @@ export type GarageAccess = 'open' | 'passcode' | 'misconfigured';
  * can be triggered by anonymous visitors).
  */
 export function garageAccess(config: Config): GarageAccess {
+  // DEC-404: the explicit hosted-demo opt-in (loadConfig already required both spend caps for it).
+  if (config.garageOpen) return 'open';
   if (config.garagePasscode.length > 0) return 'passcode';
   // B6: in sample mode no paid provider can be called (every result is replayed), so the garage is open as keyless.
   return isLiveAvailable(config) ? 'misconfigured' : 'open';
@@ -218,5 +231,6 @@ export function publicConfig(config: Config): PublicConfig {
     ...(config.domainRo ? { domainRo: true as const } : {}),
     ...(teluguOffer(config, teluguReviewState().complete) !== 'off' ? { telugu: true as const } : {}),
     ...(teluguOffer(config, teluguReviewState().complete) === 'draft' ? { teluguDraft: true as const } : {}),
+    ...(config.garageOpen ? { garageOpen: true as const } : {}),
   };
 }

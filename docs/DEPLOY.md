@@ -35,6 +35,7 @@ with `fly secrets set`.
 | `GL_TRUST_PROXY` | no | leave unset (default) | leave unset (default) | See [Behind the host's proxy](#behind-the-hosts-proxy-gl_trust_proxy) |
 | `GL_PUBLIC_URL` | no | optional | optional, e.g. `https://<app>.fly.dev` | Base address for customer links |
 | `GL_SPEND_DAILY_PAISE`, `GL_SPEND_TOTAL_PAISE` | no | not needed (no key) | optional; consider a lower daily cap on a public host | Speech spend caps (defaults 20000 and 100000 paise) |
+| `GL_GARAGE_OPEN` | no | optional, `1` for an open hosted demo | optional | `1` = the garage needs no passcode (DEC-404). Refused at start unless `GL_SPEND_DAILY_PAISE` and `GL_SPEND_TOTAL_PAISE` are both set above 0; the start log then says `garage open, spend caps X/Y paise` |
 | `GL_RETENTION_DAYS` | no | optional (default 7) | optional (default 7) | Days a case is kept |
 | `GL_SIGNING_KEY_FILE` | the key file is | optional | optional, a path outside `/data` | Ed25519 key for signed heads (DEC-320). A path inside `DATA_DIR` disables signing |
 | `GL_VOICE` | no | optional | optional | `1` turns on voice commands and adds `'wasm-unsafe-eval'` to the CSP (see [Content Security Policy](#content-security-policy-and-voice)) |
@@ -60,6 +61,8 @@ Rate cards and their metadata sidecars are read from `config/` in the image; the
 **Spend caps:** `GL_SPEND_DAILY_PAISE` (default 20000) and `GL_SPEND_TOTAL_PAISE` (default 100000) are enforced on the server and survive restarts (`usage.jsonl`). When a cap is reached, Live speech pauses.
 
 **Passcode:** every hosted target needs `GARAGE_PASSCODE`; without it the Live garage is open to anyone (see each target below).
+
+**Open garage for a hosted demo (DEC-404):** to let visitors use the Live garage without a passcode, set `GL_GARAGE_OPEN=1` together with explicit `GL_SPEND_DAILY_PAISE` and `GL_SPEND_TOTAL_PAISE` values above 0 (choose low ones: anyone with the address can make speech calls until a cap is reached). Without both caps the server prints why and does not start. Customer links, their tokens, rate limits and the spend meter work as before. Leave it unset everywhere else.
 
 **Render free:** no persistent disk: `DATA_DIR` is `/tmp/greenlight-data` (`render.yaml`), so every case is lost on restart or redeploy. The free service spins down when idle **[UNVERIFIED: after 15 minutes]** and the next visit waits for it to wake.
 
